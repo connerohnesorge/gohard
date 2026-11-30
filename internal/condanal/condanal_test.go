@@ -215,16 +215,15 @@ func TestDeepNesting(t *testing.T) {
 			}
 		}
 	}
-	res := analyze("`if "+strings.Repeat("not ", n)+"A = \"1\" then\n`end if",
-		token.Std2019, Define{"A", "1"})
+	src := "`if " + strings.Repeat("not ", n) + "A = \"1\" then\n`end if"
+	res := analyze(src, token.Std2019, Define{"A", "1"})
 	if got := codes(res); !slices.Equal(got, []string{"syntax/error"}) {
 		t.Errorf("got %v, want one syntax/error", got)
 	}
 	// Moderate nesting still works.
-	res = analyze("`if "+strings.Repeat("not ", 100)+"A = \"1\" then\nx\n`end if",
-		token.Std2019, Define{"A", "1"})
-	if len(res.Problems) != 0 || !slices.Contains(active("`if "+
-		strings.Repeat("not ", 100)+"A = \"1\" then\nx\n`end if", res), "x") {
+	mod := "`if " + strings.Repeat("not ", 100) + "A = \"1\" then\nx\n`end if"
+	res = analyze(mod, token.Std2019, Define{"A", "1"})
+	if len(res.Problems) != 0 || !slices.Contains(active(mod, res), "x") {
 		t.Errorf("100 nots: problems %v", codes(res))
 	}
 }
