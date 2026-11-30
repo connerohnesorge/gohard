@@ -292,8 +292,13 @@ func (l *latch) local(s *sema.SeqStmt, add func(*sema.Decl, cst.Range)) {
 		l.call = &rg
 		defer func() { l.call = nil }()
 	}
-	for d := range l.seq(body.Seq) {
-		add(d, s.Node.Span())
+	// Every signal the body assigns is already in l.order: walk it so
+	// the result does not depend on map order.
+	all := l.seq(body.Seq)
+	for _, d := range l.order {
+		if all[d] {
+			add(d, s.Node.Span())
+		}
 	}
 }
 
