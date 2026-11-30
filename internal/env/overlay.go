@@ -131,7 +131,7 @@ func ProjectListing(fsys FS, root, rel string) (string, error) {
 	}
 	if rel == "." {
 		es = slices.DeleteFunc(slices.Clone(es),
-			func(e fs.DirEntry) bool { return e.Name() == Reserved })
+			func(e fs.DirEntry) bool { return IsReserved(e.Name()) })
 	}
 	return ListingSHA256(es), nil
 }
@@ -163,6 +163,15 @@ func (o *Overlay) Dirs() []string {
 // a design that could read it would see the output of earlier runs,
 // and two runs with the same inputs would differ.
 const Reserved = ".gohard"
+
+// IsReserved reports whether the slash path element name is Reserved,
+// in any case. It folds case on every OS: on Windows and the default
+// Mac disk .Gohard is the same directory as .gohard, and a run must
+// see the same sandbox wherever it runs, so no spelling of Reserved is
+// ever inside it (#139).
+func IsReserved(name string) bool {
+	return SamePath(name, Reserved, true)
+}
 
 // rel maps name to a clean root-relative slash path ("." for the
 // root) with every symbolic link of the project resolved; a name
@@ -197,8 +206,8 @@ func (o *Overlay) lexical(abs string) (string, bool) {
 // inside reports whether the clean root-relative slash path r is in
 // the sandbox: below the root and not inside Reserved.
 func inside(r string) bool {
-	return r != ".." && !strings.HasPrefix(r, "../") && r != Reserved &&
-		!strings.HasPrefix(r, Reserved+"/")
+	first, _, _ := strings.Cut(r, "/")
+	return first != ".." && !IsReserved(first)
 }
 
 // maxLinks bounds the links resolved for one name, like the kernel's
@@ -518,7 +527,7 @@ func (o *Overlay) ReadDir(name string) ([]fs.DirEntry, error) {
 		}
 		if r == "." {
 			es = slices.DeleteFunc(slices.Clone(es),
-				func(e fs.DirEntry) bool { return e.Name() == Reserved })
+				func(e fs.DirEntry) bool { return IsReserved(e.Name()) })
 		}
 		switch {
 		case err == nil:

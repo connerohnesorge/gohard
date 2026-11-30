@@ -116,7 +116,7 @@ func FuzzImport(f *testing.F) {
 				t.Fatalf("bad standard %+v", e)
 			}
 		}
-		c, ds := Plan(name, p1.Entries)
+		c, ds := Plan(name, p1.Entries, false)
 		for _, d := range ds {
 			if d.Class() == diag.Tool {
 				t.Fatalf("Plan made a tool error: %s", d.Message)

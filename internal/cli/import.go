@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"path"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -110,12 +111,15 @@ func runImport(inv *Invocation) Result {
 	if f.Script {
 		dir = env.Abs(cwd, filepath.FromSlash(inv.String("dir")))
 	}
+	// On a disk that folds case, *.VHD matches alu.vhd and src/Foo.vhd
+	// is src/foo.vhd (#139).
+	fold := env.FoldsCase(runtime.GOOS)
 	var entries []importer.Entry
 	for _, e := range p.Entries {
 		files := []string{env.Abs(dir, filepath.FromSlash(e.Path))}
 		if f.Script && hasWildcard(e.Path) {
 			// A pattern that matches no file is reported missing.
-			if m := glob(fsys, dir, e.Path); len(m) > 0 {
+			if m := glob(fsys, dir, e.Path, fold); len(m) > 0 {
 				files = m
 			}
 		}
@@ -134,7 +138,7 @@ func runImport(inv *Invocation) Result {
 	if hasTool(r.Diagnostics) {
 		return Result{Report: r}
 	}
-	cfg, ds := importer.Plan(name, entries)
+	cfg, ds := importer.Plan(name, entries, fold)
 	r.Diagnostics = append(r.Diagnostics, ds...)
 	r.Files = cfg.Files
 	if cfg.Files == 0 {
@@ -177,13 +181,15 @@ func hasWildcard(p string) bool { return strings.ContainsAny(p, "*?[") }
 // glob returns the names that the slash pattern pat matches, relative
 // to dir, in name order, as vcom expands the wildcards of its file
 // arguments (path.Match: *, ? and [...] in any element). dir itself is
-// never read as a pattern. ParseDo already skipped a pattern without a
+// never read as a pattern. With fold (env.FoldsCase) letters match
+// in any case, and each match keeps the spelling of its directory
+// listing. ParseDo already skipped a pattern without a
 // .vhd or .vhdl extension, so every match is a VHDL file name.
-func glob(fsys env.FS, dir, pat string) []string {
+func glob(fsys env.FS, dir, pat string, fold bool) []string {
 	parent, base := path.Split(pat)
 	dirs := []string{env.Abs(dir, filepath.FromSlash(parent+"."))}
 	if hasWildcard(parent) {
-		dirs = glob(fsys, dir, strings.TrimSuffix(parent, "/"))
+		dirs = glob(fsys, dir, strings.TrimSuffix(parent, "/"), fold)
 	}
 	var out []string
 	for _, d := range dirs {
@@ -192,7 +198,7 @@ func glob(fsys env.FS, dir, pat string) []string {
 			continue
 		}
 		for _, e := range es {
-			if ok, _ := path.Match(base, e.Name()); ok {
+			if ok, _ := env.MatchName(base, e.Name(), fold); ok {
 				out = append(out, filepath.Join(d, e.Name()))
 			}
 		}

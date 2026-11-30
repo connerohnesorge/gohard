@@ -372,3 +372,38 @@ func TestOverlayInputs(t *testing.T) {
 		t.Errorf("hash of a: %s", got[2].SHA256)
 	}
 }
+
+// TestOverlayReservedFoldsCase: on Windows and the default Mac disk
+// .Gohard is .gohard, so no spelling of Reserved is in the sandbox, on
+// any OS (#139); the root's listing leaves it out, and a name that
+// merely starts like it is a plain project file.
+func TestOverlayReservedFoldsCase(t *testing.T) {
+	root := filepath.FromSlash("/work")
+	sim := simenv.New(simenv.Options{Dir: root, Files: map[string][]byte{
+		".GoHard/traces/tb.trace": []byte("earlier run"),
+		".gohardx":                []byte("mine"),
+	}})
+	o := env.NewOverlay(sim.FS, root)
+	for _, name := range []string{".Gohard", ".GOHARD/traces/tb.trace",
+		".GoHard/traces/tb.trace", "x/../.gOhArD/new"} {
+		if _, err := o.ReadFile(name); !errors.Is(err, fs.ErrPermission) {
+			t.Errorf("read %s: %v", name, err)
+		}
+		if err := o.WriteFile(name, []byte("x"), 0o644); !errors.Is(err,
+			fs.ErrPermission) {
+			t.Errorf("write %s: %v", name, err)
+		}
+	}
+	es, err := o.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range es {
+		if env.IsReserved(e.Name()) {
+			t.Errorf("listing shows %s", e.Name())
+		}
+	}
+	if b, err := o.ReadFile(".gohardx"); err != nil || string(b) != "mine" {
+		t.Errorf("read .gohardx: %q %v", b, err)
+	}
+}

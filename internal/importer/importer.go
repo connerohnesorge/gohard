@@ -27,6 +27,7 @@ import (
 
 	"github.com/connerohnesorge/gohard/v2/internal/config"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
+	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/span"
 )
 
@@ -157,10 +158,14 @@ type Config struct {
 // listed (Entry.File, name when empty). A path gohard.yaml cannot hold
 // (a control character, not UTF-8) is skipped with an import/ignored
 // hint. A file listed twice keeps its first library;
-// listed in another library it is import/library-conflict. Entries
+// listed in another library it is import/library-conflict. With fold
+// (env.FoldsCase: Windows, the default Mac disk) paths that differ
+// only by case are one file, written with the spelling first listed.
+// Entries
 // whose standard is not the chosen one get one import/standard hint
 // per standard, at the first such entry.
-func Plan(name string, entries []Entry) (Config, []diag.Diagnostic) {
+func Plan(name string, entries []Entry, fold bool) (Config,
+	[]diag.Diagnostic) {
 	file := func(e Entry) string {
 		if e.File == "" {
 			return name
@@ -181,7 +186,8 @@ func Plan(name string, entries []Entry) (Config, []diag.Diagnostic) {
 				e))
 			continue
 		}
-		if f, ok := first[e.Path]; ok {
+		key := env.PathKey(e.Path, fold)
+		if f, ok := first[key]; ok {
 			if !strings.EqualFold(f.Library, e.Library) {
 				ds = append(ds, at(diag.New(diag.ImportLibraryConflict,
 					e.Path, f.Library, e.Library), e).
@@ -191,7 +197,7 @@ func Plan(name string, entries []Entry) (Config, []diag.Diagnostic) {
 			}
 			continue
 		}
-		first[e.Path] = e
+		first[key] = e
 		kept = append(kept, e)
 	}
 	c.Files = len(kept)
