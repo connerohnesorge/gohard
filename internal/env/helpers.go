@@ -1,6 +1,10 @@
 package env
 
-import "path/filepath"
+import (
+	"path"
+	"path/filepath"
+	"strings"
+)
 
 // Pure helpers shared by realenv, simenv and their callers. None of them
 // touches the world.
@@ -30,6 +34,47 @@ func Abs(dir, name string) string {
 func IsRooted(name string) bool {
 	return filepath.IsAbs(name) || filepath.VolumeName(name) == "" &&
 		name != "" && (name[0] == '/' || name[0] == filepath.Separator)
+}
+
+// FoldsCase reports whether the usual disk of the OS goos (a
+// runtime.GOOS value) names one file however its letters are cased:
+// NTFS on Windows, and APFS or HFS+ in their default, case-insensitive
+// form on macOS. A case-sensitive Mac volume is rare, and treating it
+// as folding only merges names that differ by case alone.
+func FoldsCase(goos string) bool {
+	return goos == "windows" || goos == "darwin" || goos == "ios"
+}
+
+// PathKey returns the key under which the path p names a file: p itself,
+// or p with its letters folded when fold is set (FoldsCase). Two paths
+// with the same key are one file. Keep p, as the directory listed it,
+// wherever a name is shown or written; use the key only to compare.
+func PathKey(p string, fold bool) string {
+	if !fold {
+		return p
+	}
+	return strings.ToLower(p)
+}
+
+// SamePath reports whether the paths a and b name one file: equal, or
+// equal but for case when fold is set.
+func SamePath(a, b string, fold bool) bool {
+	if fold {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
+}
+
+// MatchName is path.Match of the slash pattern pat against name, with
+// the letters of both folded when fold is set, as a shell on a
+// case-folding disk matches *.VHD against alu.vhd. Folding is the
+// whole difference: a malformed pattern is path.ErrBadPattern either
+// way.
+func MatchName(pat, name string, fold bool) (bool, error) {
+	if fold {
+		pat, name = strings.ToLower(pat), strings.ToLower(name)
+	}
+	return path.Match(pat, name)
 }
 
 // SplitMix64 is a tiny, fast, seedable generator (Steele, Lea and

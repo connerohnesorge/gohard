@@ -2,6 +2,7 @@ package importer
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -184,7 +185,7 @@ func TestPlan(t *testing.T) {
 		{Path: "a.vhd", Library: "other", Standard: "", Line: 5, Col: 1},
 		{Path: "d.vhd", Library: "lib", Standard: "1993", Line: 6, Col: 1},
 	}
-	c, ds := Plan("p.do", es)
+	c, ds := Plan("p.do", es, false)
 	got := string(Render("p.do", c))
 	want := `# Written by gohard import from p.do.
 libraries:
@@ -226,7 +227,7 @@ func TestRenderStandardAndQuoting(t *testing.T) {
 	c, _ := Plan("p.xpr", []Entry{
 		{Path: "../a b/x.vhd", Library: "work", Standard: "1993"},
 		{Path: "-odd'.vhd", Library: "work", Standard: "1993"},
-	})
+	}, false)
 	got := string(Render("p.xpr", c))
 	want := `# Written by gohard import from p.xpr.
 standard: "1993"
@@ -297,5 +298,29 @@ func TestSplitTclLinear(t *testing.T) {
 	if allocs > 100 {
 		t.Errorf("splitTcl made %.0f allocations, want at most 100",
 			allocs)
+	}
+}
+
+// TestPlanFoldsCase: on a disk that folds case (#139) paths that
+// differ only by case are one file: it is written once, with the
+// spelling first listed, and listing it in another library is
+// import/library-conflict. Without folding they stay two files.
+func TestPlanFoldsCase(t *testing.T) {
+	es := []Entry{
+		{Path: "src/Foo.vhd", Library: "work", Line: 1},
+		{Path: "src/foo.vhd", Library: "lib2", Line: 2},
+		{Path: "SRC/FOO.VHD", Library: "work", Line: 3},
+	}
+	c, ds := Plan("p.do", es, true)
+	if c.Files != 1 || len(c.Libraries) != 1 ||
+		!slices.Equal(c.Libraries[0].Files, []string{"src/Foo.vhd"}) {
+		t.Errorf("fold: %+v", c)
+	}
+	if len(ds) != 1 || ds[0].Code != diag.ImportLibraryConflict {
+		t.Errorf("fold: diagnostics %+v", ds)
+	}
+	c, ds = Plan("p.do", es, false)
+	if c.Files != 3 || len(c.Libraries) != 2 || len(ds) != 0 {
+		t.Errorf("no fold: %+v %+v", c, ds)
 	}
 }
