@@ -742,3 +742,129 @@ end;
 		t.Run(c.name, func(t *testing.T) { runBeside(t, c) })
 	}
 }
+
+// TestLocalProcedures: a call of a procedure declared in the process
+// assigns what the procedure body assigns on every path (#140).
+func TestLocalProcedures(t *testing.T) {
+	runCases(t, []lintCase{{
+		name: "issue 140",
+		src: header + `entity e is port (a : in std_logic; s : out std_logic); end;
+architecture a of e is
+begin
+  p : process (a)
+    procedure sets is
+    begin
+      s <= '1';
+    end procedure;
+  begin
+    if a = '1' then
+      s <= '0';
+    else
+      sets;
+    end if;
+  end process;
+end;
+`,
+	}, {
+		name: "declaration and body",
+		src: header + `entity e is port (a : in std_logic; s : out std_logic); end;
+architecture a of e is
+begin
+  p : process (a)
+    procedure sets;
+    procedure sets is
+    begin
+      s <= '1';
+    end procedure;
+  begin
+    if a = '1' then
+      s <= '0';
+    else
+      sets;
+    end if;
+  end process;
+end;
+`,
+	}, {
+		name: "nested call and parameters",
+		src: header + `entity e is port (a : in std_logic; s, t : out std_logic); end;
+architecture a of e is
+begin
+  p : process (a)
+    procedure inner is
+    begin
+      s <= '1';
+    end procedure;
+    procedure outer (x : std_logic) is
+    begin
+      inner;
+      t <= x;
+    end procedure;
+  begin
+    if a = '1' then
+      s <= '0';
+      t <= '0';
+    else
+      outer(a);
+    end if;
+  end process;
+end;
+`,
+	}, {
+		// The body assigns s on one path only, and only the call
+		// assigns t: both still latch.
+		name: "partial body",
+		src: header + `entity e is port (a, b : in std_logic; s, t : out std_logic); end;
+architecture a of e is
+begin
+  p : process (a, b)
+    procedure sets is
+    begin
+      if b = '1' then
+        s <= '1';
+      end if;
+    end procedure;
+    procedure sett is
+    begin
+      t <= '1';
+    end procedure;
+  begin
+    if a = '1' then
+      s <= '0';
+      sett;
+    else
+      sets;
+    end if;
+  end process;
+end;
+`,
+		want: []string{
+			"a.vhd:18:7: lint/latch: s is not assigned on every path " +
+				"through the process, so it infers a latch",
+			"a.vhd:19:7: lint/latch: t is not assigned on every path " +
+				"through the process, so it infers a latch",
+		},
+	}, {
+		name: "recursion",
+		src: header + `entity e is port (a : in std_logic; s : out std_logic); end;
+architecture a of e is
+begin
+  p : process (a)
+    procedure again (n : natural) is
+    begin
+      s <= '1';
+      if n > 0 then
+        again(n - 1);
+      end if;
+    end procedure;
+  begin
+    if a = '1' then
+      s <= '0';
+    else
+      again(3);
+    end if;
+  end process;
+end;
+`,
+	}})
+}
