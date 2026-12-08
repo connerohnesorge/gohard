@@ -58,7 +58,7 @@ func New(o Options) env.Env {
 		Rand:  rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
 		FS:    osFS{dir: dir, wdErr: wdErr},
 		Transport: env.Transport{
-			Stdin: orDefault[io.Reader](o.Stdin, os.Stdin),
+			Stdin: orDefault[io.Reader](o.Stdin, readyFile{os.Stdin}),
 			Stdout: pipeWriter{orDefault[io.Writer](o.Stdout,
 				os.Stdout)},
 			Stderr: pipeWriter{orDefault[io.Writer](o.Stderr,
