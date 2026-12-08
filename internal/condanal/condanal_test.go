@@ -195,3 +195,15 @@ func TestRegionsDisjoint(t *testing.T) {
 		}
 	}
 }
+
+// TestDeepNot: a condition nested far past maxCondDepth (#124) gives one
+// syntax error instead of overflowing the stack.
+func TestDeepNot(t *testing.T) {
+	for _, open := range []string{"not ", "("} {
+		src := "`if " + strings.Repeat(open, 2_000_000) + "A = \"1\" then\n`end if"
+		res := analyze(src, token.Std2019, Define{"A", "1"})
+		if got := codes(res); !slices.Equal(got, []string{"syntax/error"}) {
+			t.Errorf("%q: got %v", open, got)
+		}
+	}
+}
