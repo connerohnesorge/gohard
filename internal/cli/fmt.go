@@ -165,7 +165,14 @@ func fmtStdin(inv *Invocation, r *diag.Report, l config.Loaded) Result {
 				wouldChange(src, o.res.Edits[0]))
 			return Result{Report: r}
 		}
+		if len(r.Diagnostics) > 0 {
+			return Result{Report: r} // gohard.yaml warnings (#136)
+		}
 		return Result{}
+	case r.Exit() != 0:
+		// --strict with a gohard.yaml warning fails like it does on a
+		// file, and the source is not echoed (#136).
+		return Result{Report: r}
 	}
 	return Result{Stdout: o.res.Text}
 }

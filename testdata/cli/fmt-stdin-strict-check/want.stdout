@@ -1,0 +1,2 @@
+gohard.yaml:1:11: warning[config/redundant-default]: standard is set to its default value "2008"
+summary: 0 errors, 1 warnings, 0 hints, 1 files
