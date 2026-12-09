@@ -154,7 +154,9 @@ func (inv *Invocation) Fail(ds ...diag.Diagnostic) Result {
 func Run(ctx context.Context, e env.Env, args []string) int {
 	var stderr bytes.Buffer
 	out, exit, target := run(ctx, e, args, &stderr)
-	if target != "" {
+	// An empty buffer is a command that printed nothing (coverage merge
+	// --out), so FILE is left as it is (#126).
+	if target != "" && len(out) > 0 {
 		if err := writeOutput(e.FS, target, out); err != nil {
 			outputFailed(&stderr, target, err)
 			exit = diag.ExitTool
@@ -233,6 +235,14 @@ func run(ctx context.Context, e env.Env, args []string,
 	}
 	if uerr == nil {
 		uerr = checkSubs(inv)
+	}
+	if uerr == nil && target != "" && (inv.Command.Name == "dap" ||
+		inv.Command.Name == "lsp" && len(inv.Args) == 0) {
+		// The protocol goes to standard output, never into the
+		// --output buffer (#126).
+		uerr = &usageError{"--output does not apply to gohard " +
+			inv.Command.Name + ": its protocol uses standard output"}
+		target = "" // print the error, keep FILE
 	}
 	var res Result
 	switch {
