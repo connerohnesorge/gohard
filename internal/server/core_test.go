@@ -480,3 +480,37 @@ func TestProgress(t *testing.T) {
 }
 
 func (h *harness) version(v int) { h.change(uri, v, "v") }
+
+// TestInputBeatsNextSlice: a cancel or edit queued after a step runs
+// before the next slice of work started by that step (#125), so the
+// last slice of a hover never answers for old text or ignores a
+// cancel.
+func TestInputBeatsNextSlice(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		do   func(h *harness)
+		code int64
+	}{
+		{"cancel", func(h *harness) { h.cancel(1) }, -32800},
+		{"change", func(h *harness) { h.change(uri, 2, "v") }, -32801},
+	} {
+		for slices := 1; slices <= 3; slices++ {
+			h := newHarness(t, slow{hover: slices, diags: 1})
+			h.start(`{}`)
+			h.open(uri, "x")
+			h.drain()
+			h.hover(1, uri)
+			for range slices {
+				h.step() // the hover message, then all but the last slice
+			}
+			c.do(h)
+			h.drain()
+			rs := h.responses()["1"]
+			if len(rs) != 1 || rs[0].Error == nil ||
+				int64(rs[0].Error.Code) != c.code {
+				t.Errorf("%s, %d slices: got %+v, want error %d",
+					c.name, slices, rs, c.code)
+			}
+		}
+	}
+}
