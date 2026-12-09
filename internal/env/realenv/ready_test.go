@@ -2,11 +2,17 @@ package realenv
 
 import (
 	"os"
+	"runtime"
 	"testing"
 )
 
 // TestStdinPipeReady: Ready reports bytes waiting in a stdin pipe (#125).
 func TestStdinPipeReady(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		// PeekNamedPipe waits behind a pending ReadFile on the same
+		// synchronous pipe, so Windows reports nothing waiting.
+		t.Skip("no bytes-waiting check on Windows")
+	}
 	r, w, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)
