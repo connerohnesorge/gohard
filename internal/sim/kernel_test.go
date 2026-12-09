@@ -608,3 +608,23 @@ func TestForce(t *testing.T) {
 	wantLines(t, r, "0 0 tb.s 0", "0 1 tb.s 4", "10 1 tb.s 9",
 		"20 1 tb.s 4")
 }
+
+// TestReleaseUndriven: releasing a signal with no driver restores its
+// initial value (#135).
+func TestReleaseUndriven(t *testing.T) {
+	m := &Model{Testbench: "tb"}
+	s := intSig(m, "s", 0)
+	m.Processes = []Process{
+		{Path: "tb.f", Code: &fn{f: func(c *Ctx, n int) (Wait, error) {
+			switch n {
+			case 0:
+				return Wait{For: 10, HasFor: true}, c.Force(Whole(s), iv(5))
+			case 1:
+				return forever0(c.Release(Whole(s)))
+			}
+			return forever()
+		}}},
+	}
+	_, r := run(t, m, Options{})
+	wantLines(t, r, "0 0 tb.s 0", "0 1 tb.s 5", "10 1 tb.s 0")
+}

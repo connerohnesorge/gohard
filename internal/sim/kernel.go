@@ -118,6 +118,9 @@ type netForce struct {
 	force   eval.Value
 	oforced bool
 	oforce  eval.Value
+	// init is the net's value when it was first forced: the driving
+	// value of a net with no driver, which a release restores (#135).
+	init eval.Value
 }
 
 type waiter struct {
@@ -720,7 +723,7 @@ func (k *Kernel) cycle() {
 	for _, f := range k.forces {
 		n := &k.nets[f.net]
 		if n.forced == 0 && !f.release {
-			k.forced = append(k.forced, netForce{})
+			k.forced = append(k.forced, netForce{init: n.cur})
 			n.forced = int32(len(k.forced))
 		}
 		if n.forced != 0 {
@@ -792,6 +795,8 @@ func (k *Kernel) updateNet(ni int32, changed *[]int32) bool {
 				}
 			}
 		}
+	case n.forced != 0:
+		v = nf.init // released, and no driver
 	default:
 		return false
 	}
