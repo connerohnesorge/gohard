@@ -615,6 +615,15 @@ func (pc *progCache) concurrent(p *Proc) (*node, error) {
 			return nil, err
 		}
 		n.s = &sema.SeqStmt{Kind: sema.SeqCall, Node: st, Call: e}
+	case cst.KindComponentInstantiationStmt:
+		// sema made `l: p;` a call (#132): an instance is never a
+		// process.
+		c := cst.ComponentInstantiationStmt{Node: st}.Unit().Name()
+		e, err := pc.mustExpr(f, c.Node)
+		if err != nil {
+			return nil, err
+		}
+		n.s = &sema.SeqStmt{Kind: sema.SeqCall, Node: st, Call: e}
 	default:
 		return nil, nil // PSL and others: another hook's
 	}

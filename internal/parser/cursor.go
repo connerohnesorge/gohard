@@ -220,8 +220,10 @@ func (p *Parser) skipRegion(i int) int {
 // -1 when the inactive branch being parsed ends first. In the main parse
 // inactive tokens are invisible; inside p.inactive only the tokens of
 // that branch are visible.
-func (p *Parser) nthIdx(n int) int {
-	i := p.pos
+func (p *Parser) nthIdx(n int) int { return p.nthIdxFrom(p.pos, n) }
+
+// nthIdxFrom is nthIdx counting from raw index i instead of p.pos.
+func (p *Parser) nthIdxFrom(i, n int) int {
 	for {
 		r := p.rawAt(i)
 		if r.Kind == token.EOF {

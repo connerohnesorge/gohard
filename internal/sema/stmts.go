@@ -59,8 +59,15 @@ func (a *analyzer) concStmt(st cst.Node) *Stmt {
 		alts := a.selectBranches(s.Waveforms().Branches(), t, sel.Type)
 		a.selectCoverage(st, sel, alts)
 	case cst.KindComponentInstantiationStmt:
+		ci := cst.ComponentInstantiationStmt{Node: st}
+		if a.instanceIsCall(ci) {
+			// `l: p;` with p a procedure is a call (#132); s.Kind
+			// stays StmtOther, like an unlabelled call.
+			a.procedureCall(ci.Unit().Name().Node)
+			break
+		}
 		s.Kind = StmtInstance
-		a.instantiation(cst.ComponentInstantiationStmt{Node: st}, s)
+		a.instantiation(ci, s)
 	case cst.KindForGenerateStmt:
 		s.Kind = StmtForGenerate
 		a.forGenerate(cst.ForGenerateStmt{Node: st}, s)
@@ -1577,4 +1584,29 @@ func (a *analyzer) vunit(lu cst.Node) {
 	}
 	a.u.Body = body
 	a.pop()
+}
+
+// instanceIsCall reports whether ci is `label: name;`, with no maps and
+// no entity or configuration keyword, where name denotes procedures: a
+// labelled procedure call with no arguments, spelled like a component
+// instantiation (#132).
+func (a *analyzer) instanceIsCall(ci cst.ComponentInstantiationStmt) bool {
+	iu := ci.Unit()
+	if !ci.GenericMap().IsZero() || !ci.PortMap().IsZero() ||
+		!iu.Node.Token(token.KwEntity, 0).IsZero() ||
+		!iu.Node.Token(token.KwConfiguration, 0).IsZero() {
+		return false
+	}
+	// The caller resolves the name again: this look reports nothing and
+	// leaves no references.
+	refs, quiet := len(a.u.Refs), a.quiet
+	a.quiet = true
+	ds := a.resolveName(iu.Name().Node, RefRead, nil).decls
+	a.u.Refs, a.quiet = a.u.Refs[:refs], quiet
+	for _, d := range ds {
+		if d.Denotes().Kind != DeclProcedure {
+			return false
+		}
+	}
+	return len(ds) > 0
 }
