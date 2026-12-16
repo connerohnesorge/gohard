@@ -182,6 +182,16 @@ func Elaborate(r *sema.Result, o Options) (*Design, []diag.Diagnostic) {
 		return nil, []diag.Diagnostic{diag.New(diag.SimUnknownTestbench,
 			o.Top, "none")}
 	}
+	for _, dg := range h.Diagnostics {
+		// gohard check finds it in the entities nothing instantiates.
+		// Another top, such as a configuration, is elaborated here only.
+		if dg.Code == diag.SemaMultipleSources {
+			d.diags = append(d.diags, dg)
+		}
+	}
+	if len(d.diags) > 0 {
+		return d, d.diags
+	}
 	top := h.Tops[0]
 	d.Top = top
 	d.Model.Testbench = top.Path

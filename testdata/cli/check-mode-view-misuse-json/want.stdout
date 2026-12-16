@@ -3,7 +3,7 @@
   "status": "problems",
   "exit": 1,
   "summary": {
-    "errors": 5,
+    "errors": 6,
     "warnings": 0,
     "hints": 0,
     "files": 2
@@ -41,6 +41,34 @@
       "code": "sema/error",
       "message": "cannot assign to b.req: it has mode in in view producer_v'converse of port b",
       "related": []
+    },
+    {
+      "path": "design.vhd",
+      "line": 17,
+      "col": 9,
+      "end_line": 17,
+      "end_col": 10,
+      "severity": "error",
+      "code": "sema/multiple-sources",
+      "message": "port b of top.u_prod has more than one source and its type is not resolved",
+      "related": [
+        {
+          "path": "design.vhd",
+          "line": 22,
+          "col": 3,
+          "end_line": 0,
+          "end_col": 0,
+          "message": "driven by process top.u_prod._p0"
+        },
+        {
+          "path": "design.vhd",
+          "line": 25,
+          "col": 3,
+          "end_line": 0,
+          "end_col": 0,
+          "message": "driven by process top.u_prod._p2"
+        }
+      ]
     },
     {
       "path": "design.vhd",

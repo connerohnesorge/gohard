@@ -98,6 +98,7 @@ const (
 	SemaEncryptedUnit     Code = "sema/encrypted-unit"
 	SemaError             Code = "sema/error"
 	SemaEvalLimit         Code = "sema/eval-limit"
+	SemaMultipleSources   Code = "sema/multiple-sources"
 	SemaNoOverload        Code = "sema/no-overload"
 	SemaOpaqueAllowed     Code = "sema/opaque-allowed"
 	SemaRelaxed           Code = "sema/relaxed"
@@ -499,6 +500,13 @@ var table = []Info{
 		Summary: "static evaluation hit the 1,000,000-step limit",
 		Message: "{what} could not be computed within 1,000,000 " +
 			"evaluation steps",
+	},
+	{
+		Code: SemaMultipleSources, Severity: Error, Class: Design,
+		Owner:   108,
+		Summary: "an unresolved signal has more than one source",
+		Message: "{signal} of {instance} has more than one source and " +
+			"its type is not resolved",
 	},
 	{
 		Code: SemaNoOverload, Severity: Error, Class: Design,
