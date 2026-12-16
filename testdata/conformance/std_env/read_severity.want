@@ -8,6 +8,6 @@ read_severity.vhd:23:5: warning[sim/assert-warning]: assertion warning: bit_vect
 read_severity.vhd:24:5: hint[sim/assert-note]: report note: b 0110 line "abc 12"
 read_severity.vhd:27:5: hint[sim/assert-note]: assertion note: integer read failed
 read_severity.vhd:28:5: hint[sim/assert-note]: report note: warnings 2
-summary: 0 errors, 2 warnings, 5 hints, 1 files
+summary: 0 errors, 2 warnings, 5 hints, 1 file
 == stderr
 gohard: simulated read_severity_tb (seed 0): quiet

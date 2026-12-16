@@ -14,6 +14,6 @@ dir_status.vhd:48:5: hint[sim/assert-note]: report note: deletefile: status_ok
 dir_status.vhd:50:5: hint[sim/assert-note]: report note: deletefile again: status_no_file
 dir_status.vhd:52:5: hint[sim/assert-note]: report note: deletedir: status_ok, exists false
 dir_status.vhd:55:5: hint[sim/assert-note]: report note: deletedir again: status_no_directory
-summary: 0 errors, 0 warnings, 13 hints, 1 files
+summary: 0 errors, 0 warnings, 13 hints, 1 file
 == stderr
 gohard: simulated dir_status_tb (seed 0): quiet

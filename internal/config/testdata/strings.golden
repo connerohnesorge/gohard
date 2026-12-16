@@ -3,34 +3,34 @@
 |   FOO: yes
 exit 2
 gohard.yaml:2:8: error[config/unquoted-bool]: defines.FOO: yes reads as a YAML 1.1 boolean; quote it: "yes"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == defines: off
 | defines:
 |   FOO: off
 exit 2
 gohard.yaml:2:8: error[config/unquoted-bool]: defines.FOO: off reads as a YAML 1.1 boolean; quote it: "off"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == defines: N
 | defines:
 |   FOO: N
 exit 2
 gohard.yaml:2:8: error[config/unquoted-bool]: defines.FOO: N reads as a YAML 1.1 boolean; quote it: "N"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == defines: TRUE
 | defines:
 |   FOO: TRUE
 exit 2
 gohard.yaml:2:8: error[config/unquoted-bool]: defines.FOO: TRUE reads as a YAML 1.1 boolean; quote it: "TRUE"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == defines: quoted
 | defines:
 |   FOO: "yes"
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set defines = {FOO@2:3: "yes"}
 
 == simulation.env.vars: yes
@@ -40,7 +40,7 @@ set defines = {FOO@2:3: "yes"}
 |       HOME: yes
 exit 2
 gohard.yaml:4:13: error[config/unquoted-bool]: simulation.env.vars.HOME: yes reads as a YAML 1.1 boolean; quote it: "yes"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.env.vars: off
 | simulation:
@@ -49,7 +49,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |       HOME: off
 exit 2
 gohard.yaml:4:13: error[config/unquoted-bool]: simulation.env.vars.HOME: off reads as a YAML 1.1 boolean; quote it: "off"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.env.vars: N
 | simulation:
@@ -58,7 +58,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |       HOME: N
 exit 2
 gohard.yaml:4:13: error[config/unquoted-bool]: simulation.env.vars.HOME: N reads as a YAML 1.1 boolean; quote it: "N"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.env.vars: TRUE
 | simulation:
@@ -67,7 +67,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |       HOME: TRUE
 exit 2
 gohard.yaml:4:13: error[config/unquoted-bool]: simulation.env.vars.HOME: TRUE reads as a YAML 1.1 boolean; quote it: "TRUE"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.env.vars: quoted
 | simulation:
@@ -75,7 +75,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     vars:
 |       HOME: "yes"
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set simulation.env.vars = {HOME: "yes"}
 
 == libraries: yes
@@ -84,7 +84,7 @@ set simulation.env.vars = {HOME: "yes"}
 |     - yes
 exit 2
 gohard.yaml:3:7: error[config/unquoted-bool]: libraries.lib[0]: yes reads as a YAML 1.1 boolean; quote it: "yes"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == libraries: off
 | libraries:
@@ -92,7 +92,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     - off
 exit 2
 gohard.yaml:3:7: error[config/unquoted-bool]: libraries.lib[0]: off reads as a YAML 1.1 boolean; quote it: "off"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == libraries: N
 | libraries:
@@ -100,7 +100,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     - N
 exit 2
 gohard.yaml:3:7: error[config/unquoted-bool]: libraries.lib[0]: N reads as a YAML 1.1 boolean; quote it: "N"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == libraries: TRUE
 | libraries:
@@ -108,14 +108,14 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     - TRUE
 exit 2
 gohard.yaml:3:7: error[config/unquoted-bool]: libraries.lib[0]: TRUE reads as a YAML 1.1 boolean; quote it: "TRUE"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == libraries: quoted
 | libraries:
 |   lib:
 |     - "yes"
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set libraries = {lib@2:3: ["yes"@3:7]}
 
 == simulation.models: yes
@@ -124,7 +124,7 @@ set libraries = {lib@2:3: ["yes"@3:7]}
 |     lib.unit: yes
 exit 2
 gohard.yaml:3:15: error[config/unquoted-bool]: simulation.models.lib.unit: yes reads as a YAML 1.1 boolean; quote it: "yes"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.models: off
 | simulation:
@@ -132,7 +132,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     lib.unit: off
 exit 2
 gohard.yaml:3:15: error[config/unquoted-bool]: simulation.models.lib.unit: off reads as a YAML 1.1 boolean; quote it: "off"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.models: N
 | simulation:
@@ -140,7 +140,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     lib.unit: N
 exit 2
 gohard.yaml:3:15: error[config/unquoted-bool]: simulation.models.lib.unit: N reads as a YAML 1.1 boolean; quote it: "N"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.models: TRUE
 | simulation:
@@ -148,14 +148,14 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     lib.unit: TRUE
 exit 2
 gohard.yaml:3:15: error[config/unquoted-bool]: simulation.models.lib.unit: TRUE reads as a YAML 1.1 boolean; quote it: "TRUE"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.models: quoted
 | simulation:
 |   models:
 |     lib.unit: "yes"
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set simulation.models = {lib.unit@3:5: "yes"}
 
 == simulation.dump_scope: yes
@@ -164,7 +164,7 @@ set simulation.models = {lib.unit@3:5: "yes"}
 |     - yes
 exit 2
 gohard.yaml:3:7: error[config/unquoted-bool]: simulation.dump_scope[0]: yes reads as a YAML 1.1 boolean; quote it: "yes"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.dump_scope: off
 | simulation:
@@ -172,7 +172,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     - off
 exit 2
 gohard.yaml:3:7: error[config/unquoted-bool]: simulation.dump_scope[0]: off reads as a YAML 1.1 boolean; quote it: "off"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.dump_scope: N
 | simulation:
@@ -180,7 +180,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     - N
 exit 2
 gohard.yaml:3:7: error[config/unquoted-bool]: simulation.dump_scope[0]: N reads as a YAML 1.1 boolean; quote it: "N"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.dump_scope: TRUE
 | simulation:
@@ -188,14 +188,14 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     - TRUE
 exit 2
 gohard.yaml:3:7: error[config/unquoted-bool]: simulation.dump_scope[0]: TRUE reads as a YAML 1.1 boolean; quote it: "TRUE"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.dump_scope: quoted
 | simulation:
 |   dump_scope:
 |     - "yes"
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set simulation.dump_scope = ["yes"]
 
 == simulation.testbenches: yes
@@ -204,7 +204,7 @@ set simulation.dump_scope = ["yes"]
 |     - yes
 exit 2
 gohard.yaml:3:7: error[config/unquoted-bool]: simulation.testbenches[0]: yes reads as a YAML 1.1 boolean; quote it: "yes"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.testbenches: off
 | simulation:
@@ -212,7 +212,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     - off
 exit 2
 gohard.yaml:3:7: error[config/unquoted-bool]: simulation.testbenches[0]: off reads as a YAML 1.1 boolean; quote it: "off"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.testbenches: N
 | simulation:
@@ -220,7 +220,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     - N
 exit 2
 gohard.yaml:3:7: error[config/unquoted-bool]: simulation.testbenches[0]: N reads as a YAML 1.1 boolean; quote it: "N"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.testbenches: TRUE
 | simulation:
@@ -228,14 +228,14 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     - TRUE
 exit 2
 gohard.yaml:3:7: error[config/unquoted-bool]: simulation.testbenches[0]: TRUE reads as a YAML 1.1 boolean; quote it: "TRUE"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.testbenches: quoted
 | simulation:
 |   testbenches:
 |     - "yes"
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set simulation.testbenches = ["yes"]
 
 == allow_opaque: yes
@@ -243,32 +243,32 @@ set simulation.testbenches = ["yes"]
 |   - yes
 exit 2
 gohard.yaml:2:5: error[config/unquoted-bool]: allow_opaque[0]: yes reads as a YAML 1.1 boolean; quote it: "yes"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == allow_opaque: off
 | allow_opaque:
 |   - off
 exit 2
 gohard.yaml:2:5: error[config/unquoted-bool]: allow_opaque[0]: off reads as a YAML 1.1 boolean; quote it: "off"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == allow_opaque: N
 | allow_opaque:
 |   - N
 exit 2
 gohard.yaml:2:5: error[config/unquoted-bool]: allow_opaque[0]: N reads as a YAML 1.1 boolean; quote it: "N"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == allow_opaque: TRUE
 | allow_opaque:
 |   - TRUE
 exit 2
 gohard.yaml:2:5: error[config/unquoted-bool]: allow_opaque[0]: TRUE reads as a YAML 1.1 boolean; quote it: "TRUE"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == allow_opaque: quoted
 | allow_opaque:
 |   - "yes"
 exit 2
 gohard.yaml:2:5: error[config/type]: allow_opaque[0] must be a lib.unit name, not the string "yes"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file

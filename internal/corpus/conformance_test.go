@@ -164,7 +164,7 @@ const gohardOut = `t.vhd:8:5: error[sim/assert-error]: assertion error: boom
 t.vhd:9:5: error[sim/assert-error]: assertion error: Assertion violation.
 t.vhd:10:5: warning[sim/assert-warning]: report warning: w
 t.vhd:11:5: hint[sim/assert-note]: report note: multi\nline
-summary: 2 errors, 1 warnings, 1 hints, 1 files
+summary: 2 errors, 1 warning, 1 hint, 1 file
 `
 
 // TestMessages: the same run as NVC and GoHard print it (recorded

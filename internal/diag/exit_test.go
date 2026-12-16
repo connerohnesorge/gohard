@@ -202,7 +202,7 @@ func TestRenderText(t *testing.T) {
 		"comment is not portable under VHDL-1993\n" +
 		"big.vhd:1:1: warning[workspace/file-too-large]: file not parsed: " +
 		"size exceeds the limit of 10 MB\n" +
-		"summary: 2 errors, 1 warnings, 1 hints, 2 files\n"
+		"summary: 2 errors, 1 warning, 1 hint, 2 files\n"
 	if got := string(RenderText(r)); got != want {
 		t.Errorf("RenderText:\n%s\nwant:\n%s", got, want)
 	}
@@ -503,7 +503,7 @@ func TestTextOneLinePerDiagnostic(t *testing.T) {
 	want := `src/evil\nx.vhd:9:9: error[fake]: injected.vhd:1:1: ` +
 		`error[workspace/unreadable]: cannot read src/evil\nx.vhd:9:9: ` +
 		`error[fake]: injected.vhd: permission denied` + "\n" +
-		"summary: 1 errors, 0 warnings, 0 hints, 0 files\n"
+		"summary: 1 error, 0 warnings, 0 hints, 0 files\n"
 	if got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}

@@ -3,6 +3,6 @@ exit 0
 == stdout
 getenv.vhd:14:5: hint[sim/assert-note]: report note: GETENV = ""
 getenv.vhd:16:5: hint[sim/assert-note]: report note: GETENV line is null: true
-summary: 0 errors, 0 warnings, 2 hints, 1 files
+summary: 0 errors, 0 warnings, 2 hints, 1 file
 == stderr
 gohard: simulated getenv_tb (seed 0): quiet

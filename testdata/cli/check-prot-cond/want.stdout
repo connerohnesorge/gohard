@@ -1,2 +1,2 @@
 prot_cond_tb.vhd:100:5: warning[sim/assert-warning]: assertion warning: prot_cond: counter probe
-summary: 0 errors, 1 warnings, 0 hints, 3 files
+summary: 0 errors, 1 warning, 0 hints, 3 files

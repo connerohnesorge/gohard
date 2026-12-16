@@ -1,1 +1,2 @@
 gohard: simulated budget_hang (seed 0): budget-exceeded
+gohard: repro: gohard check --repro .gohard/traces/budget_hang-0.repro.json

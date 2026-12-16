@@ -9,6 +9,6 @@ runtime.vhd:45:7: hint[sim/assert-note]: report note: first_over(1) = 10
 runtime.vhd:45:7: hint[sim/assert-note]: report note: first_over(2) = 5
 runtime.vhd:45:7: hint[sim/assert-note]: report note: first_over(3) = 4
 runtime.vhd:45:7: hint[sim/assert-note]: report note: first_over(4) = 3
-summary: 0 errors, 1 warnings, 7 hints, 1 files
+summary: 0 errors, 1 warning, 7 hints, 1 file
 == stderr
 gohard: simulated runtime_tb (seed 0): quiet

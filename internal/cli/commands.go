@@ -210,12 +210,14 @@ var commands = []Command{
 	},
 	{
 		Name: "parse", Args: "FILE",
-		Summary: "print the concrete syntax tree of a file",
+		Summary: "report the syntax errors of a file; with --dump, " +
+			"print its tree",
 		Flags: []Flag{
 			defineFlag,
 			{
 				Name: "dump", Kind: Bool,
-				Usage: "print the tree in its stable text form",
+				Usage: "print the concrete syntax tree in its stable " +
+					"text form before the errors",
 			},
 		},
 	},

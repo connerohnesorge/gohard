@@ -70,11 +70,18 @@ func writeText(b *bytes.Buffer, d Diagnostic) {
 	}
 }
 
-// SummaryLine is the text summary. The plural forms are fixed so the line
-// is easy to match.
+// SummaryLine is the text summary, such as
+// "summary: 1 error, 0 warnings, 0 hints, 2 files".
 func SummaryLine(c Counts) string {
-	return fmt.Sprintf("summary: %d errors, %d warnings, %d hints, "+
-		"%d files", c.Errors, c.Warnings, c.Hints, c.Files)
+	n := func(n int, one string) string {
+		if n != 1 {
+			one += "s"
+		}
+		return strconv.Itoa(n) + " " + one
+	}
+	return "summary: " + n(c.Errors, "error") + ", " +
+		n(c.Warnings, "warning") + ", " + n(c.Hints, "hint") + ", " +
+		n(c.Files, "file")
 }
 
 // location is "path:line:col", shortened when parts are unknown; a

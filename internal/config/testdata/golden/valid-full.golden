@@ -1,5 +1,5 @@
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set standard = "2019"
 set lenient = true
 set psl.comments = true

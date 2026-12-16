@@ -6,6 +6,6 @@ protected.vhd:13:5: hint[sim/assert-note]: report note: name :names_prot_tb:so:n
 protected.vhd:13:5: hint[sim/assert-note]: report note: new :names_prot_tb:_p0::hi[return string]: :names_prot_tb:_p0::z :names_prot_tb(y):_p0::z
 protected.vhd:59:7: hint[sim/assert-note]: report note: m :names_prot_tb::pv:m[integer,bit]: :names_prot_tb(y)::pv:m[integer,bit]: :names_prot_tb::pv:m[integer,bit]:lv :names_prot_tb::pv:iv :names_prot_tb(y)::pv:m[integer,bit]:a
 protected.vhd:59:7: hint[sim/assert-note]: report note: m :names_prot_tb:sv:m[integer,bit]: :names_prot_tb(y):sv:m[integer,bit]: :names_prot_tb:sv:m[integer,bit]:lv :names_prot_tb:sv:iv :names_prot_tb(y):sv:m[integer,bit]:a
-summary: 0 errors, 0 warnings, 5 hints, 1 files
+summary: 0 errors, 0 warnings, 5 hints, 1 file
 == stderr
 gohard: simulated names_prot_tb (seed 0): quiet

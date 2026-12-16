@@ -8,6 +8,6 @@ composite.vhd:35:5: hint[sim/assert-note]: report note: nested ((-3,'0'),"01",bl
 composite.vhd:36:5: hint[sim/assert-note]: report note: string (a,",b)
 composite.vhd:37:5: hint[sim/assert-note]: report note: objects (7,'1') "1010" 42
 composite.vhd:38:5: hint[sim/assert-note]: report note: constant (7,'1')
-summary: 0 errors, 0 warnings, 7 hints, 1 files
+summary: 0 errors, 0 warnings, 7 hints, 1 file
 == stderr
 gohard: simulated composite_tb (seed 0): quiet

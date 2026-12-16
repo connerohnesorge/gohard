@@ -10,6 +10,6 @@ elaboration.vhd:45:7: hint[sim/assert-note]: report note: enum :names_elab_tb:e(
 elaboration.vhd:45:7: hint[sim/assert-note]: report note: enum :names_elab_tb:e(2):c
 elaboration.vhd:53:7: hint[sim/assert-note]: report note: char :names_elab_tb:ch(97):l :names_elab_tb(x):ch(97):lp:
 elaboration.vhd:53:7: hint[sim/assert-note]: report note: char :names_elab_tb:ch(98):l :names_elab_tb(x):ch(98):lp:
-summary: 0 errors, 3 warnings, 6 hints, 1 files
+summary: 0 errors, 3 warnings, 6 hints, 1 file
 == stderr
 gohard: simulated names_elab_tb (seed 0): quiet

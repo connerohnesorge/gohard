@@ -132,6 +132,13 @@ func NewEnv(e config.SimEnv, real bool) *Env {
 	return out
 }
 
+// Replays reports whether a run with this environment can be replayed:
+// it read neither the real environment nor a variable whose value the
+// recording leaves out.
+func (e *Env) Replays() bool {
+	return e == nil || !e.Real && len(e.Hidden) == 0
+}
+
 // Apply returns s with the recorded epoch and variables, the
 // environment a --repro replays. A nil Env is the pre-v1.1 default:
 // s is returned unchanged.

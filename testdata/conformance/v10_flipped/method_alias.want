@@ -2,6 +2,6 @@
 exit 0
 == stdout
 method_alias.vhd:48:5: hint[sim/assert-note]: report note: a.count = 2, b.count = 1
-summary: 0 errors, 0 warnings, 1 hints, 1 files
+summary: 0 errors, 0 warnings, 1 hint, 1 file
 == stderr
 gohard: simulated method_alias_tb (seed 0): quiet

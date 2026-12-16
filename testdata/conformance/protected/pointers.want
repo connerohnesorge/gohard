@@ -3,6 +3,6 @@ exit 0
 == stdout
 pointers.vhd:39:5: hint[sim/assert-note]: report note: p = 6, r = 8
 pointers.vhd:44:5: hint[sim/assert-note]: report note: q is not null: true
-summary: 0 errors, 0 warnings, 2 hints, 1 files
+summary: 0 errors, 0 warnings, 2 hints, 1 file
 == stderr
 gohard: simulated pointers_tb (seed 0): quiet

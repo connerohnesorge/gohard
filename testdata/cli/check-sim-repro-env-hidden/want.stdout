@@ -1,2 +1,2 @@
 .gohard/traces/env_tb-0.repro.json:1:1: error[repro/non-reproducible]: .gohard/traces/env_tb-0.repro.json cannot be replayed: the run had environment variables (HOME, MODE) and a repro file does not store their values; run gohard check --sim with the same --tb, --seed and --env
-summary: 1 errors, 0 warnings, 0 hints, 0 files
+summary: 1 error, 0 warnings, 0 hints, 0 files

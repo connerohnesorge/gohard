@@ -182,7 +182,7 @@ func TestFmtWriteFailureKeepsOriginal(t *testing.T) {
 			wantOut := "a.vhd:1:1: error[format/write-failed]: cannot " +
 				"write formatted file: simenv: injected fault: no " +
 				"space left on device\n" +
-				"summary: 1 errors, 0 warnings, 0 hints, 2 files\n"
+				"summary: 1 error, 0 warnings, 0 hints, 2 files\n"
 			if out != wantOut {
 				t.Fatalf("stdout:\n%s\nwant:\n%s", out, wantOut)
 			}

@@ -1,1 +1,2 @@
 gohard: simulated div_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/div_tb-0.repro.json

@@ -11,6 +11,6 @@ asserts.vhd:29:5: warning[sim/assert-warning]: assertion warning: third warning
 asserts.vhd:30:5: hint[sim/assert-note]: report note: warnings 3
 asserts.vhd:32:5: hint[sim/assert-note]: report note: after clear 0
 asserts.vhd:34:5: hint[sim/assert-note]: report note: read severity warning
-summary: 0 errors, 3 warnings, 7 hints, 1 files
+summary: 0 errors, 3 warnings, 7 hints, 1 file
 == stderr
 gohard: simulated asserts_tb (seed 0): quiet

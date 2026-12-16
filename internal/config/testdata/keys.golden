@@ -2,42 +2,42 @@
 | bogus: 1
 exit 2
 gohard.yaml:1:1: error[config/unknown-key]: unknown key bogus
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == unknown key at psl
 | psl:
 |   bogus: 1
 exit 2
 gohard.yaml:2:3: error[config/unknown-key]: unknown key psl.bogus
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == unknown key at format
 | format:
 |   bogus: 1
 exit 2
 gohard.yaml:2:3: error[config/unknown-key]: unknown key format.bogus
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == unknown key at lint
 | lint:
 |   bogus: 1
 exit 2
 gohard.yaml:2:3: error[config/unknown-key]: unknown key lint.bogus
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == unknown key at inlay_hints
 | inlay_hints:
 |   bogus: 1
 exit 2
 gohard.yaml:2:3: error[config/unknown-key]: unknown key inlay_hints.bogus
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == unknown key at simulation
 | simulation:
 |   bogus: 1
 exit 2
 gohard.yaml:2:3: error[config/unknown-key]: unknown key simulation.bogus
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == unknown key at simulation.env
 | simulation:
@@ -45,21 +45,21 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     bogus: 1
 exit 2
 gohard.yaml:3:5: error[config/unknown-key]: unknown key simulation.env.bogus
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == unknown group
 | formats:
 |   x: 1
 exit 2
 gohard.yaml:1:1: error[config/unknown-key]: unknown key formats
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == duplicate standard
 | standard: "2019"
 | standard: "2019"
 exit 2
 gohard.yaml:2:1: error[config/duplicate-key]: duplicate key standard (first set on line 1)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set standard = "2019"
 
 == duplicate lenient
@@ -67,7 +67,7 @@ set standard = "2019"
 | lenient: true
 exit 2
 gohard.yaml:2:1: error[config/duplicate-key]: duplicate key lenient (first set on line 1)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set lenient = true
 
 == duplicate psl.comments
@@ -76,7 +76,7 @@ set lenient = true
 |   comments: true
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key psl.comments (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set psl.comments = true
 
 == duplicate psl.strict_keywords
@@ -85,7 +85,7 @@ set psl.comments = true
 |   strict_keywords: true
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key psl.strict_keywords (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set psl.strict_keywords = true
 
 == duplicate libraries
@@ -94,7 +94,7 @@ set psl.strict_keywords = true
 exit 2
 gohard.yaml:1:12: warning[config/redundant-default]: libraries is set to its default value {}
 gohard.yaml:2:1: error[config/duplicate-key]: duplicate key libraries (first set on line 1)
-summary: 1 errors, 1 warnings, 0 hints, 1 files
+summary: 1 error, 1 warning, 0 hints, 1 file
 set libraries = {}
 
 == duplicate allow_opaque
@@ -103,7 +103,7 @@ set libraries = {}
 exit 2
 gohard.yaml:1:15: warning[config/redundant-default]: allow_opaque is set to its default value []
 gohard.yaml:2:1: error[config/duplicate-key]: duplicate key allow_opaque (first set on line 1)
-summary: 1 errors, 1 warnings, 0 hints, 1 files
+summary: 1 error, 1 warning, 0 hints, 1 file
 set allow_opaque = []
 
 == duplicate defines
@@ -112,7 +112,7 @@ set allow_opaque = []
 exit 2
 gohard.yaml:1:10: warning[config/redundant-default]: defines is set to its default value {}
 gohard.yaml:2:1: error[config/duplicate-key]: duplicate key defines (first set on line 1)
-summary: 1 errors, 1 warnings, 0 hints, 1 files
+summary: 1 error, 1 warning, 0 hints, 1 file
 set defines = {}
 
 == duplicate format.indent
@@ -121,7 +121,7 @@ set defines = {}
 |   indent: 50
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key format.indent (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set format.indent = 50
 
 == duplicate format.keyword_case
@@ -130,7 +130,7 @@ set format.indent = 50
 |   keyword_case: "preserve"
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key format.keyword_case (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set format.keyword_case = "preserve"
 
 == duplicate format.align_ports
@@ -140,7 +140,7 @@ set format.keyword_case = "preserve"
 exit 2
 gohard.yaml:2:16: warning[config/redundant-default]: format.align_ports is set to its default value true
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key format.align_ports (first set on line 2)
-summary: 1 errors, 1 warnings, 0 hints, 1 files
+summary: 1 error, 1 warning, 0 hints, 1 file
 set format.align_ports = true
 
 == duplicate format.max_line_length
@@ -149,7 +149,7 @@ set format.align_ports = true
 |   max_line_length: 50
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key format.max_line_length (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set format.max_line_length = 50
 
 == duplicate lint.clock_edge_style
@@ -158,7 +158,7 @@ set format.max_line_length = 50
 |   clock_edge_style: "warning"
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key lint.clock_edge_style (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set lint.clock_edge_style = "warning"
 
 == duplicate lint.latch
@@ -168,7 +168,7 @@ set lint.clock_edge_style = "warning"
 exit 2
 gohard.yaml:2:10: warning[config/redundant-default]: lint.latch is set to its default value warning
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key lint.latch (first set on line 2)
-summary: 1 errors, 1 warnings, 0 hints, 1 files
+summary: 1 error, 1 warning, 0 hints, 1 file
 set lint.latch = "warning"
 
 == duplicate lint.sensitivity_list
@@ -178,7 +178,7 @@ set lint.latch = "warning"
 exit 2
 gohard.yaml:2:21: warning[config/redundant-default]: lint.sensitivity_list is set to its default value warning
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key lint.sensitivity_list (first set on line 2)
-summary: 1 errors, 1 warnings, 0 hints, 1 files
+summary: 1 error, 1 warning, 0 hints, 1 file
 set lint.sensitivity_list = "warning"
 
 == duplicate lint.unused_signal
@@ -188,7 +188,7 @@ set lint.sensitivity_list = "warning"
 exit 2
 gohard.yaml:2:18: warning[config/redundant-default]: lint.unused_signal is set to its default value warning
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key lint.unused_signal (first set on line 2)
-summary: 1 errors, 1 warnings, 0 hints, 1 files
+summary: 1 error, 1 warning, 0 hints, 1 file
 set lint.unused_signal = "warning"
 
 == duplicate inlay_hints.parameter_names
@@ -197,7 +197,7 @@ set lint.unused_signal = "warning"
 |   parameter_names: true
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key inlay_hints.parameter_names (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set inlay_hints.parameter_names = true
 
 == duplicate inlay_hints.types
@@ -206,7 +206,7 @@ set inlay_hints.parameter_names = true
 |   types: true
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key inlay_hints.types (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set inlay_hints.types = true
 
 == duplicate inlay_hints.values
@@ -215,7 +215,7 @@ set inlay_hints.types = true
 |   values: true
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key inlay_hints.values (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set inlay_hints.values = true
 
 == duplicate simulation.auto_run_on_save
@@ -224,7 +224,7 @@ set inlay_hints.values = true
 |   auto_run_on_save: true
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key simulation.auto_run_on_save (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set simulation.auto_run_on_save = true
 
 == duplicate simulation.testbenches
@@ -234,7 +234,7 @@ set simulation.auto_run_on_save = true
 exit 2
 gohard.yaml:2:16: warning[config/redundant-default]: simulation.testbenches is set to its default value []
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key simulation.testbenches (first set on line 2)
-summary: 1 errors, 1 warnings, 0 hints, 1 files
+summary: 1 error, 1 warning, 0 hints, 1 file
 set simulation.testbenches = []
 
 == duplicate simulation.seed
@@ -243,7 +243,7 @@ set simulation.testbenches = []
 |   seed: 50
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key simulation.seed (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set simulation.seed = 50
 
 == duplicate simulation.time_budget
@@ -252,7 +252,7 @@ set simulation.seed = 50
 |   time_budget: "2 ms"
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key simulation.time_budget (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set simulation.time_budget = 2 ms
 
 == duplicate simulation.delta_budget
@@ -261,7 +261,7 @@ set simulation.time_budget = 2 ms
 |   delta_budget: 50
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key simulation.delta_budget (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set simulation.delta_budget = 50
 
 == duplicate simulation.step_budget
@@ -270,7 +270,7 @@ set simulation.delta_budget = 50
 |   step_budget: 50
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key simulation.step_budget (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set simulation.step_budget = 50
 
 == duplicate simulation.stop_level
@@ -279,7 +279,7 @@ set simulation.step_budget = 50
 |   stop_level: "failure"
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key simulation.stop_level (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set simulation.stop_level = "failure"
 
 == duplicate simulation.dump_scope
@@ -289,7 +289,7 @@ set simulation.stop_level = "failure"
 exit 2
 gohard.yaml:2:15: warning[config/redundant-default]: simulation.dump_scope is set to its default value []
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key simulation.dump_scope (first set on line 2)
-summary: 1 errors, 1 warnings, 0 hints, 1 files
+summary: 1 error, 1 warning, 0 hints, 1 file
 set simulation.dump_scope = []
 
 == duplicate simulation.models
@@ -299,7 +299,7 @@ set simulation.dump_scope = []
 exit 2
 gohard.yaml:2:11: warning[config/redundant-default]: simulation.models is set to its default value {}
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key simulation.models (first set on line 2)
-summary: 1 errors, 1 warnings, 0 hints, 1 files
+summary: 1 error, 1 warning, 0 hints, 1 file
 set simulation.models = {}
 
 == duplicate simulation.env.epoch
@@ -309,7 +309,7 @@ set simulation.models = {}
 |     epoch: "2001-01-01T00:00:00Z"
 exit 2
 gohard.yaml:4:5: error[config/duplicate-key]: duplicate key simulation.env.epoch (first set on line 3)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 set simulation.env.epoch = 2001-01-01T00:00:00Z
 
 == duplicate simulation.env.vars
@@ -320,7 +320,7 @@ set simulation.env.epoch = 2001-01-01T00:00:00Z
 exit 2
 gohard.yaml:3:11: warning[config/redundant-default]: simulation.env.vars is set to its default value {}
 gohard.yaml:4:5: error[config/duplicate-key]: duplicate key simulation.env.vars (first set on line 3)
-summary: 1 errors, 1 warnings, 0 hints, 1 files
+summary: 1 error, 1 warning, 0 hints, 1 file
 set simulation.env.vars = {}
 
 == duplicate entry in libraries
@@ -329,7 +329,7 @@ set simulation.env.vars = {}
 |   LIB: [b]
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key libraries.LIB (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == duplicate entry in defines
 | defines:
@@ -337,7 +337,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |   foo: "2"
 exit 2
 gohard.yaml:3:3: error[config/duplicate-key]: duplicate key defines.foo (first set on line 2)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == duplicate entry in simulation.models
 | simulation:
@@ -346,7 +346,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |     L.U: b.vhd
 exit 2
 gohard.yaml:4:5: error[config/duplicate-key]: duplicate key simulation.models.L.U (first set on line 3)
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == duplicate entry in simulation.env.vars (case-sensitive)
 | simulation:
@@ -358,4 +358,4 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 exit 2
 gohard.yaml:5:10: error[config/unquoted-bool]: simulation.env.vars.a: y reads as a YAML 1.1 boolean; quote it: "y"
 gohard.yaml:6:7: error[config/duplicate-key]: duplicate key simulation.env.vars.A (first set on line 4)
-summary: 2 errors, 0 warnings, 0 hints, 1 files
+summary: 2 errors, 0 warnings, 0 hints, 1 file

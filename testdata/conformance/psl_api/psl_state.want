@@ -10,6 +10,6 @@ psl_state.vhd:34:7: hint[sim/assert-note]: report note: cover asserts: failed fa
 psl_state.vhd:34:7: hint[sim/assert-note]: report note: covered: failed false, covered true, asserts covered true, cover asserts false, warnings 0
 psl_state.vhd:34:7: hint[sim/assert-note]: report note: failed: failed true, covered false, asserts covered true, cover asserts true, warnings 1
 psl_state.vhd:34:7: hint[sim/assert-note]: report note: start: failed false, covered false, asserts covered false, cover asserts false, warnings 0
-summary: 0 errors, 3 warnings, 6 hints, 1 files
+summary: 0 errors, 3 warnings, 6 hints, 1 file
 == stderr
 gohard: simulated psl_state_tb (seed 0): stopped

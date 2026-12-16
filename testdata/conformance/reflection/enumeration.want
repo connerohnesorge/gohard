@@ -5,6 +5,6 @@ enumeration.vhd:18:5: hint[sim/assert-note]: report note: pos 1, image green
 enumeration.vhd:19:5: hint[sim/assert-note]: report note: COLOR: length 3, left red, right blue, low red, high blue, ascending true
 enumeration.vhd:23:5: hint[sim/assert-note]: report note: literal 1 green, blue at 2
 enumeration.vhd:25:5: hint[sim/assert-note]: report note: character 65 'A', bit '1' at 1
-summary: 0 errors, 0 warnings, 4 hints, 1 files
+summary: 0 errors, 0 warnings, 4 hints, 1 file
 == stderr
 gohard: simulated enumeration_tb (seed 0): quiet

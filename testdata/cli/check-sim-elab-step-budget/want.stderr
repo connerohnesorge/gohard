@@ -1,1 +1,2 @@
 gohard: simulated elab_tb (seed 0): budget-exceeded
+gohard: repro: gohard check --repro .gohard/traces/elab_tb-0.repro.json

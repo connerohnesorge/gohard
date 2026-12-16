@@ -12,9 +12,9 @@ Content-Length: 154
 
 {"seq":6,"type":"response","request_seq":4,"success":true,"command":"configurationDone"}Content-Length: 122
 
-{"seq":7,"type":"event","event":"output","body":{"category":"console","output":"gohard: simulated tb (seed 0): failed\n"}}Content-Length: 325
+{"seq":7,"type":"event","event":"output","body":{"category":"console","output":"gohard: simulated tb (seed 0): failed\n"}}Content-Length: 322
 
-{"seq":8,"type":"event","event":"output","body":{"category":"console","output":"tb.vhd:18:10: error[unsupported/construct]: impure function calls during elaboration is not supported yet, please report\ntb.vhd:18:10: warning[lint/unused-signal]: signal s is never assigned\nsummary: 1 errors, 1 warnings, 0 hints, 1 files\n"}}Content-Length: 63
+{"seq":8,"type":"event","event":"output","body":{"category":"console","output":"tb.vhd:18:10: error[unsupported/construct]: impure function calls during elaboration is not supported yet, please report\ntb.vhd:18:10: warning[lint/unused-signal]: signal s is never assigned\nsummary: 1 error, 1 warning, 0 hints, 1 file\n"}}Content-Length: 63
 
 {"seq":9,"type":"event","event":"exited","body":{"exitCode":2}}Content-Length: 46
 

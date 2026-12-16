@@ -41,4 +41,4 @@ DesignFile 0..92
         Semicolon 90..91 ";"
     lead Newline "\n"
   EOF 92..92 ""
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file

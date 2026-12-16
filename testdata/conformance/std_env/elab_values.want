@@ -12,6 +12,6 @@ elab_values.vhd:35:10: warning[lint/unused-signal]: signal unset_s is never assi
 elab_values.vhd:37:10: warning[lint/unused-signal]: signal secs is never assigned
 elab_values.vhd:46:5: hint[sim/assert-note]: report note: 2019 2019! 5
 elab_values.vhd:47:5: hint[sim/assert-note]: report note: 30 34 []
-summary: 0 errors, 7 warnings, 4 hints, 1 files
+summary: 0 errors, 7 warnings, 4 hints, 1 file
 == stderr
 gohard: simulated elab_values_tb (seed 0): quiet

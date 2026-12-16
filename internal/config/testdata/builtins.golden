@@ -4,7 +4,7 @@
 |   USER: "1"
 exit 2
 gohard.yaml:2:3: error[config/builtin-define]: TOOL_EDITION is a built-in conditional-analysis identifier and cannot be defined
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == tool_edition
 | defines:
@@ -12,7 +12,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |   USER: "1"
 exit 2
 gohard.yaml:2:3: error[config/builtin-define]: tool_edition is a built-in conditional-analysis identifier and cannot be defined
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == TOOL_NAME
 | defines:
@@ -20,7 +20,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |   USER: "1"
 exit 2
 gohard.yaml:2:3: error[config/builtin-define]: TOOL_NAME is a built-in conditional-analysis identifier and cannot be defined
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == tool_name
 | defines:
@@ -28,7 +28,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |   USER: "1"
 exit 2
 gohard.yaml:2:3: error[config/builtin-define]: tool_name is a built-in conditional-analysis identifier and cannot be defined
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == TOOL_TYPE
 | defines:
@@ -36,7 +36,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |   USER: "1"
 exit 2
 gohard.yaml:2:3: error[config/builtin-define]: TOOL_TYPE is a built-in conditional-analysis identifier and cannot be defined
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == tool_type
 | defines:
@@ -44,7 +44,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |   USER: "1"
 exit 2
 gohard.yaml:2:3: error[config/builtin-define]: tool_type is a built-in conditional-analysis identifier and cannot be defined
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == TOOL_VENDOR
 | defines:
@@ -52,7 +52,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |   USER: "1"
 exit 2
 gohard.yaml:2:3: error[config/builtin-define]: TOOL_VENDOR is a built-in conditional-analysis identifier and cannot be defined
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == tool_vendor
 | defines:
@@ -60,7 +60,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |   USER: "1"
 exit 2
 gohard.yaml:2:3: error[config/builtin-define]: tool_vendor is a built-in conditional-analysis identifier and cannot be defined
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == TOOL_VERSION
 | defines:
@@ -68,7 +68,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |   USER: "1"
 exit 2
 gohard.yaml:2:3: error[config/builtin-define]: TOOL_VERSION is a built-in conditional-analysis identifier and cannot be defined
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == tool_version
 | defines:
@@ -76,7 +76,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |   USER: "1"
 exit 2
 gohard.yaml:2:3: error[config/builtin-define]: tool_version is a built-in conditional-analysis identifier and cannot be defined
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == VHDL_VERSION
 | defines:
@@ -84,7 +84,7 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |   USER: "1"
 exit 2
 gohard.yaml:2:3: error[config/builtin-define]: VHDL_VERSION is a built-in conditional-analysis identifier and cannot be defined
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == vhdl_version
 | defines:
@@ -92,4 +92,4 @@ summary: 1 errors, 0 warnings, 0 hints, 1 files
 |   USER: "1"
 exit 2
 gohard.yaml:2:3: error[config/builtin-define]: vhdl_version is a built-in conditional-analysis identifier and cannot be defined
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file

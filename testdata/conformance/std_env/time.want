@@ -10,6 +10,6 @@ time.vhd:28:5: hint[sim/assert-note]: report note: minus = 2000-02-29T23:00:00.5
 time.vhd:30:5: hint[sim/assert-note]: report note: difference = 82800.50
 time.vhd:31:5: hint[sim/assert-note]: report note: TIME_TO_SECONDS(1500 ms) = 1.5
 time.vhd:33:5: hint[sim/assert-note]: report note: SECONDS_TO_TIME(2.5) = 2500000000000000 fs
-summary: 0 errors, 0 warnings, 9 hints, 1 files
+summary: 0 errors, 0 warnings, 9 hints, 1 file
 == stderr
 gohard: simulated time_tb (seed 0): quiet
