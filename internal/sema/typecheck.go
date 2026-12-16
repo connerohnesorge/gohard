@@ -2,6 +2,7 @@ package sema
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
@@ -348,6 +349,35 @@ func (a *analyzer) recordOthers(c cst.Node, want *Type, covered []bool,
 			want.Name())
 	}
 	return t
+}
+
+// recordElement marks the element i of the record type b as given by
+// the association or choice n of an aggregate. An element given twice
+// is reported (LRM 9.3.3.2) unless wrong is set, which it then sets.
+func (a *analyzer) recordElement(n cst.Node, b *Type, i int,
+	covered []bool, wrong *bool,
+) {
+	if covered[i] && !*wrong {
+		*wrong = true
+		a.semaError(n.Span(), "element "+b.Fields[i].Text+" of "+
+			b.Name()+" already has a value")
+	}
+	covered[i] = true
+}
+
+// recordComplete reports the elements of the record type b that the
+// aggregate n gives no value (LRM 9.3.3.2).
+func (a *analyzer) recordComplete(n cst.Node, b *Type, covered []bool) {
+	var none []string
+	for i, f := range b.Fields {
+		if !covered[i] {
+			none = append(none, f.Text)
+		}
+	}
+	if len(none) > 0 {
+		a.semaError(n.Span(), "the aggregate gives no value for "+
+			strings.Join(none, ", ")+" of "+b.Name())
+	}
 }
 
 // positionalAfterOthers reports a positional association after the

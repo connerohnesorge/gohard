@@ -203,16 +203,24 @@ func matchSub(d *Decl, acts []actual, want *Type, proc bool,
 		return c
 	}
 	used := make([]bool, len(params))
+	whole := make([]bool, len(params)) // used as a whole
 	c.formals = make([]*Decl, len(acts))
 	score := 1
 	for i, ac := range acts {
 		var p *Decl
 		if ac.formal != "" {
 			for j, q := range params {
-				if q.Name == ac.formal {
-					p = q
-					used[j] = true
+				if q.Name != ac.formal {
+					continue
 				}
+				if whole[j] || used[j] && ac.fpart.IsZero() {
+					// LRM 6.5.7.1: associated at most once.
+					c.reason = "already has an actual for " + q.Text
+					c.near = 0
+					return c
+				}
+				p = q
+				used[j], whole[j] = true, ac.fpart.IsZero()
 			}
 			if p == nil {
 				c.reason = "has no parameter " + string(ac.formal)
@@ -227,7 +235,7 @@ func matchSub(d *Decl, acts []actual, want *Type, proc bool,
 				return c
 			}
 			p = params[i]
-			used[i] = true
+			used[i], whole[i] = true, true
 		}
 		c.formals[i] = p
 		if ac.open {
@@ -1189,14 +1197,13 @@ func (a *analyzer) actualClass(f *Decl, ac actual) {
 	if f.Class == ClassSignal {
 		want = "signal"
 	}
+	if f.Class == ClassVariable && ac.e.Kind == ExprConversion &&
+		len(ac.e.Args) == 1 {
+		ac.e = ac.e.Args[0] // LRM 4.2.2.2: a converted variable
+	}
 	d := actualObject(ac.e)
 	if d == nil {
-		switch ac.e.Kind {
-		case ExprLiteral, ExprPhysical, ExprCall, ExprAggregate,
-			ExprAllocator:
-		default:
-			// An external name, an allocated object, an implicit
-			// signal ('DELAYED): an object GoHard does not track.
+		if untrackedObject(ac.e, f.Class) {
 			return
 		}
 		a.semaError(ac.node.Span(), "the actual for "+want+" parameter "+
@@ -1215,6 +1222,47 @@ func (a *analyzer) actualClass(f *Decl, ac actual) {
 		return
 	}
 	a.actualMode(f, d, ac, want)
+}
+
+// untrackedObject reports whether e, whose declaration actualObject
+// does not find, may still name an object of class c: an external name
+// or an erroneous one, an allocated object, which is a variable, or an
+// implicit signal ('DELAYED).
+func untrackedObject(e *Expr, c ObjClass) bool {
+	for range 64 {
+		if e == nil {
+			return true
+		}
+		switch e.Kind {
+		case ExprSelect, ExprIndex, ExprSlice:
+			e = e.Prefix
+		case ExprName:
+			if e.Decl == nil || e.Decl.Kind != DeclAlias ||
+				e.Decl.Value == nil {
+				return true
+			}
+			e = e.Decl.Value
+		case ExprUnknown:
+			return true
+		case ExprDeref:
+			return c == ClassVariable
+		case ExprAttr:
+			return c == ClassSignal && implicitSignal(e.Attr)
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// implicitSignal reports whether the attribute k of a signal is itself
+// a signal (LRM 16.2).
+func implicitSignal(k Key) bool {
+	switch k {
+	case "delayed", "stable", "quiet", "transaction":
+		return true
+	}
+	return false
 }
 
 // actualMode reports an actual whose mode does not allow the formal's

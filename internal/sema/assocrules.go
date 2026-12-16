@@ -6,6 +6,7 @@ package sema
 // a formal port and of the port that is its actual (LRM 6.5.6.3).
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
@@ -71,6 +72,7 @@ func (a *analyzer) mapRules(as []Association, region *Region, k DeclKind,
 	}
 	whole := map[*Decl]bool{}
 	given := map[*Decl]bool{}
+	parts := map[*Decl][][]partSel{}
 	for _, x := range as {
 		if x.Formal == nil {
 			if !x.Node.IsZero() {
@@ -86,6 +88,14 @@ func (a *analyzer) mapRules(as []Association, region *Region, k DeclKind,
 					" already has an actual")
 			}
 			whole[f] = true
+		} else {
+			fn := cst.AssociationElement{Node: x.Node}.Formal().Node
+			p := a.partSels(fn)
+			if whole[f] || overlapsAny(p, parts[f]) {
+				a.semaError(x.Node.Span(), a.text(fn)+" of "+k.String()+
+					" "+f.Text+" already has an actual")
+			}
+			parts[f] = append(parts[f], p)
 		}
 		open := x.Actual == nil
 		if !open || !wholeFormal(x) {
@@ -414,4 +424,94 @@ func validOperatorSymbol(s string) bool {
 		return true
 	}
 	return false
+}
+
+// partSel is one selector of a formal part: a record element, or the
+// positions lo to hi of an index or slice, of which text is the source
+// when they are not known.
+type partSel struct {
+	field  Key
+	lo, hi int64
+	known  bool
+	text   string
+}
+
+// partSels returns the selectors of the formal part fn after the
+// formal itself, outermost first. Nil stands for a form it does not
+// read (a conversion).
+func (a *analyzer) partSels(fn cst.Node) []partSel {
+	saved := a.quiet
+	a.quiet = true
+	defer func() { a.quiet = saved }()
+	rng := func(n cst.Node) partSel {
+		p := partSel{text: lowerASCII(a.text(n))}
+		if isRangeSyntax(n) {
+			l, r, down, ok := litRange(a.std, a.discreteRange(n, nil))
+			if down {
+				l, r = r, l
+			}
+			p.lo, p.hi, p.known = l, r, ok
+			return p
+		}
+		v, ok := choiceValue(a.std, a.expr(n, nil))
+		p.lo, p.hi, p.known = v, v, ok
+		return p
+	}
+	var out []partSel
+	for {
+		switch fn.Kind() {
+		case cst.KindSelectedName:
+			s := cst.SelectedName{Node: fn}
+			out = append(out, partSel{field: TokenKey(s.Suffix())})
+			fn = s.Prefix().Node
+		case cst.KindCallOrIndexName:
+			c := cst.CallOrIndexName{Node: fn}
+			var args []partSel
+			for item := range c.Args().Items() {
+				args = append(args, rng(item.Actual().Node))
+			}
+			slices.Reverse(args)
+			out = append(out, args...)
+			fn = c.Prefix().Node
+		case cst.KindSliceName:
+			out = append(out, rng(sliceRange(cst.SliceName{Node: fn})))
+			fn = cst.SliceName{Node: fn}.Prefix().Node
+		default:
+			slices.Reverse(out)
+			return out
+		}
+	}
+}
+
+// overlapsAny reports whether the formal part p surely shares an
+// element with one of ps (LRM 6.5.7.1: each is associated once).
+func overlapsAny(p []partSel, ps [][]partSel) bool {
+	return len(p) > 0 && slices.ContainsFunc(ps, func(q []partSel) bool {
+		return len(q) > 0 && overlaps(p, q)
+	})
+}
+
+func overlaps(p, q []partSel) bool {
+	for i := range min(len(p), len(q)) {
+		x, y := p[i], q[i]
+		switch {
+		case x.field != y.field:
+			return false
+		case x.field != "":
+		case x.known && y.known:
+			if x.lo > x.hi || y.lo > y.hi || x.hi < y.lo || y.hi < x.lo {
+				return false
+			}
+			if x.lo != y.lo || x.hi != y.hi {
+				// Overlapping slices: selectors after them do not
+				// line up.
+				return len(p) == i+1 && len(q) == i+1 ||
+					x.lo <= y.lo && y.hi <= x.hi && len(p) == i+1 ||
+					y.lo <= x.lo && x.hi <= y.hi && len(q) == i+1
+			}
+		case x.text != y.text:
+			return false // not known to be the same
+		}
+	}
+	return true
 }
