@@ -63,7 +63,7 @@ func (p *Parser) declarativePart(r DeclRegion, stop token.Set) {
 		if p.inactive(item) {
 			continue
 		}
-		if p.atEOF() || p.atAny(stop) {
+		if p.atEOF() || p.atAny(stop) || p.atNextUnit(false) {
 			break
 		}
 		if !item() {
@@ -90,7 +90,7 @@ func (p *Parser) statementPart(stop token.Set) {
 		if p.inactive(p.parseConcurrentStatement) {
 			continue
 		}
-		if p.atEOF() || p.atAny(stop) {
+		if p.atEOF() || p.atAny(stop) || p.atNextUnit(true) {
 			break
 		}
 		if !p.parseConcurrentStatement() {
@@ -118,7 +118,7 @@ func (p *Parser) sequenceOfStatements(stop token.Set) {
 		if p.inactive(p.parseSequentialStatement) {
 			continue
 		}
-		if p.atEOF() || p.atAny(stop) {
+		if p.atEOF() || p.atAny(stop) || p.atNextUnit(true) {
 			break
 		}
 		if !p.parseSequentialStatement() {
@@ -139,11 +139,33 @@ func (p *Parser) recoverItem(sync token.Set) {
 	}
 	p.open(cst.KindErrorNode)
 	p.bump()
-	for !p.atEOF() && !p.atAny(sync) {
+	for !p.atEOF() && !p.atAny(sync) && !p.atNextUnit(true) {
 		if p.eat(token.Semicolon) {
 			break
 		}
 		p.bump()
 	}
 	p.close()
+}
+
+// atNextUnit reports whether the current token starts the next design
+// unit, so the `end` of the open one is missing (#131): a reserved word
+// no declarative part can hold or, with stmts, no statement part. In a
+// statement part `entity e` and `configuration c` may be an
+// instantiation that lacks its label.
+func (p *Parser) atNextUnit(stmts bool) bool {
+	switch {
+	case p.atKw(token.KwLibrary), p.atKw(token.KwArchitecture):
+		return true
+	case p.atKw(token.KwContext):
+		// An identifier before VHDL-2008.
+		return p.nthIsIdent(1)
+	case p.atKw(token.KwEntity):
+		return !stmts || p.nthIsKw(2, token.KwIs)
+	case p.atKw(token.KwConfiguration):
+		return !stmts || p.nthIsKw(2, token.KwOf)
+	case p.atKw(token.KwPackage):
+		return stmts
+	}
+	return false
 }

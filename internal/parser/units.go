@@ -32,6 +32,9 @@ func (p *Parser) parseDesignFile() {
 				"package, configuration, context or a PSL verification " +
 				"unit), found " + p.describeCurrent())
 			before := p.emitted
+			if p.atKw(token.KwEnd) {
+				p.strayEnd()
+			}
 			p.recover(unitFirst)
 			if p.emitted == before {
 				p.skipOne("unexpected " + p.describeCurrent())
@@ -39,6 +42,21 @@ func (p *Parser) parseDesignFile() {
 		}
 	}
 	p.finish()
+	p.close()
+}
+
+// strayEnd skips an `end [unit words] [name] [;]` that closes nothing,
+// so its `architecture` or `entity` does not start a design unit.
+func (p *Parser) strayEnd() {
+	p.open(cst.KindErrorNode)
+	p.bump()
+	if p.atAny(unitFirst) && !p.nthIsKw(2, token.KwIs) &&
+		!p.nthIsKw(2, token.KwOf) {
+		p.bump()
+	}
+	p.eatKw(token.KwBody)
+	p.identOpt()
+	p.eat(token.Semicolon)
 	p.close()
 }
 
@@ -307,9 +325,27 @@ func (p *Parser) parseContextDecl() {
 }
 
 // endClause parses `end [kws...] [designator] ;` into an EndClause. With
-// required the keywords must be present (end for, end units).
+// required the keywords must be present (end for, end units). At the next
+// design unit, or at the `end` of an enclosing construct (outerEnd), it
+// reports the error and inserts `end ;` without consuming anything
+// (#131).
 func (p *Parser) endClause(required bool, kws ...token.Kind) {
 	p.open(cst.KindEndClause)
+	want := ""
+	switch {
+	case p.atNextUnit(true):
+		want = describeKind(token.KwEnd)
+	case !required && len(kws) > 0 && p.atKw(token.KwEnd) &&
+		p.outerEnd(kws[0]):
+		want = "end " + kws[0].Text()
+	}
+	if want != "" {
+		p.errorExpected(want)
+		p.missing(token.KwEnd)
+		p.missing(token.Semicolon)
+		p.close()
+		return
+	}
 	p.expectKw(token.KwEnd)
 	if len(kws) > 0 && (required || p.atKw(kws[0])) {
 		for _, k := range kws {
@@ -324,6 +360,27 @@ func (p *Parser) endClause(required bool, kws ...token.Kind) {
 	}
 	p.expect(token.Semicolon)
 	p.close()
+}
+
+// outerEnd reports whether the current `end` names another construct
+// that the one closed by `end own` is in. Any other wrong word
+// (`end procedure` after a function) closes this one.
+func (p *Parser) outerEnd(own token.Kind) bool {
+	outer := []token.Kind{token.KwEntity, token.KwArchitecture,
+		token.KwPackage, token.KwConfiguration}
+	if own == token.KwFunction || own == token.KwProcedure {
+		outer = append(outer, token.KwProcess, token.KwBlock,
+			token.KwGenerate, token.KwProtected)
+	}
+	if p.nthIsKw(1, own) {
+		return false
+	}
+	for _, k := range outer {
+		if p.nthIsKw(1, k) {
+			return true
+		}
+	}
+	return false
 }
 
 // parseGenericClause parses `generic ( interface_list ) ;`.
