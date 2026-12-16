@@ -5,6 +5,7 @@ package sema
 // `for i1, i2 : comp use entity lib.e(a);` may name.
 
 import (
+	"math"
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
@@ -476,4 +477,58 @@ func (a *analyzer) disconnectRules(n cst.Node, r named) {
 	}
 	a.semaError(n.Span(), "signal "+a.text(n)+" in a disconnection "+
 		"specification is not a guarded signal (LRM 7.4)")
+}
+
+// TypeInBlock types the expression or discrete range n of the
+// configuration declaration u, whose names are those visible in the
+// block it configures (LRM 12.3): reg is the region of that block and
+// comp the component whose generics are visible before it, or nil. A
+// configuration does not depend on its architecture, so only
+// elaboration can type such a name. A range gives an ExprRange. The
+// result r is only read.
+func (r *Result) TypeInBlock(u *Unit, reg *Region, comp *Decl,
+	n cst.Node, want *Type,
+) (*Expr, []diag.Diagnostic) {
+	// The scratch unit takes what the analysis records; its level lets
+	// it read every unit.
+	x := &Unit{Kind: u.Kind, Name: u.Name, Library: u.Library, Of: u.Of,
+		File: u.File, Node: u.Node, Lib: u.Lib, Index: -1,
+		Level: math.MaxInt}
+	a := &analyzer{s: &session{std: r.Standard, base: r.Bundle,
+		libs: r.libs}, u: x, f: u.File, std: r.Standard, cur: reg}
+	if comp != nil && comp.Region != nil {
+		a.cur = &Region{Kind: RegionComponent, Owner: comp, Parent: reg,
+			File: u.File, Span: n.Span(), Unit: x,
+			Includes: []*Region{comp.Region}}
+	}
+	if !isRangeSyntax(n) {
+		e := a.operand(n, want)
+		if e.Kind != ExprTypeMark {
+			a.settle(e, want)
+			if !want.Unknown() {
+				a.expect(e, want, n)
+			}
+		}
+		return e, x.diags
+	}
+	rc := a.discreteRange(n, want)
+	return &Expr{Kind: ExprRange, Node: n, Range: rc, Type: want}, x.diags
+}
+
+// GloballyStatic reports whether e is a globally static expression or
+// range (LRM 9.4.3), as far as it is known.
+func GloballyStatic(e *Expr) bool {
+	es := []*Expr{e}
+	if e != nil && e.Kind == ExprRange {
+		if e.Range == nil {
+			return true
+		}
+		es = []*Expr{e.Range.Left, e.Range.Right}
+	}
+	for _, x := range es {
+		if st, known := globallyStatic(x, 0); known && !st {
+			return false
+		}
+	}
+	return true
 }

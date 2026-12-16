@@ -244,3 +244,109 @@ end;
 		t.Errorf("diagnostics: %v", h.Diagnostics)
 	}
 }
+
+// indexDesign configures for generates by index specifications that are
+// not literals, and binds generics to names of the architecture (#130).
+const indexDesign = `
+entity leaf is
+  generic (t : string := "default"; w : natural := 0);
+end;
+architecture rtl of leaf is begin end;
+
+package kp is constant three : natural := 3; end;
+
+entity top is generic (n : natural := 8); end;
+architecture rtl of top is
+  type color is (red, green, blue);
+  constant k : natural := 1;
+  component leaf is
+    generic (w : natural := 5);
+  end component;
+  for u : leaf use entity work.leaf generic map (w => n + w);
+begin
+  gi: for i in 0 to 4 generate
+    l: leaf;
+  end generate;
+  gc: for c in color generate
+    l: leaf;
+  end generate;
+  u: leaf;
+end;
+
+use work.kp.all;
+configuration cfg of top is
+  for rtl
+    for gi(0) for l : leaf use entity work.leaf generic map (t => "zero");
+      end for; end for;
+    for gi(k) for l : leaf use entity work.leaf generic map (t => "byconst");
+      end for; end for;
+    for gi(2 downto 2) for l : leaf
+      use entity work.leaf generic map (t => "two", w => n); end for; end for;
+    for gi(three) for l : leaf use entity work.leaf generic map (t => "three");
+      end for; end for;
+    for gc(green) for l : leaf
+      use entity work.leaf generic map (t => "green"); end for; end for;
+    for gc(blue to blue) for l : leaf
+      use entity work.leaf generic map (t => "blue"); end for; end for;
+  end for;
+end configuration;
+`
+
+// TestIndexSpecifications: every index specification picks its own
+// iterations, and a binding's generic map sees the architecture.
+func TestIndexSpecifications(t *testing.T) {
+	r := analyze(t, map[string]string{"c.vhd": indexDesign})
+	h := Build(r, Options{Tops: []string{"cfg"}})
+	want := `top entity work.top(rtl) config work.cfg n=8
+  top.gi(0) for-generate
+    top.gi(0).l entity work.leaf(rtl) t="zero" w=5
+  top.gi(1) for-generate
+    top.gi(1).l entity work.leaf(rtl) t="byconst" w=5
+  top.gi(2) for-generate
+    top.gi(2).l entity work.leaf(rtl) t="two" w=8
+  top.gi(3) for-generate
+    top.gi(3).l entity work.leaf(rtl) t="three" w=5
+  top.gi(4) for-generate
+    top.gi(4).l entity work.leaf(rtl) t="default" w=5
+  top.gc(red) for-generate
+    top.gc(red).l entity work.leaf(rtl) t="default" w=5
+  top.gc(green) for-generate
+    top.gc(green).l entity work.leaf(rtl) t="green" w=5
+  top.gc(blue) for-generate
+    top.gc(blue).l entity work.leaf(rtl) t="blue" w=5
+  top.u entity work.leaf(rtl) t="default" w=13
+`
+	if got := h.Dump(); got != want {
+		t.Errorf("configured:\n%s\nwant:\n%s", got, want)
+	}
+	if len(h.Diagnostics)+len(r.Diagnostics) != 0 {
+		t.Errorf("diagnostics: %v %v", r.Diagnostics, h.Diagnostics)
+	}
+}
+
+// TestIndexSpecificationErrors: an index specification without a static
+// value is reported once and configures no iteration.
+func TestIndexSpecificationErrors(t *testing.T) {
+	for _, c := range []struct{ spec, want string }{
+		{"s", "globally static"},
+		{"nosuch", "nosuch"},
+		{"true", "boolean"},
+		{"1 / 0", "division by zero"},
+	} {
+		src := strings.Replace(indexDesign, "gi(k)", "gi("+c.spec+")", 1)
+		src = strings.Replace(src, "  constant k", "  signal s : natural;\n"+
+			"  constant k", 1)
+		r := analyze(t, map[string]string{"c.vhd": src})
+		h := Build(r, Options{Tops: []string{"cfg"}})
+		if len(h.Diagnostics) != 1 || h.Diagnostics[0].Path != "c.vhd" ||
+			!strings.Contains(strings.ToLower(h.Diagnostics[0].Message),
+				c.want) {
+			t.Errorf("gi(%s): diagnostics %v, want one with %q", c.spec,
+				h.Diagnostics, c.want)
+		}
+		if got := h.Dump(); !strings.Contains(got,
+			`top.gi(1).l entity work.leaf(rtl) t="default"`) {
+			t.Errorf("gi(%s): bound\n%s", c.spec, got)
+		}
+	}
+}

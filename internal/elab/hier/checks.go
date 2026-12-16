@@ -60,6 +60,12 @@ func (b *builder) generics(in *Instance, s *sema.Stmt, bd *binding,
 	isPartial := func(g *sema.Decl) bool { return partial[g] }
 	comp := map[sema.Key]Generic{}
 	compEv := b.base.Fresh()
+	// The actuals of a binding indication see the generics of the
+	// component and the names of the block around the instance (#130).
+	bindEv := parent
+	if bindEv == nil {
+		bindEv = compEv
+	}
 	if s.Component != nil {
 		for _, g := range interfaceDecls(s.Component.Region, true) {
 			gen := Generic{Decl: g}
@@ -69,6 +75,7 @@ func (b *builder) generics(in *Instance, s *sema.Stmt, bd *binding,
 				if a != nil && a.Kind == sema.ExprTypeMark {
 					gen.Type = a.Type
 					compEv = compEv.BindType(g, a.Type)
+					bindEv = bindEv.BindType(g, a.Type)
 				}
 			case g.Kind != sema.DeclGeneric:
 			case isPartial(g):
@@ -82,6 +89,7 @@ func (b *builder) generics(in *Instance, s *sema.Stmt, bd *binding,
 			}
 			if gen.Known {
 				compEv = compEv.Bind(g, gen.Value)
+				bindEv = bindEv.Bind(g, gen.Value)
 			}
 			comp[g.Name] = gen
 		}
@@ -113,7 +121,7 @@ func (b *builder) generics(in *Instance, s *sema.Stmt, bd *binding,
 		case s.Component == nil && isPartial(g):
 			gen.Err = eval.NotStatic("generic " + g.Text)
 		case ba != nil:
-			b.value(in, &gen, compEv, child, ba.actual, g)
+			b.value(in, &gen, bindEv, child, ba.actual, g)
 		case s.Component == nil && actual(g) != nil:
 			b.value(in, &gen, parent, child, actual(g), g)
 		case s.Component != nil && fromComp:
