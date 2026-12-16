@@ -1,0 +1,3 @@
+e.vhd:6:24: hint[sim/assert-note]: report note: q called
+e.vhd:12:24: hint[sim/assert-note]: report note: p called
+summary: 0 errors, 0 warnings, 2 hints, 1 files

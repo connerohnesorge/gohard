@@ -137,8 +137,10 @@ func (p *Parser) concNameStmt(m cst.Checkpoint, labelled bool) {
 		p.close()
 		return
 	}
-	if p.atCallMaps() && (!labelled || p.atKw(token.KwParameter)) {
-		// A 2019 call with maps; labelled `generic map` instantiates.
+	if p.atCallMaps() && (!labelled || p.atKw(token.KwParameter) ||
+		p.genericMapThenParen()) {
+		// A 2019 call with maps; labelled `generic map` instantiates
+		// unless parameters follow it (#132).
 		p.exCallMaps(nm)
 	}
 	switch {
@@ -175,6 +177,35 @@ func (p *Parser) plainNameThenSemi() bool {
 		default:
 			return false
 		}
+	}
+	return false
+}
+
+// genericMapThenParen reports whether `generic map ( ... ) (` follows:
+// a call with a generic map and parameters, not an instantiation.
+func (p *Parser) genericMapThenParen() bool {
+	if !p.atKw(token.KwGeneric) || p.nth(2) != token.LParen {
+		return false
+	}
+	depth := 0
+	i := p.nthIdx(2)
+	for range 10000 {
+		if i < 0 {
+			return false
+		}
+		switch p.buf[i].Kind {
+		case token.LParen:
+			depth++
+		case token.RParen:
+			depth--
+			if depth == 0 {
+				j := p.nthIdxFrom(i+1, 0)
+				return j >= 0 && p.buf[j].Kind == token.LParen
+			}
+		case token.Semicolon, token.EOF:
+			return false
+		}
+		i = p.nthIdxFrom(i+1, 0)
 	}
 	return false
 }
