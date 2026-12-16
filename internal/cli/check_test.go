@@ -132,7 +132,7 @@ func TestCheckDuplicatesCountOnce(t *testing.T) {
 	code := Run(context.Background(), e, []string{"check", "rtl/a.vhd",
 		"rtl", ".", "./rtl/../rtl/a.vhd",
 		filepath.Join(dir, "rtl", "a.vhd")})
-	if code != 0 || !strings.HasSuffix(out.String(), ", 1 files\n") {
+	if code != 0 || !strings.HasSuffix(out.String(), ", 1 file\n") {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
 }

@@ -480,7 +480,7 @@ func TestDAPStdio(t *testing.T) {
 		code, out := d.ended()
 		for _, want := range []string{"assert_fail: sum wrapped to 2",
 			"assert_fail: expected 12, got 11", "halted at 30 ns",
-			"summary: 1 errors, 1 warnings, 1 hints"} {
+			"summary: 1 error, 1 warning, 1 hint"} {
 			if !strings.Contains(out, want) {
 				t.Errorf("output lacks %q:\n%s", want, out)
 			}

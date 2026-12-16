@@ -7,3 +7,4 @@ psl_asserts.vhd:28:5: hint[sim/assert-note]: report note: enabled true
 summary: 1 error, 0 warnings, 2 hints, 1 file
 == stderr
 gohard: simulated psl_asserts_tb (seed 0): halted
+gohard: repro: gohard check --repro .gohard/traces/psl_asserts_tb-0.repro.json

@@ -6,3 +6,4 @@ no_return.vhd:20:5: hint[sim/assert-note]: report note: f(11) = 1
 summary: 1 error, 0 warnings, 1 hint, 1 file
 == stderr
 gohard: simulated no_return_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/no_return_tb-0.repro.json

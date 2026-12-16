@@ -11,3 +11,4 @@ runtime.vhd:48:5: hint[sim/assert-note]: report note: wa(1) 1010
 summary: 1 error, 2 warnings, 4 hints, 1 file
 == stderr
 gohard: simulated runtime_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/runtime_tb-0.repro.json

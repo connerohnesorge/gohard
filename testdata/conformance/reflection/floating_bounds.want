@@ -11,3 +11,4 @@ floating_bounds.vhd:38:5: hint[sim/assert-note]: report note: mirror -1.25 0.75
 summary: 1 error, 0 warnings, 6 hints, 1 file
 == stderr
 gohard: simulated floating_bounds_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/floating_bounds_tb-0.repro.json
