@@ -21,6 +21,13 @@
 # the real go generate.
 . "$(dirname "$0")/lib.sh"
 
+# git refuses to push the crash branch of steps 4 and 5 from a shallow
+# clone.
+if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+	die "selftest needs the full history and this clone is shallow;" \
+		"run 'git fetch --unshallow' first"
+fi
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # The scripts under test must behave as a local run would.

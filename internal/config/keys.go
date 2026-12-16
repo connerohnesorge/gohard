@@ -337,7 +337,10 @@ var keys = []Key{
 		"Align port, generic and association lists.",
 		func(c *Config) *bool { return &c.Format.AlignPorts }),
 	intKey("format.max_line_length", 40, "80",
-		"Lines longer than this are wrapped.",
+		"Generic and port maps, clauses and parenthesized lists that "+
+			"make a line longer than this are broken over several "+
+			"lines. A line with none of these, such as a long "+
+			"expression or identifier list, and comments stay long.",
 		func(c *Config) *int64 { return &c.Format.MaxLineLength }),
 	enumKey("lint.clock_edge_style", lintLevels, "off",
 		"A clk'event edge test in a design that also uses rising_edge "+

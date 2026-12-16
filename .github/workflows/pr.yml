@@ -60,6 +60,10 @@ jobs:
       - name: gofmt and golines -m 80
         run: bash scripts/ci/format.sh
 
+      - name: go.mod and go.sum tidy
+        if: runner.os == 'Linux'
+        run: bash scripts/ci/tidy.sh
+
       - name: Generated-file sync
         run: bash scripts/ci/gen-check.sh
 

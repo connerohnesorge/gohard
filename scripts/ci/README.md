@@ -26,7 +26,8 @@ Triggers: `pull_request`, pushes to `main` and `v1`, manual dispatch.
 | Kind renumbering | `gen-check.d/*.sh` hook | later: #31 adds `10-kind-numbers.sh` |
 | Gates fail when they should: a hand-edited generated file and a renumbered kind fail `gen-check.sh`, the fuzz crash flow pushes its branch and opens (or links) the pull request | `selftest.sh` (Linux; throwaway clone, fake `go`/`gh` for the fuzz flow) | wired |
 | `detlint` | `detlint.sh` (`go run ./tools/detlint ./...`) | wired; needs `tools/detlint` (#30) |
-| `go test -race` on Linux | `race.sh` | wired for `internal/env/realenv`, `internal/jsonrpc2` and `internal/server` (real pipe transport) |
+| `go test -race` on Linux | `race.sh` | wired for `internal/env/realenv`, `internal/jsonrpc2` and `internal/server` (real pipe transport), and `TestParallelJobs` and `TestCacheCorpus` of `internal/sema` (#52) |
+| `go.mod` and `go.sum` tidy (`go mod tidy -diff`) | `tidy.sh` (Linux; may download modules, so it is not a gen-check hook) | wired (#49) |
 | Parser-regression set (`pr` submodules, stdlib, corpus) | `regression.sh pr` | placeholder; later #31 with #8's `corpus.yaml` |
 | Corpus designs at seeds 0..3, including the v1.1 designs `prot_cond`, `gc_heap`, `psl_comments`, the six #63 designs and the two #66 designs (`psl_named`, `psl_vunit`); the racy `race_order` must report `sim/race` at every seed after 0 (`races_by_design`) | `go test` (`internal/corpus` `TestCorpus`, `-corpus.seeds` defaults to 4); `SEEDS=4 corpus-seeds.sh` adds `-corpus.require-sim` and the oracle check | wired; designs that cannot simulate yet are logged by plain `go test` and fail under `corpus-seeds.sh` until the sequential interpreter registers `simrun.DefaultCode` |
 | `testdata/cli` fixtures at `-p 1` and `-p 16` | `go test` (`internal/cli`) | wired |
@@ -113,8 +114,7 @@ names and byte-identical archives and `checksums.txt` (#50), and runs
 `archive-check.sh` on both dists. `archive-check.sh` lists every archive
 and fails if one lacks the binary, `internal/stdlib/LICENSE` or
 `internal/stdlib/AUTHORS.md` (the IEEE-P1076 license the binary embeds,
-#40), or the root `LICENSE` and `AUTHORS.md` once those files exist
-(#38), or if an entry lacks the file info `.goreleaser.yaml` pins:
+#40), or the root `LICENSE` (MPL-2.0) and `AUTHORS.md` (#38), or if an entry lacks the file info `.goreleaser.yaml` pins:
 owner `root:root` with uid and gid 0 (tar only), mode 0755 for the
 binary and 0644 for the rest, and the commit time as mtime. It also
 fails unless the Homebrew cask (`dist/homebrew/Casks/gohard.rb`) and

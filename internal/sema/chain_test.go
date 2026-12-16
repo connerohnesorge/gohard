@@ -15,6 +15,11 @@ func TestLongChains(t *testing.T) {
 	if testing.Short() {
 		t.Skip("long input")
 	}
+	if raceEnabled {
+		// 8 minutes and 3 GB under the race detector (#52), and the
+		// test has no goroutines of its own.
+		t.Skip("too slow with -race")
+	}
 	const n = 100_000
 	sum := strings.Repeat("1 + ", n-1) + "1"
 	cat := strings.Repeat(`"ab" & `, n-1) + `"ab"`
