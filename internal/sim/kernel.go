@@ -194,10 +194,13 @@ type Kernel struct {
 	sigs    []sigState
 	procs   []procState
 	queue   []qitem // binary min-heap by (at, seq)
-	forces  []forceOp
-	forced  []netForce // net.forced indexes it
-	post    []int32    // postponed processes ready in this time step
-	multi   []int32    // signals with two or more events in this step
+	// compactAt is the queue length at which stale entries are
+	// dropped (#137); 0 means minQueueCompact.
+	compactAt int
+	forces    []forceOp
+	forced    []netForce // net.forced indexes it
+	post      []int32    // postponed processes ready in this time step
+	multi     []int32    // signals with two or more events in this step
 
 	traceSigs []traceSig
 	stopReq   Status
@@ -1316,6 +1319,9 @@ func qless(a, b qitem) bool {
 }
 
 func (k *Kernel) heapPush(it qitem) {
+	if len(k.queue) >= max(k.compactAt, minQueueCompact) {
+		k.compactQueue()
+	}
 	q := append(k.queue, it)
 	i := len(q) - 1
 	for i > 0 {
@@ -1327,6 +1333,55 @@ func (k *Kernel) heapPush(it qitem) {
 		i = p
 	}
 	k.queue = q
+}
+
+// minQueueCompact is the smallest queue length that is compacted.
+const minQueueCompact = 1024
+
+// live reports whether it still has work: a transaction still in its
+// driver's waveform, or the timeout of a process still waiting for it.
+func (k *Kernel) live(it qitem) bool {
+	if it.drv >= 0 {
+		_, ok := slices.BinarySearchFunc(k.drivers[it.drv].wave, it.at,
+			func(t txn, at Time) int { return cmp.Compare(t.at, at) })
+		return ok
+	}
+	p := &k.procs[it.proc]
+	return p.waiting && p.gen == it.gen
+}
+
+// compactQueue drops the entries that are not live, and all but the
+// first of the entries for one driver transaction, into a new array:
+// a replaced future assignment or a timeout cut short by an event
+// otherwise stays queued until its time (#137). The live entries keep
+// their (at, seq) order, so the run is unchanged. The next compaction
+// is at twice the live length, so the cost per push stays constant.
+func (k *Kernel) compactQueue() {
+	type key struct {
+		drv int32
+		at  Time
+	}
+	slices.SortFunc(k.queue, func(a, b qitem) int {
+		return cmp.Or(cmp.Compare(a.at, b.at), cmp.Compare(a.seq, b.seq))
+	})
+	seen := map[key]bool{}
+	var q []qitem
+	for _, it := range k.queue {
+		if !k.live(it) {
+			continue
+		}
+		if it.drv >= 0 {
+			kk := key{it.drv, it.at}
+			if seen[kk] {
+				continue
+			}
+			seen[kk] = true
+		}
+		q = append(q, it)
+	}
+	// A sorted slice is a valid min-heap.
+	k.queue = q
+	k.compactAt = 2 * len(q)
 }
 
 func (k *Kernel) pop() qitem {

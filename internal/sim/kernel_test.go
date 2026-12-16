@@ -628,3 +628,50 @@ func TestReleaseUndriven(t *testing.T) {
 	_, r := run(t, m, Options{})
 	wantLines(t, r, "0 0 tb.s 0", "0 1 tb.s 5", "10 1 tb.s 0")
 }
+
+// TestReplacedAssignmentQueue: transactions replaced before their time
+// and timeouts cut short do not pile up in the event queue (#137), and
+// dropping them leaves the run unchanged.
+func TestReplacedAssignmentQueue(t *testing.T) {
+	const loops = 20000
+	m := &Model{Testbench: "tb"}
+	s, tick := intSig(m, "s", 0), intSig(m, "tick", 0)
+	longest := 0
+	m.Processes = []Process{
+		{Path: "tb.p", Code: &fn{f: func(c *Ctx, n int) (Wait, error) {
+			longest = max(longest, len(c.k.queue))
+			if n == loops {
+				return forever()
+			}
+			if err := assign(c, s, int64(n+1), 10_000_000); err != nil {
+				return Wait{}, err
+			}
+			if err := assign(c, tick, int64(n+1), 1); err != nil {
+				return Wait{}, err
+			}
+			return waitFor(1)
+		}}},
+		{Path: "tb.w", Code: &fn{f: func(c *Ctx, n int) (Wait, error) {
+			if n == loops {
+				return forever()
+			}
+			return Wait{On: []SigID{tick}, For: 5_000_000,
+				HasFor: true}, nil
+		}}},
+	}
+	k, r := run(t, m, Options{})
+	if longest > 2*minQueueCompact {
+		t.Errorf("the queue held %d entries", longest)
+	}
+	// The last assignment to s is the only one that takes effect.
+	var got []string
+	for _, l := range r.lines() {
+		if strings.Contains(l, " tb.s ") {
+			got = append(got, l)
+		}
+	}
+	want := []string{"0 0 tb.s 0", "10019999 0 tb.s 20000"}
+	if !slices.Equal(got, want) {
+		t.Errorf("changes %q, want %q (status %v)", got, want, k.Status())
+	}
+}
