@@ -217,19 +217,13 @@ table:
   path names a package only when a `use` clause brings it in
   (`ext_vars_tb` uses `ext_vars_obj` for that).
 
-## Not done yet (S5 and later)
+## Parser regression expectations
 
-* `trace_sha256` is `pending` in every entry: no sequential interpreter
-  is registered yet, so GoHard produces no trace and no
-  `golden/trace.txt`. The corpus harness logs every simulating design
-  as pending (and fails under `-corpus.require-sim`, as
-  `scripts/ci/corpus-seeds.sh` runs it); the generated variants are
-  compared up to elaboration only.
-* The parser-regression expected-failure lists are recorded as the
-  upstream files plus an extraction rule (comment above `regression:` in
-  `corpus.yaml`); the PR parser test that applies the rule does not exist
-  yet. NVC's `test/test_*.c` expectations also include semantic
-  diagnostics, so for the parser gate a listed file only "may fail".
+* The expected failures of the parser regressions are the
+  `expected_failures` lists in `corpus.yaml`, which
+  `internal/parser/regress_test.go` applies. NVC's `test/test_*.c`
+  expectations also include semantic diagnostics, so for the parser gate
+  a listed file only "may fail".
 
 ## Third-party sources
 

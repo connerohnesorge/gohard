@@ -243,22 +243,7 @@ func rewrite(fsys env.FS, name string, text []byte) error {
 	if err != nil {
 		return err
 	}
-	dir, base := filepath.Split(target)
-	if dir == "" {
-		dir = "."
-	}
-	tmp, err := fsys.WriteTemp(dir, "."+base+".", text)
-	if err != nil {
-		return err
-	}
-	err = fsys.Chmod(tmp, fi.Mode().Perm())
-	if err == nil {
-		err = fsys.Rename(tmp, target)
-	}
-	if err != nil {
-		fsys.Remove(tmp)
-	}
-	return err
+	return env.WriteAtomic(fsys, target, text, fi.Mode().Perm())
 }
 
 // linkTarget follows the symbolic links of name (the last element

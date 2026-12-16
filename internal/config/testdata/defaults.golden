@@ -2,14 +2,14 @@
 | standard: "2008"
 exit 0
 gohard.yaml:1:11: warning[config/redundant-default]: standard is set to its default value "2008"
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set standard = "2008"
 
 == lenient
 | lenient: false
 exit 0
 gohard.yaml:1:10: warning[config/redundant-default]: lenient is set to its default value false
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set lenient = false
 
 == psl.comments
@@ -17,7 +17,7 @@ set lenient = false
 |   comments: false
 exit 0
 gohard.yaml:2:13: warning[config/redundant-default]: psl.comments is set to its default value false
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set psl.comments = false
 
 == psl.strict_keywords
@@ -25,28 +25,28 @@ set psl.comments = false
 |   strict_keywords: false
 exit 0
 gohard.yaml:2:20: warning[config/redundant-default]: psl.strict_keywords is set to its default value false
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set psl.strict_keywords = false
 
 == libraries
 | libraries: {}
 exit 0
 gohard.yaml:1:12: warning[config/redundant-default]: libraries is set to its default value {}
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set libraries = {}
 
 == allow_opaque
 | allow_opaque: []
 exit 0
 gohard.yaml:1:15: warning[config/redundant-default]: allow_opaque is set to its default value []
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set allow_opaque = []
 
 == defines
 | defines: {}
 exit 0
 gohard.yaml:1:10: warning[config/redundant-default]: defines is set to its default value {}
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set defines = {}
 
 == format.indent
@@ -54,7 +54,7 @@ set defines = {}
 |   indent: 2
 exit 0
 gohard.yaml:2:11: warning[config/redundant-default]: format.indent is set to its default value 2
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set format.indent = 2
 
 == format.keyword_case
@@ -62,7 +62,7 @@ set format.indent = 2
 |   keyword_case: lower
 exit 0
 gohard.yaml:2:17: warning[config/redundant-default]: format.keyword_case is set to its default value lower
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set format.keyword_case = "lower"
 
 == format.align_ports
@@ -70,7 +70,7 @@ set format.keyword_case = "lower"
 |   align_ports: true
 exit 0
 gohard.yaml:2:16: warning[config/redundant-default]: format.align_ports is set to its default value true
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set format.align_ports = true
 
 == format.max_line_length
@@ -78,7 +78,7 @@ set format.align_ports = true
 |   max_line_length: 80
 exit 0
 gohard.yaml:2:20: warning[config/redundant-default]: format.max_line_length is set to its default value 80
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set format.max_line_length = 80
 
 == lint.clock_edge_style
@@ -86,7 +86,7 @@ set format.max_line_length = 80
 |   clock_edge_style: off
 exit 0
 gohard.yaml:2:21: warning[config/redundant-default]: lint.clock_edge_style is set to its default value off
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set lint.clock_edge_style = "off"
 
 == lint.latch
@@ -94,7 +94,7 @@ set lint.clock_edge_style = "off"
 |   latch: warning
 exit 0
 gohard.yaml:2:10: warning[config/redundant-default]: lint.latch is set to its default value warning
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set lint.latch = "warning"
 
 == lint.sensitivity_list
@@ -102,7 +102,7 @@ set lint.latch = "warning"
 |   sensitivity_list: warning
 exit 0
 gohard.yaml:2:21: warning[config/redundant-default]: lint.sensitivity_list is set to its default value warning
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set lint.sensitivity_list = "warning"
 
 == lint.unused_signal
@@ -110,7 +110,7 @@ set lint.sensitivity_list = "warning"
 |   unused_signal: warning
 exit 0
 gohard.yaml:2:18: warning[config/redundant-default]: lint.unused_signal is set to its default value warning
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set lint.unused_signal = "warning"
 
 == inlay_hints.parameter_names
@@ -118,7 +118,7 @@ set lint.unused_signal = "warning"
 |   parameter_names: false
 exit 0
 gohard.yaml:2:20: warning[config/redundant-default]: inlay_hints.parameter_names is set to its default value false
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set inlay_hints.parameter_names = false
 
 == inlay_hints.types
@@ -126,7 +126,7 @@ set inlay_hints.parameter_names = false
 |   types: false
 exit 0
 gohard.yaml:2:10: warning[config/redundant-default]: inlay_hints.types is set to its default value false
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set inlay_hints.types = false
 
 == inlay_hints.values
@@ -134,7 +134,7 @@ set inlay_hints.types = false
 |   values: false
 exit 0
 gohard.yaml:2:11: warning[config/redundant-default]: inlay_hints.values is set to its default value false
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set inlay_hints.values = false
 
 == simulation.auto_run_on_save
@@ -142,7 +142,7 @@ set inlay_hints.values = false
 |   auto_run_on_save: false
 exit 0
 gohard.yaml:2:21: warning[config/redundant-default]: simulation.auto_run_on_save is set to its default value false
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set simulation.auto_run_on_save = false
 
 == simulation.testbenches
@@ -150,7 +150,7 @@ set simulation.auto_run_on_save = false
 |   testbenches: []
 exit 0
 gohard.yaml:2:16: warning[config/redundant-default]: simulation.testbenches is set to its default value []
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set simulation.testbenches = []
 
 == simulation.seed
@@ -158,7 +158,7 @@ set simulation.testbenches = []
 |   seed: 0
 exit 0
 gohard.yaml:2:9: warning[config/redundant-default]: simulation.seed is set to its default value 0
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set simulation.seed = 0
 
 == simulation.time_budget
@@ -166,7 +166,7 @@ set simulation.seed = 0
 |   time_budget: "1 ms"
 exit 0
 gohard.yaml:2:16: warning[config/redundant-default]: simulation.time_budget is set to its default value "1 ms"
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set simulation.time_budget = 1 ms
 
 == simulation.delta_budget
@@ -174,7 +174,7 @@ set simulation.time_budget = 1 ms
 |   delta_budget: 10000
 exit 0
 gohard.yaml:2:17: warning[config/redundant-default]: simulation.delta_budget is set to its default value 10000
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set simulation.delta_budget = 10000
 
 == simulation.step_budget
@@ -182,7 +182,7 @@ set simulation.delta_budget = 10000
 |   step_budget: 50000000
 exit 0
 gohard.yaml:2:16: warning[config/redundant-default]: simulation.step_budget is set to its default value 50000000
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set simulation.step_budget = 50000000
 
 == simulation.stop_level
@@ -190,7 +190,7 @@ set simulation.step_budget = 50000000
 |   stop_level: error
 exit 0
 gohard.yaml:2:15: warning[config/redundant-default]: simulation.stop_level is set to its default value error
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set simulation.stop_level = "error"
 
 == simulation.dump_scope
@@ -198,7 +198,7 @@ set simulation.stop_level = "error"
 |   dump_scope: []
 exit 0
 gohard.yaml:2:15: warning[config/redundant-default]: simulation.dump_scope is set to its default value []
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set simulation.dump_scope = []
 
 == simulation.models
@@ -206,7 +206,7 @@ set simulation.dump_scope = []
 |   models: {}
 exit 0
 gohard.yaml:2:11: warning[config/redundant-default]: simulation.models is set to its default value {}
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set simulation.models = {}
 
 == simulation.env.epoch
@@ -215,7 +215,7 @@ set simulation.models = {}
 |     epoch: "2000-01-01T00:00:00Z"
 exit 0
 gohard.yaml:3:12: warning[config/redundant-default]: simulation.env.epoch is set to its default value "2000-01-01T00:00:00Z"
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set simulation.env.epoch = 2000-01-01T00:00:00Z
 
 == simulation.env.vars
@@ -224,5 +224,5 @@ set simulation.env.epoch = 2000-01-01T00:00:00Z
 |     vars: {}
 exit 0
 gohard.yaml:3:11: warning[config/redundant-default]: simulation.env.vars is set to its default value {}
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set simulation.env.vars = {}

@@ -157,7 +157,7 @@ func Run(ctx context.Context, e env.Env, args []string) int {
 	// An empty buffer is a command that printed nothing (coverage merge
 	// --out), so FILE is left as it is (#126).
 	if target != "" && len(out) > 0 {
-		if err := writeOutput(e.FS, target, out); err != nil {
+		if err := env.WriteAtomic(e.FS, target, out, 0); err != nil {
 			outputFailed(&stderr, target, err)
 			exit = diag.ExitTool
 		}
@@ -349,22 +349,4 @@ func writeCrash(inv *Invocation, reason string, stack []byte) string {
 		return "(not written: " + err.Error() + ")"
 	}
 	return rel
-}
-
-// writeOutput writes data to a temp file next to target and renames it
-// over target, so target is never left half-written.
-func writeOutput(fs env.FS, target string, data []byte) error {
-	dir, base := filepath.Split(target)
-	if dir == "" {
-		dir = "."
-	}
-	tmp, err := fs.WriteTemp(dir, "."+base+".", data)
-	if err != nil {
-		return err
-	}
-	if err := fs.Rename(tmp, target); err != nil {
-		fs.Remove(tmp)
-		return err
-	}
-	return nil
 }

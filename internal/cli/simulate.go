@@ -251,6 +251,10 @@ func simulate(inv *Invocation, r *diag.Report, in simInput) {
 			}
 			inv.Logf("simulated %s (%s): %s", out.Testbench,
 				simrun.SeedText(out.Seed), out.Status)
+			if run.Repro != "" && failed(run) && h.Env.Replays() {
+				inv.Logf("repro: %s", repro.CopyCommand(fromCwd(inv,
+					in.root, run.Repro)))
+			}
 		}
 		r.Diagnostics = append(r.Diagnostics, run.Diagnostics...)
 		r.Testbenches = append(r.Testbenches, run)
@@ -262,6 +266,24 @@ func simulate(inv *Invocation, r *diag.Report, in simInput) {
 		r.Diagnostics = append(r.Diagnostics,
 			writeCoverage(inv, in.root, covs)...)
 	}
+}
+
+// failed reports whether a testbench run has an error.
+func failed(t diag.Testbench) bool {
+	return slices.ContainsFunc(t.Diagnostics,
+		func(d diag.Diagnostic) bool { return d.Severity == diag.Error })
+}
+
+// fromCwd is the slash path of the project file name as a command in the
+// current directory takes it.
+func fromCwd(inv *Invocation, root, name string) string {
+	abs := filepath.Join(root, filepath.FromSlash(name))
+	if cwd, err := inv.Env.FS.Getwd(); err == nil {
+		if rel, err := filepath.Rel(cwd, abs); err == nil {
+			return filepath.ToSlash(rel)
+		}
+	}
+	return filepath.ToSlash(abs)
 }
 
 // writeCoverage writes the coverage of every testbench of the run,
@@ -423,6 +445,11 @@ func header(inv *Invocation, in simInput, tb string, seed uint64,
 		Testbench: strings.ToLower(tb), Seed: seed,
 		Defines: map[string]string{}, Models: map[string]string{},
 		Env: repro.NewEnv(s.Env, real)}
+	if r := in.repro.header; r != nil && r.Env != nil {
+		// A file recorded before #138 has the values of its variables.
+		// They stay in it, so it can be replayed again.
+		h.Env = r.Env
+	}
 	h.Budgets.Time, h.Budgets.Delta, h.Budgets.Step = simrun.Budgets(s)
 	for _, d := range in.cfg.Defines {
 		h.Defines[d.Name] = d.Value

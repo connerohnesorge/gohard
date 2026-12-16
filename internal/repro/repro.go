@@ -81,7 +81,7 @@ type Header struct {
 	// Sources are the hashes of every source file, sorted by path.
 	Sources []File `json:"sources"`
 	// Env is the std.env environment of the run (#18): the epoch, the
-	// variables GETENV saw and whether --real-env was given. Every
+	// names of the variables and whether --real-env was given. Every
 	// v1.1 recording writes it; a file recorded before v1.1 has no
 	// "env" key and replays with the defaults.
 	Env *Env `json:"env,omitempty"`
@@ -106,22 +106,37 @@ type Header struct {
 type Env struct {
 	// Epoch is simulation.env.epoch, RFC 3339 UTC.
 	Epoch string `json:"epoch"`
-	// Vars are simulation.env.vars after --env overrides.
+	// Vars are the variables GETENV saw and their values, in a file
+	// recorded before #138. NewEnv writes none.
 	Vars map[string]string `json:"vars"`
 	// Real is --real-env: the run read the real clock and
 	// environment, so it cannot be replayed (repro/non-reproducible).
 	Real bool `json:"real"`
+	// Hidden are the names of simulation.env.vars after --env
+	// overrides, sorted. A repro file is made to be shared and a value
+	// may be a secret, so the values are left out and the run cannot be
+	// replayed (#138). The key is omitted when no variable was set.
+	Hidden []string `json:"hidden,omitempty"`
 }
 
 // NewEnv records the environment of a run from the simulation.env.*
-// values in effect (after --env) and --real-env.
+// values in effect (after --env) and --real-env: of a variable the name
+// only.
 func NewEnv(e config.SimEnv, real bool) *Env {
 	out := &Env{Epoch: config.FormatTimestamp(e.Epoch),
 		Vars: map[string]string{}, Real: real}
 	for _, v := range e.Vars {
-		out.Vars[v.Name] = v.Value
+		out.Hidden = append(out.Hidden, v.Name)
 	}
+	slices.Sort(out.Hidden)
 	return out
+}
+
+// Replays reports whether a run with this environment can be replayed:
+// it read neither the real environment nor a variable whose value the
+// recording leaves out.
+func (e *Env) Replays() bool {
+	return e == nil || !e.Real && len(e.Hidden) == 0
 }
 
 // Apply returns s with the recorded epoch and variables, the
@@ -328,6 +343,12 @@ func Validate(h Header) error {
 					name)
 			}
 		}
+		for _, name := range e.Hidden {
+			if !config.IsVarName(name) {
+				return fmt.Errorf("env.hidden: %q is not a variable name",
+					name)
+			}
+		}
 	}
 	seen := make(map[string]bool, len(h.Sources))
 	for _, f := range h.Sources {
@@ -348,9 +369,6 @@ func Validate(h Header) error {
 		if err := validFile(g); err != nil {
 			return fmt.Errorf("input: %w", err)
 		}
-		if strings.HasPrefix(f.Path, "../") {
-			return fmt.Errorf("input %s is outside the project", f.Path)
-		}
 		if inputs[f.Path] {
 			return fmt.Errorf("input %s is listed twice", f.Path)
 		}
@@ -367,9 +385,6 @@ func Validate(h Header) error {
 		}
 		if err := validFile(g); err != nil {
 			return fmt.Errorf("listing: %w", err)
-		}
-		if strings.HasPrefix(f.Path, "../") {
-			return fmt.Errorf("listing %s is outside the project", f.Path)
 		}
 		if lists[f.Path] {
 			return fmt.Errorf("listing %s is listed twice", f.Path)
@@ -397,18 +412,15 @@ func validFile(f File) error {
 	return nil
 }
 
-// validPath accepts a clean slash path relative to the project root
-// naming a file. It may start with ../ segments: a file outside the root
-// named on the command line is reported as ../x.vhd by the workspace,
-// and Verify resolves it against the root the same way (#29).
+// validPath accepts a clean slash path below the project root naming a
+// file. A path that leaves the project is an error, so a repro file
+// someone else wrote never makes Verify open a file outside it (#138).
 func validPath(p string) error {
-	rest := p
-	for strings.HasPrefix(rest, "../") {
-		rest = rest[len("../"):]
+	if strings.HasPrefix(p, "../") {
+		return fmt.Errorf("%s is outside the project", p)
 	}
-	if rest == "" || rest == "." || rest == ".." || path.IsAbs(p) ||
+	if p == "" || p == "." || p == ".." || path.IsAbs(p) ||
 		strings.Contains(p, `\`) || path.Clean(p) != p ||
-		strings.HasPrefix(rest, "..") && path.Clean(rest) != rest ||
 		(len(p) >= 2 && p[1] == ':') {
 		return fmt.Errorf("path %q is not a clean relative slash path "+
 			"to a file", p)
@@ -559,27 +571,14 @@ func Write(fsys env.FS, root string, h Header) (string, error) {
 		return "", err
 	}
 	name := FileName(h.Testbench, h.Seed)
-	if err := writeAtomic(fsys, filepath.Join(root,
-		filepath.FromSlash(name)), data); err != nil {
+	file := filepath.Join(root, filepath.FromSlash(name))
+	if err := fsys.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return "", err
+	}
+	if err := env.WriteAtomic(fsys, file, data, 0); err != nil {
 		return "", err
 	}
 	return name, nil
-}
-
-func writeAtomic(fsys env.FS, name string, data []byte) error {
-	dir := filepath.Dir(name)
-	if err := fsys.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	tmp, err := fsys.WriteTemp(dir, "."+filepath.Base(name)+".", data)
-	if err != nil {
-		return err
-	}
-	if err := fsys.Rename(tmp, name); err != nil {
-		fsys.Remove(tmp)
-		return err
-	}
-	return nil
 }
 
 // Read reads and decodes the repro file name.

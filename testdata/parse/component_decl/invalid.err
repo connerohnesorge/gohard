@@ -1,2 +1,2 @@
 invalid.vhd:3:22: error[syntax/error]: expected ';', found reserved word end
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file

@@ -8,6 +8,7 @@ import (
 
 	"github.com/connerohnesorge/gohard/v2/internal/coverage"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
+	"github.com/connerohnesorge/gohard/v2/internal/env"
 )
 
 func init() { lookup("coverage").Run = runCoverage }
@@ -51,7 +52,7 @@ func runCoverage(inv *Invocation) Result {
 		return Result{Stdout: out}
 	}
 	target := inv.String("out")
-	if err := writeOutput(inv.Env.FS, target, out); err != nil {
+	if err := env.WriteAtomic(inv.Env.FS, target, out, 0); err != nil {
 		return inv.Fail(diag.New(diag.CLIOutputFailed,
 			filepath.ToSlash(target), errReason(err)))
 	}

@@ -10,4 +10,4 @@ gohard.yaml:12:17: error[config/enum]: format.keyword_case must be one of "lower
 gohard.yaml:14:16: error[config/bad-time]: simulation.time_budget: 1ms is not a VHDL time such as "1 ms"
 gohard.yaml:15:9: error[config/range]: simulation.seed must be between 0 and 18446744073709551615, not -1
 gohard.yaml:17:12: error[config/bad-timestamp]: simulation.env.epoch: 2000-01-01 is not an RFC 3339 UTC time such as "2000-01-01T00:00:00Z"
-summary: 12 errors, 0 warnings, 0 hints, 1 files
+summary: 12 errors, 0 warnings, 0 hints, 1 file

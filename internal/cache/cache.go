@@ -297,16 +297,7 @@ func (s *Store) Put(kind, slot string, key [32]byte, data []byte) {
 
 // writeFile writes a file through a temp file and a rename.
 func (s *Store) writeFile(p string, data []byte) bool {
-	dir := filepath.Dir(p)
-	tmp, err := s.fs.WriteTemp(dir, ".put-", data)
-	if err != nil {
-		return false
-	}
-	if err := s.fs.Rename(tmp, p); err != nil {
-		_ = s.fs.Remove(tmp)
-		return false
-	}
-	return true
+	return env.WriteAtomic(s.fs, p, data, 0) == nil
 }
 
 // Discard throws the whole cache away and starts it again empty.
@@ -368,7 +359,7 @@ func (s *Store) prune() {
 			p := filepath.Join(d, e.Name())
 			switch {
 			case e.IsDir():
-			case strings.HasPrefix(e.Name(), ".put-"):
+			case strings.HasSuffix(e.Name(), ".tmp"):
 				_ = s.fs.Remove(p)
 			default:
 				var mod int64

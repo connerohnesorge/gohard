@@ -1,2 +1,3 @@
 gohard: simulated tb (seed 0): halted
+gohard: repro: gohard check --repro .gohard/traces/tb-0.repro.json
 gohard: coverage: .gohard/coverage/lcov.info: 4 of 5 lines (80.0%), 0 of 0 branches

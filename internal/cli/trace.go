@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
+	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 	"github.com/connerohnesorge/gohard/v2/internal/trace/fst"
 	"github.com/connerohnesorge/gohard/v2/internal/trace/ghw"
@@ -68,7 +69,7 @@ func runTrace(inv *Invocation) Result {
 		return Result{Stdout: out}
 	}
 	target := inv.String("out")
-	if err := writeOutput(inv.Env.FS, target, out); err != nil {
+	if err := env.WriteAtomic(inv.Env.FS, target, out, 0); err != nil {
 		return inv.Fail(diag.New(diag.CLIOutputFailed,
 			filepath.ToSlash(target), errReason(err)))
 	}

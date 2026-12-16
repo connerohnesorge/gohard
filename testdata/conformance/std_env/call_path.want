@@ -8,6 +8,6 @@ call_path.vhd:16:7: hint[sim/assert-note]: report note: depth 2, 1: CHECK in cal
 call_path.vhd:16:7: hint[sim/assert-note]: report note: depth 3, 0: INNER in call_path.vhd line 13
 call_path.vhd:16:7: hint[sim/assert-note]: report note: depth 3, 1: OUTER in call_path.vhd line 25
 call_path.vhd:16:7: hint[sim/assert-note]: report note: depth 3, 2: CHECK in call_path.vhd line 33
-summary: 0 errors, 0 warnings, 7 hints, 1 files
+summary: 0 errors, 0 warnings, 7 hints, 1 file
 == stderr
 gohard: simulated call_path_tb (seed 0): quiet

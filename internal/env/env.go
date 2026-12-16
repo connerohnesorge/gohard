@@ -72,11 +72,13 @@ type FS interface {
 	Getwd() (string, error)
 	// ReadFile returns the whole content of name.
 	ReadFile(name string) ([]byte, error)
-	// WriteFile creates or truncates name and writes data.
+	// WriteFile creates name or replaces its content with data. A real
+	// disk keeps the old content when the write fails or is cut off.
 	WriteFile(name string, data []byte, perm fs.FileMode) error
 	// WriteTemp creates a new file in dir whose name starts with prefix,
 	// writes data to it, and returns its name. Together with Rename this
-	// replaces a file without ever leaving it half-written (#20, #32).
+	// replaces a file without ever leaving it half-written (#20, #32);
+	// WriteAtomic does both.
 	WriteTemp(dir, prefix string, data []byte) (string, error)
 	// Rename atomically replaces newname with oldname where the OS
 	// allows it.

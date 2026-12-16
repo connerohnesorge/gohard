@@ -3,4 +3,4 @@ invalid.vhd:2:29: error[syntax/error]: expected ':', found ';'
 invalid.vhd:2:29: error[syntax/error]: expected an entity class, found ';'
 invalid.vhd:2:29: error[syntax/error]: expected an expression, found ';'
 invalid.vhd:2:29: error[syntax/error]: expected reserved word is, found ';'
-summary: 5 errors, 0 warnings, 0 hints, 1 files
+summary: 5 errors, 0 warnings, 0 hints, 1 file

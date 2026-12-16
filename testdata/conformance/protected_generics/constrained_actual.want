@@ -3,6 +3,6 @@ exit 0
 == stdout
 constrained_actual.vhd:28:5: hint[sim/assert-note]: report note: procedure length 4
 constrained_actual.vhd:38:5: hint[sim/assert-note]: report note: bits 3 string 3
-summary: 0 errors, 0 warnings, 2 hints, 1 files
+summary: 0 errors, 0 warnings, 2 hints, 1 file
 == stderr
 gohard: simulated constrained_actual_tb (seed 0): quiet

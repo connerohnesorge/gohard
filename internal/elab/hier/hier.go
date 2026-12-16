@@ -23,7 +23,8 @@
 // signals of the instance's declarative parts. A failure is
 // sema/static-error naming the instance and its generics ("width
 // mismatch ... in tb.dut.u1 (WIDTH=12)"); reaching the step limit is
-// sema/eval-limit and lists the instance in Incomplete.
+// sema/eval-limit and lists the instance in Incomplete. An unresolved
+// signal with more than one source is sema/multiple-sources (sources.go).
 //
 // Build is a pure function of the sema result and the options: tops,
 // children and generics are in canonical order, and every evaluation
@@ -183,7 +184,10 @@ func Build(r *sema.Result, o Options) *Result {
 		typed:   map[blockExpr]typedExpr{},
 		indep:   map[*sema.Decl]bool{},
 		limited: map[*sema.Decl]bool{},
-		asgDone: map[*sema.Assign]bool{}}
+		asgDone: map[*sema.Assign]bool{},
+		drives:  map[*sema.Stmt][]*sema.Expr{}, open: map[*sema.Decl]bool{},
+		regAssigns: map[*sema.Region][]*sema.Assign{},
+		multiple:   map[*sema.Decl]bool{}}
 	if b.o.MaxDepth <= 0 {
 		b.o.MaxDepth = 256
 	}
@@ -199,6 +203,7 @@ func Build(r *sema.Result, o Options) *Result {
 			ev: b.base.Fresh()}
 		b.defaults(in)
 		b.entity(in, nil, top.bind, 0)
+		b.sources(in)
 		b.out.Tops = append(b.out.Tops, in)
 	}
 	b.out.Steps = b.spent
@@ -231,6 +236,13 @@ type builder struct {
 	// inline are the verification units bound in their declaration
 	// (config.go).
 	inline []*sema.Unit
+	// The multiple-source check (sources.go): the names each process
+	// statement drives, whether a signal has an unresolved part, the
+	// concurrent assignments of each region, and the signals reported.
+	drives     map[*sema.Stmt][]*sema.Expr
+	open       map[*sema.Decl]bool
+	regAssigns map[*sema.Region][]*sema.Assign
+	multiple   map[*sema.Decl]bool
 }
 
 type top struct {

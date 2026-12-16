@@ -2,6 +2,6 @@
 exit 0
 == stdout
 env_getenv.vhd:12:5: hint[sim/assert-note]: report note: HOME = ""
-summary: 0 errors, 0 warnings, 1 hints, 1 files
+summary: 0 errors, 0 warnings, 1 hint, 1 file
 == stderr
 gohard: simulated env_getenv (seed 0): quiet

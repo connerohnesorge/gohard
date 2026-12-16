@@ -25,25 +25,38 @@ type Check struct {
 	// Real reports that the run was recorded with --real-env (#18): it
 	// read the real clock or environment and is never replayed.
 	Real bool
+	// Hidden are the variables of the run, whose values the recording
+	// leaves out (#138): it is never replayed.
+	Hidden []string
 }
 
 // OK reports whether the sources match and the run is reproducible,
 // so it can be replayed.
-func (c Check) OK() bool { return len(c.Changed) == 0 && !c.Real }
+func (c Check) OK() bool {
+	return len(c.Changed) == 0 && !c.Real && len(c.Hidden) == 0
+}
 
 // VersionMismatch reports whether another gohard version recorded the
 // run: the run is replayed with a warning and its trace diffed (#29).
 func (c Check) VersionMismatch() bool { return c.Recorded != c.Current }
 
 // Diagnostics returns the findings for the repro file named file:
-// repro/non-reproducible for a --real-env recording and
+// repro/non-reproducible for a recording made with --real-env or with
+// variables, and
 // repro/source-changed listing the changed files (both tool class,
 // exit 2), and the repro/version-mismatch warning.
 func (c Check) Diagnostics(file string) []diag.Diagnostic {
 	var ds []diag.Diagnostic
 	if c.Real {
-		ds = append(ds, diag.New(diag.ReproNonReproducible,
-			file).At(file, 0, 0))
+		ds = append(ds, diag.New(diag.ReproNonReproducible, file,
+			"it was recorded with --real-env; rerun it without "+
+				"--real-env").At(file, 0, 0))
+	} else if len(c.Hidden) > 0 {
+		ds = append(ds, diag.New(diag.ReproNonReproducible, file,
+			"the run had environment variables ("+
+				strings.Join(c.Hidden, ", ")+") and a repro file does "+
+				"not store their values; run gohard check --sim with "+
+				"the same --tb, --seed and --env").At(file, 0, 0))
 	}
 	if len(c.Changed) > 0 {
 		ds = append(ds, diag.New(diag.ReproSourceChanged,
@@ -71,6 +84,9 @@ func Verify(fsys env.FS, root string, h Header, version string) (
 ) {
 	c := Check{Recorded: h.Version, Current: version,
 		Real: h.Env != nil && h.Env.Real}
+	if h.Env != nil {
+		c.Hidden = h.Env.Hidden
+	}
 	want := slices.Clone(h.Sources)
 	if h.Config != nil {
 		want = append(want, *h.Config)

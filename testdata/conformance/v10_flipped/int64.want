@@ -2,6 +2,6 @@
 exit 0
 == stdout
 int64.vhd:16:5: hint[sim/assert-note]: report note: big = 1099511627776
-summary: 0 errors, 0 warnings, 1 hints, 1 files
+summary: 0 errors, 0 warnings, 1 hint, 1 file
 == stderr
 gohard: simulated int64_tb (seed 0): quiet

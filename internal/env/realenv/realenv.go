@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -164,8 +165,35 @@ func (f osFS) ReadFile(name string) ([]byte, error) {
 	return os.ReadFile(f.abs(name))
 }
 
+// WriteFile replaces a regular file through env.WriteAtomic, so its old
+// content survives until the new content is stored (#143). Opening the
+// file first keeps what os.WriteFile does: perm and the umask apply to a
+// new file only, a read-only file is an error, and symbolic links are
+// followed. A device, a pipe or a file in a folder that takes no new
+// files has no temporary file and is written in place.
 func (f osFS) WriteFile(name string, data []byte, perm fs.FileMode) error {
-	return os.WriteFile(f.abs(name), data, perm)
+	name = f.abs(name)
+	w, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE, perm)
+	if err != nil {
+		return err
+	}
+	fi, err := w.Stat()
+	if err != nil || !fi.Mode().IsRegular() ||
+		strings.HasPrefix(name, "/dev/") {
+		_, werr := w.Write(data)
+		return cmp.Or(werr, w.Close())
+	}
+	if err := w.Close(); err != nil {
+		return err
+	}
+	if name, err = filepath.EvalSymlinks(name); err != nil {
+		return err
+	}
+	err = env.WriteAtomic(f, name, data, fi.Mode().Perm())
+	if errors.Is(err, fs.ErrPermission) {
+		return os.WriteFile(name, data, perm)
+	}
+	return err
 }
 
 func (f osFS) WriteTemp(dir, prefix string, data []byte) (string, error) {

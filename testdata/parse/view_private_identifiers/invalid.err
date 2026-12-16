@@ -4,4 +4,4 @@ invalid.vhd:3:9: error[syntax/error]: expected a subtype indication, found reser
 invalid.vhd:3:9: error[syntax/error]: expected an identifier, found reserved word view
 invalid.vhd:3:10: error[syntax/error]: expected a declaration, found reserved word view
 invalid.vhd:3:16: error[syntax/error]: expected a declaration, found reserved word private
-summary: 6 errors, 0 warnings, 0 hints, 1 files
+summary: 6 errors, 0 warnings, 0 hints, 1 file

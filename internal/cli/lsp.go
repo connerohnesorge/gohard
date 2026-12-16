@@ -457,5 +457,5 @@ func applyFileEdits(fsys env.FS, uri string, edits []textEdit,
 	for _, e := range ss {
 		text = slices.Concat(text[:e.a], []byte(e.s), text[e.b:])
 	}
-	return writeOutput(fsys, path, text)
+	return env.WriteAtomic(fsys, path, text, 0)
 }

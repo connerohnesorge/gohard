@@ -1,1 +1,2 @@
 gohard: simulated t (seed 0): halted
+gohard: repro: gohard check --repro .gohard/traces/t-0.repro.json

@@ -7,6 +7,6 @@ generic_subprogram.vhd:60:5: hint[sim/assert-note]: report note: min(2.5, 1.5) =
 generic_subprogram.vhd:62:5: hint[sim/assert-note]: report note: largest(4, 11, 6) = 11
 generic_subprogram.vhd:64:5: hint[sim/assert-note]: report note: largest('q', 'z', 'a') = 'z'
 generic_subprogram.vhd:67:5: hint[sim/assert-note]: report note: apply twice 3 times = 24
-summary: 0 errors, 0 warnings, 6 hints, 1 files
+summary: 0 errors, 0 warnings, 6 hints, 1 file
 == stderr
 gohard: simulated generic_subprogram_tb (seed 0): quiet

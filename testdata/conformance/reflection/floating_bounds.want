@@ -8,6 +8,7 @@ floating_bounds.vhd:27:5: hint[sim/assert-note]: report note: narrow -0.5 3.5 3.
 floating_bounds.vhd:30:5: hint[sim/assert-note]: report note: mirror FDOWN 2.5 -1.5 -1.5 2.5 false
 floating_bounds.vhd:34:5: hint[sim/assert-note]: report note: mirror FUP -0.5 8.25 true 0.25
 floating_bounds.vhd:38:5: hint[sim/assert-note]: report note: mirror -1.25 0.75
-summary: 1 errors, 0 warnings, 6 hints, 1 files
+summary: 1 error, 0 warnings, 6 hints, 1 file
 == stderr
 gohard: simulated floating_bounds_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/floating_bounds_tb-0.repro.json

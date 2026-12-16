@@ -1,1 +1,2 @@
 gohard: simulated tb (seed 0): quiet
+gohard: repro: gohard check --repro .gohard/traces/tb-0.repro.json

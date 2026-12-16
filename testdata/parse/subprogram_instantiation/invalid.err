@@ -1,2 +1,2 @@
 invalid.vhd:2:25: error[syntax/error]: expected a type mark, found reserved word generic
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file

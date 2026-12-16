@@ -154,7 +154,7 @@ func runImport(inv *Invocation) Result {
 		return Result{Report: r}
 	}
 	target := filepath.Join(root, config.FileName)
-	if err := writeOutput(fsys, target, text); err != nil {
+	if err := env.WriteAtomic(fsys, target, text, 0); err != nil {
 		r.Diagnostics = append(r.Diagnostics, diag.New(
 			diag.CLIOutputFailed, config.FileName, errReason(err)))
 		return Result{Report: r}

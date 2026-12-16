@@ -8,6 +8,7 @@ runtime.vhd:41:5: hint[sim/assert-note]: report note: wa 3 x 4 3
 runtime.vhd:43:5: hint[sim/assert-note]: report note: p 3 5 4
 runtime.vhd:45:5: hint[sim/assert-note]: report note: words 5 x 6
 runtime.vhd:48:5: hint[sim/assert-note]: report note: wa(1) 1010
-summary: 1 errors, 2 warnings, 4 hints, 1 files
+summary: 1 error, 2 warnings, 4 hints, 1 file
 == stderr
 gohard: simulated runtime_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/runtime_tb-0.repro.json

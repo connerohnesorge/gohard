@@ -2,222 +2,222 @@
 | lenient: y
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: Y
 | lenient: Y
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not Y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: yes
 | lenient: yes
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: Yes
 | lenient: Yes
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not Yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: YES
 | lenient: YES
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not YES
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: n
 | lenient: n
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not n
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: N
 | lenient: N
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not N
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: no
 | lenient: no
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not no
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: No
 | lenient: No
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not No
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: NO
 | lenient: NO
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not NO
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: true
 | lenient: true
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set lenient = true
 
 == lenient: True
 | lenient: True
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not True
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: TRUE
 | lenient: TRUE
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not TRUE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: false
 | lenient: false
 exit 0
 gohard.yaml:1:10: warning[config/redundant-default]: lenient is set to its default value false
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set lenient = false
 
 == lenient: False
 | lenient: False
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not False
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: FALSE
 | lenient: FALSE
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not FALSE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: on
 | lenient: on
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not on
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: On
 | lenient: On
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not On
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: ON
 | lenient: ON
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not ON
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: off
 | lenient: off
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: Off
 | lenient: Off
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not Off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: OFF
 | lenient: OFF
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not OFF
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: quoted
 | lenient: "true"
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not "true"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == lenient: number
 | lenient: 1
 exit 2
 gohard.yaml:1:10: error[config/bad-bool]: lenient must be true or false, not 1
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: y
 | psl:
 |   comments: y
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: Y
 | psl:
 |   comments: Y
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not Y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: yes
 | psl:
 |   comments: yes
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: Yes
 | psl:
 |   comments: Yes
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not Yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: YES
 | psl:
 |   comments: YES
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not YES
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: n
 | psl:
 |   comments: n
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not n
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: N
 | psl:
 |   comments: N
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not N
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: no
 | psl:
 |   comments: no
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not no
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: No
 | psl:
 |   comments: No
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not No
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: NO
 | psl:
 |   comments: NO
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not NO
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: true
 | psl:
 |   comments: true
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set psl.comments = true
 
 == psl.comments: True
@@ -225,21 +225,21 @@ set psl.comments = true
 |   comments: True
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not True
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: TRUE
 | psl:
 |   comments: TRUE
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not TRUE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: false
 | psl:
 |   comments: false
 exit 0
 gohard.yaml:2:13: warning[config/redundant-default]: psl.comments is set to its default value false
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set psl.comments = false
 
 == psl.comments: False
@@ -247,146 +247,146 @@ set psl.comments = false
 |   comments: False
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not False
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: FALSE
 | psl:
 |   comments: FALSE
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not FALSE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: on
 | psl:
 |   comments: on
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not on
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: On
 | psl:
 |   comments: On
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not On
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: ON
 | psl:
 |   comments: ON
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not ON
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: off
 | psl:
 |   comments: off
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: Off
 | psl:
 |   comments: Off
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not Off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: OFF
 | psl:
 |   comments: OFF
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not OFF
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: quoted
 | psl:
 |   comments: "true"
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not "true"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.comments: number
 | psl:
 |   comments: 1
 exit 2
 gohard.yaml:2:13: error[config/bad-bool]: psl.comments must be true or false, not 1
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: y
 | psl:
 |   strict_keywords: y
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: Y
 | psl:
 |   strict_keywords: Y
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not Y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: yes
 | psl:
 |   strict_keywords: yes
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: Yes
 | psl:
 |   strict_keywords: Yes
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not Yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: YES
 | psl:
 |   strict_keywords: YES
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not YES
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: n
 | psl:
 |   strict_keywords: n
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not n
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: N
 | psl:
 |   strict_keywords: N
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not N
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: no
 | psl:
 |   strict_keywords: no
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not no
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: No
 | psl:
 |   strict_keywords: No
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not No
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: NO
 | psl:
 |   strict_keywords: NO
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not NO
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: true
 | psl:
 |   strict_keywords: true
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set psl.strict_keywords = true
 
 == psl.strict_keywords: True
@@ -394,21 +394,21 @@ set psl.strict_keywords = true
 |   strict_keywords: True
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not True
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: TRUE
 | psl:
 |   strict_keywords: TRUE
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not TRUE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: false
 | psl:
 |   strict_keywords: false
 exit 0
 gohard.yaml:2:20: warning[config/redundant-default]: psl.strict_keywords is set to its default value false
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set psl.strict_keywords = false
 
 == psl.strict_keywords: False
@@ -416,147 +416,147 @@ set psl.strict_keywords = false
 |   strict_keywords: False
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not False
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: FALSE
 | psl:
 |   strict_keywords: FALSE
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not FALSE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: on
 | psl:
 |   strict_keywords: on
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not on
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: On
 | psl:
 |   strict_keywords: On
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not On
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: ON
 | psl:
 |   strict_keywords: ON
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not ON
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: off
 | psl:
 |   strict_keywords: off
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: Off
 | psl:
 |   strict_keywords: Off
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not Off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: OFF
 | psl:
 |   strict_keywords: OFF
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not OFF
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: quoted
 | psl:
 |   strict_keywords: "true"
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not "true"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == psl.strict_keywords: number
 | psl:
 |   strict_keywords: 1
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: psl.strict_keywords must be true or false, not 1
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: y
 | format:
 |   align_ports: y
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: Y
 | format:
 |   align_ports: Y
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not Y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: yes
 | format:
 |   align_ports: yes
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: Yes
 | format:
 |   align_ports: Yes
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not Yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: YES
 | format:
 |   align_ports: YES
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not YES
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: n
 | format:
 |   align_ports: n
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not n
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: N
 | format:
 |   align_ports: N
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not N
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: no
 | format:
 |   align_ports: no
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not no
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: No
 | format:
 |   align_ports: No
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not No
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: NO
 | format:
 |   align_ports: NO
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not NO
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: true
 | format:
 |   align_ports: true
 exit 0
 gohard.yaml:2:16: warning[config/redundant-default]: format.align_ports is set to its default value true
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set format.align_ports = true
 
 == format.align_ports: True
@@ -564,20 +564,20 @@ set format.align_ports = true
 |   align_ports: True
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not True
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: TRUE
 | format:
 |   align_ports: TRUE
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not TRUE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: false
 | format:
 |   align_ports: false
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set format.align_ports = false
 
 == format.align_ports: False
@@ -585,146 +585,146 @@ set format.align_ports = false
 |   align_ports: False
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not False
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: FALSE
 | format:
 |   align_ports: FALSE
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not FALSE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: on
 | format:
 |   align_ports: on
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not on
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: On
 | format:
 |   align_ports: On
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not On
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: ON
 | format:
 |   align_ports: ON
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not ON
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: off
 | format:
 |   align_ports: off
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: Off
 | format:
 |   align_ports: Off
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not Off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: OFF
 | format:
 |   align_ports: OFF
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not OFF
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: quoted
 | format:
 |   align_ports: "true"
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not "true"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == format.align_ports: number
 | format:
 |   align_ports: 1
 exit 2
 gohard.yaml:2:16: error[config/bad-bool]: format.align_ports must be true or false, not 1
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: y
 | inlay_hints:
 |   parameter_names: y
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: Y
 | inlay_hints:
 |   parameter_names: Y
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not Y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: yes
 | inlay_hints:
 |   parameter_names: yes
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: Yes
 | inlay_hints:
 |   parameter_names: Yes
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not Yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: YES
 | inlay_hints:
 |   parameter_names: YES
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not YES
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: n
 | inlay_hints:
 |   parameter_names: n
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not n
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: N
 | inlay_hints:
 |   parameter_names: N
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not N
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: no
 | inlay_hints:
 |   parameter_names: no
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not no
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: No
 | inlay_hints:
 |   parameter_names: No
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not No
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: NO
 | inlay_hints:
 |   parameter_names: NO
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not NO
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: true
 | inlay_hints:
 |   parameter_names: true
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set inlay_hints.parameter_names = true
 
 == inlay_hints.parameter_names: True
@@ -732,21 +732,21 @@ set inlay_hints.parameter_names = true
 |   parameter_names: True
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not True
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: TRUE
 | inlay_hints:
 |   parameter_names: TRUE
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not TRUE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: false
 | inlay_hints:
 |   parameter_names: false
 exit 0
 gohard.yaml:2:20: warning[config/redundant-default]: inlay_hints.parameter_names is set to its default value false
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set inlay_hints.parameter_names = false
 
 == inlay_hints.parameter_names: False
@@ -754,146 +754,146 @@ set inlay_hints.parameter_names = false
 |   parameter_names: False
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not False
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: FALSE
 | inlay_hints:
 |   parameter_names: FALSE
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not FALSE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: on
 | inlay_hints:
 |   parameter_names: on
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not on
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: On
 | inlay_hints:
 |   parameter_names: On
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not On
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: ON
 | inlay_hints:
 |   parameter_names: ON
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not ON
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: off
 | inlay_hints:
 |   parameter_names: off
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: Off
 | inlay_hints:
 |   parameter_names: Off
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not Off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: OFF
 | inlay_hints:
 |   parameter_names: OFF
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not OFF
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: quoted
 | inlay_hints:
 |   parameter_names: "true"
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not "true"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.parameter_names: number
 | inlay_hints:
 |   parameter_names: 1
 exit 2
 gohard.yaml:2:20: error[config/bad-bool]: inlay_hints.parameter_names must be true or false, not 1
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: y
 | inlay_hints:
 |   types: y
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: Y
 | inlay_hints:
 |   types: Y
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not Y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: yes
 | inlay_hints:
 |   types: yes
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: Yes
 | inlay_hints:
 |   types: Yes
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not Yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: YES
 | inlay_hints:
 |   types: YES
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not YES
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: n
 | inlay_hints:
 |   types: n
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not n
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: N
 | inlay_hints:
 |   types: N
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not N
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: no
 | inlay_hints:
 |   types: no
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not no
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: No
 | inlay_hints:
 |   types: No
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not No
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: NO
 | inlay_hints:
 |   types: NO
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not NO
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: true
 | inlay_hints:
 |   types: true
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set inlay_hints.types = true
 
 == inlay_hints.types: True
@@ -901,21 +901,21 @@ set inlay_hints.types = true
 |   types: True
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not True
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: TRUE
 | inlay_hints:
 |   types: TRUE
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not TRUE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: false
 | inlay_hints:
 |   types: false
 exit 0
 gohard.yaml:2:10: warning[config/redundant-default]: inlay_hints.types is set to its default value false
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set inlay_hints.types = false
 
 == inlay_hints.types: False
@@ -923,146 +923,146 @@ set inlay_hints.types = false
 |   types: False
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not False
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: FALSE
 | inlay_hints:
 |   types: FALSE
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not FALSE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: on
 | inlay_hints:
 |   types: on
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not on
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: On
 | inlay_hints:
 |   types: On
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not On
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: ON
 | inlay_hints:
 |   types: ON
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not ON
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: off
 | inlay_hints:
 |   types: off
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: Off
 | inlay_hints:
 |   types: Off
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not Off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: OFF
 | inlay_hints:
 |   types: OFF
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not OFF
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: quoted
 | inlay_hints:
 |   types: "true"
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not "true"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.types: number
 | inlay_hints:
 |   types: 1
 exit 2
 gohard.yaml:2:10: error[config/bad-bool]: inlay_hints.types must be true or false, not 1
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: y
 | inlay_hints:
 |   values: y
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: Y
 | inlay_hints:
 |   values: Y
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not Y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: yes
 | inlay_hints:
 |   values: yes
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: Yes
 | inlay_hints:
 |   values: Yes
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not Yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: YES
 | inlay_hints:
 |   values: YES
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not YES
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: n
 | inlay_hints:
 |   values: n
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not n
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: N
 | inlay_hints:
 |   values: N
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not N
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: no
 | inlay_hints:
 |   values: no
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not no
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: No
 | inlay_hints:
 |   values: No
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not No
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: NO
 | inlay_hints:
 |   values: NO
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not NO
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: true
 | inlay_hints:
 |   values: true
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set inlay_hints.values = true
 
 == inlay_hints.values: True
@@ -1070,21 +1070,21 @@ set inlay_hints.values = true
 |   values: True
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not True
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: TRUE
 | inlay_hints:
 |   values: TRUE
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not TRUE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: false
 | inlay_hints:
 |   values: false
 exit 0
 gohard.yaml:2:11: warning[config/redundant-default]: inlay_hints.values is set to its default value false
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set inlay_hints.values = false
 
 == inlay_hints.values: False
@@ -1092,146 +1092,146 @@ set inlay_hints.values = false
 |   values: False
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not False
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: FALSE
 | inlay_hints:
 |   values: FALSE
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not FALSE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: on
 | inlay_hints:
 |   values: on
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not on
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: On
 | inlay_hints:
 |   values: On
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not On
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: ON
 | inlay_hints:
 |   values: ON
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not ON
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: off
 | inlay_hints:
 |   values: off
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: Off
 | inlay_hints:
 |   values: Off
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not Off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: OFF
 | inlay_hints:
 |   values: OFF
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not OFF
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: quoted
 | inlay_hints:
 |   values: "true"
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not "true"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == inlay_hints.values: number
 | inlay_hints:
 |   values: 1
 exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not 1
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: y
 | simulation:
 |   auto_run_on_save: y
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: Y
 | simulation:
 |   auto_run_on_save: Y
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not Y
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: yes
 | simulation:
 |   auto_run_on_save: yes
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: Yes
 | simulation:
 |   auto_run_on_save: Yes
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not Yes
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: YES
 | simulation:
 |   auto_run_on_save: YES
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not YES
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: n
 | simulation:
 |   auto_run_on_save: n
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not n
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: N
 | simulation:
 |   auto_run_on_save: N
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not N
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: no
 | simulation:
 |   auto_run_on_save: no
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not no
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: No
 | simulation:
 |   auto_run_on_save: No
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not No
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: NO
 | simulation:
 |   auto_run_on_save: NO
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not NO
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: true
 | simulation:
 |   auto_run_on_save: true
 exit 0
-summary: 0 errors, 0 warnings, 0 hints, 1 files
+summary: 0 errors, 0 warnings, 0 hints, 1 file
 set simulation.auto_run_on_save = true
 
 == simulation.auto_run_on_save: True
@@ -1239,21 +1239,21 @@ set simulation.auto_run_on_save = true
 |   auto_run_on_save: True
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not True
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: TRUE
 | simulation:
 |   auto_run_on_save: TRUE
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not TRUE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: false
 | simulation:
 |   auto_run_on_save: false
 exit 0
 gohard.yaml:2:21: warning[config/redundant-default]: simulation.auto_run_on_save is set to its default value false
-summary: 0 errors, 1 warnings, 0 hints, 1 files
+summary: 0 errors, 1 warning, 0 hints, 1 file
 set simulation.auto_run_on_save = false
 
 == simulation.auto_run_on_save: False
@@ -1261,67 +1261,67 @@ set simulation.auto_run_on_save = false
 |   auto_run_on_save: False
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not False
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: FALSE
 | simulation:
 |   auto_run_on_save: FALSE
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not FALSE
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: on
 | simulation:
 |   auto_run_on_save: on
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not on
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: On
 | simulation:
 |   auto_run_on_save: On
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not On
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: ON
 | simulation:
 |   auto_run_on_save: ON
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not ON
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: off
 | simulation:
 |   auto_run_on_save: off
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: Off
 | simulation:
 |   auto_run_on_save: Off
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not Off
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: OFF
 | simulation:
 |   auto_run_on_save: OFF
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not OFF
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: quoted
 | simulation:
 |   auto_run_on_save: "true"
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not "true"
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == simulation.auto_run_on_save: number
 | simulation:
 |   auto_run_on_save: 1
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not 1
-summary: 1 errors, 0 warnings, 0 hints, 1 files
+summary: 1 error, 0 warnings, 0 hints, 1 file

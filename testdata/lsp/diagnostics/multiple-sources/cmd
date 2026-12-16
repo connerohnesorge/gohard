@@ -1,0 +1,2 @@
+# an elaboration error of the snapshot, as gohard check reports it (#108).
+gohard lsp diagnostics --at md.vhd:1:1

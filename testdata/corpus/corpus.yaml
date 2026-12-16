@@ -8,8 +8,8 @@
 # `semerr_sha256` are written by `go run ./tools/oracle --update`, which
 # rewrites only changed hashes. `oracle_sha256` covers the GHDL/NVC trace
 # and --disp-tree recordings (or the hand-checked hierarchy);
-# `trace_sha256` holds the literal value `pending` until the sequential
-# interpreter writes golden/trace.txt; `format_oracle_sha256` (#32) and
+# `trace_sha256` covers golden/trace.txt, the trace GoHard's interpreter
+# writes; `format_oracle_sha256` (#32) and
 # `semerr_sha256` (#34, in each design and in the ghdl and nvc
 # regression entries) are always recorded.
 

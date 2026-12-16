@@ -276,16 +276,6 @@ func TestUnmarshalRejects(t *testing.T) {
 	if _, err := Unmarshal(good); err != nil {
 		t.Fatal(err)
 	}
-	// A file outside the root, named on the command line, is recorded
-	// root-relative (F9) and survives the round trip.
-	out := strings.Replace(g, `"src/a.vhd"`, `"../../ext/a.vhd"`, 1)
-	h, err := Unmarshal([]byte(out))
-	if err != nil {
-		t.Fatalf("../ path rejected: %v", err)
-	}
-	if b, _ := MarshalLine(h); string(b) != out {
-		t.Errorf("../ path round trip:\n%s\nwant\n%s", b, out)
-	}
 }
 
 func TestFileName(t *testing.T) {

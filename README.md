@@ -90,8 +90,8 @@ go go1.27.2
   `off`, `hint` or `warning`.
 * `gohard check --format junit` writes JUnit XML for CI test reports,
   next to `text`, `json` and `sarif` ([docs/ci.md](docs/ci.md)).
-* `gohard check --sim` also runs testbenches; failures print a repro
-  command. `gohard check --coverage` also writes their statement,
+* `gohard check --sim` also runs testbenches; a failure prints the
+  `gohard check --repro FILE` command that replays it. `gohard check --coverage` also writes their statement,
   branch and PSL cover coverage as lcov files under `.gohard/coverage/`
   (`genhtml` reads them); `gohard coverage merge` sums several runs.
 * `gohard trace export --format vcd|fst|ghw TRACE` converts a run's

@@ -2,6 +2,7 @@ package cache
 
 import (
 	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"path"
 	"slices"
@@ -284,11 +285,12 @@ func TestUnwritable(t *testing.T) {
 	// Writes that start failing after the open are dropped.
 	sim := newSim(simenv.Options{})
 	s := Open(sim.FS, dir, testKey())
-	sim.FS.FailNext(simenv.OpRename, path.Join(dir, "sema", ".put-1.tmp"),
-		nil)
+	k := key("a")
+	tmp := path.Join(dir, "sema", "."+hex.EncodeToString(k[:])+".")
+	sim.FS.FailNext(simenv.OpRename, tmp+"1.tmp", nil)
 	for i := range 3 {
-		sim.FS.FailNext(simenv.OpWrite, path.Join(dir, "sema",
-			fmt.Sprintf(".put-%d.tmp", i+2)), nil)
+		sim.FS.FailNext(simenv.OpWrite, fmt.Sprintf("%s%d.tmp", tmp, i+2),
+			nil)
 	}
 	s.Put("sema", "u", key("a"), []byte("a"))
 	if _, ok := s.Get("sema", key("a")); ok {
@@ -332,7 +334,7 @@ func TestPrune(t *testing.T) {
 		s.Put("syntax", fmt.Sprint(i), key(fmt.Sprint(i)), []byte("x"))
 		sim.Clock.Advance(1)
 	}
-	tmp := path.Join(dir, "sema", ".put-left.tmp")
+	tmp := path.Join(dir, "sema", ".left.1.tmp")
 	if err := sim.FS.WriteFile(tmp, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
