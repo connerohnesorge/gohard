@@ -1,0 +1,5 @@
+e.vhd:2:27: error[sema/static-error]: overflow in ** in work.p
+e.vhd:3:27: error[sema/static-error]: overflow in ** in work.p
+e.vhd:4:28: error[sema/static-error]: overflow in / in work.p
+e.vhd:6:30: error[sema/static-error]: overflow in rol in work.p
+summary: 4 errors, 0 warnings, 0 hints, 1 files

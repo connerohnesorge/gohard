@@ -9,10 +9,11 @@ package hier
 
 import (
 	"cmp"
+	"iter"
 	"slices"
-	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/token"
@@ -151,45 +152,170 @@ func (b *builder) vunits(in *Instance, bd *binding) []*sema.Unit {
 }
 
 // nested returns the block configuration inside bc for the block or
-// generate statement named lbl; for a for generate, idx is the
-// iteration's index (LRM 3.4.2: an index specification picks
-// iterations, none means every iteration).
-func (bc *blockConfig) nested(lbl string, idx *eval.Value) *blockConfig {
-	if bc == nil || bc.node.IsZero() {
-		return nil
-	}
-	for item := range bc.node.Items() {
-		if item.Kind() != cst.KindBlockConfiguration {
-			continue
-		}
-		n := cst.BlockConfiguration{Node: item.Node}
-		sp := n.Spec().Node
-		if string(sema.TokenKey(sp.FirstToken())) != lbl {
-			continue
-		}
-		spec := indexSpec(n)
-		if spec.IsZero() || indexMatches(spec, idx) {
+// generate statement named lbl that has no index specification.
+func (bc *blockConfig) nested(lbl string) *blockConfig {
+	for n := range bc.blocks(lbl) {
+		if indexSpec(n).IsZero() {
 			return &blockConfig{unit: bc.unit, node: n}
 		}
 	}
 	return nil
 }
 
+// blocks yields the block configurations inside bc for the block or
+// generate statement named lbl.
+func (bc *blockConfig) blocks(lbl string) iter.Seq[cst.BlockConfiguration] {
+	return func(yield func(cst.BlockConfiguration) bool) {
+		if bc == nil || bc.node.IsZero() {
+			return
+		}
+		for item := range bc.node.Items() {
+			if item.Kind() != cst.KindBlockConfiguration {
+				continue
+			}
+			n := cst.BlockConfiguration{Node: item.Node}
+			if string(sema.TokenKey(n.Spec().Node.FirstToken())) == lbl &&
+				!yield(n) {
+				return
+			}
+		}
+	}
+}
+
+// iterConfig is a block configuration of a for generate and the
+// iterations it configures.
+type iterConfig struct {
+	bc *blockConfig
+	// all is set without an index specification (LRM 3.4.2).
+	all bool
+	r   eval.Range
+}
+
+// iterConfigs returns the block configurations inside bc for the for
+// generate s of in. An index specification that has no value is
+// reported and configures no iteration (#130).
+func (b *builder) iterConfigs(in *Instance, s *sema.Stmt,
+	bc *blockConfig,
+) []iterConfig {
+	var out []iterConfig
+	for n := range bc.blocks(label(s)) {
+		ic := iterConfig{bc: &blockConfig{unit: bc.unit, node: n}}
+		spec := indexSpec(n)
+		if spec.Kind() == cst.KindAssociationElement {
+			spec = cst.AssociationElement{Node: spec}.Actual().Node
+		}
+		if spec.IsZero() {
+			ic.all = true
+			out = append(out, ic)
+			continue
+		}
+		r, d := b.indexRange(in, s, bc.unit, spec)
+		if d != nil {
+			b.out.Diagnostics = append(b.out.Diagnostics,
+				inFile(bc.unit.File, spec, *d))
+			continue
+		}
+		ic.r = r
+		out = append(out, ic)
+	}
+	return out
+}
+
+// pickIter returns the block configuration of ics for iteration v.
+func pickIter(ics []iterConfig, v eval.Value) *blockConfig {
+	for _, ic := range ics {
+		if ic.all || ic.r.Contains(v.I) {
+			return ic.bc
+		}
+	}
+	return nil
+}
+
+// indexRange evaluates the index specification spec, written in unit
+// u, of the for generate s in the instance in. A single index is a
+// range of one.
+func (b *builder) indexRange(in *Instance, s *sema.Stmt, u *sema.Unit,
+	spec cst.Node,
+) (eval.Range, *diag.Diagnostic) {
+	e, d := b.typeInBlock(u, s, nil, spec, s.Param.Type)
+	if d != nil {
+		return eval.Range{}, d
+	}
+	if !sema.GloballyStatic(e) {
+		x := diag.New(diag.SemaError, "the index specification of a "+
+			"block configuration must be globally static (LRM 3.4.2)")
+		return eval.Range{}, &x
+	}
+	var r eval.Range
+	var err error
+	switch e.Kind {
+	case sema.ExprRange:
+		r, err = in.ev.Range(e.Range)
+	case sema.ExprTypeMark:
+		r, err = in.ev.Range(&sema.RangeCons{Node: e.Node, Type: e.Type,
+			Attr: e})
+	default:
+		var v eval.Value
+		v, err = in.ev.Value(e)
+		r = eval.Range{Left: v.I, Right: v.I}
+	}
+	if err != nil {
+		x := diag.New(diag.SemaStaticError, "index specification: "+
+			err.Error(), in.Describe())
+		if eval.CodeOf(err) == eval.ErrCodeBudget {
+			x = diag.New(diag.SemaEvalLimit, "the index specification of "+
+				in.Path+"."+label(s))
+		}
+		return eval.Range{}, &x
+	}
+	return r, nil
+}
+
+// blockExpr is a node of a configuration declaration and the block it
+// is typed in.
+type blockExpr struct {
+	u          *sema.Unit
+	start, end int
+	reg        *sema.Region
+	comp       *sema.Decl
+}
+
+type typedExpr struct {
+	e *sema.Expr
+	d *diag.Diagnostic
+}
+
+// typeInBlock types the node n of unit u where the statement s stands,
+// with the generics of comp visible, or else where the unit itself
+// declares or uses its names. It returns the first error when neither
+// gives one a type.
+func (b *builder) typeInBlock(u *sema.Unit, s *sema.Stmt, comp *sema.Decl,
+	n cst.Node, want *sema.Type,
+) (*sema.Expr, *diag.Diagnostic) {
+	k := blockExpr{u: u, start: n.Span().Start, end: n.Span().End,
+		reg: s.Label.Parent, comp: comp}
+	if t, ok := b.typed[k]; ok {
+		return t.e, t.d
+	}
+	e, ds := b.r.TypeInBlock(u, k.reg, comp, n, want)
+	if len(ds) > 0 && u.Context != nil {
+		if e2, ds2 := b.r.TypeInBlock(u, u.Context, comp, n,
+			want); len(ds2) == 0 {
+			e, ds = e2, nil
+		}
+	}
+	t := typedExpr{e: e}
+	if len(ds) > 0 {
+		t.d = &ds[0]
+	}
+	b.typed[k] = t
+	return t.e, t.d
+}
+
 // nestedAlt returns the block configuration of alternative alt of the
 // if or case generate lbl (VHDL-2008: for lbl(alt)).
 func (bc *blockConfig) nestedAlt(lbl, alt string) *blockConfig {
-	if bc == nil || bc.node.IsZero() {
-		return nil
-	}
-	for item := range bc.node.Items() {
-		if item.Kind() != cst.KindBlockConfiguration {
-			continue
-		}
-		n := cst.BlockConfiguration{Node: item.Node}
-		sp := n.Spec().Node
-		if string(sema.TokenKey(sp.FirstToken())) != lbl {
-			continue
-		}
+	for n := range bc.blocks(lbl) {
 		arg := indexSpec(n)
 		if arg.Kind() == cst.KindAssociationElement {
 			arg = cst.AssociationElement{Node: arg}.Actual().Node
@@ -211,46 +337,6 @@ func indexSpec(n cst.BlockConfiguration) cst.Node {
 		return cst.Node{}
 	}
 	return inParens(l.Node)
-}
-
-// indexMatches reports whether the index specification arg of a block
-// configuration selects the iteration idx. Only literal bounds are
-// read; an index specification that is not a literal matches every
-// iteration.
-func indexMatches(arg cst.Node, idx *eval.Value) bool {
-	if idx == nil {
-		return false
-	}
-	if arg.Kind() == cst.KindAssociationElement {
-		arg = cst.AssociationElement{Node: arg}.Actual().Node
-	}
-	if arg.Kind() == cst.KindRangeExpr {
-		re := cst.RangeExpr{Node: arg}
-		l, lok := literal(re.Low().Node)
-		h, hok := literal(re.High().Node)
-		if !lok || !hok {
-			return true
-		}
-		r := eval.Range{Left: l, Right: h}
-		if re.Direction().Kind() == token.KwDownto {
-			r.Dir = eval.Downto
-		}
-		return r.Contains(idx.I)
-	}
-	v, ok := literal(arg)
-	return !ok || v == idx.I
-}
-
-// literal reads an integer literal, possibly negated.
-func literal(n cst.Node) (int64, bool) {
-	text := strings.TrimSpace(n.Text())
-	neg := strings.HasPrefix(text, "-")
-	v, ok := sema.ParseInteger(strings.TrimSpace(strings.TrimPrefix(text,
-		"-")))
-	if neg {
-		v = -v
-	}
-	return v, ok
 }
 
 // inParens returns the first child node after the first "(" of n.
@@ -294,7 +380,7 @@ func (b *builder) componentBinding(s *sema.Stmt, sc scope,
 			if !specMatches(cc.Spec(), s, specs) {
 				continue
 			}
-			bd := b.bindingOf(bc.unit, cc.Binding())
+			bd := b.bindingOf(bc.unit, s, cc.Binding())
 			bd.vunits = append(bd.vunits, b.vunitsOf(bc.unit,
 				cc.Node)...)
 			if blk := cc.Block(); !blk.IsZero() {
@@ -353,7 +439,7 @@ func (b *builder) specBinding(s *sema.Stmt, sc scope) *binding {
 	}
 	for _, cf := range cfs {
 		if specMatches(cf.Spec(), s, specs) {
-			bd := b.bindingOf(sc.unit, cf.Binding())
+			bd := b.bindingOf(sc.unit, s, cf.Binding())
 			if bd.entity == nil && cf.Binding().Entity().IsZero() {
 				bd.entity = b.defaultEntity(s)
 			}
@@ -422,8 +508,10 @@ func specMatches(sp cst.ComponentSpecification, s *sema.Stmt,
 	return false
 }
 
-// bindingOf reads a binding indication written in unit u.
-func (b *builder) bindingOf(u *sema.Unit, bi cst.BindingIndication,
+// bindingOf reads a binding indication for the instance s, written in
+// unit u.
+func (b *builder) bindingOf(u *sema.Unit, s *sema.Stmt,
+	bi cst.BindingIndication,
 ) *binding {
 	bd := &binding{unit: u}
 	if bi.IsZero() || u == nil || u.File == nil {
@@ -486,7 +574,21 @@ func (b *builder) bindingOf(u *sema.Unit, bi cst.BindingIndication,
 			v.Kind() == cst.KindOpenExpr {
 			continue
 		}
-		if e := b.exprAt(u, v); e != nil {
+		e := b.exprAt(u, v)
+		if u.Kind == sema.UnitConfiguration &&
+			(e == nil || e.Type.Unknown()) {
+			// Its names may be those of the block s stands in (#130).
+			var want *sema.Type
+			if f != nil {
+				want = f.Type
+			}
+			x, d := b.typeInBlock(u, s, s.Component, v, want)
+			if d != nil {
+				b.out.Diagnostics = append(b.out.Diagnostics, *d)
+			}
+			e = x
+		}
+		if e != nil {
 			bd.gmap = append(bd.gmap, bindAssoc{formal: f, name: name,
 				actual: e})
 		}

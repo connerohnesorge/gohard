@@ -180,6 +180,7 @@ func Build(r *sema.Result, o Options) *Result {
 	b := &builder{r: r, o: o, out: &Result{}, inline: inlineVunits(r),
 		base:    base,
 		exprs:   map[*sema.Unit]map[[2]int]*sema.Expr{},
+		typed:   map[blockExpr]typedExpr{},
 		indep:   map[*sema.Decl]bool{},
 		limited: map[*sema.Decl]bool{},
 		asgDone: map[*sema.Assign]bool{}}
@@ -213,6 +214,9 @@ type builder struct {
 	out   *Result
 	base  *sema.Evaluator
 	exprs map[*sema.Unit]map[[2]int]*sema.Expr
+	typed map[blockExpr]typedExpr // config.go
+	// made counts the instances of the design, up to maxInstances.
+	made int
 	// indep marks declarations whose evaluation does not depend on the
 	// instance; limited those that exceeded the step limit in some
 	// instance; spent counts the steps of per-instance evaluations,
@@ -490,6 +494,27 @@ type scope struct {
 	node cst.Node
 }
 
+// maxInstances bounds the instances, blocks and generate iterations of
+// one elaboration (#142): nested generates, or a tree of entities that
+// each instantiate the next one twice, multiply without a loop over the
+// limit of one for generate.
+const maxInstances = 1 << 18
+
+// room counts one more instance made by s inside in and reports whether
+// it may be made. The first one over the limit is reported; after it
+// elaboration makes no more.
+func (b *builder) room(in *Instance, s *sema.Stmt) bool {
+	b.made++
+	if b.made == maxInstances+1 {
+		b.out.Diagnostics = append(b.out.Diagnostics, b.at(s,
+			diag.New(diag.SemaEvalLimit, "more than "+
+				itoa(maxInstances)+" instances and generate iterations, "+
+				"reached at "+in.Path+"."+label(s))))
+		b.out.Incomplete = append(b.out.Incomplete, in.Path)
+	}
+	return b.made <= maxInstances
+}
+
 // stmts elaborates the concurrent statements ss inside in.
 func (b *builder) stmts(in *Instance, ss []*sema.Stmt, sc scope,
 	bc *blockConfig, depth int,
@@ -499,11 +524,14 @@ func (b *builder) stmts(in *Instance, ss []*sema.Stmt, sc scope,
 		case sema.StmtInstance:
 			b.instance(in, s, sc, bc, depth)
 		case sema.StmtBlock:
+			if !b.room(in, s) {
+				return
+			}
 			c := &Instance{Kind: KindBlock, Path: in.Path + "." +
 				label(s), Stmt: s, ev: in.ev, parent: in}
 			b.declarations(c, s.Region)
 			b.stmts(c, s.Body, scope{unit: sc.unit, node: s.Node},
-				bc.nested(label(s), nil), depth+1)
+				bc.nested(label(s)), depth+1)
 			in.Children = append(in.Children, c)
 		case sema.StmtForGenerate:
 			b.forGenerate(in, s, sc, bc, depth)
@@ -527,6 +555,9 @@ func label(s *sema.Stmt) string {
 func (b *builder) instance(in *Instance, s *sema.Stmt, sc scope,
 	bc *blockConfig, depth int,
 ) {
+	if !b.room(in, s) {
+		return
+	}
 	c := &Instance{Path: in.Path + "." + label(s), Stmt: s,
 		Component: s.Component, Entity: s.Entity, parent: in}
 	var bd *binding
@@ -576,7 +607,11 @@ func (b *builder) forGenerate(in *Instance, s *sema.Stmt, sc scope,
 		return
 	}
 	body := cst.ForGenerateStmt{Node: s.Node}.Body().Node
+	ics := b.iterConfigs(in, s, bc)
 	for i := range r.Len() {
+		if !b.room(in, s) {
+			return
+		}
 		v := eval.Int(eval.UniversalInteger, r.At(i))
 		if perr == nil {
 			v.T = pt
@@ -586,7 +621,7 @@ func (b *builder) forGenerate(in *Instance, s *sema.Stmt, sc scope,
 			ev:   in.ev.Bind(s.Param, v)}
 		b.declarations(c, s.Region)
 		b.stmts(c, s.Body, scope{unit: sc.unit, node: body},
-			bc.nested(label(s), &v), depth+1)
+			pickIter(ics, v), depth+1)
 		in.Children = append(in.Children, c)
 	}
 }
@@ -646,6 +681,9 @@ func (b *builder) caseGenerate(in *Instance, s *sema.Stmt, sc scope,
 func (b *builder) alternative(in *Instance, s *sema.Stmt, i int,
 	sc scope, bc *blockConfig, depth int,
 ) {
+	if !b.room(in, s) {
+		return
+	}
 	alt := &s.Alts[i]
 	path := in.Path + "." + label(s)
 	var altLabel string
@@ -656,7 +694,7 @@ func (b *builder) alternative(in *Instance, s *sema.Stmt, i int,
 	c := &Instance{Kind: KindGenerate, Path: path, Stmt: s, Alt: alt,
 		ev: in.ev, parent: in}
 	b.declarations(c, alt.Region)
-	nb := bc.nested(label(s), nil)
+	nb := bc.nested(label(s))
 	if altLabel != "" {
 		if a := bc.nestedAlt(label(s), altLabel); a != nil {
 			nb = a

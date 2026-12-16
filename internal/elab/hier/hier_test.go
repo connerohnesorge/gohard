@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/config"
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 )
@@ -281,5 +282,39 @@ func TestNEORV32(t *testing.T) {
 	if n < 100 || len(h.Diagnostics) > 0 || len(h.Incomplete) > 0 {
 		t.Fatalf("%d instances, %v, incomplete %v", n, h.Diagnostics,
 			h.Incomplete)
+	}
+}
+
+// TestInstanceLimit: the instances of the whole design are limited, not
+// only the iterations of one loop, and the limit is reported once
+// (#142). Either design has billions of instances without it.
+func TestInstanceLimit(t *testing.T) {
+	doubling := "entity e0 is end; architecture a of e0 is begin end;\n"
+	for i := 1; i <= 30; i++ {
+		doubling += fmt.Sprintf("entity e%d is end; architecture a of "+
+			"e%d is begin u: entity work.e%d; v: entity work.e%d; "+
+			"end;\n", i, i, i-1, i-1)
+	}
+	for top, src := range map[string]string{
+		"top": `entity top is end; architecture a of top is begin
+  g: for i in 1 to 60000 generate
+    h: for j in 1 to 60000 generate end generate;
+  end generate;
+end;`,
+		"e30": doubling,
+	} {
+		h := Build(analyze(t, map[string]string{"t.vhd": src}),
+			Options{Tops: []string{top}})
+		n := 0
+		h.Walk(func(*Instance) { n++ })
+		if n != maxInstances+1 { // and the top
+			t.Errorf("%s: %d instances, want %d", top, n, maxInstances+1)
+		}
+		if len(h.Diagnostics) != 1 ||
+			h.Diagnostics[0].Code != diag.SemaEvalLimit ||
+			len(h.Incomplete) != 1 {
+			t.Errorf("%s: diagnostics %v, incomplete %v", top,
+				h.Diagnostics, h.Incomplete)
+		}
 	}
 }

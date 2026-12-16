@@ -344,8 +344,8 @@ func elementwise(b *Budget, o Op, rt *Type, x, y Value) (Value, error) {
 }
 
 // concat implements "&" (LRM 9.2.5) for one-dimensional arrays: each
-// operand is an array of rt or an element of it. A null left operand
-// gives the right operand.
+// operand is an array of rt or an element of it. Two null arrays give
+// the right operand.
 func concat(b *Budget, rt *Type, x, y Value) (Value, error) {
 	base := rt.BaseType()
 	isArr := func(v Value) bool {
@@ -361,7 +361,7 @@ func concat(b *Budget, rt *Type, x, y Value) (Value, error) {
 	if err := b.Step(int64(len(ex) + len(ey))); err != nil {
 		return Value{}, err
 	}
-	if isArr(x) && len(ex) == 0 && isArr(y) {
+	if isArr(x) && len(ex) == 0 && isArr(y) && len(ey) == 0 {
 		return y, nil
 	}
 	out := make([]Value, 0, len(ex)+len(ey))
@@ -406,6 +406,9 @@ func shift(b *Budget, o Op, rt *Type, x, y Value) (Value, error) {
 		return Value{T: rt, B: x.B, E: out}, nil
 	}
 	k := y.I
+	if k == math.MinInt64 {
+		return Value{}, overflow(o) // -k is not an integer
+	}
 	if k < 0 {
 		k = -k
 		switch o {
@@ -461,16 +464,15 @@ func arith(o Op, rt *Type, x, y Value) (Value, error) {
 	case xk == KindFloating && yk == KindFloating:
 		return realArith(o, rt, x.F, y.F)
 	case xk == KindFloating && yk == KindInteger && o == OpPow:
-		return RealValue(rt, math.Pow(x.F, float64(y.I))), nil
+		v := math.Pow(x.F, float64(y.I))
+		if math.IsInf(v, 0) || math.IsNaN(v) {
+			return Value{}, overflow(o)
+		}
+		return RealValue(rt, v), nil
 	case xk == KindPhysical && yk == KindFloating:
 		return physReal(o, rt, x.I, y.F)
 	case xk == KindFloating && yk == KindPhysical && o == OpMul:
 		return physReal(o, rt, y.I, x.F)
-	case xk == KindPhysical && yk == KindPhysical && o == OpDiv:
-		if y.I == 0 {
-			return Value{}, divZero()
-		}
-		return Int(rt, x.I/y.I), nil
 	case (xk == KindInteger || xk == KindPhysical) &&
 		(yk == KindInteger || yk == KindPhysical):
 		v, err := intArith(o, x.I, y.I)
