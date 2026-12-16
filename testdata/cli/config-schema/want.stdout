@@ -98,7 +98,7 @@
           "default": true
         },
         "max_line_length": {
-          "description": "Lines longer than this are wrapped.",
+          "description": "Generic and port maps, clauses and parenthesized lists that make a line longer than this are broken over several lines. A line with none of these, such as a long expression or identifier list, and comments stay long.",
           "type": "integer",
           "minimum": 40,
           "maximum": 9223372036854775807,

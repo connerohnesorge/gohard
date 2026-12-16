@@ -2,8 +2,8 @@
 # shellcheck source-path=SCRIPTDIR
 # Lists every release archive goreleaser wrote and fails if one lacks
 # the binary or the license files (#40): the IEEE-P1076 LICENSE and
-# AUTHORS.md the binary embeds, and the project LICENSE and AUTHORS.md
-# once they exist at the repository root (#38). It also fails if an
+# AUTHORS.md the binary embeds, and the root LICENSE (MPL-2.0) and
+# AUTHORS.md (#38). It also fails if an
 # entry's file info is not the one .goreleaser.yaml pins for
 # reproducible archives (#50): owner root:root (uid and gid 0, tar
 # only), mode 0755 for the binary and 0644 for the rest, and the HEAD
@@ -17,10 +17,7 @@
 . "$(dirname "$0")/lib.sh"
 
 dist=${1:-dist}
-required="internal/stdlib/LICENSE internal/stdlib/AUTHORS.md"
-for f in LICENSE AUTHORS.md; do
-	if [ -f "$f" ]; then required="$required $f"; fi
-done
+required="internal/stdlib/LICENSE internal/stdlib/AUTHORS.md LICENSE AUTHORS.md"
 
 # list prints the file names in archive $1, one per line.
 list() {

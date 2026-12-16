@@ -143,7 +143,7 @@ Align port, generic and association lists.
 
 ### `format.max_line_length`
 
-Lines longer than this are wrapped.
+Generic and port maps, clauses and parenthesized lists that make a line longer than this are broken over several lines. A line with none of these, such as a long expression or identifier list, and comments stay long.
 
 * Type: int >= 40
 * Default: `80`

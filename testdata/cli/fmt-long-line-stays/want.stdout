@@ -1,0 +1,13 @@
+entity e is
+end entity;
+
+architecture a of e is
+  signal first_request_pending, second_request_pending, third_request_pending : bit;
+  signal any_request : bit;
+begin
+  -- A comment is never broken, so this one stays longer than the limit of eighty columns.
+  any_request <= first_request_pending or second_request_pending or third_request_pending;
+
+  u : entity work.child
+    port map (first => first_request_pending, second => second_request_pending);
+end architecture;
