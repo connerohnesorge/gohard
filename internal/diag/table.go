@@ -456,10 +456,10 @@ var table = []Info{
 	},
 	{
 		Code: ReproNonReproducible, Severity: Error, Class: Tool,
-		Owner:   18,
-		Summary: "the repro was recorded with --real-env",
-		Message: "{path} was recorded with --real-env and cannot be " +
-			"replayed; rerun it without --real-env",
+		Owner: 18,
+		Summary: "the repro file does not hold the environment of " +
+			"its run",
+		Message: "{path} cannot be replayed: {reason}",
 	},
 	{
 		Code: ReproSourceChanged, Severity: Error, Class: Tool,

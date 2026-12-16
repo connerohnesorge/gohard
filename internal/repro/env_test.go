@@ -49,8 +49,8 @@ func TestPreV11HeaderStable(t *testing.T) {
 	}
 }
 
-// TestEnvApply: NewEnv then Apply gives back the simulation.env values,
-// and a nil Env leaves them alone.
+// TestEnvApply: Apply gives back the epoch and, for a file recorded
+// before #138, the variables; a nil Env leaves the values alone.
 func TestEnvApply(t *testing.T) {
 	s := config.SimEnv{Epoch: time.Date(2026, 10, 21, 1, 2, 3, 4,
 		time.UTC), Vars: []config.Var{{Name: "A", Value: "1"},
@@ -59,6 +59,7 @@ func TestEnvApply(t *testing.T) {
 	if !e.Real || e.Epoch != "2026-10-21T01:02:03.000000004Z" {
 		t.Errorf("recorded %+v", e)
 	}
+	e.Vars = map[string]string{"A": "1", "b": ""}
 	got := e.Apply(config.SimEnv{})
 	if !got.Epoch.Equal(s.Epoch) || len(got.Vars) != 2 ||
 		got.Vars[0] != s.Vars[0] || got.Vars[1] != s.Vars[1] {
@@ -118,6 +119,9 @@ func TestRunDir(t *testing.T) {
 			h.Env = &Env{Epoch: base.Env.Epoch,
 				Vars: map[string]string{"K": "V"}}
 		},
+		func(h *Header) {
+			h.Env = &Env{Epoch: base.Env.Epoch, Hidden: []string{"K"}}
+		},
 		func(h *Header) { h.Env = &Env{Epoch: base.Env.Epoch, Real: true} },
 	}
 	for i, f := range changes {
@@ -159,5 +163,51 @@ func TestVerifyRealEnv(t *testing.T) {
 	h.Env.Real = false
 	if c, _ := Verify(fsys, "/proj", h, h.Version); !c.OK() {
 		t.Errorf("a reproducible recording was refused: %+v", c)
+	}
+}
+
+// TestEnvHidden: a recording names the variables of the run without
+// their values, and is refused as repro/non-reproducible (#138).
+func TestEnvHidden(t *testing.T) {
+	h := sample()
+	h.Sources, h.Config = nil, nil
+	h.Env = NewEnv(config.SimEnv{Epoch: config.Defaults().Simulation.
+		Env.Epoch, Vars: []config.Var{
+		{Name: "B", Value: "x"},
+		{Name: "API_TOKEN", Value: "super-secret-token"},
+	}}, false)
+	b, err := Marshal(h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(b, []byte("super-secret")) {
+		t.Errorf("the value was written:\n%s", b)
+	}
+	if h, err = Unmarshal(b); err != nil {
+		t.Fatal(err)
+	}
+	fsys := simenv.New(simenv.Options{Dir: "/proj"}).Env().FS
+	c, err := Verify(fsys, "/proj", h, h.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ds := c.Diagnostics("r.json")
+	if c.OK() || len(ds) != 1 ||
+		ds[0].Code != diag.ReproNonReproducible ||
+		!strings.Contains(ds[0].Message, "API_TOKEN, B") {
+		t.Errorf("ok %v, diagnostics %+v", c.OK(), ds)
+	}
+}
+
+// TestSourceOutside: a source outside the project is invalid, so Verify
+// never opens it (#138).
+func TestSourceOutside(t *testing.T) {
+	for _, p := range []string{"../secret.txt", "../../etc/passwd",
+		"a/../../x", ".."} {
+		h := sample()
+		h.Sources = []File{{Path: p, SHA256: Hash(nil)}}
+		if err := Validate(h); err == nil {
+			t.Errorf("source %s accepted", p)
+		}
 	}
 }

@@ -423,6 +423,11 @@ func header(inv *Invocation, in simInput, tb string, seed uint64,
 		Testbench: strings.ToLower(tb), Seed: seed,
 		Defines: map[string]string{}, Models: map[string]string{},
 		Env: repro.NewEnv(s.Env, real)}
+	if r := in.repro.header; r != nil && r.Env != nil {
+		// A file recorded before #138 has the values of its variables.
+		// They stay in it, so it can be replayed again.
+		h.Env = r.Env
+	}
 	h.Budgets.Time, h.Budgets.Delta, h.Budgets.Step = simrun.Budgets(s)
 	for _, d := range in.cfg.Defines {
 		h.Defines[d.Name] = d.Value

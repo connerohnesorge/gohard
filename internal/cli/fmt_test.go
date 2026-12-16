@@ -130,7 +130,7 @@ func TestFmtTempFileAndRename(t *testing.T) {
 		t.Fatalf("exit %d\n%s%s", code, out.String(), errb.String())
 	}
 	want := []string{
-		"writetemp /work/rtl/ .top.vhd. -> /work/rtl/.top.vhd.1.tmp",
+		"writetemp /work/rtl .top.vhd. -> /work/rtl/.top.vhd.1.tmp",
 		"chmod /work/rtl/.top.vhd.1.tmp -rw-r--r--",
 		"rename /work/rtl/.top.vhd.1.tmp /work/rtl/top.vhd",
 	}

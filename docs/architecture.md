@@ -436,22 +436,23 @@ folder.
 
 * `.gohard/traces/<tb>-<seed>.trace` and `<tb>-<seed>.repro.json` (#29,
   #36); the folder is not configurable. Source paths in a repro header
-  are clean slash paths relative to the project root; a file outside the
-  root named on the command line keeps its `../` prefix, as the
-  workspace reports it, and `Verify` resolves it against the root.
+  are clean slash paths below the project root. A file outside the root
+  named on the command line is not recorded, and a repro file with such a
+  path is `repro/invalid` (#138).
   Upper-case letters in `<tb>` are escaped like other unsafe bytes
   (`\Foo\` is `%5C%46oo%5C`), so names never collide on a
   case-insensitive file system.
   Since v1.1 a repro header also has `env` (the std.env epoch, the
-  variables and `real`) and, when the design read project files,
+  names of the variables in `hidden`, and `real`) and, when the design read project files,
   `inputs`: the sha256 of every file it read, or `""` for one it looked
   for and did not find, and, when it listed project directories
   (std.env `DIR_*`), `listings`: per directory (`.` the root) the
   sha256 of its sorted entry names (`env.ListingSHA256`, `.gohard`
   left out), or `""` for one that did not exist. `--repro` refuses a
   recording whose inputs or listings differ (`repro/source-changed`)
-  or that was made with `--real-env`
-  (`repro/non-reproducible`). A `--real-env` trace has the header line
+  or that was made with `--real-env` or with variables
+  (`repro/non-reproducible`). The values of variables are never written,
+  because one may be a secret (#138). A `--real-env` trace has the header line
   `reproducible no` after `end` (the magic stays `gohard-trace 1`), and
   `corpus`/`tools/oracle` refuse it as an answer key.
 * `.gohard/run/<hash>/` holds the files a design wrote during a

@@ -26,11 +26,12 @@
   ],
   "env": {
     "epoch": "2000-01-01T00:00:00Z",
-    "vars": {
-      "BAR": "fromcfg",
-      "FOO": "cli",
-      "MODE": "fast"
-    },
-    "real": false
+    "vars": {},
+    "real": false,
+    "hidden": [
+      "BAR",
+      "FOO",
+      "MODE"
+    ]
   }
 }
