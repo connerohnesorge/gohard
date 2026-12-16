@@ -249,7 +249,7 @@ func (a *analyzer) refOverload(tok cst.Token, o *Overload, k RefKind) {
 
 // lookup finds the declarations named k visible at the current point.
 func (a *analyzer) lookup(k Key) lookupResult {
-	return lookup(a.cur, a.f, -1, k, a.std)
+	return lookup(a.cur, a.f, -1, k, a.std, a.s.libs)
 }
 
 // unit analyzes the whole design unit.
@@ -418,7 +418,7 @@ func (a *analyzer) useName(n cst.Node) {
 		p := a.resolveName(sel.Prefix().Node, RefSelect, nil)
 		switch {
 		case p.lib != nil:
-			use.All, use.Library = true, p.lib
+			use.All, use.Library = true, p.lib.Name
 		case len(p.decls) == 1 && p.decls[0].Denotes().Region != nil &&
 			isPackageKind(p.decls[0].Denotes().Kind):
 			if a.uninstantiatedUse(p.decls[0].Denotes(),

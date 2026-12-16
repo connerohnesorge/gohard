@@ -81,26 +81,28 @@ func (a *analyzer) callRules(e *Expr) {
 	}
 }
 
-// duplicateFormals reports a formal named twice, as a whole, in the
-// association list of the call n of subprogram d (LRM 6.5.7.1).
+// duplicateFormals reports a subelement of a formal associated twice
+// in the association list of the call n of subprogram d (LRM 6.5.7.1).
+// A formal associated twice as a whole fits no subprogram (matchSub).
 func (a *analyzer) duplicateFormals(n cst.Node, d *Decl) {
 	c, ok := cst.As[cst.CallOrIndexName](n)
 	if !ok {
 		return
 	}
-	seen := map[Key]bool{}
+	seen := map[Key][][]partSel{}
 	for item := range c.Args().Items() {
 		fn := item.Formal()
-		if fn.IsZero() || fn.Kind() != cst.KindSimpleName {
+		if fn.IsZero() || fn.Kind() == cst.KindSimpleName {
 			continue
 		}
 		k := TokenKey(fn.FirstToken())
-		if seen[k] {
-			a.semaError(item.Span(), "parameter "+fn.FirstToken().Text()+
-				" of "+d.Text+" already has an actual")
+		p := a.partSels(fn.Node)
+		if overlapsAny(p, seen[k]) {
+			a.semaError(item.Span(), a.text(fn.Node)+" of "+d.Text+
+				" already has an actual")
 			return
 		}
-		seen[k] = true
+		seen[k] = append(seen[k], p)
 	}
 }
 

@@ -17,7 +17,7 @@ import (
 )
 
 // codecSchema is the hash of the code below.
-const codecSchema = "3869277e9e30fa4ebb4f21d6e8fe6d6335edd7180aa9ec66229af056852a73ef"
+const codecSchema = "0a7780a74fdb5f2113962f24b9e6fa217efddc172b62b237c683fe9314b00643"
 
 // encTables and decTables hold one table per pointer type.
 type encTables struct {
@@ -26,7 +26,6 @@ type encTables struct {
 	p_Decl        encTable[Decl]
 	p_Region      encTable[Region]
 	p_Use         encTable[Use]
-	p_Library     encTable[Library]
 	p_Assign      encTable[Assign]
 	p_Expr        encTable[Expr]
 	p_Type        encTable[Type]
@@ -41,6 +40,7 @@ type encTables struct {
 	p_ViewElement encTable[ViewElement]
 	p_SeqStmt     encTable[SeqStmt]
 	p_Stmt        encTable[Stmt]
+	p_Library     encTable[Library]
 	p_Result      encTable[Result]
 }
 
@@ -50,7 +50,6 @@ type decTables struct {
 	p_Decl        decTable[Decl]
 	p_Region      decTable[Region]
 	p_Use         decTable[Use]
-	p_Library     decTable[Library]
 	p_Assign      decTable[Assign]
 	p_Expr        decTable[Expr]
 	p_Type        decTable[Type]
@@ -65,6 +64,7 @@ type decTables struct {
 	p_ViewElement decTable[ViewElement]
 	p_SeqStmt     decTable[SeqStmt]
 	p_Stmt        decTable[Stmt]
+	p_Library     decTable[Library]
 	p_Result      decTable[Result]
 }
 
@@ -87,10 +87,6 @@ func (d *decoder) p_Region() *Region { return d.t.p_Region.ref(d, d.s_Region) }
 func (e *encoder) p_Use(p *Use) { e.t.p_Use.ref(e, p, e.s_Use) }
 
 func (d *decoder) p_Use() *Use { return d.t.p_Use.ref(d, d.s_Use) }
-
-func (e *encoder) p_Library(p *Library) { e.t.p_Library.ref(e, p, e.s_Library) }
-
-func (d *decoder) p_Library() *Library { return d.t.p_Library.ref(d, d.s_Library) }
 
 func (e *encoder) p_Assign(p *Assign) { e.t.p_Assign.ref(e, p, e.s_Assign) }
 
@@ -147,6 +143,10 @@ func (d *decoder) p_SeqStmt() *SeqStmt { return d.t.p_SeqStmt.ref(d, d.s_SeqStmt
 func (e *encoder) p_Stmt(p *Stmt) { e.t.p_Stmt.ref(e, p, e.s_Stmt) }
 
 func (d *decoder) p_Stmt() *Stmt { return d.t.p_Stmt.ref(d, d.s_Stmt) }
+
+func (e *encoder) p_Library(p *Library) { e.t.p_Library.ref(e, p, e.s_Library) }
+
+func (d *decoder) p_Library() *Library { return d.t.p_Library.ref(d, d.s_Library) }
 
 func (e *encoder) p_Result(p *Result) { e.t.p_Result.ref(e, p, e.s_Result) }
 
@@ -1006,7 +1006,7 @@ func (e *encoder) s_Use(v *Use) {
 	e.int(int64(v.Off))
 	e.bool(bool(v.All))
 	e.p_Region(v.Region)
-	e.p_Library(v.Library)
+	e.str(string(v.Library))
 	if v.Decls == nil {
 		e.uint(0)
 	} else {
@@ -1023,7 +1023,7 @@ func (d *decoder) s_Use(v *Use) {
 	v.Off = int(d.int())
 	v.All = bool(d.bool())
 	v.Region = d.p_Region()
-	v.Library = d.p_Library()
+	v.Library = Key(d.str())
 	if n141, ok := d.count(); ok {
 		v.Decls = make([]*Decl, n141)
 		for i142 := range v.Decls {
@@ -1033,145 +1033,14 @@ func (d *decoder) s_Use(v *Use) {
 	v.Broken = bool(d.bool())
 }
 
-func (e *encoder) s_Library(v *Library) {
-	e.str(string(v.Name))
-	e.p_Decl(v.Decl)
-	e.bool(bool(v.Bundled))
-	if v.Folders == nil {
-		e.uint(0)
-	} else {
-		e.uint(uint64(len(v.Folders)) + 1)
-		for i143 := range v.Folders {
-			e.str(string(v.Folders[i143]))
-		}
-	}
-	if v.units == nil {
-		e.uint(0)
-	} else {
-		e.uint(uint64(len(v.units)) + 1)
-		for _, k146 := range slices.Sorted(maps.Keys(v.units)) {
-			v147 := v.units[k146]
-			e.str(string(k146))
-			e.p_Unit(v147)
-		}
-	}
-	if v.secondary == nil {
-		e.uint(0)
-	} else {
-		e.uint(uint64(len(v.secondary)) + 1)
-		for _, k151 := range slices.Sorted(maps.Keys(v.secondary)) {
-			v152 := v.secondary[k151]
-			e.str(string(k151))
-			if v152 == nil {
-				e.uint(0)
-			} else {
-				e.uint(uint64(len(v152)) + 1)
-				for i153 := range v152 {
-					e.p_Unit(v152[i153])
-				}
-			}
-		}
-	}
-	if v.order == nil {
-		e.uint(0)
-	} else {
-		e.uint(uint64(len(v.order)) + 1)
-		for i159 := range v.order {
-			e.p_Unit(v.order[i159])
-		}
-	}
-	e.later = append(e.later, func() {
-		if v.replaced == nil {
-			e.uint(0)
-		} else {
-			e.uint(uint64(len(v.replaced)) + 1)
-			n164 := 0
-			l165 := len(e.t.p_Unit.list)
-			for _, k162 := range e.t.p_Unit.list {
-				if _, ok := v.replaced[k162]; !ok {
-					continue
-				}
-				n164++
-				v163 := v.replaced[k162]
-				e.p_Unit(k162)
-				e.p_Unit(v163)
-			}
-			for _, k162 := range extraKeys(e, &e.t.p_Unit, v.replaced, l165, n164) {
-				n164++
-				v163 := v.replaced[k162]
-				e.p_Unit(k162)
-				e.p_Unit(v163)
-			}
-			if n164 != len(v.replaced) {
-				panic("sema: codec: map key unreachable")
-			}
-		}
-	})
-}
-
-func (d *decoder) s_Library(v *Library) {
-	v.Name = Key(d.str())
-	v.Decl = d.p_Decl()
-	v.Bundled = bool(d.bool())
-	if n144, ok := d.count(); ok {
-		v.Folders = make([]string, n144)
-		for i145 := range v.Folders {
-			v.Folders[i145] = string(d.str())
-		}
-	}
-	if n148, ok := d.count(); ok {
-		v.units = make(map[Key]*Unit, n148)
-		for range n148 {
-			var k149 Key
-			var v150 *Unit
-			k149 = Key(d.str())
-			v150 = d.p_Unit()
-			v.units[k149] = v150
-		}
-	}
-	if n154, ok := d.count(); ok {
-		v.secondary = make(map[Key][]*Unit, n154)
-		for range n154 {
-			var k155 Key
-			var v156 []*Unit
-			k155 = Key(d.str())
-			if n157, ok := d.count(); ok {
-				v156 = make([]*Unit, n157)
-				for i158 := range v156 {
-					v156[i158] = d.p_Unit()
-				}
-			}
-			v.secondary[k155] = v156
-		}
-	}
-	if n160, ok := d.count(); ok {
-		v.order = make([]*Unit, n160)
-		for i161 := range v.order {
-			v.order[i161] = d.p_Unit()
-		}
-	}
-	d.later = append(d.later, func() {
-		if n166, ok := d.count(); ok {
-			v.replaced = make(map[*Unit]*Unit, n166)
-			for range n166 {
-				var k167 *Unit
-				var v168 *Unit
-				k167 = d.p_Unit()
-				v168 = d.p_Unit()
-				v.replaced[k167] = v168
-			}
-		}
-	})
-}
-
 func (e *encoder) s_Assign(v *Assign) {
 	e.p_Expr(v.Target)
 	if v.Values == nil {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Values)) + 1)
-		for i169 := range v.Values {
-			e.p_Expr(v.Values[i169])
+		for i143 := range v.Values {
+			e.p_Expr(v.Values[i143])
 		}
 	}
 	e.bool(bool(v.Seq))
@@ -1179,10 +1048,10 @@ func (e *encoder) s_Assign(v *Assign) {
 
 func (d *decoder) s_Assign(v *Assign) {
 	v.Target = d.p_Expr()
-	if n170, ok := d.count(); ok {
-		v.Values = make([]*Expr, n170)
-		for i171 := range v.Values {
-			v.Values[i171] = d.p_Expr()
+	if n144, ok := d.count(); ok {
+		v.Values = make([]*Expr, n144)
+		for i145 := range v.Values {
+			v.Values[i145] = d.p_Expr()
 		}
 	}
 	v.Seq = bool(d.bool())
@@ -1198,24 +1067,24 @@ func (e *encoder) s_Expr(v *Expr) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Args)) + 1)
-		for i172 := range v.Args {
-			e.p_Expr(v.Args[i172])
+		for i146 := range v.Args {
+			e.p_Expr(v.Args[i146])
 		}
 	}
 	if v.Formals == nil {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Formals)) + 1)
-		for i175 := range v.Formals {
-			e.p_Decl(v.Formals[i175])
+		for i149 := range v.Formals {
+			e.p_Decl(v.Formals[i149])
 		}
 	}
 	if v.Assocs == nil {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Assocs)) + 1)
-		for i178 := range v.Assocs {
-			e.s_Assoc(&v.Assocs[i178])
+		for i152 := range v.Assocs {
+			e.s_Assoc(&v.Assocs[i152])
 		}
 	}
 	e.p_RangeCons(v.Range)
@@ -1232,22 +1101,22 @@ func (d *decoder) s_Expr(v *Expr) {
 	v.Type = d.p_Type()
 	v.Decl = d.p_Decl()
 	v.Prefix = d.p_Expr()
-	if n173, ok := d.count(); ok {
-		v.Args = make([]*Expr, n173)
-		for i174 := range v.Args {
-			v.Args[i174] = d.p_Expr()
+	if n147, ok := d.count(); ok {
+		v.Args = make([]*Expr, n147)
+		for i148 := range v.Args {
+			v.Args[i148] = d.p_Expr()
 		}
 	}
-	if n176, ok := d.count(); ok {
-		v.Formals = make([]*Decl, n176)
-		for i177 := range v.Formals {
-			v.Formals[i177] = d.p_Decl()
+	if n150, ok := d.count(); ok {
+		v.Formals = make([]*Decl, n150)
+		for i151 := range v.Formals {
+			v.Formals[i151] = d.p_Decl()
 		}
 	}
-	if n179, ok := d.count(); ok {
-		v.Assocs = make([]Assoc, n179)
-		for i180 := range v.Assocs {
-			d.s_Assoc(&v.Assocs[i180])
+	if n153, ok := d.count(); ok {
+		v.Assocs = make([]Assoc, n153)
+		for i154 := range v.Assocs {
+			d.s_Assoc(&v.Assocs[i154])
 		}
 	}
 	v.Range = d.p_RangeCons()
@@ -1269,8 +1138,8 @@ func (e *encoder) s_Type(v *Type) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.IndexCons)) + 1)
-		for i181 := range v.IndexCons {
-			e.p_RangeCons(v.IndexCons[i181])
+		for i155 := range v.IndexCons {
+			e.p_RangeCons(v.IndexCons[i155])
 		}
 	}
 	e.p_Type(v.ElemSub)
@@ -1278,8 +1147,8 @@ func (e *encoder) s_Type(v *Type) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.FieldSubs)) + 1)
-		for i184 := range v.FieldSubs {
-			e.p_Type(v.FieldSubs[i184])
+		for i158 := range v.FieldSubs {
+			e.p_Type(v.FieldSubs[i158])
 		}
 	}
 	e.bool(bool(v.dynamic))
@@ -1287,24 +1156,24 @@ func (e *encoder) s_Type(v *Type) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Literals)) + 1)
-		for i187 := range v.Literals {
-			e.p_Decl(v.Literals[i187])
+		for i161 := range v.Literals {
+			e.p_Decl(v.Literals[i161])
 		}
 	}
 	if v.Units == nil {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Units)) + 1)
-		for i190 := range v.Units {
-			e.p_Decl(v.Units[i190])
+		for i164 := range v.Units {
+			e.p_Decl(v.Units[i164])
 		}
 	}
 	if v.Index == nil {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Index)) + 1)
-		for i193 := range v.Index {
-			e.p_Type(v.Index[i193])
+		for i167 := range v.Index {
+			e.p_Type(v.Index[i167])
 		}
 	}
 	e.p_Type(v.Elem)
@@ -1312,8 +1181,8 @@ func (e *encoder) s_Type(v *Type) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Fields)) + 1)
-		for i196 := range v.Fields {
-			e.p_Decl(v.Fields[i196])
+		for i170 := range v.Fields {
+			e.p_Decl(v.Fields[i170])
 		}
 	}
 	e.p_Type(v.Designated)
@@ -1324,8 +1193,8 @@ func (e *encoder) s_Type(v *Type) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Ops)) + 1)
-		for i199 := range v.Ops {
-			e.p_Decl(v.Ops[i199])
+		for i173 := range v.Ops {
+			e.p_Decl(v.Ops[i173])
 		}
 	}
 	e.p_eval_Type(v.Eval)
@@ -1338,53 +1207,53 @@ func (d *decoder) s_Type(v *Type) {
 	v.Universal = bool(d.bool())
 	v.Resolution = d.p_Resolution()
 	v.Range = d.p_RangeCons()
-	if n182, ok := d.count(); ok {
-		v.IndexCons = make([]*RangeCons, n182)
-		for i183 := range v.IndexCons {
-			v.IndexCons[i183] = d.p_RangeCons()
+	if n156, ok := d.count(); ok {
+		v.IndexCons = make([]*RangeCons, n156)
+		for i157 := range v.IndexCons {
+			v.IndexCons[i157] = d.p_RangeCons()
 		}
 	}
 	v.ElemSub = d.p_Type()
-	if n185, ok := d.count(); ok {
-		v.FieldSubs = make([]*Type, n185)
-		for i186 := range v.FieldSubs {
-			v.FieldSubs[i186] = d.p_Type()
+	if n159, ok := d.count(); ok {
+		v.FieldSubs = make([]*Type, n159)
+		for i160 := range v.FieldSubs {
+			v.FieldSubs[i160] = d.p_Type()
 		}
 	}
 	v.dynamic = bool(d.bool())
-	if n188, ok := d.count(); ok {
-		v.Literals = make([]*Decl, n188)
-		for i189 := range v.Literals {
-			v.Literals[i189] = d.p_Decl()
+	if n162, ok := d.count(); ok {
+		v.Literals = make([]*Decl, n162)
+		for i163 := range v.Literals {
+			v.Literals[i163] = d.p_Decl()
 		}
 	}
-	if n191, ok := d.count(); ok {
-		v.Units = make([]*Decl, n191)
-		for i192 := range v.Units {
-			v.Units[i192] = d.p_Decl()
+	if n165, ok := d.count(); ok {
+		v.Units = make([]*Decl, n165)
+		for i166 := range v.Units {
+			v.Units[i166] = d.p_Decl()
 		}
 	}
-	if n194, ok := d.count(); ok {
-		v.Index = make([]*Type, n194)
-		for i195 := range v.Index {
-			v.Index[i195] = d.p_Type()
+	if n168, ok := d.count(); ok {
+		v.Index = make([]*Type, n168)
+		for i169 := range v.Index {
+			v.Index[i169] = d.p_Type()
 		}
 	}
 	v.Elem = d.p_Type()
-	if n197, ok := d.count(); ok {
-		v.Fields = make([]*Decl, n197)
-		for i198 := range v.Fields {
-			v.Fields[i198] = d.p_Decl()
+	if n171, ok := d.count(); ok {
+		v.Fields = make([]*Decl, n171)
+		for i172 := range v.Fields {
+			v.Fields[i172] = d.p_Decl()
 		}
 	}
 	v.Designated = d.p_Type()
 	v.Content = d.p_Type()
 	v.Members = d.p_Region()
 	v.Inst = d.p_TypeInst()
-	if n200, ok := d.count(); ok {
-		v.Ops = make([]*Decl, n200)
-		for i201 := range v.Ops {
-			v.Ops[i201] = d.p_Decl()
+	if n174, ok := d.count(); ok {
+		v.Ops = make([]*Decl, n174)
+		for i175 := range v.Ops {
+			v.Ops[i175] = d.p_Decl()
 		}
 	}
 	v.Eval = d.p_eval_Type()
@@ -1398,8 +1267,8 @@ func (e *encoder) s_Resolution(v *Resolution) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Fields)) + 1)
-		for i202 := range v.Fields {
-			e.p_Resolution(v.Fields[i202])
+		for i176 := range v.Fields {
+			e.p_Resolution(v.Fields[i176])
 		}
 	}
 }
@@ -1408,10 +1277,10 @@ func (d *decoder) s_Resolution(v *Resolution) {
 	v.Node = d.node()
 	v.Func = d.p_Decl()
 	v.Elem = d.p_Resolution()
-	if n203, ok := d.count(); ok {
-		v.Fields = make([]*Resolution, n203)
-		for i204 := range v.Fields {
-			v.Fields[i204] = d.p_Resolution()
+	if n177, ok := d.count(); ok {
+		v.Fields = make([]*Resolution, n177)
+		for i178 := range v.Fields {
+			v.Fields[i178] = d.p_Resolution()
 		}
 	}
 }
@@ -1440,18 +1309,18 @@ func (e *encoder) s_TypeInst(v *TypeInst) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Map)) + 1)
-		for i205 := range v.Map {
-			e.s_Association(&v.Map[i205])
+		for i179 := range v.Map {
+			e.s_Association(&v.Map[i179])
 		}
 	}
 }
 
 func (d *decoder) s_TypeInst(v *TypeInst) {
 	v.Of = d.p_Decl()
-	if n206, ok := d.count(); ok {
-		v.Map = make([]Association, n206)
-		for i207 := range v.Map {
-			d.s_Association(&v.Map[i207])
+	if n180, ok := d.count(); ok {
+		v.Map = make([]Association, n180)
+		for i181 := range v.Map {
+			d.s_Association(&v.Map[i181])
 		}
 	}
 }
@@ -1480,24 +1349,24 @@ func (e *encoder) s_eval_Type(v *eval.Type) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Literals)) + 1)
-		for i208 := range v.Literals {
-			e.str(string(v.Literals[i208]))
+		for i182 := range v.Literals {
+			e.str(string(v.Literals[i182]))
 		}
 	}
 	if v.Units == nil {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Units)) + 1)
-		for i211 := range v.Units {
-			e.s_eval_Unit(&v.Units[i211])
+		for i185 := range v.Units {
+			e.s_eval_Unit(&v.Units[i185])
 		}
 	}
 	if v.Index == nil {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Index)) + 1)
-		for i214 := range v.Index {
-			e.p_eval_Type(v.Index[i214])
+		for i188 := range v.Index {
+			e.p_eval_Type(v.Index[i188])
 		}
 	}
 	e.p_eval_Type(v.Elem)
@@ -1505,16 +1374,16 @@ func (e *encoder) s_eval_Type(v *eval.Type) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Bounds)) + 1)
-		for i217 := range v.Bounds {
-			e.s_eval_Range(&v.Bounds[i217])
+		for i191 := range v.Bounds {
+			e.s_eval_Range(&v.Bounds[i191])
 		}
 	}
 	if v.Fields == nil {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Fields)) + 1)
-		for i220 := range v.Fields {
-			e.s_eval_Field(&v.Fields[i220])
+		for i194 := range v.Fields {
+			e.s_eval_Field(&v.Fields[i194])
 		}
 	}
 }
@@ -1525,35 +1394,35 @@ func (d *decoder) s_eval_Type(v *eval.Type) {
 	v.Base = d.p_eval_Type()
 	d.s_eval_Range(&v.Range)
 	d.s_eval_RealRange(&v.Real)
-	if n209, ok := d.count(); ok {
-		v.Literals = make([]string, n209)
-		for i210 := range v.Literals {
-			v.Literals[i210] = string(d.str())
+	if n183, ok := d.count(); ok {
+		v.Literals = make([]string, n183)
+		for i184 := range v.Literals {
+			v.Literals[i184] = string(d.str())
 		}
 	}
-	if n212, ok := d.count(); ok {
-		v.Units = make([]eval.Unit, n212)
-		for i213 := range v.Units {
-			d.s_eval_Unit(&v.Units[i213])
+	if n186, ok := d.count(); ok {
+		v.Units = make([]eval.Unit, n186)
+		for i187 := range v.Units {
+			d.s_eval_Unit(&v.Units[i187])
 		}
 	}
-	if n215, ok := d.count(); ok {
-		v.Index = make([]*eval.Type, n215)
-		for i216 := range v.Index {
-			v.Index[i216] = d.p_eval_Type()
+	if n189, ok := d.count(); ok {
+		v.Index = make([]*eval.Type, n189)
+		for i190 := range v.Index {
+			v.Index[i190] = d.p_eval_Type()
 		}
 	}
 	v.Elem = d.p_eval_Type()
-	if n218, ok := d.count(); ok {
-		v.Bounds = make([]eval.Range, n218)
-		for i219 := range v.Bounds {
-			d.s_eval_Range(&v.Bounds[i219])
+	if n192, ok := d.count(); ok {
+		v.Bounds = make([]eval.Range, n192)
+		for i193 := range v.Bounds {
+			d.s_eval_Range(&v.Bounds[i193])
 		}
 	}
-	if n221, ok := d.count(); ok {
-		v.Fields = make([]eval.Field, n221)
-		for i222 := range v.Fields {
-			d.s_eval_Field(&v.Fields[i222])
+	if n195, ok := d.count(); ok {
+		v.Fields = make([]eval.Field, n195)
+		for i196 := range v.Fields {
+			d.s_eval_Field(&v.Fields[i196])
 		}
 	}
 }
@@ -1607,8 +1476,8 @@ func (e *encoder) s_Assoc(v *Assoc) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Choices)) + 1)
-		for i223 := range v.Choices {
-			e.p_Expr(v.Choices[i223])
+		for i197 := range v.Choices {
+			e.p_Expr(v.Choices[i197])
 		}
 	}
 	e.p_Expr(v.Value)
@@ -1617,10 +1486,10 @@ func (e *encoder) s_Assoc(v *Assoc) {
 }
 
 func (d *decoder) s_Assoc(v *Assoc) {
-	if n224, ok := d.count(); ok {
-		v.Choices = make([]*Expr, n224)
-		for i225 := range v.Choices {
-			v.Choices[i225] = d.p_Expr()
+	if n198, ok := d.count(); ok {
+		v.Choices = make([]*Expr, n198)
+		for i199 := range v.Choices {
+			v.Choices[i199] = d.p_Expr()
 		}
 	}
 	v.Value = d.p_Expr()
@@ -1635,8 +1504,8 @@ func (e *encoder) s_Overload(v *Overload) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Candidates)) + 1)
-		for i226 := range v.Candidates {
-			e.s_Candidate(&v.Candidates[i226])
+		for i200 := range v.Candidates {
+			e.s_Candidate(&v.Candidates[i200])
 		}
 	}
 }
@@ -1644,10 +1513,10 @@ func (e *encoder) s_Overload(v *Overload) {
 func (d *decoder) s_Overload(v *Overload) {
 	v.Name = string(d.str())
 	v.Chosen = d.p_Decl()
-	if n227, ok := d.count(); ok {
-		v.Candidates = make([]Candidate, n227)
-		for i228 := range v.Candidates {
-			d.s_Candidate(&v.Candidates[i228])
+	if n201, ok := d.count(); ok {
+		v.Candidates = make([]Candidate, n201)
+		for i202 := range v.Candidates {
+			d.s_Candidate(&v.Candidates[i202])
 		}
 	}
 }
@@ -1672,8 +1541,8 @@ func (e *encoder) s_pending(v *pending) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.cands)) + 1)
-		for i229 := range v.cands {
-			e.p_Decl(v.cands[i229])
+		for i203 := range v.cands {
+			e.p_Decl(v.cands[i203])
 		}
 	}
 	e.token(v.tok)
@@ -1681,8 +1550,8 @@ func (e *encoder) s_pending(v *pending) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.acts)) + 1)
-		for i232 := range v.acts {
-			e.s_actual(&v.acts[i232])
+		for i206 := range v.acts {
+			e.s_actual(&v.acts[i206])
 		}
 	}
 	e.str(string(v.name))
@@ -1691,8 +1560,8 @@ func (e *encoder) s_pending(v *pending) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.fitting)) + 1)
-		for i235 := range v.fitting {
-			e.p_Decl(v.fitting[i235])
+		for i209 := range v.fitting {
+			e.p_Decl(v.fitting[i209])
 		}
 	}
 	e.p_Type(v.made)
@@ -1701,25 +1570,25 @@ func (e *encoder) s_pending(v *pending) {
 
 func (d *decoder) s_pending(v *pending) {
 	v.kind = pendKind(d.uint())
-	if n230, ok := d.count(); ok {
-		v.cands = make([]*Decl, n230)
-		for i231 := range v.cands {
-			v.cands[i231] = d.p_Decl()
+	if n204, ok := d.count(); ok {
+		v.cands = make([]*Decl, n204)
+		for i205 := range v.cands {
+			v.cands[i205] = d.p_Decl()
 		}
 	}
 	v.tok = d.token()
-	if n233, ok := d.count(); ok {
-		v.acts = make([]actual, n233)
-		for i234 := range v.acts {
-			d.s_actual(&v.acts[i234])
+	if n207, ok := d.count(); ok {
+		v.acts = make([]actual, n207)
+		for i208 := range v.acts {
+			d.s_actual(&v.acts[i208])
 		}
 	}
 	v.name = string(d.str())
 	v.object = d.p_Expr()
-	if n236, ok := d.count(); ok {
-		v.fitting = make([]*Decl, n236)
-		for i237 := range v.fitting {
-			v.fitting[i237] = d.p_Decl()
+	if n210, ok := d.count(); ok {
+		v.fitting = make([]*Decl, n210)
+		for i211 := range v.fitting {
+			v.fitting[i211] = d.p_Decl()
 		}
 	}
 	v.made = d.p_Type()
@@ -1764,8 +1633,8 @@ func (e *encoder) s_View(v *View) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Elements)) + 1)
-		for i238 := range v.Elements {
-			e.p_ViewElement(v.Elements[i238])
+		for i212 := range v.Elements {
+			e.p_ViewElement(v.Elements[i212])
 		}
 	}
 }
@@ -1774,10 +1643,10 @@ func (d *decoder) s_View(v *View) {
 	v.Decl = d.p_Decl()
 	v.Of = d.p_Type()
 	v.Converse = bool(d.bool())
-	if n239, ok := d.count(); ok {
-		v.Elements = make([]*ViewElement, n239)
-		for i240 := range v.Elements {
-			v.Elements[i240] = d.p_ViewElement()
+	if n213, ok := d.count(); ok {
+		v.Elements = make([]*ViewElement, n213)
+		for i214 := range v.Elements {
+			v.Elements[i214] = d.p_ViewElement()
 		}
 	}
 }
@@ -1811,24 +1680,24 @@ func (e *encoder) s_SeqStmt(v *SeqStmt) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Branches)) + 1)
-		for i241 := range v.Branches {
-			e.s_SeqBranch(&v.Branches[i241])
+		for i215 := range v.Branches {
+			e.s_SeqBranch(&v.Branches[i215])
 		}
 	}
 	if v.Else == nil {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Else)) + 1)
-		for i244 := range v.Else {
-			e.p_SeqStmt(v.Else[i244])
+		for i218 := range v.Else {
+			e.p_SeqStmt(v.Else[i218])
 		}
 	}
 	if v.Alts == nil {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Alts)) + 1)
-		for i247 := range v.Alts {
-			e.s_SeqAlt(&v.Alts[i247])
+		for i221 := range v.Alts {
+			e.s_SeqAlt(&v.Alts[i221])
 		}
 	}
 	e.bool(bool(v.Matching))
@@ -1839,8 +1708,8 @@ func (e *encoder) s_SeqStmt(v *SeqStmt) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Body)) + 1)
-		for i250 := range v.Body {
-			e.p_SeqStmt(v.Body[i250])
+		for i224 := range v.Body {
+			e.p_SeqStmt(v.Body[i224])
 		}
 	}
 	e.p_Region(v.Region)
@@ -1857,32 +1726,32 @@ func (d *decoder) s_SeqStmt(v *SeqStmt) {
 	v.Call = d.p_Expr()
 	v.Report = d.p_Expr()
 	v.Severity = d.p_Expr()
-	if n242, ok := d.count(); ok {
-		v.Branches = make([]SeqBranch, n242)
-		for i243 := range v.Branches {
-			d.s_SeqBranch(&v.Branches[i243])
+	if n216, ok := d.count(); ok {
+		v.Branches = make([]SeqBranch, n216)
+		for i217 := range v.Branches {
+			d.s_SeqBranch(&v.Branches[i217])
 		}
 	}
-	if n245, ok := d.count(); ok {
-		v.Else = make([]*SeqStmt, n245)
-		for i246 := range v.Else {
-			v.Else[i246] = d.p_SeqStmt()
+	if n219, ok := d.count(); ok {
+		v.Else = make([]*SeqStmt, n219)
+		for i220 := range v.Else {
+			v.Else[i220] = d.p_SeqStmt()
 		}
 	}
-	if n248, ok := d.count(); ok {
-		v.Alts = make([]SeqAlt, n248)
-		for i249 := range v.Alts {
-			d.s_SeqAlt(&v.Alts[i249])
+	if n222, ok := d.count(); ok {
+		v.Alts = make([]SeqAlt, n222)
+		for i223 := range v.Alts {
+			d.s_SeqAlt(&v.Alts[i223])
 		}
 	}
 	v.Matching = bool(d.bool())
 	v.Param = d.p_Decl()
 	v.Range = d.p_RangeCons()
 	v.Loop = d.p_Decl()
-	if n251, ok := d.count(); ok {
-		v.Body = make([]*SeqStmt, n251)
-		for i252 := range v.Body {
-			v.Body[i252] = d.p_SeqStmt()
+	if n225, ok := d.count(); ok {
+		v.Body = make([]*SeqStmt, n225)
+		for i226 := range v.Body {
+			v.Body[i226] = d.p_SeqStmt()
 		}
 	}
 	v.Region = d.p_Region()
@@ -1895,8 +1764,8 @@ func (e *encoder) s_SeqBranch(v *SeqBranch) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Body)) + 1)
-		for i253 := range v.Body {
-			e.p_SeqStmt(v.Body[i253])
+		for i227 := range v.Body {
+			e.p_SeqStmt(v.Body[i227])
 		}
 	}
 	e.bool(bool(v.Unaffected))
@@ -1905,10 +1774,10 @@ func (e *encoder) s_SeqBranch(v *SeqBranch) {
 func (d *decoder) s_SeqBranch(v *SeqBranch) {
 	v.Cond = d.p_Expr()
 	v.Value = d.p_Expr()
-	if n254, ok := d.count(); ok {
-		v.Body = make([]*SeqStmt, n254)
-		for i255 := range v.Body {
-			v.Body[i255] = d.p_SeqStmt()
+	if n228, ok := d.count(); ok {
+		v.Body = make([]*SeqStmt, n228)
+		for i229 := range v.Body {
+			v.Body[i229] = d.p_SeqStmt()
 		}
 	}
 	v.Unaffected = bool(d.bool())
@@ -1919,8 +1788,8 @@ func (e *encoder) s_SeqAlt(v *SeqAlt) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Choices)) + 1)
-		for i256 := range v.Choices {
-			e.p_Expr(v.Choices[i256])
+		for i230 := range v.Choices {
+			e.p_Expr(v.Choices[i230])
 		}
 	}
 	e.bool(bool(v.Others))
@@ -1929,25 +1798,25 @@ func (e *encoder) s_SeqAlt(v *SeqAlt) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Body)) + 1)
-		for i259 := range v.Body {
-			e.p_SeqStmt(v.Body[i259])
+		for i233 := range v.Body {
+			e.p_SeqStmt(v.Body[i233])
 		}
 	}
 }
 
 func (d *decoder) s_SeqAlt(v *SeqAlt) {
-	if n257, ok := d.count(); ok {
-		v.Choices = make([]*Expr, n257)
-		for i258 := range v.Choices {
-			v.Choices[i258] = d.p_Expr()
+	if n231, ok := d.count(); ok {
+		v.Choices = make([]*Expr, n231)
+		for i232 := range v.Choices {
+			v.Choices[i232] = d.p_Expr()
 		}
 	}
 	v.Others = bool(d.bool())
 	v.Value = d.p_Expr()
-	if n260, ok := d.count(); ok {
-		v.Body = make([]*SeqStmt, n260)
-		for i261 := range v.Body {
-			v.Body[i261] = d.p_SeqStmt()
+	if n234, ok := d.count(); ok {
+		v.Body = make([]*SeqStmt, n234)
+		for i235 := range v.Body {
+			v.Body[i235] = d.p_SeqStmt()
 		}
 	}
 }
@@ -1980,16 +1849,16 @@ func (e *encoder) s_Stmt(v *Stmt) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Generics)) + 1)
-		for i262 := range v.Generics {
-			e.s_Association(&v.Generics[i262])
+		for i236 := range v.Generics {
+			e.s_Association(&v.Generics[i236])
 		}
 	}
 	if v.Ports == nil {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Ports)) + 1)
-		for i265 := range v.Ports {
-			e.s_Association(&v.Ports[i265])
+		for i239 := range v.Ports {
+			e.s_Association(&v.Ports[i239])
 		}
 	}
 	e.p_Decl(v.Param)
@@ -1999,16 +1868,16 @@ func (e *encoder) s_Stmt(v *Stmt) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Alts)) + 1)
-		for i268 := range v.Alts {
-			e.s_Alt(&v.Alts[i268])
+		for i242 := range v.Alts {
+			e.s_Alt(&v.Alts[i242])
 		}
 	}
 	if v.Body == nil {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Body)) + 1)
-		for i271 := range v.Body {
-			e.p_Stmt(v.Body[i271])
+		for i245 := range v.Body {
+			e.p_Stmt(v.Body[i245])
 		}
 	}
 	e.p_Region(v.Region)
@@ -2016,8 +1885,8 @@ func (e *encoder) s_Stmt(v *Stmt) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Seq)) + 1)
-		for i274 := range v.Seq {
-			e.p_SeqStmt(v.Seq[i274])
+		for i248 := range v.Seq {
+			e.p_SeqStmt(v.Seq[i248])
 		}
 	}
 }
@@ -2030,38 +1899,38 @@ func (d *decoder) s_Stmt(v *Stmt) {
 	v.Arch = Key(d.str())
 	v.Component = d.p_Decl()
 	v.Config = d.p_Decl()
-	if n263, ok := d.count(); ok {
-		v.Generics = make([]Association, n263)
-		for i264 := range v.Generics {
-			d.s_Association(&v.Generics[i264])
+	if n237, ok := d.count(); ok {
+		v.Generics = make([]Association, n237)
+		for i238 := range v.Generics {
+			d.s_Association(&v.Generics[i238])
 		}
 	}
-	if n266, ok := d.count(); ok {
-		v.Ports = make([]Association, n266)
-		for i267 := range v.Ports {
-			d.s_Association(&v.Ports[i267])
+	if n240, ok := d.count(); ok {
+		v.Ports = make([]Association, n240)
+		for i241 := range v.Ports {
+			d.s_Association(&v.Ports[i241])
 		}
 	}
 	v.Param = d.p_Decl()
 	v.Range = d.p_RangeCons()
 	v.Selector = d.p_Expr()
-	if n269, ok := d.count(); ok {
-		v.Alts = make([]Alt, n269)
-		for i270 := range v.Alts {
-			d.s_Alt(&v.Alts[i270])
+	if n243, ok := d.count(); ok {
+		v.Alts = make([]Alt, n243)
+		for i244 := range v.Alts {
+			d.s_Alt(&v.Alts[i244])
 		}
 	}
-	if n272, ok := d.count(); ok {
-		v.Body = make([]*Stmt, n272)
-		for i273 := range v.Body {
-			v.Body[i273] = d.p_Stmt()
+	if n246, ok := d.count(); ok {
+		v.Body = make([]*Stmt, n246)
+		for i247 := range v.Body {
+			v.Body[i247] = d.p_Stmt()
 		}
 	}
 	v.Region = d.p_Region()
-	if n275, ok := d.count(); ok {
-		v.Seq = make([]*SeqStmt, n275)
-		for i276 := range v.Seq {
-			v.Seq[i276] = d.p_SeqStmt()
+	if n249, ok := d.count(); ok {
+		v.Seq = make([]*SeqStmt, n249)
+		for i250 := range v.Seq {
+			v.Seq[i250] = d.p_SeqStmt()
 		}
 	}
 }
@@ -2073,8 +1942,8 @@ func (e *encoder) s_Alt(v *Alt) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Choices)) + 1)
-		for i277 := range v.Choices {
-			e.p_Expr(v.Choices[i277])
+		for i251 := range v.Choices {
+			e.p_Expr(v.Choices[i251])
 		}
 	}
 	e.bool(bool(v.Others))
@@ -2082,8 +1951,8 @@ func (e *encoder) s_Alt(v *Alt) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Body)) + 1)
-		for i280 := range v.Body {
-			e.p_Stmt(v.Body[i280])
+		for i254 := range v.Body {
+			e.p_Stmt(v.Body[i254])
 		}
 	}
 	e.p_Region(v.Region)
@@ -2092,17 +1961,17 @@ func (e *encoder) s_Alt(v *Alt) {
 func (d *decoder) s_Alt(v *Alt) {
 	v.Label = d.p_Decl()
 	v.Cond = d.p_Expr()
-	if n278, ok := d.count(); ok {
-		v.Choices = make([]*Expr, n278)
-		for i279 := range v.Choices {
-			v.Choices[i279] = d.p_Expr()
+	if n252, ok := d.count(); ok {
+		v.Choices = make([]*Expr, n252)
+		for i253 := range v.Choices {
+			v.Choices[i253] = d.p_Expr()
 		}
 	}
 	v.Others = bool(d.bool())
-	if n281, ok := d.count(); ok {
-		v.Body = make([]*Stmt, n281)
-		for i282 := range v.Body {
-			v.Body[i282] = d.p_Stmt()
+	if n255, ok := d.count(); ok {
+		v.Body = make([]*Stmt, n255)
+		for i256 := range v.Body {
+			v.Body[i256] = d.p_Stmt()
 		}
 	}
 	v.Region = d.p_Region()
@@ -2133,8 +2002,8 @@ func (e *encoder) s_diag_Diagnostic(v *diag.Diagnostic) {
 		e.uint(0)
 	} else {
 		e.uint(uint64(len(v.Related)) + 1)
-		for i283 := range v.Related {
-			e.s_diag_Related(&v.Related[i283])
+		for i257 := range v.Related {
+			e.s_diag_Related(&v.Related[i257])
 		}
 	}
 }
@@ -2148,10 +2017,10 @@ func (d *decoder) s_diag_Diagnostic(v *diag.Diagnostic) {
 	v.Severity = diag.Severity(d.uint())
 	v.Code = diag.Code(d.str())
 	v.Message = string(d.str())
-	if n284, ok := d.count(); ok {
-		v.Related = make([]diag.Related, n284)
-		for i285 := range v.Related {
-			d.s_diag_Related(&v.Related[i285])
+	if n258, ok := d.count(); ok {
+		v.Related = make([]diag.Related, n258)
+		for i259 := range v.Related {
+			d.s_diag_Related(&v.Related[i259])
 		}
 	}
 }
@@ -2182,4 +2051,135 @@ func (e *encoder) s_lateRef(v *lateRef) {
 func (d *decoder) s_lateRef(v *lateRef) {
 	v.tok = d.token()
 	v.entity = d.p_Decl()
+}
+
+func (e *encoder) s_Library(v *Library) {
+	e.str(string(v.Name))
+	e.p_Decl(v.Decl)
+	e.bool(bool(v.Bundled))
+	if v.Folders == nil {
+		e.uint(0)
+	} else {
+		e.uint(uint64(len(v.Folders)) + 1)
+		for i260 := range v.Folders {
+			e.str(string(v.Folders[i260]))
+		}
+	}
+	if v.units == nil {
+		e.uint(0)
+	} else {
+		e.uint(uint64(len(v.units)) + 1)
+		for _, k263 := range slices.Sorted(maps.Keys(v.units)) {
+			v264 := v.units[k263]
+			e.str(string(k263))
+			e.p_Unit(v264)
+		}
+	}
+	if v.secondary == nil {
+		e.uint(0)
+	} else {
+		e.uint(uint64(len(v.secondary)) + 1)
+		for _, k268 := range slices.Sorted(maps.Keys(v.secondary)) {
+			v269 := v.secondary[k268]
+			e.str(string(k268))
+			if v269 == nil {
+				e.uint(0)
+			} else {
+				e.uint(uint64(len(v269)) + 1)
+				for i270 := range v269 {
+					e.p_Unit(v269[i270])
+				}
+			}
+		}
+	}
+	if v.order == nil {
+		e.uint(0)
+	} else {
+		e.uint(uint64(len(v.order)) + 1)
+		for i276 := range v.order {
+			e.p_Unit(v.order[i276])
+		}
+	}
+	e.later = append(e.later, func() {
+		if v.replaced == nil {
+			e.uint(0)
+		} else {
+			e.uint(uint64(len(v.replaced)) + 1)
+			n281 := 0
+			l282 := len(e.t.p_Unit.list)
+			for _, k279 := range e.t.p_Unit.list {
+				if _, ok := v.replaced[k279]; !ok {
+					continue
+				}
+				n281++
+				v280 := v.replaced[k279]
+				e.p_Unit(k279)
+				e.p_Unit(v280)
+			}
+			for _, k279 := range extraKeys(e, &e.t.p_Unit, v.replaced, l282, n281) {
+				n281++
+				v280 := v.replaced[k279]
+				e.p_Unit(k279)
+				e.p_Unit(v280)
+			}
+			if n281 != len(v.replaced) {
+				panic("sema: codec: map key unreachable")
+			}
+		}
+	})
+}
+
+func (d *decoder) s_Library(v *Library) {
+	v.Name = Key(d.str())
+	v.Decl = d.p_Decl()
+	v.Bundled = bool(d.bool())
+	if n261, ok := d.count(); ok {
+		v.Folders = make([]string, n261)
+		for i262 := range v.Folders {
+			v.Folders[i262] = string(d.str())
+		}
+	}
+	if n265, ok := d.count(); ok {
+		v.units = make(map[Key]*Unit, n265)
+		for range n265 {
+			var k266 Key
+			var v267 *Unit
+			k266 = Key(d.str())
+			v267 = d.p_Unit()
+			v.units[k266] = v267
+		}
+	}
+	if n271, ok := d.count(); ok {
+		v.secondary = make(map[Key][]*Unit, n271)
+		for range n271 {
+			var k272 Key
+			var v273 []*Unit
+			k272 = Key(d.str())
+			if n274, ok := d.count(); ok {
+				v273 = make([]*Unit, n274)
+				for i275 := range v273 {
+					v273[i275] = d.p_Unit()
+				}
+			}
+			v.secondary[k272] = v273
+		}
+	}
+	if n277, ok := d.count(); ok {
+		v.order = make([]*Unit, n277)
+		for i278 := range v.order {
+			v.order[i278] = d.p_Unit()
+		}
+	}
+	d.later = append(d.later, func() {
+		if n283, ok := d.count(); ok {
+			v.replaced = make(map[*Unit]*Unit, n283)
+			for range n283 {
+				var k284 *Unit
+				var v285 *Unit
+				k284 = d.p_Unit()
+				v285 = d.p_Unit()
+				v.replaced[k284] = v285
+			}
+		}
+	})
 }

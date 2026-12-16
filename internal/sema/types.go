@@ -647,6 +647,7 @@ func (a *analyzer) aggregate(n cst.Node, want *Type) *Expr {
 	pos := 0
 	var row *Type
 	var covered []bool // the record elements given so far
+	wrong := a.quiet   // a record element's error is reported
 	if b != nil && b.Class == TypeRecord {
 		covered = make([]bool, len(b.Fields))
 	}
@@ -660,7 +661,11 @@ func (a *analyzer) aggregate(n cst.Node, want *Type) *Expr {
 			if positional {
 				if pos < len(b.Fields) {
 					vt = want.FieldType(b.Fields[pos])
-					covered[pos] = true
+					a.recordElement(as.Node, b, pos, covered, &wrong)
+				} else if !wrong {
+					wrong = true
+					a.semaError(as.Span(), b.Name()+" has only "+
+						strconv.Itoa(len(b.Fields))+" elements")
 				}
 				pos++
 			}
@@ -671,7 +676,10 @@ func (a *analyzer) aggregate(n cst.Node, want *Type) *Expr {
 					assoc.Others = true
 					ft = a.recordOthers(c.Node, want, covered)
 				} else if ce.Decl != nil && ce.Decl.Pos < len(covered) {
-					covered[ce.Decl.Pos] = true
+					a.recordElement(c.Node, b, ce.Decl.Pos, covered,
+						&wrong)
+				} else {
+					wrong = true // an unknown element, reported
 				}
 				if vt == nil {
 					vt = ft
@@ -732,6 +740,9 @@ func (a *analyzer) aggregate(n cst.Node, want *Type) *Expr {
 			assoc.Value = a.expr(v, vt)
 		}
 		e.Assocs = append(e.Assocs, assoc)
+	}
+	if b != nil && b.Class == TypeRecord && !wrong {
+		a.recordComplete(n, b, covered) // typecheck.go
 	}
 	a.positionalAfterOthers(e) // typecheck.go
 	if b != nil && b.Class == TypeArray {

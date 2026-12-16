@@ -530,7 +530,7 @@ func (m *Machine) recordAggregate(a *Aggregate) (Value, error) {
 	}
 	for i, ok := range set {
 		if !ok {
-			return Value{}, errf(ErrCodeType, "no value for field "+
+			return Value{}, errf(ErrCodeLength, "no value for field "+
 				fs[i].Name)
 		}
 	}
