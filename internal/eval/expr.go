@@ -2,6 +2,7 @@ package eval
 
 import (
 	"math"
+	"slices"
 	"strconv"
 )
 
@@ -404,15 +405,34 @@ func (c *Convert) eval(m *Machine) (Value, error) {
 		}
 		out := v
 		out.T = t
-		if t.Bounds == nil && len(v.B) == 1 {
-			// The result takes the index subtype's direction and left
-			// bound when the index types differ; keep the operand's
-			// bounds otherwise (LRM 9.3.6).
-			out.B = v.B
+		if t.Bounds == nil {
+			out.B = convertBounds(v, t)
 		}
 		return Check(out, t)
 	}
 	return Check(v, t)
+}
+
+// convertBounds returns the index ranges of the array v converted to the
+// unconstrained array type t (LRM 9.3.6): those of v where the index
+// types are closely related, else ranges of the same length with the
+// left bound and direction of t's index subtype.
+func convertBounds(v Value, t *Type) []Range {
+	from, to := v.T.BaseType().Index, t.BaseType().Index
+	if len(from) != len(v.B) || len(to) != len(v.B) {
+		return v.B
+	}
+	out := slices.Clone(v.B)
+	for i, r := range v.B {
+		if from[i].SameBase(to[i]) || from[i].Kind == KindInteger &&
+			to[i].Kind == KindInteger {
+			continue
+		}
+		is := to[i].Range
+		out[i] = Range{Left: is.Left, Dir: is.Dir}
+		out[i].Right = out[i].At(r.Len() - 1)
+	}
+	return out
 }
 
 func (c *Cond) eval(m *Machine) (Value, error) {
@@ -640,6 +660,9 @@ func (m *Machine) arrayAggregate(a *Aggregate) (Value, error) {
 				}
 				o := r.Offset(i)
 				out[o], set[o] = it.v, true
+				if i == it.hi {
+					break // i++ may overflow
+				}
 			}
 		}
 	}
