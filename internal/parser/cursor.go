@@ -562,11 +562,14 @@ func (p *Parser) tooDeep() {
 // stop (not consumed) or the input ends. It always consumes at least one
 // token unless already at stop or at the end.
 func (p *Parser) recover(stop token.Set) {
-	if p.atEOF() || p.atAny(stop) {
+	done := func() bool {
+		return p.atEOF() || p.atAny(stop) || p.atNextUnit(true)
+	}
+	if done() {
 		return
 	}
 	p.open(cst.KindErrorNode)
-	for !p.atEOF() && !p.atAny(stop) {
+	for !done() {
 		p.bump()
 	}
 	p.close()

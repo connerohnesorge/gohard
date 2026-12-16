@@ -219,6 +219,79 @@ func TestSkeleton(t *testing.T) {
 	}
 }
 
+// unitNodes lists the library units of r as "Kind first-line text".
+func unitNodes(r *Result) []string {
+	var out []string
+	for u := range r.Tree().Nodes() {
+		for lu := range u.Nodes() {
+			if lu.Kind() != cst.KindContextClause {
+				out = append(out, lu.Kind().String()+" "+
+					strings.Join(strings.Fields(lu.Text())[:2], " "))
+			}
+		}
+	}
+	return out
+}
+
+// TestMissingEndKeepsNextUnit: a unit whose `end` is missing, or taken
+// by a nested subprogram, does not swallow the next unit (#131).
+func TestMissingEndKeepsNextUnit(t *testing.T) {
+	const e, a, b = "EntityDecl entity e", "ArchitectureBody architecture a",
+		"ArchitectureBody architecture b"
+	const arch = "entity e is end;\narchitecture a of e is\n"
+	const next = "architecture b of e is\nbegin\nend architecture;\n"
+	cases := []struct {
+		src  string
+		want []string
+	}{
+		{arch + "begin\n" + next, []string{e, a, b}},
+		{arch + next, []string{e, a, b}},
+		{arch + "begin\n  x <= y\n" + next, []string{e, a, b}},
+		{arch + "begin\n  process begin\n  if c then x := 1;\n" + next,
+			[]string{e, a, b}},
+		{arch + "  signal s : bit\n" + next, []string{e, a, b}},
+		{arch + "begin\n  ) junk\n" + next, []string{e, a, b}},
+		{arch + "  procedure p is\n  begin\n    null;\n" +
+			"  end architecture;\nentity e2 is\nend entity e2;\n",
+			[]string{e, a, "EntityDecl entity e2"}},
+		{arch + "begin\nlibrary ieee;\nentity e2 is\nend entity e2;\n",
+			[]string{e, a, "EntityDecl entity e2"}},
+		{arch + "begin\npackage p is\nend package p;\n",
+			[]string{e, a, "PackageDecl package p"}},
+		{arch + "begin\nconfiguration c of e is for a end for; end;\n",
+			[]string{e, a, "ConfigurationDecl configuration c"}},
+		{arch + "begin\ncontext c is\nend context c;\n",
+			[]string{e, a, "ContextDecl context c"}},
+		{"package p is\n  constant c : bit := '0';\n" + next,
+			[]string{"PackageDecl package p", b}},
+		{"entity e is\nend architecture;\n" + next, []string{e, b}},
+		{arch + "begin\n  process\n    procedure p is begin null;\n" +
+			"  begin\n    null;\n  end process;\nend;\n" + next,
+			[]string{e, a, b}},
+	}
+	for _, c := range cases {
+		r := checkInvariants(t, c.src, []byte(c.src),
+			Options{Standard: token.Std2008})
+		if got := unitNodes(r); !slices.Equal(got, c.want) {
+			t.Errorf("%q:\n got %q\nwant %q", c.src, got, c.want)
+		}
+		if n := len(r.Diagnostics("t.vhd")); n == 0 || n > 4 {
+			t.Errorf("%q: %d problems %v", c.src, n,
+				r.Diagnostics("t.vhd"))
+		}
+	}
+	// `context` is an identifier before VHDL-2008, and an instantiation
+	// without its label stays one.
+	parseClean(t, arch+"  signal context : bit;\nbegin\n"+
+		"  context <= '1';\nend;", Options{Standard: token.Std1993})
+	src := arch + "begin\n  entity work.x port map (y);\nend;\n"
+	r := checkInvariants(t, src, []byte(src),
+		Options{Standard: token.Std2008})
+	if got := unitNodes(r); !slices.Equal(got, []string{e, a}) {
+		t.Errorf("%q: units %q", src, got)
+	}
+}
+
 func problemCodes(r *Result) []string {
 	var out []string
 	for _, d := range r.Diagnostics("t.vhd") {
