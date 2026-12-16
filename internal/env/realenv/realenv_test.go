@@ -327,3 +327,99 @@ func TestPoolRunsInParallel(t *testing.T) {
 		}
 	}
 }
+
+// failRename is a disk whose renames fail.
+type failRename struct{ osFS }
+
+func (failRename) Rename(_, _ string) error { return errors.New("stopped") }
+
+// TestWriteFileKeepsOld: a write that fails before its end leaves the old
+// content and no temporary file (#143), and a write that succeeds keeps
+// the mode and the link of the file it replaces.
+func TestWriteFileKeepsOld(t *testing.T) {
+	dir := t.TempDir()
+	f := osFS{dir: dir}
+	name := filepath.Join(dir, "out.txt")
+	if err := os.WriteFile(name, []byte("old"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	check := func(want string, mode fs.FileMode) {
+		t.Helper()
+		got, err := os.ReadFile(name)
+		if err != nil || string(got) != want {
+			t.Errorf("content %q, %v, want %q", got, err, want)
+		}
+		fi, err := os.Stat(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if m := fi.Mode().Perm(); runtime.GOOS != "windows" && m != mode {
+			t.Errorf("mode %v, want %v", m, mode)
+		}
+		if left, _ := filepath.Glob(
+			filepath.Join(dir, ".*.tmp")); len(left) != 0 {
+			t.Errorf("left behind: %v", left)
+		}
+	}
+	if env.WriteAtomic(failRename{f}, name, []byte("new"), 0) == nil {
+		t.Error("a failed rename is not reported")
+	}
+	check("old", 0o600)
+
+	before, err := os.Open(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer before.Close()
+	if runtime.GOOS == "windows" {
+		before.Close() // Windows does not replace an open file
+	}
+	if err := f.WriteFile("out.txt", []byte("new"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	check("new", 0o600)
+	if runtime.GOOS == "windows" {
+		return
+	}
+	// The old file was replaced, not emptied: a reader that has it open
+	// still sees all of it.
+	if got, err := io.ReadAll(before); err != nil || string(got) != "old" {
+		t.Errorf("open reader got %q, %v, want %q", got, err, "old")
+	}
+
+	link := filepath.Join(dir, "link")
+	if err := os.Symlink("out.txt", link); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.WriteFile("link", []byte("linked"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if fi, err := os.Lstat(link); err != nil ||
+		fi.Mode()&fs.ModeSymlink == 0 {
+		t.Errorf("the link was replaced: %v, %v", fi, err)
+	}
+	check("linked", 0o600)
+	if err := f.WriteFile(os.DevNull, []byte("x"), 0o644); err != nil {
+		t.Errorf("write to the null device: %v", err)
+	}
+
+	if os.Getuid() == 0 {
+		return // root ignores permission bits
+	}
+	if err := os.Chmod(dir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(dir, 0o755)
+	if err := f.WriteFile("out.txt", []byte("in place"),
+		0o644); err != nil {
+		t.Errorf("writable file in a read-only folder: %v", err)
+	}
+	check("in place", 0o600)
+	if err := os.Chmod(name, 0o400); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.WriteFile("out.txt", []byte("x"), 0o644); err == nil {
+		t.Error("a read-only file was replaced")
+	}
+	check("in place", 0o400)
+}

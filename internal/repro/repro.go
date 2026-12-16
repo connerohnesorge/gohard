@@ -559,27 +559,14 @@ func Write(fsys env.FS, root string, h Header) (string, error) {
 		return "", err
 	}
 	name := FileName(h.Testbench, h.Seed)
-	if err := writeAtomic(fsys, filepath.Join(root,
-		filepath.FromSlash(name)), data); err != nil {
+	file := filepath.Join(root, filepath.FromSlash(name))
+	if err := fsys.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return "", err
+	}
+	if err := env.WriteAtomic(fsys, file, data, 0); err != nil {
 		return "", err
 	}
 	return name, nil
-}
-
-func writeAtomic(fsys env.FS, name string, data []byte) error {
-	dir := filepath.Dir(name)
-	if err := fsys.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	tmp, err := fsys.WriteTemp(dir, "."+filepath.Base(name)+".", data)
-	if err != nil {
-		return err
-	}
-	if err := fsys.Rename(tmp, name); err != nil {
-		fsys.Remove(tmp)
-		return err
-	}
-	return nil
 }
 
 // Read reads and decodes the repro file name.

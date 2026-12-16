@@ -37,19 +37,10 @@ func Write(fsys env.FS, root string, t *Trace) (string, error) {
 // WriteFile writes data to the OS path name through a temporary file in
 // the same folder and a rename, creating the folder first.
 func WriteFile(fsys env.FS, name string, data []byte) error {
-	dir := filepath.Dir(name)
-	if err := fsys.MkdirAll(dir, 0o755); err != nil {
+	if err := fsys.MkdirAll(filepath.Dir(name), 0o755); err != nil {
 		return err
 	}
-	tmp, err := fsys.WriteTemp(dir, "."+filepath.Base(name)+".", data)
-	if err != nil {
-		return err
-	}
-	if err := fsys.Rename(tmp, name); err != nil {
-		fsys.Remove(tmp)
-		return err
-	}
-	return nil
+	return env.WriteAtomic(fsys, name, data, 0)
 }
 
 // Read reads and decodes the trace file name (an OS path).

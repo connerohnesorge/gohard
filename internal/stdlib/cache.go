@@ -99,28 +99,15 @@ func Materialize(fsys env.FS, root string) error {
 }
 
 func writeReadOnly(fsys env.FS, name string, data []byte) error {
-	dir := filepath.Dir(name)
-	if err := fsys.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	tmp, err := fsys.WriteTemp(dir, "."+filepath.Base(name)+".", data)
-	if err != nil {
-		return err
-	}
-	if err := fsys.Chmod(tmp, 0o444); err != nil {
-		_ = fsys.Remove(tmp)
+	if err := fsys.MkdirAll(filepath.Dir(name), 0o755); err != nil {
 		return err
 	}
 	if _, err := fsys.Lstat(name); err == nil {
-		// A stale read-only file: Windows refuses to rename over it.
+		// A stale read-only file: Windows renames over a
+		// writable file only.
 		_ = fsys.Chmod(name, 0o644)
-		_ = fsys.Remove(name)
 	}
-	if err := fsys.Rename(tmp, name); err != nil {
-		_ = fsys.Remove(tmp)
-		return err
-	}
-	return nil
+	return env.WriteAtomic(fsys, name, data, 0o444)
 }
 
 // CachePath returns the bundle path (a File.Path) of the OS path name

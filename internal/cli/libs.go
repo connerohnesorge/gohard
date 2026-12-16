@@ -9,6 +9,7 @@ import (
 
 	"github.com/connerohnesorge/gohard/v2/internal/config"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
+	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/libs"
 )
 
@@ -133,7 +134,7 @@ func (inv *Invocation) writeLibs(l config.Loaded, plan libs.Plan,
 		return inv.Fail(ds...) // never write a config that fails
 	}
 	target := filepath.Join(l.Root, config.FileName)
-	if err := writeOutput(inv.Env.FS, target, text); err != nil {
+	if err := env.WriteAtomic(inv.Env.FS, target, text, 0); err != nil {
 		return inv.Fail(diag.New(diag.CLIOutputFailed, config.FileName,
 			errReason(err)))
 	}
