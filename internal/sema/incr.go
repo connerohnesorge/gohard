@@ -32,10 +32,11 @@ package sema
 //     (the closure the #37 cache key rests on), a unit its job read
 //     (readable: in every known input such a unit is among Deps
 //     already, so this is defence in depth, as the cache's recorded
-//     reads are), an architecture its late references looked up, a
-//     unit of the same file (a file's units share its File object), or
-//     a library rebuilt for holding a dirty unit when the unit's use
-//     clauses name the library (use L.all keeps the Library).
+//     reads are), an architecture its late references looked up, or a
+//     unit of the same file (a file's units share its File object). A
+//     use clause L.all dirties nothing by itself: the units it makes
+//     visible and the unit names are Deps (linkAllDeps), and Use holds
+//     L's name, looked up in the current result (#141).
 //  4. Reuses prev's objects for the clean units and libraries, and
 //     makes fresh ones for the rest; a file with a dirty unit gets a
 //     fresh File (the same text and tree), so the PSL expressions its
@@ -295,15 +296,6 @@ func (s *session) dirtyUnits(prev *Result, changed []bool, fileOf []int,
 	for i := range dirty {
 		dirty[i] = changed[fileOf[i]]
 	}
-	// libUnits are the project units of each library.
-	libUnits := map[Key][]int{}
-	for _, l := range s.libOrder {
-		for _, u := range l.order {
-			if j := s.pos(u); j >= 0 {
-				libUnits[l.Name] = append(libUnits[l.Name], j)
-			}
-		}
-	}
 	anyDirty := func(js []int) bool {
 		for _, j := range js {
 			if dirty[j] {
@@ -314,10 +306,6 @@ func (s *session) dirtyUnits(prev *Result, changed []bool, fileOf []int,
 	}
 	for more := true; more; {
 		more = false
-		dirtyLib := map[Key]bool{}
-		for _, k := range sortedKeys(libUnits) {
-			dirtyLib[k] = anyDirty(libUnits[k])
-		}
 		dirtyFile := make([]bool, len(s.files))
 		for i, d := range dirty {
 			if d {
@@ -332,11 +320,6 @@ func (s *session) dirtyUnits(prev *Result, changed []bool, fileOf []int,
 				anyDirty(pi.lates[i])
 			for _, x := range u.Deps {
 				if j := s.pos(x); j >= 0 && dirty[j] {
-					d = true
-				}
-			}
-			for _, k := range u.allLibs {
-				if dirtyLib[k] {
 					d = true
 				}
 			}

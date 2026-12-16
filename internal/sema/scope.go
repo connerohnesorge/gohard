@@ -186,7 +186,7 @@ type lookupResult struct {
 // offset off of file f (off < 0: everything declared so far, as during
 // analysis).
 func lookup(r *Region, f *File, off int, k Key,
-	std token.Standard,
+	std token.Standard, libs map[Key]*Library,
 ) lookupResult {
 	var direct, late []*Decl
 	stop := false
@@ -243,7 +243,7 @@ func lookup(r *Region, f *File, off int, k Key,
 	if stop {
 		return lookupResult{Decls: direct}
 	}
-	pot := potential(r, f, off, k, std)
+	pot := potential(r, f, off, k, std, libs)
 	var keep []*Decl
 	for _, p := range pot {
 		if !hiddenBy(p, direct) { // rule a
@@ -284,7 +284,7 @@ func ruleB(ps []*Decl) []*Decl {
 // by the use clauses of r and its parents in effect at off, without
 // repeats (two paths to one named entity are one declaration).
 func potential(r *Region, f *File, off int, k Key,
-	std token.Standard,
+	std token.Standard, libs map[Key]*Library,
 ) []*Decl {
 	var out []*Decl
 	add := func(d *Decl) {
@@ -320,8 +320,12 @@ func potential(r *Region, f *File, off int, k Key,
 				for _, d := range dropHidden(u.Region.Lookup(k)) {
 					add(d)
 				}
-			case u.All && u.Library != nil:
-				if un, ok := u.Library.Unit(k); ok && un.Decl != nil &&
+			case u.All && u.Library != "":
+				l := libs[u.Library]
+				if l == nil {
+					continue
+				}
+				if un, ok := l.Unit(k); ok && un.Decl != nil &&
 					!un.Duplicate {
 					add(un.Decl)
 				}
@@ -388,7 +392,7 @@ func lookupIn(r *Region, k Key, std token.Standard) []*Decl {
 // then use-visible ones, each name once per declaration, in a
 // deterministic order.
 func visibleNames(r *Region, f *File, off int,
-	std token.Standard,
+	std token.Standard, libs map[Key]*Library,
 ) []*Decl {
 	var keys []Key
 	seen := map[Key]bool{}
@@ -416,8 +420,12 @@ func visibleNames(r *Region, f *File, off int,
 				for _, d := range u.Region.Decls {
 					note(d.Name)
 				}
-			case u.All && u.Library != nil:
-				for _, un := range u.Library.Units() {
+			case u.All && u.Library != "":
+				l := libs[u.Library]
+				if l == nil {
+					continue
+				}
+				for _, un := range l.Units() {
 					if un.Kind.Primary() {
 						note(un.Name)
 					}
@@ -431,7 +439,7 @@ func visibleNames(r *Region, f *File, off int,
 	}
 	var out []*Decl
 	for _, k := range keys {
-		out = append(out, lookup(r, f, off, k, std).Decls...)
+		out = append(out, lookup(r, f, off, k, std, libs).Decls...)
 	}
 	return out
 }

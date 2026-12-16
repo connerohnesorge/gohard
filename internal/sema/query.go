@@ -52,7 +52,7 @@ func (r *Result) VisibleAt(path string, off int) []*Decl {
 		return nil
 	}
 	f, _ := r.File(path)
-	return visibleNames(reg, f, off, r.Standard)
+	return visibleNames(reg, f, off, r.Standard, r.libs)
 }
 
 // LookupAt returns the declarations named k visible at off in the file
@@ -63,7 +63,7 @@ func (r *Result) LookupAt(path string, off int, k Key) []*Decl {
 		return nil
 	}
 	f, _ := r.File(path)
-	return lookup(reg, f, off, k, r.Standard).Decls
+	return lookup(reg, f, off, k, r.Standard, r.libs).Decls
 }
 
 // AllUnits returns the bundled and project units in canonical order.

@@ -501,12 +501,13 @@ type Use struct {
 	Node cst.Node
 	Off  int
 	// All marks `.all`: Region is the package region whose
-	// declarations become potentially visible, or Library is the
-	// library whose primary units do. Otherwise Decls are the named
+	// declarations become potentially visible, or Library names the
+	// library whose primary units do (a name: a unit reused by a later
+	// analysis sees that analysis's library, #141). Otherwise Decls are the named
 	// declarations made potentially visible.
 	All     bool
 	Region  *Region
-	Library *Library
+	Library Key
 	Decls   []*Decl
 	// Broken marks a use clause whose name did not resolve (reported
 	// where it is): it makes nothing visible, and an overload that

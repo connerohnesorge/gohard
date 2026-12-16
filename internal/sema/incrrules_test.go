@@ -1,7 +1,10 @@
 package sema
 
 import (
+	"bytes"
+	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,8 +16,7 @@ import (
 // ways incr.go's dirtyUnits follows besides Deps: the architecture of
 // top evaluates f and dc, which package body p defines, statically
 // (static reads); it names architecture rtl of sub, which is no
-// dependency and sits in a file of its own (a late reference); w uses work.all (a library rebuilt
-// for a dirty unit); and vunit v is bound to sub(rtl), so its job
+// dependency and sits in a file of its own (a late reference); and vunit v is bound to sub(rtl), so its job
 // writes the PSL expressions of its file (#110). The unbound vunit vf
 // is bound to top(a) by the use vunit of configuration cfg (#66): its
 // Deps come from cfg's text, so an edit of cfg changes the unit graph.
@@ -118,9 +120,9 @@ func TestIncrementalRules(t *testing.T) {
 			kept:   []string{"work.p", "work.p body", "work.sub"}},
 		{name: "use work.all", path: "b_body.vhd",
 			old: "dc : integer := -4;", new: "dc : integer := 4;",
-			gone:   "value -4 is out",
-			remade: []string{"work.w", "work.w(a)"},
-			kept:   []string{"work.sub", "work.v"}},
+			gone: "value -4 is out",
+			kept: []string{"work.sub", "work.v", "work.w",
+				"work.w(a)"}},
 		{name: "the vunit's own edit", path: "f_props.vhd",
 			old: "(a -> b)", new: "(a -> bb)",
 			want:   "f_props.vhd:3:23: sema/undefined: bb is not declared",
@@ -208,4 +210,75 @@ func TestIncrementalRules(t *testing.T) {
 			prev = incr
 		}
 	}
+}
+
+// TestUseAllReuse: a unit under `use work.all` is kept by an edit of a
+// unit it does not name, and what it sees of the library is the current
+// result's, also through the use clause of a kept entity or context
+// declaration (#141).
+func TestUseAllReuse(t *testing.T) {
+	cfg := config.Defaults()
+	texts := map[string]string{
+		"a.vhd": "entity a is port (p : in bit); end;\n",
+		"c.vhd": "context c is library work; use work.all; end context;\n",
+		"d.vhd": "context work.c;\nentity d is end;\n",
+		"d_rtl.vhd": "architecture rtl of d is\n  signal s : bit;\n" +
+			"begin\nend;\n",
+	}
+	const n = 20
+	for i := range n {
+		e := fmt.Sprintf("e%02d", i)
+		texts[e+".vhd"] = "use work.all;\nentity " + e + " is end;\n" +
+			"architecture rtl of " + e + " is\n  signal r : bit;\n" +
+			"begin\nend;\n"
+	}
+	run := func(prev *Result) *Result {
+		var srcs []Source
+		for _, path := range slices.Sorted(maps.Keys(texts)) {
+			srcs = append(srcs, Source{Path: path,
+				Text: []byte(texts[path])})
+		}
+		return Analyze(Input{Files: srcs, Config: cfg, Prev: prev})
+	}
+	prev := run(nil)
+	edit := func(path, old, new string, remade int) {
+		t.Helper()
+		if !strings.Contains(texts[path], old) {
+			t.Fatalf("%s has no %q", path, old)
+		}
+		texts[path] = strings.Replace(texts[path], old, new, 1)
+		r := run(prev)
+		fresh := 0
+		for i, u := range r.Units {
+			if prev.Units[i] != u {
+				fresh++
+			}
+		}
+		if fresh != remade {
+			t.Errorf("%s: %d of %d units made again, want %d", path, fresh,
+				len(r.Units), remade)
+		}
+		if g, w := graphBytes(t, r), graphBytes(t, run(nil)); !bytes.Equal(
+			g, w) {
+			t.Errorf("%s: object graphs differ at %s", path,
+				firstDiff(g, w))
+		}
+		l, _ := r.Library("work")
+		for at, mark := range map[string]string{"e05.vhd": "begin",
+			"d_rtl.vhd": "begin"} {
+			off := strings.Index(texts[at], mark)
+			for _, k := range []Key{"a", "e00"} {
+				u, _ := l.Unit(k)
+				ds := r.LookupAt(at, off, k)
+				if len(ds) != 1 || ds[0] != u.Decl {
+					t.Errorf("%s: %s in %s is not the current unit",
+						path, k, at)
+				}
+			}
+		}
+		prev = r
+	}
+	edit("e00.vhd", "signal r", "signal r, t", 2)
+	edit("a.vhd", "p : in bit", "p, q : in bit", 1)
+	edit("d_rtl.vhd", "signal s", "signal s, t", 1)
 }
