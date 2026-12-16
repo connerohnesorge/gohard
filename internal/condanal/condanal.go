@@ -311,7 +311,12 @@ type condParser struct {
 	sc     *scanner
 	report bool
 	failed bool
+	depth  int
 }
+
+// maxCondDepth caps nested not and ( so a hostile line cannot overflow
+// the stack.
+const maxCondDepth = 1000
 
 func (p *condParser) fail(t tok, msg string) {
 	if p.report && !p.failed {
@@ -349,6 +354,12 @@ func (p *condParser) expr() bool {
 // relation := not primary | ( expr ) | identifier relop string
 func (p *condParser) relation() bool {
 	t := p.sc.next()
+	if p.depth >= maxCondDepth {
+		p.fail(t, "condition nested too deeply")
+		return false
+	}
+	p.depth++
+	defer func() { p.depth-- }()
 	switch {
 	case t.kind == tWord && strings.EqualFold(t.text, "not"):
 		return !p.relation()

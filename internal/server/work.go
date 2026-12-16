@@ -71,7 +71,7 @@ func (s *State) startWork(w work) work {
 	if w.isReq {
 		s.byRequest = cloneSet(s.byRequest, w.reqID.String(), w.id)
 	}
-	*s = s.Push(Work{ID: w.id}, w.pri())
+	*s = s.PushAt(s.now+Tick, Work{ID: w.id}, w.pri())
 	return w
 }
 
@@ -122,7 +122,7 @@ func (s *State) slice(o *out, id uint64) {
 		// Editor requests and diagnostics outrank simulation.
 		w.since = s.now
 		s.setWork(w)
-		*s = s.Push(Work{ID: w.id}, PrioritySim)
+		*s = s.PushAt(s.now+Tick, Work{ID: w.id}, PrioritySim)
 		return
 	}
 	next, res, finished, rep, err := safeStep(w.run)
@@ -169,7 +169,7 @@ func (s *State) slice(o *out, id uint64) {
 	w.run = next
 	s.progress(o, &w, rep)
 	s.setWork(w)
-	*s = s.Push(Work{ID: w.id}, w.pri())
+	*s = s.PushAt(s.now+Tick, Work{ID: w.id}, w.pri())
 }
 
 // safeStep runs one slice and turns a panic in the analyzer into an

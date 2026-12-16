@@ -93,6 +93,10 @@ type Conn struct {
 	rmu     sync.Mutex
 	waiting chan struct{}
 	parked  bool
+	// running is closed while the reader is not parked: it is the
+	// inverse of waiting.
+	running chan struct{}
+	ready   Readier // nil: the input cannot tell
 
 	mu     sync.Mutex
 	cond   *sync.Cond
@@ -116,9 +120,11 @@ func NewConn(r io.Reader, w io.Writer, o Options) *Conn {
 		quit:    make(chan struct{}),
 		wdone:   make(chan struct{}),
 		waiting: make(chan struct{}),
+		running: closedChan(),
 	}
 	c.cond = sync.NewCond(&c.mu)
 	ready, _ := r.(Readier)
+	c.ready = ready
 	go c.read(NewReader(&input{r: r, ready: ready, c: c}, o.MaxMessage))
 	go c.write(w)
 	return c
@@ -164,6 +170,7 @@ func (c *Conn) park() {
 	if !c.parked {
 		c.parked = true
 		close(c.waiting)
+		c.running = make(chan struct{})
 	}
 }
 
@@ -174,6 +181,7 @@ func (c *Conn) unpark() {
 	if c.parked {
 		c.parked = false
 		c.waiting = make(chan struct{})
+		close(c.running)
 	}
 }
 
@@ -242,9 +250,9 @@ func (c *Conn) Next(wake <-chan time.Time, done <-chan struct{}) Event {
 		return message(in, ok)
 	default:
 	}
-	if wake != nil {
+	for wake != nil {
 		c.rmu.Lock()
-		waiting := c.waiting
+		waiting, running := c.waiting, c.running
 		c.rmu.Unlock()
 		select {
 		case <-done:
@@ -259,6 +267,19 @@ func (c *Conn) Next(wake <-chan time.Time, done <-chan struct{}) Event {
 		case in, ok := <-c.in:
 			return message(in, ok)
 		default:
+		}
+		if c.ready == nil || !c.ready.Ready() {
+			break
+		}
+		// Bytes arrived while the reader was parked in a Read (#125):
+		// wait for that Read to return, then for the reader to deliver
+		// or park again.
+		select {
+		case <-done:
+			return Event{Kind: EventDone}
+		case in, ok := <-c.in:
+			return message(in, ok)
+		case <-running:
 		}
 	}
 	select {
@@ -323,4 +344,10 @@ func (c *Conn) Close() error {
 		c.closeE = c.Err()
 	})
 	return c.closeE
+}
+
+func closedChan() chan struct{} {
+	ch := make(chan struct{})
+	close(ch)
+	return ch
 }

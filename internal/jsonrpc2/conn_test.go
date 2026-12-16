@@ -5,8 +5,10 @@ import (
 	"errors"
 	"io"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -268,4 +270,51 @@ func TestCloseStopsWaitingReader(t *testing.T) {
 			t.Fatal("reader kept delivering after Close")
 		}
 	}
+}
+
+// lateInput blocks each Read until data arrives on ch; ready is what
+// Ready says.
+type lateInput struct {
+	ch    chan []byte
+	ready atomic.Bool
+}
+
+func (l *lateInput) Read(p []byte) (int, error) {
+	b, ok := <-l.ch
+	if !ok {
+		return 0, io.EOF
+	}
+	return copy(p, b), nil
+}
+
+func (l *lateInput) Ready() bool { return l.ready.Load() }
+
+// TestNextWaitsForParkedReadThatHasData: bytes that arrive while the
+// reader is parked in a Read come before wake (#125).
+func TestNextWaitsForParkedReadThatHasData(t *testing.T) {
+	in := &lateInput{ch: make(chan []byte)}
+	c := NewConn(in, io.Discard, Options{})
+	defer c.Close()
+	wake := make(chan time.Time, 1)
+	wake <- time.Time{}
+	if ev := c.Next(wake, nil); ev.Kind != EventWake {
+		t.Fatalf("idle input: got event %d, want wake", ev.Kind)
+	}
+	in.ready.Store(true) // bytes arrived; the reader is still parked
+	wake <- time.Time{}
+	got := make(chan Event, 1)
+	go func() { got <- c.Next(wake, nil) }()
+	for range 1000 {
+		runtime.Gosched()
+	}
+	select {
+	case ev := <-got:
+		t.Fatalf("got event %d before the parked Read returned", ev.Kind)
+	default:
+	}
+	in.ch <- AppendFrame(nil, []byte(`{"jsonrpc":"2.0","method":"x"}`))
+	if ev := <-got; ev.Kind != EventMessage {
+		t.Fatalf("got event %d, want a message", ev.Kind)
+	}
+	close(in.ch)
 }
