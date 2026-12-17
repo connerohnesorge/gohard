@@ -2,6 +2,7 @@ package elab
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/ieeenative"
@@ -142,30 +143,37 @@ func (d *Design) resolver(fn *sema.Decl) (sim.Resolver, error) {
 func (d *Design) resolution(s *sim.Signal, st *sema.Type) {
 	var fns []*sema.Decl
 	composite := false
-	var walk func(t *sema.Type, v eval.Value, inh *sema.Decl)
-	walk = func(t *sema.Type, v eval.Value, inh *sema.Decl) {
-		var res *sema.Resolution
-		if t != nil {
-			res = t.ResolutionOf()
-		}
-		if isLeaf(v) {
-			if res != nil && res.Func != nil {
-				inh = res.Func
-			}
-			fns = append(fns, inh)
-			return
-		}
+	// outer are the resolution indications of the enclosing subtypes
+	// for this part, outermost first. The outermost function applies:
+	// its subtype was declared last.
+	var walk func(t *sema.Type, v eval.Value, outer []*sema.Resolution)
+	walk = func(t *sema.Type, v eval.Value, outer []*sema.Resolution) {
+		res := outer
 		var base *sema.Type
 		if t != nil {
 			base = t.Base()
+			if r := t.ResolutionOf(); r != nil {
+				res = append(slices.Clip(outer), r)
+			}
 		}
+		var fn *sema.Decl
+		for _, r := range res {
+			if r.Func != nil {
+				fn = r.Func
+				break
+			}
+		}
+		if isLeaf(v) {
+			fns = append(fns, fn)
+			return
+		}
+		composite = composite || fn != nil
 		switch v.Kind() {
 		case eval.KindArray:
-			if res != nil {
-				if res.Elem != nil && res.Elem.Func != nil {
-					inh = res.Elem.Func
-				} else if res.Func != nil {
-					composite = true
+			var in []*sema.Resolution
+			for _, r := range res {
+				if r.Elem != nil {
+					in = append(in, r.Elem)
 				}
 			}
 			var et *sema.Type
@@ -175,12 +183,9 @@ func (d *Design) resolution(s *sim.Signal, st *sema.Type) {
 				et = base.Elem
 			}
 			for _, e := range v.E {
-				walk(et, e, inh)
+				walk(et, e, in)
 			}
 		case eval.KindRecord:
-			if res != nil && res.Func != nil {
-				composite = true
-			}
 			for i, e := range v.E {
 				var ft *sema.Type
 				if t != nil && i < len(t.FieldSubs) &&
@@ -189,12 +194,13 @@ func (d *Design) resolution(s *sim.Signal, st *sema.Type) {
 				} else if base != nil && i < len(base.Fields) {
 					ft = base.Fields[i].Type
 				}
-				fi := inh
-				if res != nil && i < len(res.Fields) &&
-					res.Fields[i] != nil && res.Fields[i].Func != nil {
-					fi = res.Fields[i].Func
+				var in []*sema.Resolution
+				for _, r := range res {
+					if i < len(r.Fields) && r.Fields[i] != nil {
+						in = append(in, r.Fields[i])
+					}
 				}
-				walk(ft, e, fi)
+				walk(ft, e, in)
 			}
 		}
 	}
