@@ -1,0 +1,558 @@
+Constraint files and what the open flow does with them, recorded by
+tools/constraintoracle with yosys 0.72+post, its GHDL plugin and nextpnr
+0.11.1. TestNextpnr compares the want section with GoHard.
+
+-- part --
+--up5k --package sg48
+-- top.vhd --
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity top is
+  port (
+    clk, Btn : in std_logic;
+    one : in std_logic_vector(5 downto 5);
+    \Lo\ : in std_logic;
+    led : out std_logic_vector(2 downto 0);
+    up : out std_logic_vector(0 to 1)
+  );
+end entity;
+
+architecture rtl of top is
+  signal n : unsigned(7 downto 0) := (others => '0');
+begin
+  process (clk) is
+  begin
+    if rising_edge(clk) then
+      if Btn = '1' and one(5) = '1' and \Lo\ = '1' then
+        n <= n + 1;
+      end if;
+    end if;
+  end process;
+  led <= std_logic_vector(n(7 downto 5));
+  up <= n(4) & n(3);
+end architecture;
+-- clean.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+-- unknown-port.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io nope 12
+-- unknown-port-quiet.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io -nowarn nope 12
+-- unknown-port-bad-pin.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io nope 999
+-- unknown-port-instead.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io btn_n 10
+-- case.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io BTN 10
+-- case-also-placed.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io CLK 12
+-- index-out-of-range.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io led[3] 12
+-- index-on-scalar.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io clk[0] 12
+-- index-on-one-bit-vector.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io Lo 2
+set_io one[0] 3
+-- vhdl-index-on-one-bit-vector.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io Lo 2
+set_io one[5] 3
+-- vector-without-index.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io led 12
+-- paren-index.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io led(0) 11
+-- extended-with-backslashes.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io \Lo\ 2
+-- unconstrained-input.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+-- unconstrained-bit.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+-- empty.pcf --
+-- unknown-pin.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io Btn 99
+-- pin-of-a-bga.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io Btn A1
+-- duplicate-pin.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io Btn 35
+-- duplicate-port.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io clk 12
+-- duplicate-port-same-pin.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io clk 35
+-- pull-up.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io -pullup yes Btn 10
+-- pull-up-bad.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io -pullup on Btn 10
+-- pull-up-resistor.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io -pullup yes -pullup_resistor 3P3K Btn 10
+-- pull-up-resistor-bad.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io -pullup_resistor 1K Btn 10
+-- unknown-option.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io -drive Btn 10
+-- unknown-option-with-value.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io -drive 8 Btn 10
+-- trailing.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io Btn 10 -pullup yes
+-- comment.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+  # c
+set_io	Btn  10#x
+-- no-pin.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_io Btn
+-- upper-case-command.pcf --
+set_io clk 35
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+SET_IO Btn 10
+-- unknown-command.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_location Btn 10
+-- frequency.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_frequency clk 12.5
+-- frequency-unknown-net.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_frequency nope 12
+-- frequency-not-a-number.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_frequency clk fast
+-- frequency-missing.pcf --
+set_io clk 35
+set_io Btn 10
+set_io led[0] 11
+set_io led[1] 37
+set_io led[2] 38
+set_io up[0] 28
+set_io up[1] 9
+set_io one 3
+set_io Lo 2
+set_frequency clk
+-- clock.sdc --
+create_clock -period 40 [get_ports clk]
+-- clock-name.sdc --
+# c
+create_clock -name sys -period 40 [get_ports {clk}]
+-- clock-net.sdc --
+create_clock -period 40 [get_nets clk]
+-- clock-unknown-port.sdc --
+create_clock -period 40 [get_ports nope]
+-- clock-unknown-net.sdc --
+create_clock -period 40 [get_nets nope]
+-- clock-case.sdc --
+create_clock -period 40 [get_ports CLK]
+-- clock-waveform.sdc --
+create_clock -period 40 -waveform {0 20} [get_ports clk]
+-- clock-bare.sdc --
+create_clock -period 40 clk
+-- clock-bad-period.sdc --
+create_clock -period fast [get_ports clk]
+-- clock-no-period.sdc --
+create_clock [get_ports clk]
+-- false-path.sdc --
+set_false_path -to [get_ports Btn]
+-- false-path-from.sdc --
+set_false_path -from [get_ports Btn]
+-- multicycle.sdc --
+set_multicycle_path 2 -to [get_ports Btn]
+-- input-delay.sdc --
+set_input_delay 2 -clock clk [get_ports Btn]
+-- unknown-command.sdc --
+set_somehow
+-- continuation.sdc --
+create_clock -period 40 \
+  [get_ports clk]
+-- open-bracket.sdc --
+create_clock -period 40 [get_ports clk
+-- open-brace.sdc --
+create_clock -period 40 [get_ports {clk]
+-- variable.sdc --
+set p 40
+create_clock -period $p [get_ports clk]
+-- false-path-both.sdc --
+set_false_path -from [get_ports Btn] -to [get_ports clk]
+-- false-path-bare.sdc --
+set_false_path -from Btn -to [get_ports clk]
+-- false-path-cells.sdc --
+set_false_path -from [get_cells Btn] -to [get_ports clk]
+-- clock-list.sdc --
+create_clock -period {40} [get_ports {clk Btn}]
+-- clock-quoted.sdc --
+create_clock -period 40 [get_ports "clk"] # why
+-- clock-two-on-a-line.sdc --
+create_clock -period 40 [get_ports clk]; create_clock -period 4 [get_ports Btn]
+-- clock-add.sdc --
+create_clock -add -period 40 [get_ports clk]
+-- clock-virtual.sdc --
+create_clock -period 40
+-- clock-quiet.sdc --
+create_clock -period 40 [get_ports -quiet clk]
+-- clock-clocks.sdc --
+create_clock -period 40 [get_clocks clk]
+-- clock-pattern.sdc --
+create_clock -period 40 [get_ports cl*]
+-- want --
+clean.pcf: accepted
+unknown-port.pcf: accepted
+	Warning: unmatched constraint 'nope' (on line 10)
+unknown-port-quiet.pcf: accepted
+unknown-port-bad-pin.pcf: accepted
+	Warning: unmatched constraint 'nope' (on line 10)
+unknown-port-instead.pcf: nextpnr-ice40: IO 'Btn' is unconstrained in PCF (override this error with --pcf-allow-unconstrained)
+	Warning: unmatched constraint 'btn_n' (on line 9)
+case.pcf: nextpnr-ice40: IO 'Btn' is unconstrained in PCF (override this error with --pcf-allow-unconstrained)
+	Warning: unmatched constraint 'BTN' (on line 9)
+case-also-placed.pcf: accepted
+	Warning: unmatched constraint 'CLK' (on line 10)
+index-out-of-range.pcf: accepted
+	Warning: unmatched constraint 'led[3]' (on line 10)
+index-on-scalar.pcf: accepted
+	Warning: unmatched constraint 'clk[0]' (on line 10)
+index-on-one-bit-vector.pcf: nextpnr-ice40: IO 'one' is unconstrained in PCF (override this error with --pcf-allow-unconstrained)
+	Warning: unmatched constraint 'one[0]' (on line 9)
+vhdl-index-on-one-bit-vector.pcf: nextpnr-ice40: IO 'one' is unconstrained in PCF (override this error with --pcf-allow-unconstrained)
+	Warning: unmatched constraint 'one[5]' (on line 9)
+vector-without-index.pcf: accepted
+	Warning: unmatched constraint 'led' (on line 10)
+paren-index.pcf: nextpnr-ice40: IO 'led[0]' is unconstrained in PCF (override this error with --pcf-allow-unconstrained)
+	Warning: unmatched constraint 'led(0)' (on line 9)
+extended-with-backslashes.pcf: nextpnr-ice40: IO 'Lo' is unconstrained in PCF (override this error with --pcf-allow-unconstrained)
+	Warning: unmatched constraint '\Lo\' (on line 9)
+unconstrained-input.pcf: nextpnr-ice40: IO 'Btn' is unconstrained in PCF (override this error with --pcf-allow-unconstrained)
+unconstrained-bit.pcf: nextpnr-ice40: IO 'led[1]' is unconstrained in PCF (override this error with --pcf-allow-unconstrained)
+empty.pcf: nextpnr-ice40: IO 'up[1]' is unconstrained in PCF (override this error with --pcf-allow-unconstrained)
+unknown-pin.pcf: nextpnr-ice40: package does not have a pin named '99' (on line 9)
+pin-of-a-bga.pcf: nextpnr-ice40: package does not have a pin named 'A1' (on line 9)
+duplicate-pin.pcf: nextpnr-ice40: Cell 'clk$sb_io' cannot be bound to bel 'X12/Y31/io1' since it is already bound to cell 'Btn$sb_io'
+duplicate-port.pcf: nextpnr-ice40: duplicate pin constraint on 'clk' (on line 10)
+duplicate-port-same-pin.pcf: nextpnr-ice40: duplicate pin constraint on 'clk' (on line 10)
+pull-up.pcf: accepted
+pull-up-bad.pcf: nextpnr-ice40: Invalid value 'on' for -pullup (on line 9)
+pull-up-resistor.pcf: accepted
+pull-up-resistor-bad.pcf: nextpnr-ice40: Invalid value '1K' for -pullup_resistor (on line 9)
+unknown-option.pcf: accepted
+	Warning: Ignoring PCF setting '-drive' (on line 9)
+unknown-option-with-value.pcf: nextpnr-ice40: IO 'Btn' is unconstrained in PCF (override this error with --pcf-allow-unconstrained)
+	Warning: Ignoring PCF setting '-drive' (on line 9)
+	Warning: Ignoring trailing PCF settings (on line 9)
+	Warning: unmatched constraint '8' (on line 9)
+trailing.pcf: accepted
+	Warning: Ignoring trailing PCF settings (on line 9)
+comment.pcf: accepted
+no-pin.pcf: nextpnr-ice40: expected PCF syntax 'set_io cell pin' (on line 9)
+upper-case-command.pcf: nextpnr-ice40: unsupported PCF command 'SET_IO' (on line 9)
+unknown-command.pcf: nextpnr-ice40: unsupported PCF command 'set_location' (on line 10)
+frequency.pcf: accepted
+frequency-unknown-net.pcf: accepted
+	Warning: net 'nope' does not exist in design, ignoring clock constraint
+frequency-not-a-number.pcf: nextpnr-ice40: crashed
+frequency-missing.pcf: nextpnr-ice40: expected PCF syntax 'set_frequency net frequency' (on line 10)
+clock.sdc: accepted
+clock-name.sdc: accepted
+clock-net.sdc: accepted
+clock-unknown-port.sdc: accepted
+clock-unknown-net.sdc: accepted
+clock-case.sdc: accepted
+clock-waveform.sdc: nextpnr-ice40: unsupported argument '-waveform' to create_clock
+clock-bare.sdc: nextpnr-ice40: unsupported argument 'clk
+clock-bad-period.sdc: nextpnr-ice40: invalid argument 'fast' to -period (line 2)
+clock-no-period.sdc: accepted
+false-path.sdc: nextpnr-ice40: -from is required for set_false_path (line 2)
+false-path-from.sdc: nextpnr-ice40: -to is required for set_false_path (line 2)
+multicycle.sdc: nextpnr-ice40: Unsupported SDC command 'set_multicycle_path'
+input-delay.sdc: nextpnr-ice40: Unsupported SDC command 'set_input_delay'
+unknown-command.sdc: nextpnr-ice40: Unsupported SDC command 'set_somehow
+continuation.sdc: nextpnr-ice40: unsupported argument '\
+open-bracket.sdc: nextpnr-ice40: crashed
+open-brace.sdc: nextpnr-ice40: EOF while parsing string 'clk]
+variable.sdc: nextpnr-ice40: Unsupported SDC command 'set'
+false-path-both.sdc: accepted
+false-path-bare.sdc: nextpnr-ice40: expecting SdcValue argument to -from (line 2)
+false-path-cells.sdc: nextpnr-ice40: set_false_path applies only to nets, cell pins, or IO ports (line 2)
+clock-list.sdc: accepted
+clock-quoted.sdc: accepted
+clock-two-on-a-line.sdc: accepted
+clock-add.sdc: nextpnr-ice40: unsupported argument '-add' to create_clock
+clock-virtual.sdc: accepted
+clock-quiet.sdc: nextpnr-ice40: unsupported argument '-quiet' to get_ports (line 1)
+clock-clocks.sdc: nextpnr-ice40: Unsupported SDC command 'get_clocks'
+clock-pattern.sdc: accepted

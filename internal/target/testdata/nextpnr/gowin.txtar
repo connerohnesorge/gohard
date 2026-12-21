@@ -1,0 +1,432 @@
+Constraint files and what the open flow does with them, recorded by
+tools/constraintoracle with yosys 0.72+post, its GHDL plugin and nextpnr
+0.11.1. TestNextpnr compares the want section with GoHard.
+
+-- part --
+--device GW1NR-LV9QN88PC6/I5 --vopt family=GW1N-9C
+-- top.vhd --
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity top is
+  port (
+    clk, Btn : in std_logic;
+    one : in std_logic_vector(5 downto 5);
+    \Lo\ : in std_logic;
+    led : out std_logic_vector(2 downto 0);
+    up : out std_logic_vector(0 to 1)
+  );
+end entity;
+
+architecture rtl of top is
+  signal n : unsigned(7 downto 0) := (others => '0');
+begin
+  process (clk) is
+  begin
+    if rising_edge(clk) then
+      if Btn = '1' and one(5) = '1' and \Lo\ = '1' then
+        n <= n + 1;
+      end if;
+    end if;
+  end process;
+  led <= std_logic_vector(n(7 downto 5));
+  up <= n(4) & n(3);
+end architecture;
+-- clean.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+-- unknown-port.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC "nope" 25;
+-- unknown-port-bad-pin.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC "nope" 999;
+-- case.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC "BTN" 3;
+-- index-out-of-range.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC "led[3]" 25;
+-- index-on-scalar.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC "Btn[0]" 3;
+-- vector-without-index.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC "led" 25;
+-- unconstrained-input.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+-- unconstrained-bit.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+-- unknown-pin.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC "Btn" 99;
+-- pad-name.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC "Btn" IOB8A;
+-- pad-name-unknown.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC "Btn" IOB99A;
+-- duplicate-pin.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC "Btn" 52;
+-- duplicate-port.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC "Btn" 26;
+-- pair.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC "Btn" 25,26;
+-- no-quotes.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC Btn 3;
+-- lower-case-command.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+io_loc "Btn" 3;
+-- indented.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+  IO_LOC "Btn" 3;
+-- tab.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC	"Btn"	3;
+-- no-semicolon.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC "Btn" 3
+-- two-on-a-line.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_LOC "nope" 25;IO_LOC "Btn" 3;
+-- comments.cst --
+IO_LOC "clk" 52;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+// a
+IO_LOC "Btn" 3; // b
+
+-- block-comment.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+/* a */
+-- io-port.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_PORT "Btn" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_PORT "led[0]" IO_TYPE=LVCMOS33 DRIVE=8 PULL_MODE=NONE;
+-- io-port-lower-case.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_PORT "led[0]" io_type=lvcmos33;
+-- io-type-unknown.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_PORT "led[0]" IO_TYPE=LVCMOS99;
+-- drive-bad.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_PORT "led[0]" IO_TYPE=LVCMOS33 DRIVE=99;
+-- pull-bad.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_PORT "Btn" PULL_MODE=WEIRD;
+-- attribute-unknown.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_PORT "led[0]" COLOR=RED;
+-- attribute-no-value.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_PORT "led[0]" IO_TYPE;
+-- io-port-unknown-port.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+IO_PORT "nope" IO_TYPE=LVCMOS33;
+-- io-port-indented.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+  IO_PORT "Btn" PULL_MODE=UP;
+-- unknown-command.cst --
+IO_LOC "clk" 52;
+IO_LOC "Btn" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "up[0]" 14;
+IO_LOC "up[1]" 15;
+IO_LOC "one" 16;
+IO_LOC "Lo" 17;
+PAINT "x" 3;
+-- want --
+clean.cst: accepted
+unknown-port.cst: accepted
+	Info: Cell nope not found
+unknown-port-bad-pin.cst: accepted
+	Info: Cell nope not found
+case.cst: nextpnr-himbaechel: Unconstrained IO:Lo_IBUF_I_O_IBUF_O_1
+	Info: Cell BTN not found
+index-out-of-range.cst: accepted
+	Info: Cell led[3] not found
+index-on-scalar.cst: nextpnr-himbaechel: Unconstrained IO:Lo_IBUF_I_O_IBUF_O_1
+	Info: Cell Btn[0] not found
+vector-without-index.cst: accepted
+	Info: Cell led not found
+unconstrained-input.cst: nextpnr-himbaechel: Unconstrained IO:Lo_IBUF_I_O_IBUF_O_1
+unconstrained-bit.cst: nextpnr-himbaechel: Unconstrained IO:led_OBUF_O
+unknown-pin.cst: nextpnr-himbaechel: Pin 99 not found (pin# style)
+pad-name.cst: accepted
+pad-name-unknown.cst: nextpnr-himbaechel: Pin IOB99A not found (TRBL style).
+duplicate-pin.cst: nextpnr-himbaechel: Can't place Lo_IBUF_I_O_IBUF_O_1 at X46Y16/IOBA because it's already taken by clk_IBUF_I
+duplicate-port.cst: accepted
+pair.cst: accepted
+no-quotes.cst: nextpnr-himbaechel: Unconstrained IO:Lo_IBUF_I_O_IBUF_O_1
+	Warning: Invalid constraint: IO_LOC Btn 3;
+lower-case-command.cst: nextpnr-himbaechel: Unconstrained IO:Lo_IBUF_I_O_IBUF_O_1
+	Warning: Invalid constraint: io_loc "Btn" 3;
+indented.cst: nextpnr-himbaechel: Unconstrained IO:Lo_IBUF_I_O_IBUF_O_1
+	Warning: Invalid constraint:   IO_LOC "Btn" 3;
+tab.cst: nextpnr-himbaechel: Unconstrained IO:Lo_IBUF_I_O_IBUF_O_1
+	Warning: Invalid constraint: IO_LOC	"Btn"	3;
+no-semicolon.cst: nextpnr-himbaechel: Unconstrained IO:Lo_IBUF_I_O_IBUF_O_1
+	Warning: Invalid constraint: IO_LOC "Btn" 3
+two-on-a-line.cst: nextpnr-himbaechel: Unconstrained IO:Lo_IBUF_I_O_IBUF_O_1
+	Info: Cell nope not found
+comments.cst: accepted
+block-comment.cst: accepted
+	Warning: Invalid constraint: /* a */
+io-port.cst: accepted
+io-port-lower-case.cst: accepted
+io-type-unknown.cst: gowin_pack: KeyError: 'LVCMOS99'
+drive-bad.cst: gowin_pack: KeyError: '99'
+pull-bad.cst: gowin_pack: KeyError: 'WEIRD'
+attribute-unknown.cst: accepted
+attribute-no-value.cst: accepted
+io-port-unknown-port.cst: accepted
+	Info: Cell nope not found
+io-port-indented.cst: accepted
+	Warning: Invalid constraint:   IO_PORT "Btn" PULL_MODE=UP;
+unknown-command.cst: accepted
+	Warning: Invalid constraint: PAINT "x" 3;

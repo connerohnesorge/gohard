@@ -1,0 +1,516 @@
+Constraint files and what the open flow does with them, recorded by
+tools/constraintoracle with yosys 0.72+post, its GHDL plugin and nextpnr
+0.11.1. TestNextpnr compares the want section with GoHard.
+
+-- part --
+--25k --package CABGA381 --speed 6
+-- top.vhd --
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity top is
+  port (
+    clk, Btn : in std_logic;
+    one : in std_logic_vector(5 downto 5);
+    \Lo\ : in std_logic;
+    led : out std_logic_vector(2 downto 0);
+    up : out std_logic_vector(0 to 1)
+  );
+end entity;
+
+architecture rtl of top is
+  signal n : unsigned(7 downto 0) := (others => '0');
+begin
+  process (clk) is
+  begin
+    if rising_edge(clk) then
+      if Btn = '1' and one(5) = '1' and \Lo\ = '1' then
+        n <= n + 1;
+      end if;
+    end if;
+  end process;
+  led <= std_logic_vector(n(7 downto 5));
+  up <= n(4) & n(3);
+end architecture;
+-- clean.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+-- unknown-port.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "nope" SITE "D2";
+-- unknown-port-bad-pin.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "nope" SITE "ZZ9";
+-- case.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "BTN" SITE "D6";
+-- case-iobuf.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+IOBUF PORT "CLK" IO_TYPE=LVCMOS33;
+-- index-out-of-range.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "led[3]" SITE "D2";
+-- index-on-scalar.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "Btn[0]" SITE "D6";
+-- index-on-one-bit-vector.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "one[0]" SITE "E2";
+-- vector-without-index.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "led" SITE "D2";
+-- unconstrained-input.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+-- unconstrained-bit.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+-- unknown-pin.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "Btn" SITE "ZZ9";
+-- lower-case-pin.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "Btn" SITE "d6";
+-- ground-pin.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "Btn" SITE "A1";
+-- duplicate-pin.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "Btn" SITE "G2";
+-- duplicate-port.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "Btn" SITE "R1";
+-- no-quotes.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP Btn SITE D6;
+-- lower-case-command.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+locate comp "Btn" site "D6";
+-- several-lines.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "Btn" # why ;
+  SITE "D6"
+;//x
+-- no-semicolon.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "Btn" SITE "D6"
+-- no-site.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "Btn" "D6";
+-- trailing.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "Btn" SITE "D6" LEVEL 1;
+-- open-quote.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+LOCATE COMP "Btn SITE "D6";
+-- io-type.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+IOBUF PORT "Btn" IO_TYPE=LVCMOS33 PULLMODE=DOWN HYSTERESIS=ON;
+IOBUF PORT "led[0]" IO_TYPE=LVCMOS33 DRIVE=4 SLEWRATE=SLOW OPENDRAIN=ON;
+-- io-type-unknown.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+IOBUF PORT "led[0]" IO_TYPE=LVCMOS99;
+-- io-type-lower-case.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+IOBUF PORT "led[0]" IO_TYPE=lvcmos33;
+-- drive-bad.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+IOBUF PORT "led[0]" IO_TYPE=LVCMOS33 DRIVE=5;
+-- pull-bad.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+IOBUF PORT "Btn" PULLMODE=WEIRD;
+-- attribute-unknown.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+IOBUF PORT "led[0]" COLOR=RED;
+-- attribute-no-value.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+IOBUF PORT "led[0]" IO_TYPE;
+-- iobuf-allports.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+IOBUF ALLPORTS IO_TYPE=LVCMOS33;
+-- iobuf-unknown-port.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+IOBUF PORT "nope" IO_TYPE=LVCMOS33;
+-- frequency.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+FREQUENCY PORT "clk" 25 MHZ;
+FREQUENCY NET "clk" 25.0 MHz;
+-- frequency-khz.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+FREQUENCY PORT "clk" 25000 KHZ;
+-- frequency-bad-unit.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+FREQUENCY PORT "clk" 25 PS;
+-- frequency-no-space.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+FREQUENCY PORT "clk" 25MHZ;
+-- frequency-unknown-net.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+FREQUENCY NET "nope" 25 MHZ;
+-- sysconfig.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+SYSCONFIG CONFIG_IOVOLTAGE=3.3 COMPRESS_CONFIG=ON MCCLK_FREQ=62 SLAVE_SPI_PORT=DISABLE MASTER_SPI_PORT=ENABLE SLAVE_PARALLEL_PORT=DISABLE;
+-- sysconfig-unknown.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+SYSCONFIG COLOR=RED;
+-- block.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+BLOCK RESETPATHS;
+BLOCK ASYNCPATHS;
+-- unknown-command.lpf --
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "Btn" SITE "D6";
+LOCATE COMP "led[0]" SITE "B2";
+LOCATE COMP "led[1]" SITE "C2";
+LOCATE COMP "led[2]" SITE "C1";
+LOCATE COMP "up[0]" SITE "D2";
+LOCATE COMP "up[1]" SITE "D1";
+LOCATE COMP "one" SITE "E2";
+LOCATE COMP "Lo" SITE "E1";
+PAINT "x";
+-- want --
+clean.lpf: accepted
+unknown-port.lpf: accepted
+unknown-port-bad-pin.lpf: accepted
+case.lpf: nextpnr-ecp5: IO 'Btn' is unconstrained in LPF (override this error with --lpf-allow-unconstrained)
+case-iobuf.lpf: accepted
+index-out-of-range.lpf: accepted
+index-on-scalar.lpf: accepted
+index-on-one-bit-vector.lpf: accepted
+vector-without-index.lpf: accepted
+unconstrained-input.lpf: nextpnr-ecp5: IO 'Btn' is unconstrained in LPF (override this error with --lpf-allow-unconstrained)
+unconstrained-bit.lpf: nextpnr-ecp5: IO 'up[1]' is unconstrained in LPF (override this error with --lpf-allow-unconstrained)
+unknown-pin.lpf: nextpnr-ecp5: IO pin 'Btn$tr_io' constrained to pin 'ZZ9', which does not exist for package 'CABGA381'.
+lower-case-pin.lpf: nextpnr-ecp5: IO pin 'Btn$tr_io' constrained to pin 'd6', which does not exist for package 'CABGA381'.
+ground-pin.lpf: nextpnr-ecp5: IO pin 'Btn$tr_io' constrained to pin 'A1', which does not exist for package 'CABGA381'.
+duplicate-pin.lpf: nextpnr-ecp5: Cell 'Btn$tr_io' cannot be bound to bel 'X0/Y26/PIOA' since it is already bound to cell 'clk$tr_io'
+duplicate-port.lpf: accepted
+no-quotes.lpf: accepted
+lower-case-command.lpf: nextpnr-ecp5: IO 'Btn' is unconstrained in LPF (override this error with --lpf-allow-unconstrained)
+several-lines.lpf: accepted
+no-semicolon.lpf: nextpnr-ecp5: unexpected end of LPF file
+no-site.lpf: nextpnr-ecp5: expected syntax 'LOCATE COMP <port name> SITE <pin>' (on line 9)
+trailing.lpf: nextpnr-ecp5: unexpected input following LOCATE clause (on line 9)
+open-quote.lpf: nextpnr-ecp5: expected '"' at end of string '"Btn' (on line 9)
+io-type.lpf: accepted
+io-type-unknown.lpf: nextpnr-ecp5: crashed
+io-type-lower-case.lpf: nextpnr-ecp5: crashed
+drive-bad.lpf: ecppack: 8 -> F2B6 F3B6 F4B6 !F5B6 !F6B6
+pull-bad.lpf: ecppack: UP -> F7B0 F8B0
+attribute-unknown.lpf: accepted
+	Warning: IOBUF 'led[0]' attribute 'COLOR' is not recognised (on line 10)
+attribute-no-value.lpf: nextpnr-ecp5: expected syntax 'IOBUF PORT <port name> <attr>=<value>...' (on line 10)
+iobuf-allports.lpf: nextpnr-ecp5: expected 'PORT' after 'IOBUF' (on line 10)
+iobuf-unknown-port.lpf: accepted
+frequency.lpf: accepted
+frequency-khz.lpf: accepted
+frequency-bad-unit.lpf: nextpnr-ecp5: unsupported frequency unit 'PS' (on line 10)
+frequency-no-space.lpf: nextpnr-ecp5: crashed
+frequency-unknown-net.lpf: accepted
+	Warning: net 'nope' does not exist in design, ignoring clock constraint
+sysconfig.lpf: accepted
+sysconfig-unknown.lpf: nextpnr-ecp5: unexpected SYSCONFIG key 'COLOR' (on line 10)
+block.lpf: accepted
+unknown-command.lpf: accepted
