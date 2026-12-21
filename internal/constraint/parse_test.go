@@ -315,6 +315,10 @@ func FuzzParse(f *testing.F) {
 	f.Fuzz(func(t *testing.T, format uint8, src string) {
 		file := Parse("x", Format(format%8), []byte(src))
 		invariants(t, file)
+		off := len(src) * int(format) / 256
+		if _, start, _ := file.Context(off); start < 0 || start > off {
+			t.Errorf("Context(%d) starts at %d", off, start)
+		}
 		Check(Input{Target: "t", Files: []*File{file, file}, Top: &top,
 			Part:     testParts[format/8%4],
 			NotClock: func(int) bool { return true }})
