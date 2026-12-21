@@ -1,0 +1,17 @@
+exit 2
+gohard.yaml:3:3: error[config/type]: a key under targets must be a target name (letters, digits, '_', '-' and '.'), not the string ""
+gohard.yaml:4:3: error[config/type]: a key under targets must be a target name (letters, digits, '_', '-' and '.'), not the string -x
+gohard.yaml:5:3: error[config/type]: a key under targets must be a target name (letters, digits, '_', '-' and '.'), not the string a b
+gohard.yaml:6:3: error[config/type]: targets.no_top must be a mapping with a top and a part or a board, not a mapping without a top
+gohard.yaml:7:3: error[config/type]: targets.no_part must be a mapping with a top and a part or a board, not a mapping without a part or board
+gohard.yaml:8:3: error[config/type]: targets.both must be a mapping with a top and a part or a board, not a mapping with both a part and a board
+gohard.yaml:9:16: error[config/type]: targets.empty.top must be a non-empty string, not the string ""
+gohard.yaml:10:30: error[config/unknown-key]: unknown key targets.unknown.device
+gohard.yaml:11:19: error[config/duplicate-key]: duplicate key targets.twice.top (first set on line 11)
+gohard.yaml:12:40: error[config/type]: targets.list.constraints must be a list, not the string x.pcf
+gohard.yaml:13:42: error[config/type]: targets.items.constraints[0] must be a non-empty string, not the string ""
+gohard.yaml:13:46: error[config/type]: targets.items.constraints[1] must be a string, not a mapping
+gohard.yaml:13:50: error[config/unquoted-bool]: targets.items.constraints[2]: yes reads as a YAML 1.1 boolean; quote it: "yes"
+gohard.yaml:14:11: error[config/type]: targets.scalar must be a mapping, not the string x
+gohard.yaml:15:16: error[config/type]: targets.null_target must be a mapping, not null
+summary: 15 errors, 0 warnings, 0 hints, 1 file

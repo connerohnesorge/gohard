@@ -97,6 +97,15 @@ gohard.yaml:2:1: error[config/duplicate-key]: duplicate key libraries (first set
 summary: 1 error, 1 warning, 0 hints, 1 file
 set libraries = {}
 
+== duplicate targets
+| targets: {}
+| targets: {}
+exit 2
+gohard.yaml:1:10: warning[config/redundant-default]: targets is set to its default value {}
+gohard.yaml:2:1: error[config/duplicate-key]: duplicate key targets (first set on line 1)
+summary: 1 error, 1 warning, 0 hints, 1 file
+set targets = {}
+
 == duplicate allow_opaque
 | allow_opaque: []
 | allow_opaque: []

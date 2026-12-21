@@ -80,6 +80,26 @@ func show(v any) string {
 				m.Line, m.Col, m.Path))
 		}
 		return "{" + strings.Join(parts, ", ") + "}"
+	case []Target:
+		var parts []string
+		for _, x := range v {
+			p := fmt.Sprintf("%s@%d:%d: {top: %q@%d:%d, part: %q, "+
+				"board: %q@%d:%d", x.Name, x.Line, x.Col, x.Top,
+				x.TopPos.Line, x.TopPos.Col, x.Part, x.Board,
+				x.PartPos.Line, x.PartPos.Col)
+			if x.Family != "" {
+				p += fmt.Sprintf(", family: %q", x.Family)
+			}
+			for _, f := range append([]Folder{x.ChipDB},
+				x.Constraints...) {
+				if f.Path != "" {
+					p += fmt.Sprintf(", %q@%d:%d", f.Path, f.Line,
+						f.Col)
+				}
+			}
+			parts = append(parts, p+"}")
+		}
+		return "{" + strings.Join(parts, ", ") + "}"
 	case []Var:
 		var parts []string
 		for _, e := range v {
@@ -204,6 +224,9 @@ func stringSlots() []gcase {
 		{"simulation.testbenches", "simulation:\n  testbenches:\n" +
 			"    - %s\n"},
 		{"allow_opaque", "allow_opaque:\n  - %s\n"},
+		{"targets", "targets:\n  a:\n    top: %s\n    part: x\n"},
+		{"targets constraints", "targets:\n  a:\n    top: x\n" +
+			"    board: b\n    constraints:\n      - %s\n"},
 	}
 }
 
