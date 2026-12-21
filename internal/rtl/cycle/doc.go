@@ -13,11 +13,11 @@
 // Every bit is 0, 1, x or z. x is "0 or 1, not known which": if an
 // output is 0 or 1 although some inputs are x, it has that value for
 // every choice of the unknown bits. Operators read z and - as x.
-// Arithmetic, ordering, shifts by an unknown amount and division by
-// zero give x in every bit, as numeric_std does; bitwise operators,
-// equality and multiplexers keep what is certain (0 and x is 0, and a
-// multiplexer with an unknown select keeps the bits both inputs agree
-// on).
+// Bitwise operators, equality and multiplexers keep what is certain (0
+// and x is 0, and a multiplexer with an unknown select keeps the bits
+// both inputs agree on). In a sum or product an x reaches its own bit
+// and those above it. Ordering, shifts by an unknown amount, division
+// with an unknown bit and division by zero give x in every bit.
 //
 // # Time
 //

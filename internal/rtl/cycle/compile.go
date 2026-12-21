@@ -24,6 +24,7 @@ type Options struct {
 // A Program is a compiled design. It is immutable: any number of
 // Machines can run it.
 type Program struct {
+	des   *rtl.Design
 	flat  *rtl.Module
 	names map[string]rtl.NetID
 	res   *rtl.Resolver
@@ -39,6 +40,9 @@ type Program struct {
 	clkOf [][]int32 // per slot, the domains whose clock it can change
 	props []rtl.CellID
 	wide  int // words of the widest operand
+	// rounds bounds Settle. A register loading itself shifted can take
+	// one round per bit, so the bits of loaded registers count.
+	rounds int
 }
 
 // word is up to 64 bits: 0 is (0,0), 1 is (1,0), x is (0,1), z is (1,1).
@@ -154,7 +158,7 @@ func Compile(d *rtl.Design, top string, o Options) (*Program, error) {
 	}
 	c := compiler{
 		Program: &Program{
-			flat: flat.Modules[0], names: map[string]rtl.NetID{},
+			des: flat, flat: flat.Modules[0], names: map[string]rtl.NetID{},
 			pool: map[word]int32{}, wide: 1,
 		},
 		o: o, domains: map[domainKey]int32{},
@@ -295,6 +299,12 @@ func (c *compiler) compile() {
 	}
 	c.fanout()
 	c.clocks()
+	c.rounds = 4*(len(c.doms)+len(c.regs)) + 16
+	for i := range c.regs {
+		if c.regs[i].kind == rtl.ResetLoad {
+			c.rounds += int(c.regs[i].w)
+		}
+	}
 }
 
 func (c *compiler) newSlot(width int, b rtl.Bit) int32 {
@@ -717,6 +727,9 @@ func (c *compiler) clocks() {
 // Module returns the flat module the program runs; the NetIDs and
 // CellIDs of this package are its. It must not be modified.
 func (p *Program) Module() *rtl.Module { return p.flat }
+
+// Design returns the design that holds just Module, with its types.
+func (p *Program) Design() *rtl.Design { return p.des }
 
 // Net returns the net with a hierarchical name, or 0.
 func (p *Program) Net(name string) rtl.NetID { return p.names[name] }

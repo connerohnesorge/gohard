@@ -279,6 +279,43 @@ func comb(v nets, c *rtl.Cell, w int) []rtl.Bit {
 		}
 		return out
 	}
+	switch c.Kind {
+	case rtl.Neg, rtl.Add, rtl.Sub, rtl.Mul, rtl.Macc:
+		// Bit i depends on the operand bits up to i only.
+		z := in(v, c.C)
+		for i := range out {
+			ok := true
+			low := func(b []rtl.Bit) *big.Int {
+				n, defined := number(b[:min(i+1, len(b))], false)
+				if !defined {
+					ok = false
+					return new(big.Int)
+				}
+				if i >= len(b) && c.Signed {
+					n, _ = number(b, true)
+				}
+				return n
+			}
+			r, s := low(a), low(z)
+			switch c.Kind {
+			case rtl.Neg:
+				r.Neg(r)
+			case rtl.Add:
+				r.Add(r, low(b))
+			case rtl.Sub:
+				r.Sub(r, low(b))
+			default:
+				if r.Mul(r, low(b)); c.Sub {
+					r.Neg(r)
+				}
+				r.Add(r, s)
+			}
+			if ok {
+				out[i] = fromNumber(r, i+1)[i]
+			}
+		}
+		return out
+	}
 	x, ok1 := number(a, c.Signed)
 	y, ok2 := number(b, c.Signed)
 	shift := c.Kind >= rtl.Shl && c.Kind <= rtl.Shiftx
@@ -293,24 +330,6 @@ func comb(v nets, c *rtl.Cell, w int) []rtl.Bit {
 		return []rtl.Bit{rtl.Zero}
 	}
 	switch c.Kind {
-	case rtl.Neg:
-		r.Neg(x)
-	case rtl.Add:
-		r.Add(x, y)
-	case rtl.Sub:
-		r.Sub(x, y)
-	case rtl.Mul:
-		r.Mul(x, y)
-	case rtl.Macc:
-		z, ok := number(in(v, c.C), c.Signed)
-		if !ok {
-			return out
-		}
-		r.Mul(x, y)
-		if c.Sub {
-			r.Neg(r)
-		}
-		r.Add(r, z)
 	case rtl.Lt:
 		return bit(x.Cmp(y) < 0)
 	case rtl.Le:
@@ -510,7 +529,7 @@ func (r *ref) settle(set map[rtl.NetID]rtl.Const) bool {
 		}
 	}
 	for round := 0; ; round++ {
-		if round > 300 {
+		if round > 500 {
 			return false
 		}
 		old := make(nets, len(r.val))

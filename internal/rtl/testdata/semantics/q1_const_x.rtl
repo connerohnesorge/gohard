@@ -1,0 +1,13 @@
+gohard-rtl 1
+top q1_const_x
+module q1_const_x logic work q1_const_x rtl
+net $mux$y_y 1
+net clk 1
+net sel 1
+net y 1
+port in clk
+port in sel
+port out y
+assign y $mux$y_y
+cell mux $mux$y a=1'- b=1'1 s=sel y=$mux$y_y
+end

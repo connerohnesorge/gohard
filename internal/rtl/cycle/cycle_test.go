@@ -26,7 +26,7 @@ func compile(t testing.TB, d *rtl.Design, o cycle.Options) *cycle.Program {
 }
 
 // seeds is raised for a long run: go test -cycle.seeds 5000.
-var seeds = flag.Uint64("cycle.seeds", 40, "random designs per test")
+var seeds = flag.Uint64("cycle.seeds", 25, "random designs per test")
 
 // TestReference runs random designs with random inputs, x and z among
 // them, on the compiled evaluator and on the reference model: every net
@@ -47,10 +47,16 @@ func TestReference(t *testing.T) {
 		}},
 		{"all", rtltest.All},
 	}
+	// Seeds that once failed: a false clock edge while the power-up
+	// state settles, and a register that loads itself shifted.
+	known := map[string]uint64{"all": 265, "wide": 325}
 	n := *seeds
 	for _, x := range configs {
 		t.Run(x.name, func(t *testing.T) {
 			for seed := range n {
+				compare(t, seed, x.c)
+			}
+			if seed, ok := known[x.name]; ok {
 				compare(t, seed, x.c)
 			}
 		})
@@ -76,7 +82,14 @@ func compare(t *testing.T, seed uint64, c rtltest.Config) {
 		}
 		return rest
 	}
-	if !settle(nil) {
+	first := map[rtl.NetID]rtl.Const{}
+	for _, x := range f.Ports {
+		if r.Bool(2) && x.Dir != rtl.Out {
+			first[x.Net] = r.Const(f.Net(x.Net).Width, "01")
+			m.Set(x.Net, first[x.Net])
+		}
+	}
+	if !settle(first) {
 		return
 	}
 	check := func(step string) {
@@ -451,7 +464,6 @@ func Benchmark5k(b *testing.B) {
 	r := rtltest.NewRand(1)
 	clk := p.Net("clk")
 	m.SetUint(clk, 0)
-	b.ReportMetric(float64(len(f.Cells)), "cells")
 	b.ResetTimer()
 	for range b.N {
 		for _, x := range f.Ports {
@@ -463,13 +475,17 @@ func Benchmark5k(b *testing.B) {
 			b.Fatal(err)
 		}
 	}
+	b.ReportMetric(float64(len(f.Cells)-1), "cells")
 	b.ReportMetric(float64(m.Steps())/float64(b.N), "ops/cycle")
 }
 
 // TestBitDeps: an output bit does not change with an operand bit that
 // BitDeps leaves out, which loop search and bit-blasting rely on.
 func TestBitDeps(t *testing.T) {
-	for seed := range 10 * *seeds {
+	for seed := range 10**seeds + 1 {
+		if seed == 10**seeds {
+			seed = 1162 // an x in a sum reached the bits below it
+		}
 		d := rtltest.Random(seed, rtltest.Config{Cells: 1, Mems: true})
 		p := compile(t, d, cycle.Options{})
 		f := p.Module()

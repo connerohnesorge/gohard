@@ -29,6 +29,7 @@ type Machine struct {
 	before  []uint8 // clock value of a candidate before the instant
 	buf     [6][]word
 	steps   uint64
+	fresh   bool // nothing has been evaluated yet
 }
 
 // memInputs holds the captured inputs of one memory's ports.
@@ -79,6 +80,7 @@ func (p *Program) New() *Machine {
 		}
 	}
 	m.touchAll()
+	m.fresh = true
 	return m
 }
 
@@ -90,7 +92,7 @@ func (m *Machine) Clone() *Machine {
 	copy(c.isIn, m.isIn)
 	copy(c.dirty, m.dirty)
 	c.stage = slices.Clone(m.stage)
-	c.changed, c.steps = m.changed, m.steps
+	c.changed, c.steps, c.fresh = m.changed, m.steps, m.fresh
 	for i := range m.mem {
 		copy(c.mem[i], m.mem[i])
 	}
@@ -283,9 +285,25 @@ func (m *Machine) Tick(clk rtl.NetID) error {
 // Settle applies the changes made by Set at one instant and brings the
 // design to rest (see the package documentation).
 func (m *Machine) Settle() error {
+	if m.fresh {
+		// Work the logic out from the power-up state alone first: what
+		// it goes through on the way is no clock edge. Asynchronous
+		// resets wait for the inputs, which are still x.
+		m.fresh = false
+		inputs := m.stage
+		m.stage = nil
+		m.sweep()
+		m.drop()
+		m.stage, m.changed = inputs, true
+		for i := range m.p.ops {
+			if m.p.ops[i].kind == opAsync {
+				m.dirty[i>>6] |= 1 << (i & 63)
+			}
+		}
+	}
 	// Every round but the first needs a register that clocks or resets
 	// another; a chain through all of them, and back, fits the bound.
-	for range 4*(len(m.p.doms)+len(m.p.regs)) + 16 {
+	for range m.p.rounds {
 		if len(m.stage) == 0 && !m.changed {
 			return nil
 		}
@@ -373,13 +391,7 @@ func (m *Machine) round() {
 		}
 	}
 	m.stage = m.stage[:0]
-	for i := range m.dirty {
-		for m.dirty[i] != 0 {
-			b := bits.TrailingZeros64(m.dirty[i])
-			m.dirty[i] &^= 1 << b
-			m.eval(&p.ops[i<<6|b])
-		}
-	}
+	m.sweep()
 	for _, i := range m.cand {
 		m.isCand[i] = false
 		if d := &p.doms[i]; edge(d, m.before[i], m.clock(d)) {
@@ -387,6 +399,17 @@ func (m *Machine) round() {
 		}
 	}
 	m.commit()
+}
+
+// sweep evaluates the ops that are marked, in topological order.
+func (m *Machine) sweep() {
+	for i := range m.dirty {
+		for m.dirty[i] != 0 {
+			b := bits.TrailingZeros64(m.dirty[i])
+			m.dirty[i] &^= 1 << b
+			m.eval(&m.p.ops[i<<6|b])
+		}
+	}
 }
 
 // capture computes the next state of a domain's registers from the

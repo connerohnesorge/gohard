@@ -147,10 +147,8 @@ func (m *Machine) evalOp(o *op, hold []word) bool {
 		w := merge(word{av, ax}, word{bv, bx})
 		return m.store1(o.y, w.v, w.x)
 	case rtl.Neg:
-		if ax != 0 {
-			return m.store1(o.y, 0, msk)
-		}
-		return m.store1(o.y, -av&msk, 0)
+		x := above(ax) & msk
+		return m.store1(o.y, -av&msk&^x, x)
 	case rtl.Demux:
 		return m.evalDemux(o)
 	}
@@ -192,33 +190,39 @@ func (m *Machine) evalOp(o *op, hold []word) bool {
 		return m.store1(o.y, uint64(sext(av, o.w)>>bv)&msk,
 			uint64(sext(ax, o.w)>>bv)&msk)
 	}
-	// Everything below is x if any operand bit is.
-	cv, cx := uint64(0), uint64(0)
-	if o.kind == rtl.Macc {
-		cv, cx = m.read(&o.c)
-	}
-	if ax|bx|cx != 0 {
-		return m.store1(o.y, 0, msk)
-	}
 	if o.signed {
 		av, bv = uint64(sext(av, o.a.w)), uint64(sext(bv, o.b.w))
-		if o.kind == rtl.Macc {
-			cv = uint64(sext(cv, o.c.w))
-		}
 	}
 	var y uint64
 	switch o.kind {
-	case rtl.Add:
-		y = av + bv
-	case rtl.Sub:
-		y = av - bv
-	case rtl.Mul:
-		y = av * bv
-	case rtl.Macc:
-		if y = av * bv; o.sub {
-			y = -y
+	case rtl.Add, rtl.Sub, rtl.Mul, rtl.Macc:
+		x := ax | bx
+		switch o.kind {
+		case rtl.Add:
+			y = av + bv
+		case rtl.Sub:
+			y = av - bv
+		case rtl.Mul:
+			y = av * bv
+		case rtl.Macc:
+			cv, cx := m.read(&o.c)
+			if o.signed {
+				cv = uint64(sext(cv, o.c.w))
+			}
+			if y = av * bv; o.sub {
+				y = -y
+			}
+			y += cv
+			x |= cx
 		}
-		y += cv
+		x = above(x) & msk
+		return m.store1(o.y, y&msk&^x, x)
+	}
+	// Everything below is x if any operand bit is.
+	if ax|bx != 0 {
+		return m.store1(o.y, 0, msk)
+	}
+	switch o.kind {
 	case rtl.Lt, rtl.Le, rtl.Gt, rtl.Ge:
 		y = b2u(ordered(o.kind, compare(av, bv, o.signed)))
 	case rtl.Div, rtl.Mod, rtl.ModFloor:
@@ -229,6 +233,10 @@ func (m *Machine) evalOp(o *op, hold []word) bool {
 	}
 	return m.store1(o.y, y&msk, 0)
 }
+
+// above returns the lowest bit set in x and all bits above it: the
+// result bits of a sum or product that an unknown operand bit reaches.
+func above(x uint64) uint64 { return x | -x }
 
 func compare(a, b uint64, signed bool) int {
 	if signed {
@@ -635,17 +643,19 @@ func (m *Machine) evalWide(o *op) bool {
 	return m.store(o.y, out)
 }
 
-// arith runs the operators that are x if any operand bit is, with big
-// integers: they are rare at these widths.
+// arith runs the arithmetic with big integers: it is rare at these
+// widths.
 func (m *Machine) arith(o *op, out []word) {
-	num := func(p *operand, signed bool) (*big.Int, bool) {
+	const all = 1 << 30
+	known := all // the low bits no unknown bit reaches
+	num := func(p *operand, signed bool) *big.Int {
 		w := m.buf[3]
 		m.readWords(p, w)
 		n := int(p.w+63) / 64
 		b := make([]byte, 8*n)
 		for i := range n {
 			if w[i].x != 0 {
-				return nil, false
+				known = min(known, 64*i+bits.TrailingZeros64(w[i].x))
 			}
 			for j := range 8 {
 				b[8*(n-1-i)+j] = byte(w[i].v >> (56 - 8*j))
@@ -655,16 +665,16 @@ func (m *Machine) arith(o *op, out []word) {
 		if signed && p.w > 0 && v.Bit(int(p.w)-1) == 1 {
 			v.Sub(v, new(big.Int).Lsh(big.NewInt(1), uint(p.w)))
 		}
-		return v, true
+		return v
 	}
 	fillX(out, int(o.w))
-	a, ok := num(&o.a, o.signed)
-	if !ok {
-		return
-	}
-	b, ok := num(&o.b, o.signed)
-	if !ok {
-		return
+	a, b := num(&o.a, o.signed), num(&o.b, o.signed)
+	switch o.kind {
+	case rtl.Neg, rtl.Add, rtl.Sub, rtl.Mul, rtl.Macc:
+	default:
+		if known < all {
+			return
+		}
 	}
 	y := new(big.Int)
 	switch o.kind {
@@ -677,10 +687,7 @@ func (m *Machine) arith(o *op, out []word) {
 	case rtl.Mul:
 		y.Mul(a, b)
 	case rtl.Macc:
-		c, ok := num(&o.c, o.signed)
-		if !ok {
-			return
-		}
+		c := num(&o.c, o.signed)
 		if y.Mul(a, b); o.sub {
 			y.Neg(y)
 		}
@@ -706,9 +713,12 @@ func (m *Machine) arith(o *op, out []word) {
 	b8 := make([]byte, 8*len(out))
 	y.FillBytes(b8)
 	for i := range out {
-		out[i] = word{}
+		t := mask(max(0, known-64*i))
+		x := out[i].x &^ t
+		out[i] = word{x: x}
 		for j := range 8 {
 			out[i].v |= uint64(b8[len(b8)-1-8*i-j]) << (8 * j)
 		}
+		out[i].v &^= x
 	}
 }
