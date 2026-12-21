@@ -1,0 +1,222 @@
+.pins sg48
+10 16 0 0
+11 17 0 0
+12 18 0 0
+13 19 0 0
+14 23 0 0
+15 24 0 0
+16 24 0 1
+17 23 0 1
+18 22 0 1
+19 21 0 1
+2 8 0 0
+20 19 0 1
+21 18 0 1
+23 19 31 0
+25 19 31 1
+26 18 31 0
+27 18 31 1
+28 17 31 0
+3 9 0 1
+31 16 31 1
+32 16 31 0
+34 13 31 1
+35 12 31 1
+36 9 31 1
+37 13 31 0
+38 8 31 1
+39 4 31 0
+4 9 0 0
+40 5 31 0
+41 6 31 0
+42 8 31 0
+43 9 31 0
+44 6 0 1
+45 7 0 1
+46 5 0 0
+47 6 0 0
+48 7 0 0
+6 13 0 1
+9 15 0 0
+
+.dsp0_tile_bits 54 16
+IpConfig.CBIT_0 B1[7]
+IpConfig.CBIT_1 B0[7]
+IpConfig.CBIT_2 B3[7]
+IpConfig.CBIT_3 B2[7]
+IpConfig.CBIT_4 B5[7]
+IpConfig.CBIT_5 B4[7]
+IpConfig.CBIT_6 B7[7]
+IpConfig.CBIT_7 B6[7]
+
+.dsp1_tile_bits 54 16
+IpConfig.CBIT_0 B1[7]
+IpConfig.CBIT_1 B0[7]
+IpConfig.CBIT_2 B3[7]
+IpConfig.CBIT_3 B2[7]
+IpConfig.CBIT_4 B5[7]
+IpConfig.CBIT_5 B4[7]
+IpConfig.CBIT_6 B7[7]
+IpConfig.CBIT_7 B6[7]
+
+.dsp2_tile_bits 54 16
+IpConfig.CBIT_0 B1[7]
+IpConfig.CBIT_1 B0[7]
+IpConfig.CBIT_2 B3[7]
+IpConfig.CBIT_3 B2[7]
+IpConfig.CBIT_4 B5[7]
+IpConfig.CBIT_5 B4[7]
+IpConfig.CBIT_6 B7[7]
+IpConfig.CBIT_7 B6[7]
+NegClk B0[0]
+
+.dsp3_tile_bits 54 16
+IpConfig.CBIT_0 B1[7]
+IpConfig.CBIT_3 B2[7]
+IpConfig.CBIT_4 B5[7]
+
+.extra_cell 25 0 WARMBOOT
+BOOT 22 0 fabout
+S0 23 0 fabout
+S1 24 0 fabout
+
+.extra_cell 0 5 0 MAC16
+ADDSUBBOT 0 5 lutff_3/in_0
+ADDSUBTOP 0 8 lutff_3/in_0
+AHOLD 0 7 lutff_0/in_0
+A_0 0 7 lutff_0/in_3
+A_1 0 7 lutff_1/in_3
+A_10 0 7 lutff_2/in_1
+A_11 0 7 lutff_3/in_1
+A_12 0 7 lutff_4/in_1
+A_13 0 7 lutff_5/in_1
+A_14 0 7 lutff_6/in_1
+A_15 0 7 lutff_7/in_1
+A_2 0 7 lutff_2/in_3
+A_3 0 7 lutff_3/in_3
+A_4 0 7 lutff_4/in_3
+A_5 0 7 lutff_5/in_3
+A_6 0 7 lutff_6/in_3
+A_7 0 7 lutff_7/in_3
+A_8 0 7 lutff_0/in_1
+A_9 0 7 lutff_1/in_1
+BHOLD 0 6 lutff_0/in_0
+B_0 0 6 lutff_0/in_3
+B_1 0 6 lutff_1/in_3
+B_10 0 6 lutff_2/in_1
+B_11 0 6 lutff_3/in_1
+B_12 0 6 lutff_4/in_1
+B_13 0 6 lutff_5/in_1
+B_14 0 6 lutff_6/in_1
+B_15 0 6 lutff_7/in_1
+B_2 0 6 lutff_2/in_3
+B_3 0 6 lutff_3/in_3
+B_4 0 6 lutff_4/in_3
+B_5 0 6 lutff_5/in_3
+B_6 0 6 lutff_6/in_3
+B_7 0 6 lutff_7/in_3
+B_8 0 6 lutff_0/in_1
+B_9 0 6 lutff_1/in_1
+CE 0 7 lutff_global/cen
+CHOLD 0 8 lutff_0/in_0
+CI 0 5 lutff_4/in_0
+CLK 0 7 lutff_global/clk
+CO 0 9 slf_op_0
+C_0 0 8 lutff_0/in_3
+C_1 0 8 lutff_1/in_3
+C_10 0 8 lutff_2/in_1
+C_11 0 8 lutff_3/in_1
+C_12 0 8 lutff_4/in_1
+C_13 0 8 lutff_5/in_1
+C_14 0 8 lutff_6/in_1
+C_15 0 8 lutff_7/in_1
+C_2 0 8 lutff_2/in_3
+C_3 0 8 lutff_3/in_3
+C_4 0 8 lutff_4/in_3
+C_5 0 8 lutff_5/in_3
+C_6 0 8 lutff_6/in_3
+C_7 0 8 lutff_7/in_3
+C_8 0 8 lutff_0/in_1
+C_9 0 8 lutff_1/in_1
+DHOLD 0 5 lutff_0/in_0
+D_0 0 5 lutff_0/in_3
+D_1 0 5 lutff_1/in_3
+D_10 0 5 lutff_2/in_1
+D_11 0 5 lutff_3/in_1
+D_12 0 5 lutff_4/in_1
+D_13 0 5 lutff_5/in_1
+D_14 0 5 lutff_6/in_1
+D_15 0 5 lutff_7/in_1
+D_2 0 5 lutff_2/in_3
+D_3 0 5 lutff_3/in_3
+D_4 0 5 lutff_4/in_3
+D_5 0 5 lutff_5/in_3
+D_6 0 5 lutff_6/in_3
+D_7 0 5 lutff_7/in_3
+D_8 0 5 lutff_0/in_1
+D_9 0 5 lutff_1/in_1
+IRSTBOT 0 5 lutff_global/s_r
+IRSTTOP 0 6 lutff_global/s_r
+OHOLDBOT 0 5 lutff_1/in_0
+OHOLDTOP 0 8 lutff_1/in_0
+OLOADBOT 0 5 lutff_2/in_0
+OLOADTOP 0 8 lutff_2/in_0
+ORSTBOT 0 7 lutff_global/s_r
+ORSTTOP 0 8 lutff_global/s_r
+O_0 0 5 mult/O_0
+O_1 0 5 mult/O_1
+O_10 0 6 mult/O_10
+O_11 0 6 mult/O_11
+O_12 0 6 mult/O_12
+O_13 0 6 mult/O_13
+O_14 0 6 mult/O_14
+O_15 0 6 mult/O_15
+O_16 0 7 mult/O_16
+O_17 0 7 mult/O_17
+O_18 0 7 mult/O_18
+O_19 0 7 mult/O_19
+O_2 0 5 mult/O_2
+O_20 0 7 mult/O_20
+O_21 0 7 mult/O_21
+O_22 0 7 mult/O_22
+O_23 0 7 mult/O_23
+O_24 0 8 mult/O_24
+O_25 0 8 mult/O_25
+O_26 0 8 mult/O_26
+O_27 0 8 mult/O_27
+O_28 0 8 mult/O_28
+O_29 0 8 mult/O_29
+O_3 0 5 mult/O_3
+O_30 0 8 mult/O_30
+O_31 0 8 mult/O_31
+O_4 0 5 mult/O_4
+O_5 0 5 mult/O_5
+O_6 0 5 mult/O_6
+O_7 0 5 mult/O_7
+O_8 0 6 mult/O_8
+O_9 0 6 mult/O_9
+A_REG 0 5 CBIT_1
+A_SIGNED 0 7 CBIT_7
+BOTADDSUB_CARRYSELECT_0 0 7 CBIT_4
+BOTADDSUB_CARRYSELECT_1 0 7 CBIT_5
+BOTADDSUB_LOWERINPUT_0 0 7 CBIT_1
+BOTADDSUB_LOWERINPUT_1 0 7 CBIT_2
+BOTADDSUB_UPPERINPUT 0 7 CBIT_3
+BOTOUTPUT_SELECT_0 0 6 CBIT_7
+BOTOUTPUT_SELECT_1 0 7 CBIT_0
+BOT_8x8_MULT_REG 0 5 CBIT_5
+B_REG 0 5 CBIT_2
+B_SIGNED 0 8 CBIT_0
+C_REG 0 5 CBIT_0
+D_REG 0 5 CBIT_3
+MODE_8x8 0 7 CBIT_6
+PIPELINE_16x16_MULT_REG1 0 5 CBIT_6
+PIPELINE_16x16_MULT_REG2 0 5 CBIT_7
+TOPADDSUB_CARRYSELECT_0 0 6 CBIT_5
+TOPADDSUB_CARRYSELECT_1 0 6 CBIT_6
+TOPADDSUB_LOWERINPUT_0 0 6 CBIT_2
+TOPADDSUB_LOWERINPUT_1 0 6 CBIT_3
+TOPADDSUB_UPPERINPUT 0 6 CBIT_4
+TOPOUTPUT_SELECT_0 0 6 CBIT_0
+TOPOUTPUT_SELECT_1 0 6 CBIT_1
+TOP_8x8_MULT_REG 0 5 CBIT_4
