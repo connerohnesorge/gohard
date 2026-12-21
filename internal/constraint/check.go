@@ -104,6 +104,8 @@ func (c *checker) problems(f *File) {
 		f.nextpnrSDC(func(at Span, msg string) {
 			c.report(f.Diagnostic(at, diag.ConstraintSyntax,
 				f.Format.String(), msg))
+		}, func(at Span, msg string) {
+			c.report(f.Diagnostic(at, diag.ConstraintIgnored, msg))
 		})
 	}
 	for _, p := range f.Problems {

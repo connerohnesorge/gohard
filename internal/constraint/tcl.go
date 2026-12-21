@@ -239,7 +239,7 @@ func (f *File) sdcCommand(c tcl.Command, st Span) {
 		}
 		switch a.opt {
 		case "-period":
-			if ns, ok := frequency(n.Text); ok {
+			if ns, _, ok := period(n.Text); ok {
 				out.MHz = 1000 / ns
 			} else if clock {
 				f.problem(n.Span, true, n.Text+" is not a period "+
@@ -404,4 +404,36 @@ func (f *File) pdcPort(c tcl.Command, st Span) {
 	if len(io.Attrs) > 0 {
 		f.add(io, ports)
 	}
+}
+
+// period reads the period of a clock in nanoseconds. Quartus also takes
+// a time or a frequency with a unit, "40.000 ns" or "50 MHZ"; other is
+// the unit when it is not nanoseconds.
+func period(s string) (ns float64, other string, ok bool) {
+	i := len(s)
+	for i > 0 && (s[i-1] >= 'a' && s[i-1] <= 'z' ||
+		s[i-1] >= 'A' && s[i-1] <= 'Z') {
+		i--
+	}
+	v, ok := frequency(strings.TrimSpace(s[:i]))
+	if !ok {
+		return 0, "", false
+	}
+	switch unit := strings.ToLower(s[i:]); unit {
+	case "", "ns":
+		return v, "", true
+	case "ps":
+		return v / 1000, s[i:], true
+	case "us":
+		return v * 1000, s[i:], true
+	case "ms":
+		return v * 1e6, s[i:], true
+	case "khz":
+		return 1e6 / v, s[i:], true
+	case "mhz":
+		return 1000 / v, s[i:], true
+	case "ghz":
+		return 1 / v, s[i:], true
+	}
+	return 0, "", false
 }

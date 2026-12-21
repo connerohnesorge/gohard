@@ -470,6 +470,10 @@ create_clock -period 40 [get_ports -quiet clk]
 create_clock -period 40 [get_clocks clk]
 -- clock-pattern.sdc --
 create_clock -period 40 [get_ports cl*]
+-- clock-unit-ns.sdc --
+create_clock -period 40ns [get_ports clk]
+-- clock-unit-mhz.sdc --
+create_clock -period "50 MHZ" [get_ports clk]
 -- want --
 clean.pcf: accepted
 unknown-port.pcf: accepted
@@ -556,3 +560,5 @@ clock-virtual.sdc: accepted
 clock-quiet.sdc: nextpnr-ice40: unsupported argument '-quiet' to get_ports (line 1)
 clock-clocks.sdc: nextpnr-ice40: Unsupported SDC command 'get_clocks'
 clock-pattern.sdc: accepted
+clock-unit-ns.sdc: accepted
+clock-unit-mhz.sdc: accepted

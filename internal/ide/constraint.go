@@ -3,6 +3,7 @@ package ide
 import (
 	"cmp"
 	"io/fs"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -386,7 +387,8 @@ func (an *Analysis) renamePort(q server.Query, newName string,
 			at[uri] = append(at[uri], e)
 		}
 	}
-	for uri, es := range at {
+	for _, uri := range slices.Sorted(maps.Keys(at)) {
+		es := at[uri]
 		slices.SortFunc(es, func(a, b server.Edit) int {
 			return cmp.Compare(a.Span.Start, b.Span.Start)
 		})

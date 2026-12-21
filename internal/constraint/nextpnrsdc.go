@@ -9,8 +9,11 @@ import (
 
 // nextpnrSDC reports what nextpnr's own SDC reader refuses in a file
 // that other tools may accept (#81): it has two commands, no variables
-// and no line continuation, and stops at anything else.
-func (f *File) nextpnrSDC(report func(at Span, msg string)) {
+// and no line continuation, and stops at anything else. ignored gets
+// what it reads as something else.
+func (f *File) nextpnrSDC(report func(at Span, msg string),
+	ignored func(at Span, msg string),
+) {
 	src := []byte(f.Text)
 	cmds, _ := tcl.Split(src) // a syntax error is already a Problem
 	for _, c := range cmds {
@@ -39,6 +42,14 @@ func (f *File) nextpnrSDC(report func(at Span, msg string)) {
 				i++
 				w = c.Words[i]
 				if head.Text == "create_clock" {
+					if _, unit, ok := period(w.Text); ok && unit != "" &&
+						seen[len(seen)-1] == "-period" {
+						ignored(
+							Span{w.Off, w.End},
+							"nextpnr takes every period in "+
+								"nanoseconds, whatever its unit "+unit,
+						)
+					}
 					continue
 				}
 			}
