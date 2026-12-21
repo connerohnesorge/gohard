@@ -98,7 +98,18 @@ func (f *File) related(s Span, msg string) diag.Related {
 func (c *checker) report(d diag.Diagnostic) { c.out = append(c.out, d) }
 
 func (c *checker) problems(f *File) {
+	// A family with a native format is built with nextpnr.
+	nextpnr := f.Format == SDC && c.native != FormatNone
+	if nextpnr {
+		f.nextpnrSDC(func(at Span, msg string) {
+			c.report(f.Diagnostic(at, diag.ConstraintSyntax,
+				f.Format.String(), msg))
+		})
+	}
 	for _, p := range f.Problems {
+		if p.Tcl && nextpnr {
+			continue // refused above
+		}
 		if p.Refused {
 			c.report(f.Diagnostic(p.Span, diag.ConstraintSyntax,
 				f.Format.String(), p.Message))

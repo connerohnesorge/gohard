@@ -18,6 +18,6 @@ ulx3s.lpf:6:14: warning[constraint/duplicate-port]: led[2] is placed more than o
 ulx3s.lpf:7:44: error[constraint/bad-io-standard]: DRIVE=5 is not valid here: it is 4, 8, 12 or 16
 ulx3s.lpf:7:46: warning[constraint/ignored]: ignored: nextpnr-ecp5 knows no IOBUF attribute SLEW
 ulx3s.lpf:8:1: error[constraint/syntax]: LPF: expected FREQUENCY PORT "NAME" NUMBER MHZ;
-ulx3s.sdc:2:1: hint[constraint/ignored]: ignored: GoHard does not read the Tcl command set_clocks_somehow
+ulx3s.sdc:2:1: error[constraint/syntax]: SDC: nextpnr does not read set_clocks_somehow
 ulx3s.sdc:3:36: warning[constraint/clock-not-clock]: btn has a clock constraint, but blinky never uses it as a clock
-summary: 9 errors, 7 warnings, 2 hints, 5 files
+summary: 10 errors, 7 warnings, 1 hint, 5 files

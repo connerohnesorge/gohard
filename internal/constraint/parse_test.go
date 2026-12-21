@@ -316,7 +316,7 @@ func FuzzParse(f *testing.F) {
 		file := Parse("x", Format(format%8), []byte(src))
 		invariants(t, file)
 		Check(Input{Target: "t", Files: []*File{file, file}, Top: &top,
-			Part:     testParts[format%4],
+			Part:     testParts[format/8%4],
 			NotClock: func(int) bool { return true }})
 	})
 }
