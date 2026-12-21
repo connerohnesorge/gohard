@@ -109,6 +109,7 @@ type Reader struct {
 	t      *Trace // without entries
 	chunks []Chunk
 	root   string
+	text   int // the version of its canonical text
 	get    func(hash string) ([]byte, error)
 	shapes []shape
 	layout string
@@ -153,13 +154,14 @@ func NewReader(data []byte, get func(hash string) ([]byte, error),
 		return nil, errors.New("the root hash does not match the " +
 			"manifest")
 	}
-	return newReader(t, chunks, root, get), nil
+	return newReader(t, chunks, root, version, get), nil
 }
 
-func newReader(t *Trace, chunks []Chunk, root string,
+func newReader(t *Trace, chunks []Chunk, root string, text int,
 	get func(string) ([]byte, error),
 ) *Reader {
-	return &Reader{t: t, chunks: chunks, root: root, get: get,
+	return &Reader{t: t, chunks: chunks, root: root, text: text,
+		get:    get,
 		shapes: shapes(t), layout: t.layout(), at: -1}
 }
 
@@ -174,7 +176,7 @@ func TraceReader(t *Trace) (*Reader, error) {
 	if err := w.write(t); err != nil {
 		return nil, err
 	}
-	return newReader(w.t, w.chunks, w.root,
+	return newReader(w.t, w.chunks, w.root, w.version(),
 		func(h string) ([]byte, error) { return objs[h], nil }), nil
 }
 
@@ -530,7 +532,7 @@ func (r *Reader) Trace() (*Trace, error) {
 // Lines yields the lines of the canonical text, without their "\n".
 func (r *Reader) Lines() iter.Seq2[string, error] {
 	return func(yield func(string, error) bool) {
-		head := r.t.appendDecls(nil, r.version())
+		head := r.t.appendDecls(nil, r.text)
 		for l := range strings.Lines(string(head)) {
 			if !yield(strings.TrimSuffix(l, "\n"), nil) {
 				return
@@ -555,11 +557,18 @@ func (r *Reader) Lines() iter.Seq2[string, error] {
 	}
 }
 
-// version is the text version the root was made with.
-func (r *Reader) version() int {
-	v := r.t.declVersion()
-	if merkle(r.t.appendDecls(nil, v), r.chunks) != r.root {
-		v = 2
+// WithoutSrc returns a Reader of the same trace whose processes have no
+// source references, as in every trace of before #73: what a new run is
+// compared with a recorded one as. Its Root stays that of r.
+func (r *Reader) WithoutSrc() *Reader {
+	t := *r.t
+	t.Processes = slices.Clone(t.Processes)
+	for i := range t.Processes {
+		t.Processes[i].Src = ""
 	}
-	return v
+	x := newReader(&t, r.chunks, r.root, r.text, r.get)
+	if t.Header.Source == Sim { // its entries have no v2 marks
+		x.text = t.declVersion()
+	}
+	return x
 }

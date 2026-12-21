@@ -382,11 +382,14 @@ func (w *StreamWriter) End(at Time) error {
 
 // head is the canonical text of the trace up to its entries.
 func (w *StreamWriter) head() []byte {
-	v := w.t.declVersion()
+	return w.t.appendDecls(nil, w.version())
+}
+
+func (w *StreamWriter) version() int {
 	if w.marks {
-		v = 2
+		return 2
 	}
-	return w.t.appendDecls(nil, v)
+	return w.t.declVersion()
 }
 
 // merkle is the Root of a trace with these declarations and chunks.

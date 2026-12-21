@@ -80,6 +80,15 @@ func NewFileWriter(fsys env.FS, name string, o StreamOptions) *FileWriter {
 	return w
 }
 
+// Reader reads the run back after End, before or after Commit.
+func (w *FileWriter) Reader() (*Reader, error) {
+	data, err := w.File()
+	if err != nil {
+		return nil, err
+	}
+	return NewReader(data, getObject(w.s.fsys, w.s.name))
+}
+
 // Commit writes the trace file through a temporary file and a rename,
 // and removes the chunks that only the file it replaces named.
 func (w *FileWriter) Commit() error {
@@ -136,6 +145,7 @@ func (s *store) commit(data []byte) error {
 		return err
 	}
 	s.done()
+	s.created = nil
 	s.prune(manifestHashes(old))
 	return nil
 }
@@ -237,7 +247,11 @@ func Open(fsys env.FS, name string) (*Reader, error) {
 	if err != nil {
 		return nil, err
 	}
-	return NewReader(data, func(hash string) ([]byte, error) {
+	return NewReader(data, getObject(fsys, name))
+}
+
+func getObject(fsys env.FS, name string) func(string) ([]byte, error) {
+	return func(hash string) ([]byte, error) {
 		b, err := fsys.ReadFile(objectName(name, hash))
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil, fmt.Errorf("%s/%s is missing: copy the %s "+
@@ -245,5 +259,5 @@ func Open(fsys env.FS, name string) (*Reader, error) {
 				ObjectsDir, hash, ObjectsDir)
 		}
 		return b, err
-	})
+	}
 }
