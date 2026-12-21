@@ -74,11 +74,15 @@ type State struct {
 	folder      string
 	root        string
 
-	file     *config.Loaded // gohard.yaml, once loaded
-	editor   *config.Config // editor settings, if the client sent any
-	cfg      config.Config  // gohard.yaml over the editor settings
-	cfgDiags bool           // gohard.yaml diagnostics are published
-	loaded   bool           // the workspace files were read
+	file   *config.Loaded // gohard.yaml, once loaded
+	editor *config.Config // editor settings, if the client sent any
+	cfg    config.Config  // gohard.yaml over the editor settings
+	// cfgDiags are the diagnostics of loading gohard.yaml; those of
+	// its targets come with the analysis (publishAll).
+	cfgDiags []lspDiagnostic
+	// constraints are the constraint files last read (constraintPaths).
+	constraints []string
+	loaded      bool // the workspace files were read
 	// rereading is set from a watched-file change until the reread
 	// lands: requests arriving meanwhile wait for the new snapshot.
 	rereading bool

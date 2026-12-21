@@ -174,7 +174,7 @@ func (d *Driver) perform(e Effect) error {
 		if d.loadFiles != nil {
 			w = d.loadFiles(e)
 		} else {
-			w = LoadFiles(d.env, d.jobs, e.Root)
+			w = LoadFiles(d.env, d.jobs, e)
 		}
 		w = d.bundle.dropCached(d.env, w)
 		d.State = d.State.Push(w, PriorityResult)
@@ -186,12 +186,19 @@ func (d *Driver) perform(e Effect) error {
 	return nil
 }
 
-// LoadFiles discovers and reads every VHDL file under root, the way
-// `gohard check` does.
-func LoadFiles(e env.Env, jobs int, root string) WorkspaceLoaded {
+// LoadFiles discovers and reads every VHDL file under the root, the way
+// `gohard check` does, and the constraint files.
+func LoadFiles(e env.Env, jobs int, l LoadWorkspace) WorkspaceLoaded {
+	root := l.Root
 	found := workspace.Discover(e.FS, workspace.Options{Root: root,
 		Dir: root})
 	srcs, ds := workspace.Read(e.Jobs, jobs, e.FS, found.Files, 0)
+	for _, p := range constraintFiles(e, l) {
+		if b, err := e.FS.ReadFile(filepath.Join(root,
+			filepath.FromSlash(p))); err == nil {
+			srcs = append(srcs, workspace.Source{Path: p, Text: b})
+		}
+	}
 	return WorkspaceLoaded{Root: root, Sources: srcs,
 		Diagnostics: diag.Normalize(append(found.Diagnostics, ds...))}
 }

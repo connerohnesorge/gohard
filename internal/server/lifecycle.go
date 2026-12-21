@@ -178,7 +178,7 @@ func (s *State) configLoaded(o *out, l config.Loaded) {
 	s.root = l.Root
 	s.publishConfig(o, l)
 	s.merge(o)
-	o.do(LoadWorkspace{Root: l.Root})
+	o.do(s.loadWorkspace())
 }
 
 func (s *State) workspaceLoaded(o *out, w WorkspaceLoaded) {
@@ -241,6 +241,11 @@ func (s *State) setEditor(o *out, raw json.RawMessage) {
 		s.merge(o)
 		if s.loaded {
 			s.newSnapshot(o)
+			if !slices.Equal(s.constraints, constraintPaths(s.root,
+				s.cfg)) {
+				s.rereading = true
+				o.do(s.loadWorkspace())
+			}
 		}
 	}
 }
@@ -307,10 +312,11 @@ func (s *State) publishConfig(o *out, l config.Loaded) {
 		}
 		ds = append(ds, s.toLSPDiagnostic(x, d))
 	}
-	if len(ds) == 0 && !s.cfgDiags {
+	had := len(s.cfgDiags) > 0
+	s.cfgDiags = ds
+	if len(ds) == 0 && !had {
 		return
 	}
-	s.cfgDiags = len(ds) > 0
 	s.publish(o, uri, nil, ds)
 }
 
