@@ -18,6 +18,8 @@ local M = {}
 ---@class gohard.Options
 ---@field cmd? string[]            server command (default gohard lsp)
 ---@field filetypes? string[]      default { 'vhdl' }
+---@field constraints? string[]    file patterns to attach to in a project
+---                                with a gohard.yaml ({} for none)
 ---@field root_markers? string[]   default { 'gohard.yaml', '.git' }
 ---@field settings? table          editor settings sent to the server
 ---@field capabilities? table      merged into the client capabilities
@@ -28,6 +30,8 @@ local M = {}
 M.defaults = {
   cmd = { 'gohard', 'lsp' },
   filetypes = { 'vhdl' },
+  constraints = { '*.pcf', '*.lpf', '*.cst', '*.sdc', '*.qsf', '*.xdc',
+    '*.pdc' },
   root_markers = { 'gohard.yaml', '.git' },
   settings = {},
   codelens = true,
@@ -164,19 +168,35 @@ function M.setup(opts)
     group = augroup,
     callback = link_tokens,
   })
+  local function start(ev)
+    local c = vim.deepcopy(cfg)
+    c.on_attach = on_attach
+    c.root_dir = root_dir(ev.buf)
+    c.workspace_folders = {
+      { uri = vim.uri_from_fname(c.root_dir), name = c.root_dir },
+    }
+    vim.lsp.start(c, { bufnr = ev.buf })
+  end
   vim.api.nvim_create_autocmd('FileType', {
     group = augroup,
     pattern = M.options.filetypes,
-    callback = function(ev)
-      local c = vim.deepcopy(cfg)
-      c.on_attach = on_attach
-      c.root_dir = root_dir(ev.buf)
-      c.workspace_folders = {
-        { uri = vim.uri_from_fname(c.root_dir), name = c.root_dir },
-      }
-      vim.lsp.start(c, { bufnr = ev.buf })
-    end,
+    callback = start,
   })
+  -- Constraint files keep the filetype Neovim gives them; GoHard joins
+  -- in only in a project whose gohard.yaml may name them (#82).
+  local function start_constraint(ev)
+    local dir = vim.fs.dirname(vim.api.nvim_buf_get_name(ev.buf))
+    if vim.fs.find('gohard.yaml', { path = dir, upward = true })[1] then
+      start(ev)
+    end
+  end
+  if #M.options.constraints > 0 then
+    vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufNewFile' }, {
+      group = augroup,
+      pattern = M.options.constraints,
+      callback = start_constraint,
+    })
+  end
   -- Buffers that were open before setup.
   for _, b in ipairs(vim.api.nvim_list_bufs()) do
     if vim.api.nvim_buf_is_loaded(b) and
@@ -184,6 +204,14 @@ function M.setup(opts)
       vim.api.nvim_exec_autocmds('FileType', {
         group = augroup, buffer = b,
       })
+    end
+    local name = vim.api.nvim_buf_get_name(b)
+    for _, p in ipairs(M.options.constraints) do
+      if vim.api.nvim_buf_is_loaded(b) and
+          vim.endswith(name:lower(), p:sub(2)) then
+        start_constraint({ buf = b })
+        break
+      end
     end
   end
 end

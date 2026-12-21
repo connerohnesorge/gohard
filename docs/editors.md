@@ -68,6 +68,9 @@ require('gohard').setup({
   -- Every key is optional; these are the defaults.
   cmd = { 'gohard', 'lsp' },
   filetypes = { 'vhdl' },
+  -- Also attach to these below a gohard.yaml; {} for none.
+  constraints = { '*.pcf', '*.lpf', '*.cst', '*.sdc', '*.qsf', '*.xdc',
+    '*.pdc' },
   root_markers = { 'gohard.yaml', '.git' },
   settings = {},    -- editor settings, e.g. { gohard = { ... } }
   codelens = true,  -- show and refresh the code lenses
@@ -79,7 +82,8 @@ require('gohard').setup({
 
 On Neovim 0.11 or later you can skip `setup()`. Put `editors/nvim` on
 the runtime path, then call `vim.lsp.enable('gohard')`. The plugin's
-`lsp/gohard.lua` holds the same configuration that `setup()` uses.
+`lsp/gohard.lua` holds the same configuration that `setup()` uses,
+except that it attaches by filetype only, so not to constraint files.
 
 Without the plugin, `editors/upstream/nvim-lspconfig/lsp/gohard.lua`
 is the self-contained config proposed to nvim-lspconfig (`cmd`,
@@ -329,7 +333,10 @@ comment and bracket rules, and a TextMate grammar for the reserved
 words, literals, comments, operators and attributes. Everything else
 comes from the server: diagnostics, navigation, formatting, semantic
 tokens (they colour the names), signature help, inlay hints, the
-testbench lenses and the "Open waveform" code action. It needs VS Code
+testbench lenses and the "Open waveform" code action. The server also
+gets the constraint files (`.pcf`, `.lpf`, `.cst`, `.sdc`, `.qsf`,
+`.xdc`, `.pdc`; docs/constraints.md), in the language another extension
+gives them. It needs VS Code
 1.91 or later; forks such as VSCodium install it from Open VSX.
 
 Install "GoHard" (ID `connerohnesorge.gohard`) from the VS Code

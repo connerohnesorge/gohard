@@ -11,7 +11,9 @@ testbenches all come from the server.
 
 The extension adds the VHDL language (`.vhd`, `.vhdl`) with a
 TextMate grammar for the reserved words, literals, comments and
-operators; the server's semantic tokens colour the names.
+operators; the server's semantic tokens colour the names. Constraint
+files (`.pcf`, `.lpf`, `.cst`, ...) that `gohard.yaml` names are checked
+against the VHDL ports, and renaming a port renames it there too.
 
 ## Requirements
 
