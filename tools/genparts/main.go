@@ -310,7 +310,9 @@ func ecp5(dir, ver string) []byte {
 		devs = append(devs, d)
 		for _, pkg := range slices.Sorted(maps.Keys(db.Packages)) {
 			var ps []parts.Pin
-			for pin, l := range db.Packages[pkg] {
+			pins := db.Packages[pkg]
+			for _, pin := range slices.Sorted(maps.Keys(pins)) {
+				l := pins[pin]
 				p := parts.Pin{Name: pin, Bank: -1}
 				if e, ok := meta[l]; ok {
 					p.Bank = e.bank
