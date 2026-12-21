@@ -16,7 +16,8 @@
 // of any other element type gives one variable per element (a[0],
 // a[1]...). Instances and packages are module scopes, blocks and
 // generates begin scopes, and record scopes are module scopes. Arrays
-// with a null range have no variable.
+// with a null range have no variable. A value a capture did not observe
+// (trace.NotObserved) is x.
 package vcd
 
 import (
@@ -39,7 +40,7 @@ func (Exporter) Name() string { return "vcd" }
 
 // Export implements trace.Exporter.
 func (Exporter) Export(t *trace.Trace) ([]byte, error) {
-	return Export(t), nil
+	return trace.ExportTrace(Exporter{}, t)
 }
 
 // Fold maps a std_ulogic character to its VCD value. It is total over
@@ -201,6 +202,14 @@ func scopeType(t *trace.Trace, path string) string {
 
 // Export returns the VCD text of t.
 func Export(t *trace.Trace) []byte {
+	b, _ := Exporter{}.Export(t) // the steps of a Trace cannot fail
+	return b
+}
+
+// ExportSteps implements trace.Exporter.
+func (Exporter) ExportSteps(t *trace.Trace, steps trace.Steps) ([]byte,
+	error,
+) {
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "$comment\n  gohard trace export: testbench %s"+
 		"\n$end\n", ident(t.Header.Testbench))
@@ -236,10 +245,13 @@ func Export(t *trace.Trace) []byte {
 	for i, l := range ls {
 		bySig[l.sig] = append(bySig[l.sig], i)
 	}
-	steps := trace.Settle(t)
 	last := make([]string, len(ls))
 	var lastTime trace.Time
-	for n, st := range steps {
+	n := 0
+	for st, err := range steps {
+		if err != nil {
+			return nil, err
+		}
 		fmt.Fprintf(&b, "#%d\n", st.Time)
 		if n == 0 {
 			b.WriteString("$dumpvars\n")
@@ -259,15 +271,19 @@ func Export(t *trace.Trace) []byte {
 			b.WriteString("$end\n")
 		}
 		lastTime = st.Time
+		n++
 	}
-	if len(steps) == 0 || t.Header.End > lastTime {
+	if n == 0 || t.Header.End > lastTime {
 		fmt.Fprintf(&b, "#%d\n", t.Header.End)
 	}
-	return b.Bytes()
+	return b.Bytes(), nil
 }
 
 // value returns the value-change line of l for v.
 func value(l *leaf, v trace.Value) string {
+	if !v.Observed() {
+		return unobserved(l)
+	}
 	if l.elem >= 0 {
 		v = v.Elems[l.elem]
 	}
@@ -295,6 +311,20 @@ func value(l *leaf, v trace.Value) string {
 	}
 	b.WriteString(" " + l.id + "\n")
 	return b.String()
+}
+
+// unobserved is the line of l for trace.NotObserved: VCD has no value for
+// it, so it is x, NaN for a real and "?" for a literal.
+func unobserved(l *leaf) string {
+	switch {
+	case l.kind == wire && !l.vec:
+		return "x" + l.id + "\n"
+	case l.kind == str:
+		return "s? " + l.id + "\n"
+	case l.kind == real:
+		return "rnan " + l.id + "\n"
+	}
+	return "b" + strings.Repeat("x", l.width) + " " + l.id + "\n"
 }
 
 func wireChar(l *leaf, v trace.Value) byte {

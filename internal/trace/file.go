@@ -26,8 +26,11 @@ func FileName(tb string, seed uint64) string {
 // relative to root.
 func Write(fsys env.FS, root string, t *Trace) (string, error) {
 	name := FileName(t.Header.Testbench, t.Header.Seed)
-	err := WriteFile(fsys, filepath.Join(root, filepath.FromSlash(name)),
-		Encode(t))
+	f, err := Pack(t)
+	if err != nil {
+		return "", err
+	}
+	err = WriteFiles(fsys, filepath.Join(root, filepath.FromSlash(name)), f)
 	if err != nil {
 		return "", err
 	}
@@ -43,11 +46,12 @@ func WriteFile(fsys env.FS, name string, data []byte) error {
 	return env.WriteAtomic(fsys, name, data, 0)
 }
 
-// Read reads and decodes the trace file name (an OS path).
+// Read reads all of the trace file name (an OS path) into memory. Open
+// reads it chunk by chunk.
 func Read(fsys env.FS, name string) (*Trace, error) {
-	data, err := fsys.ReadFile(name)
+	r, err := Open(fsys, name)
 	if err != nil {
 		return nil, err
 	}
-	return Decode(data)
+	return r.Trace()
 }

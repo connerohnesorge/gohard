@@ -68,11 +68,24 @@ func (Exporter) Name() string { return "fst" }
 
 // Export implements trace.Exporter.
 func (x Exporter) Export(t *trace.Trace) ([]byte, error) {
+	return trace.ExportTrace(x, t)
+}
+
+// ExportSteps implements trace.Exporter.
+func (x Exporter) ExportSteps(t *trace.Trace, steps trace.Steps) ([]byte,
+	error,
+) {
 	n := x.BlockChanges
 	if n <= 0 {
 		n = DefaultBlockChanges
 	}
-	return export(t, min(n, 1<<20)), nil
+	sr := trace.ReadSteps(steps)
+	defer sr.Close()
+	out := export(t, sr, min(n, 1<<20))
+	if err := sr.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // Block, scope, variable, attribute and type codes from fstapi.h.
@@ -143,6 +156,25 @@ type fvar struct {
 	sdt       int
 	enum      int // enum table handle, 0 for none
 	enc       func(v trace.Value) []byte
+}
+
+// value encodes the part of the signal value x that v holds. FST has no
+// value for trace.NotObserved: it is x, NaN for a real and "?" for a
+// string.
+func (v *fvar) value(x trace.Value) []byte {
+	switch {
+	case x.Observed():
+		if v.elem >= 0 {
+			x = x.Elems[v.elem]
+		}
+		return v.enc(x)
+	case v.isReal:
+		return binary.LittleEndian.AppendUint64(nil,
+			0x7ff8000000000000)
+	case v.length == 0:
+		return []byte("?")
+	}
+	return bytes.Repeat([]byte{'x'}, v.length)
 }
 
 func bitLike(ty *trace.Type) bool {
@@ -521,24 +553,23 @@ type change struct {
 	val []byte
 }
 
-func export(t *trace.Trace, blockChanges int) []byte {
+func export(t *trace.Trace, steps *trace.StepReader,
+	blockChanges int,
+) []byte {
 	enumList, enums := enumTables(t)
 	vs := vars(t, enums)
 	bySig := make([][]int, len(t.Signals))
 	for i, v := range vs {
 		bySig[v.sig] = append(bySig[v.sig], i)
 	}
-	steps := trace.Settle(t)
-	last := t.Header.End
-	if len(steps) > 0 {
-		last = max(last, steps[len(steps)-1].Time)
-	}
+	last := t.Header.End // no change is later
 
 	var body []byte
 	sections := 0
 	start, end := last, last
-	if len(steps) > 0 {
-		start = steps[0].Time
+	more := func() bool { _, ok := steps.Peek(); return ok }
+	if st, ok := steps.Peek(); ok {
+		start = st.Time
 	}
 	if len(vs) > 0 {
 		// cur is the last value written for each variable; set marks
@@ -556,7 +587,7 @@ func export(t *trace.Trace, blockChanges int) []byte {
 		}
 		first := true
 		var prev trace.Time
-		for len(steps) > 0 || first {
+		for more() || first {
 			var times []trace.Time
 			chains := make([][]change, len(vs))
 			var frame []byte
@@ -582,17 +613,13 @@ func export(t *trace.Trace, blockChanges int) []byte {
 				}
 			}
 			n := 0
-			for len(steps) > 0 && n < blockChanges {
-				st := steps[0]
-				steps = steps[1:]
+			for more() && n < blockChanges {
+				st, _ := steps.Peek()
+				steps.Next()
 				times = append(times, st.Time)
 				for _, c := range st.Changes {
 					for _, i := range bySig[c.Signal] {
-						x := c.Value
-						if vs[i].elem >= 0 {
-							x = x.Elems[vs[i].elem]
-						}
-						val := vs[i].enc(x)
+						val := vs[i].value(c.Value)
 						if set[i] && bytes.Equal(cur[i], val) {
 							continue // another element changed
 						}
@@ -604,7 +631,7 @@ func export(t *trace.Trace, blockChanges int) []byte {
 				}
 				idx++
 			}
-			if len(steps) == 0 && (len(times) == 0 ||
+			if !more() && (len(times) == 0 ||
 				times[len(times)-1] < last) {
 				times = append(times, last)
 			}
