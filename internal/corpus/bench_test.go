@@ -40,6 +40,12 @@ func simRuns(tb testing.TB) ([]Run, []map[string][]byte) {
 		if err != nil {
 			tb.Fatal(err)
 		}
+		if d.Name == "budget_hang" {
+			// The default budget, as before the design had its own
+			// (#73), so the recorded rates stay comparable.
+			src[configKey] = []byte("simulation:\n" +
+				"  time_budget: \"1 ms\"\n")
+		}
 		runs = append(runs, r)
 		srcs = append(srcs, src)
 	}

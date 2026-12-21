@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench psl_vunit_tb
 end 100000000
 type integer integer 0 2147483647
@@ -15,15 +15,15 @@ signal psl_vunit_tb.dut.n integer signal
 signal psl_vunit_tb.dut.req std_logic out
 signal psl_vunit_tb.dut.reqi std_logic signal
 signal psl_vunit_tb.req std_logic signal
-process 1 psl_vunit_tb._p0
-process 2 psl_vunit_tb.dut._p0
-process 3 psl_vunit_tb.dut._p1
-process 4 psl_vunit_tb.dut._p2
-process 5 psl_vunit_tb.dut._p3
-process 6 psl_vunit_tb.dut.count
-process 7 psl_vunit_tb.dut.psl_vunit_checks@work.ack_next
-process 8 psl_vunit_tb.dut.psl_vunit_checks@work.req_ack
-process 9 psl_vunit_tb.stopper
+process 1 psl_vunit_tb._p0 src psl_vunit_tb.vhd:16.3-16.29
+process 2 psl_vunit_tb.dut._p0 src psl_vunit.vhd:30.3-30.44
+process 3 psl_vunit_tb.dut._p1 src psl_vunit.vhd:31.3-31.44
+process 4 psl_vunit_tb.dut._p2 src psl_vunit.vhd:32.3-32.16
+process 5 psl_vunit_tb.dut._p3 src psl_vunit.vhd:33.3-33.16
+process 6 psl_vunit_tb.dut.count src psl_vunit.vhd:23.3-28.21
+process 7 psl_vunit_tb.dut.psl_vunit_checks@work.ack_next src psl_vunit_props.vhd:13.3-14.37
+process 8 psl_vunit_tb.dut.psl_vunit_checks@work.req_ack src psl_vunit_props.vhd:16.3-17.27
+process 9 psl_vunit_tb.stopper src psl_vunit_tb.vhd:21.3-25.23
 0 0 psl_vunit_tb.ack U -
 0 0 psl_vunit_tb.clk 0 -
 0 0 psl_vunit_tb.dut.ack U -

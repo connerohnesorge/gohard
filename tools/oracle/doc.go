@@ -78,7 +78,7 @@
 //     golden/trace.txt. It has targets only once an interpreter is
 //     registered (simrun.DefaultCode); until then trace_sha256 stays
 //     pending and internal/corpus reports the designs as pending.
-//     Hash: trace_sha256.
+//     Hash: trace_sha256, which is trace.Root of the golden.
 //
 //   - coverage (#62): GoHard's lcov coverage of the same run,
 //     golden/coverage.info, for the designs the golden section

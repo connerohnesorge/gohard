@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench md_resolve_tb
 end 99000000
 type std_logic logic
@@ -36,18 +36,18 @@ signal md_resolve_tb.t_val std_logic signal
 signal md_resolve_tb.t_vec std_logic_vector signal 3 downto 0
 signal md_resolve_tb.v_en std_logic signal
 signal md_resolve_tb.vec_io std_logic_vector signal 3 downto 0
-process 1 md_resolve_tb._p0
-process 2 md_resolve_tb._p1
-process 3 md_resolve_tb.dut._p0
-process 4 md_resolve_tb.dut._p1
-process 5 md_resolve_tb.dut._p2
-process 6 md_resolve_tb.dut._p3
-process 7 md_resolve_tb.dut._p4
-process 8 md_resolve_tb.dut._p5
-process 9 md_resolve_tb.dut._p6
-process 10 md_resolve_tb.dut._p7
-process 11 md_resolve_tb.dut.swapper
-process 12 md_resolve_tb.stim
+process 1 md_resolve_tb._p0 src md_resolve_tb.vhd:62.3-62.19
+process 2 md_resolve_tb._p1 src md_resolve_tb.vhd:63.3-63.19
+process 3 md_resolve_tb.dut._p0 src md_resolve.vhd:35.3-35.44
+process 4 md_resolve_tb.dut._p1 src md_resolve.vhd:36.3-36.44
+process 5 md_resolve_tb.dut._p2 src md_resolve.vhd:39.3-39.57
+process 6 md_resolve_tb.dut._p3 src md_resolve.vhd:42.3-42.12
+process 7 md_resolve_tb.dut._p4 src md_resolve.vhd:43.3-43.12
+process 8 md_resolve_tb.dut._p5 src md_resolve.vhd:44.3-44.12
+process 9 md_resolve_tb.dut._p6 src md_resolve.vhd:55.3-55.14
+process 10 md_resolve_tb.dut._p7 src md_resolve.vhd:56.3-56.14
+process 11 md_resolve_tb.dut.swapper src md_resolve.vhd:47.3-53.23
+process 12 md_resolve_tb.stim src md_resolve_tb.vhd:65.3-137.20
 0 0 md_resolve_tb.a_en 0 -
 0 0 md_resolve_tb.a_val Z -
 0 0 md_resolve_tb.b_en 0 -

@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench textio_env_tb
 end 70000000
 type std_logic_vector array std_ulogic
@@ -9,8 +9,8 @@ signal textio_env_tb.a std_logic_vector signal 7 downto 0
 signal textio_env_tb.dut.a std_logic_vector in 7 downto 0
 signal textio_env_tb.dut.y std_logic_vector out 7 downto 0
 signal textio_env_tb.y std_logic_vector signal 7 downto 0
-process 1 textio_env_tb.check
-process 2 textio_env_tb.dut._p0
+process 1 textio_env_tb.check src textio_env_tb.vhd:26.3-115.21
+process 2 textio_env_tb.dut._p0 src textio_env.vhd:15.3-15.14
 0 0 textio_env_tb.a 00000000 -
 0 0 textio_env_tb.dut.a 00000000 -
 0 0 textio_env_tb.dut.y UUUUUUUU -

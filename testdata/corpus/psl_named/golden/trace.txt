@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench psl_named_tb
 end 100000000
 type integer integer 0 2147483647
@@ -14,18 +14,18 @@ signal psl_named_tb.dut.n integer signal
 signal psl_named_tb.dut.req std_logic out
 signal psl_named_tb.dut.reqi std_logic signal
 signal psl_named_tb.req std_logic signal
-process 1 psl_named_tb._p0
-process 2 psl_named_tb.dut._p0
-process 3 psl_named_tb.dut._p1
-process 4 psl_named_tb.dut._p2
-process 5 psl_named_tb.dut._p3
-process 6 psl_named_tb.dut.ack_all
-process 7 psl_named_tb.dut.ack_event
-process 8 psl_named_tb.dut.ack_next
-process 9 psl_named_tb.dut.ack_some
-process 10 psl_named_tb.dut.count
-process 11 psl_named_tb.dut.req_ack
-process 12 psl_named_tb.stopper
+process 1 psl_named_tb._p0 src psl_named_tb.vhd:16.3-16.29
+process 2 psl_named_tb.dut._p0 src psl_named.vhd:43.3-43.44
+process 3 psl_named_tb.dut._p1 src psl_named.vhd:44.3-44.44
+process 4 psl_named_tb.dut._p2 src psl_named.vhd:45.3-45.16
+process 5 psl_named_tb.dut._p3 src psl_named.vhd:46.3-46.16
+process 6 psl_named_tb.dut.ack_all src psl_named.vhd:62.3-64.38
+process 7 psl_named_tb.dut.ack_event src psl_named.vhd:58.3-60.28
+process 8 psl_named_tb.dut.ack_next src psl_named.vhd:55.3-56.37
+process 9 psl_named_tb.dut.ack_some src psl_named.vhd:66.3-68.30
+process 10 psl_named_tb.dut.count src psl_named.vhd:36.3-41.21
+process 11 psl_named_tb.dut.req_ack src psl_named.vhd:52.3-53.27
+process 12 psl_named_tb.stopper src psl_named_tb.vhd:21.3-25.23
 0 0 psl_named_tb.ack U -
 0 0 psl_named_tb.clk 0 -
 0 0 psl_named_tb.dut.ack U -

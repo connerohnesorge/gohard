@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench gc_heap_tb
 end 2020000000
 type boolean enum false true
@@ -20,10 +20,10 @@ signal gc_heap_tb.dut.pop std_logic in
 signal gc_heap_tb.dut.push std_logic in
 signal gc_heap_tb.pop std_logic signal
 signal gc_heap_tb.push std_logic signal
-process 1 gc_heap_tb._p0
-process 2 gc_heap_tb.dut.queue
-process 3 gc_heap_tb.lists
-process 4 gc_heap_tb.stream
+process 1 gc_heap_tb._p0 src gc_heap_tb.vhd:57.3-57.43
+process 2 gc_heap_tb.dut.queue src gc_heap.vhd:21.3-52.21
+process 3 gc_heap_tb.lists src gc_heap_tb.vhd:85.3-101.21
+process 4 gc_heap_tb.stream src gc_heap_tb.vhd:59.3-83.22
 0 0 gc_heap_tb.clk 0 -
 0 0 gc_heap_tb.count 0 -
 0 0 gc_heap_tb.din 0 -

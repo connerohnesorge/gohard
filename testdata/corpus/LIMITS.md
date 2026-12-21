@@ -50,7 +50,7 @@ v1.1, since under v1.0 its units are opaque.
   writers in reverse order, NVC and GoHard at seed 0 in declaration
   order, and it is compared with NVC only.
 * `budget_hang`'s recordings keep the first 4096 settled changes; the
-  remaining ~700 000 are covered by a digest only, so a late difference
+  remaining ~2,900 are covered by a digest only, so a late difference
   is reported without its line.
 * GHDL's `--disp-tree` shows no generic values; generic values have an
   oracle only in the hand-checked hierarchies (none of which has
@@ -192,7 +192,7 @@ table:
   order. Only `prot_cond`'s `expected_v1_0` carries `path`/`line`, so
   that order is checked mechanically there; the runtime messages of
   `assert_fail`, `psl_simple` and `psl_halt` are ordered by hand.
-* **Message wording.** The `budget_hang` text ("time budget of 1 ms"), the
+* **Message wording.** The `budget_hang` text ("time budget of 10 us"), the
   instance path in `hier_generate`'s `width_err` messages, and the names
   of `prot_cond`'s 11 v1.1 constructs are this corpus's wording. The
   `internal/diag` table (#20) must use the same strings, or the entries

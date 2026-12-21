@@ -152,7 +152,7 @@ by `path`) so tools rewrite the file deterministically.
 | `testbench` | string | Portless testbench entity that is the elaboration root, run with `gohard check --sim --tb <testbench>` and by the oracles. |
 | `defines` | map identifier to string | `defines:` passed to GoHard and the oracles (#28). `{}` except in `mode_views`, which needs one user identifier. Built-in identifiers (`VHDL_VERSION`, `TOOL_*`) are never allowed here. |
 | `models` | map `lib.unit` to path | `simulation.models` stand-ins (#35). `{}` except in `standin_model`. Paths are relative to the design directory. A stand-in file is not listed in `files`. |
-| `config` | path | Optional. Design-local `gohard.yaml` (#28), relative to the design directory, loaded by GoHard and `tools/oracle` as the project config. Its `defines` and `simulation.models` must equal the entry's `defines` and `models`. Absent means all #28 defaults. Required whenever `defines` or `models` is non-empty, since #31 takes user identifiers only from `gohard.yaml` `defines:` or `--define`. Used by `mode_views` (`defines: {MV_PROFILE: "wide"}`), `psl_comments` (`psl.comments: true`, which `tools/oracle` passes to GHDL as `-fpsl` and to NVC as `-a --psl`), `psl_simple`, `psl_named` and `psl_vunit` (`simulation.stop_level: failure`) and `standin_model` (`allow_opaque`, `simulation.models`). |
+| `config` | path | Optional. Design-local `gohard.yaml` (#28), relative to the design directory, loaded by GoHard and `tools/oracle` as the project config. Its `defines` and `simulation.models` must equal the entry's `defines` and `models`. Absent means all #28 defaults. Required whenever `defines` or `models` is non-empty, since #31 takes user identifiers only from `gohard.yaml` `defines:` or `--define`. Used by `budget_hang` (`simulation.time_budget`), `mode_views` (`defines: {MV_PROFILE: "wide"}`), `psl_comments` (`psl.comments: true`, which `tools/oracle` passes to GHDL as `-fpsl` and to NVC as `-a --psl`), `psl_simple`, `psl_named` and `psl_vunit` (`simulation.stop_level: failure`) and `standin_model` (`allow_opaque`, `simulation.models`). |
 | `inputs` | list of paths | Optional. Checked-in data files the design reads while it runs (textio), relative to the design directory; variants read them too. The corpus harness serves them to the interpreter as the project files of the run, as `gohard check --sim` run in the design directory reads them, and `tools/oracle` copies them into every GHDL and NVC work directory and hashes them into each recording's `sources` line. Used by `textio_env` (`textio_env_in.txt`, #63). |
 | `expected` | mapping | GoHard's outcome (see below). Every design, `prot_cond` and `gc_heap` included, runs against it. |
 | `expected_v1_0` | retired | The v1.0 outcome of a v1.1 design (exit 2, `unsupported/construct`) while one of its constructs was not delivered. Retired with the v1.1 release: no design has it, and `corpus.ParseManifest` rejects a manifest that does, since nothing would check it. Its last use is in the git history. |
@@ -163,7 +163,7 @@ by `path`) so tools rewrite the file deterministically.
 | `ghdl`, `nvc` | mapping | What each tool did (below). Present even when the tool is not the oracle, so the reason is on record. |
 | `disagreements` | list | Every point where GHDL and NVC differ (below). Empty when they agree. |
 | `variants` | list | Optional. Extra runs of the same design with other files or another standard, each with its own expected outcome (below). |
-| `trace_sha256` | hex \| `pending` | sha256 of `golden/trace.txt`. |
+| `trace_sha256` | hex \| `pending` | The root hash (`trace.Root`, #73) of `golden/trace.txt`: a Merkle root over its declarations and chunks, the same however the trace is stored. |
 | `coverage_sha256` | hex | sha256 of `golden/coverage.info` (#62), written by `tools/oracle` on the line after `trace_sha256`. |
 | `oracle_sha256` | hex \| `pending` | sha256 over the recorded oracle files in `golden/` (GHDL/NVC traces, `--disp-tree`), or over the hand-checked files for `none, hand-checked`. |
 | `format_oracle_sha256` | hex | Formatter oracle (#32): hash over `golden/format.ghdl.txt` and `golden/format.nvc.txt` (see "Formatter oracle" below). Never `pending`; written by `tools/oracle` on the line after `oracle_sha256`. |
@@ -185,7 +185,7 @@ mismatch, printing the first differing trace line.
 | --- | --- |
 | `exit` | `gohard check --sim` exit code (#20): 0 clean, 1 design problems, 2 tool error or unsupported construct. |
 | `status` | JSON `status` (#20): `clean`, `problems`, `tool_error` or `interrupted`. |
-| `stop_time` | Simulated time at which the run ends, as `<integer> <unit>` (`fs`..`hr`), for example `120 ns`. For `budget_hang` it is the budget that ends it (`1 ms`, the default `simulation.time_budget`). `none` when no simulation runs (analysis or elaboration ends the run, or exit 2 before elaboration). |
+| `stop_time` | Simulated time at which the run ends, as `<integer> <unit>` (`fs`..`hr`), for example `120 ns`. For `budget_hang` it is the budget that ends it (`10 us`, `simulation.time_budget` in its `gohard.yaml`). `none` when no simulation runs (analysis or elaboration ends the run, or exit 2 before elaboration). |
 | `messages` | Ordered list of expected diagnostics; empty for a clean run. Each item: `severity` (`error`\|`warning`\|`note`\|`hint`), `text` (substring the diagnostic message must contain, normally the VHDL `report` text), optional `code` (an `internal/diag` code such as `sim/budget-exceeded` or `unsupported/construct`), optional `time` (`<integer> <unit>`), optional `path` (a file from `files`, relative to the design directory) and `line` (1-based; required with `path`). `path` and `line` are required on `unsupported/construct` messages. The list is in #20 output order: sorted by `path` (bytewise, so `prot_cond.vhd` sorts before `prot_cond_pkg.vhd`), then `line`; located messages must appear in that order. |
 
 Only the listed messages may appear. A self-checking testbench reports
@@ -374,7 +374,7 @@ their sources, count by count:
 `go test ./internal/corpus` runs every design (no skips): the main run
 and each `variants` item at seeds 0..3 (`-corpus.seeds=64` nightly via
 `scripts/ci/corpus-seeds.sh`), checks `expected`, byte-identical traces across seeds (first differing line shown), and
-`golden/trace.txt` with `trace_sha256`. Each run is repeated at seed 0
+the root of `golden/trace.txt` with `trace_sha256`. Each run is repeated at seed 0
 with coverage: the trace, messages and step count must not change, and
 the main run's coverage must equal `golden/coverage.info` with
 `coverage_sha256`. Four generated variants of each
