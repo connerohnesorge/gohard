@@ -58,6 +58,9 @@ archives:
         info: *doc
       - src: internal/stdlib/AUTHORS.md
         info: *doc
+      # The notices of the embedded part and board data (#83).
+      - src: third_party/LICENSES/*
+        info: *doc
       # The project license (MPL-2.0) and authors (#38, #40).
       - src: LICENSE
         info: *doc
