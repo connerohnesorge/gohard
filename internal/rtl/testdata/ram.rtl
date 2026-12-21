@@ -1,0 +1,21 @@
+gohard-rtl 1
+file rtl/ram.vhd
+type ieee.std_logic_1164.std_logic logic 1
+type "ieee.std_logic_1164.std_logic_vector(3 downto 0)" array 4 3 downto 0 ieee.std_logic_1164.std_logic
+type "ieee.std_logic_1164.std_logic_vector(7 downto 0)" array 8 7 downto 0 ieee.std_logic_1164.std_logic
+top work.ram(rtl)
+module work.ram(rtl) logic work ram rtl @1:70-83
+net addr 4 type="ieee.std_logic_1164.std_logic_vector(3 downto 0)" @1:149-153
+net clk 1 type=ieee.std_logic_1164.std_logic @1:97-100
+net din 8 type="ieee.std_logic_1164.std_logic_vector(7 downto 0)" @1:194-197
+net dout 8 type="ieee.std_logic_1164.std_logic_vector(7 downto 0)" @1:239-243
+net we 1 type=ieee.std_logic_1164.std_logic @1:123-125
+port in clk
+port in we
+port in addr
+port in din
+port out dout
+cell mem mem depth=16 width=8 scope=p_mem @1:391-409
+  read addr=addr data=dout clk=clk rdw=old @1:569-608
+  write addr=addr data=din en={we,we,we,we,we,we,we,we} clk=clk @1:509-547
+end

@@ -1,0 +1,22 @@
+gohard-rtl 1
+file rtl/counter.vhd
+type ieee.std_logic_1164.std_logic logic 1
+type "ieee.std_logic_1164.std_logic_vector(3 downto 0)" array 4 3 downto 0 ieee.std_logic_1164.std_logic
+top work.counter(rtl)
+module work.counter(rtl) logic work counter rtl @1:70-87
+net $add$q_y 4 @1:508-513
+net clk 1 type=ieee.std_logic_1164.std_logic @1:101-104
+net count 4 type="ieee.std_logic_1164.std_logic_vector(3 downto 0)" @1:182-187
+net en 1 type=ieee.std_logic_1164.std_logic @1:155-157
+net q 4 @1:274-315
+net rst_n 1 type=ieee.std_logic_1164.std_logic @1:128-133
+port in clk
+port in rst_n
+port in en
+port out count
+assign count q
+cell add $add$q a=q b=4'0001 y=$add$q_y scope=p_count @1:508-513
+cell dff $dff$q clk=clk d=$add$q_y en=en arstn=rst_n value=4'0000 init=4'0000 from=reset y=q scope=p_count @1:503-513
+note counter $dff$q @1:503-513
+  attr step "1"
+end
