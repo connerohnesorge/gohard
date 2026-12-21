@@ -17,7 +17,8 @@ import (
 //	0 101 | 000000 0
 //
 // name:N is the vector name[N-1] to name[0], most significant bit
-// first. The inputs of a row are applied after the clock has fallen; the
+// first, as the netlist names its ports: synthesis counts every vector
+// from 0 and makes one of a single element a scalar. The inputs of a row are applied after the clock has fallen; the
 // outputs are compared just before the rising edge that ends the cycle,
 // so they show the state the earlier rows made. "-" is not compared.
 // Spaces between bits mean nothing.
