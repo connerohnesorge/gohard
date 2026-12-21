@@ -1,1 +1,1 @@
-gohard --format sarif check
+gohard check --format sarif
