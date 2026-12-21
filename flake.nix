@@ -3,12 +3,18 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # The open FPGA tools of `.#fpga` only. Pinned apart from nixpkgs,
+    # because the recordings in testdata/fpga name the versions they were
+    # made with (internal/impl, Pinned): moving this pin means recording
+    # again. Nothing else fetches it.
+    nixpkgs-fpga.url = "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1143916.23bf3288d87f/nixexprs.tar.xz";
     flake-utils.url = "github:numtide/flake-utils";
   };
 
   outputs = {
     self,
     nixpkgs,
+    nixpkgs-fpga,
     flake-utils,
     ...
   }:
@@ -141,5 +147,30 @@
           echo "Go $(go version | awk '{print $3}') devshell"
         '';
       };
+      # The tools of `gohard impl` and of the developer oracles (#84, #88).
+      # CI, `go test` and the other gohard commands never need them.
+      devShells.fpga = let
+        fpga = nixpkgs-fpga.legacyPackages.${system};
+      in
+        fpga.mkShell {
+          packages = with fpga; [
+            go_1_27
+            ghdl
+            nvc
+            (yosys.withPlugins [yosys-ghdl])
+            nextpnr
+            icestorm
+            trellis
+            python3Packages.apycula
+            iverilog
+            sby
+            abc-verifier
+            yices
+            z3
+            bitwuzla
+            aiger
+            btor2tools
+          ];
+        };
     });
 }
