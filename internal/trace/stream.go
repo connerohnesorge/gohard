@@ -260,12 +260,10 @@ func (w *StreamWriter) add(r *raw) {
 
 // hash feeds the canonical line of r to the chunk hash.
 func (w *StreamWriter) hash(r *raw) {
-	if !r.event && w.elems == nil {
-		n := 0
-		for i := range w.shapes {
-			n = max(n, w.shapes[i].n)
-		}
-		w.elems = make([]Value, n)
+	// Only a signal with a value takes memory: a trace file may declare
+	// one of any length.
+	if !r.event && w.shapes[r.sig].n > cap(w.elems) {
+		w.elems = make([]Value, w.shapes[r.sig].n)
 	}
 	w.sum.add(r, w.shapes, w.elems)
 }

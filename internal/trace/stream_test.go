@@ -246,6 +246,28 @@ func TestRootPinned(t *testing.T) {
 	}
 }
 
+// TestHugeSignal: a signal declared longer than memory that never gets a
+// value costs nothing (P6).
+func TestHugeSignal(t *testing.T) {
+	for _, r := range []string{"0 to 4611686018427387902",
+		"-9223372036854775808 to 9223372036854775807"} {
+		text := "gohard-trace 1\ntestbench tb\nend 5\n" +
+			"type l logic\ntype v array l\n" +
+			"signal tb.a l signal\nsignal tb.b v signal " + r + "\n" +
+			"0 0 tb.a 0 -\n"
+		rd, err := trace.NewReader([]byte(text), nil)
+		if err != nil {
+			continue // not a trace
+		}
+		if _, err := rd.Trace(); err != nil {
+			t.Error(err)
+		}
+		if _, _, ok, err := rd.ValueAt("tb.b", 5); ok || err != nil {
+			t.Errorf("a value: %v %v", ok, err)
+		}
+	}
+}
+
 func TestEntriesFrom(t *testing.T) {
 	tr := tracetest.Sample()
 	o := objects{}
