@@ -42,7 +42,8 @@ func TestSectionsRegistered(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, out.String())
 	}
 	if out.String() != "format\nsemerr\ntrace\ntree\ngolden\n"+
-		"coverage\nstdlib\nconformance\n" {
+		"coverage\nstdlib\nconformance\nimpl\nbitstream\n"+
+		"ports\nconstraints\n" {
 		t.Fatalf("sections %q", out.String())
 	}
 	if code := run([]string{"nope"}, &out, &out); code != 2 {

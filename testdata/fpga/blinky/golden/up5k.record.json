@@ -1,0 +1,1547 @@
+{
+  "schema": 1,
+  "gohard": "oracle",
+  "target": "up5k",
+  "top": "blinky",
+  "generics": [],
+  "part": {
+    "name": "ice40-up5k-sg48",
+    "family": "ice40",
+    "device": "up5k",
+    "package": "sg48"
+  },
+  "frontend": "ghdl",
+  "seed": 1,
+  "threads": 1,
+  "inputs": [
+    {
+      "path": "blinky.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "5da6a1353459fdd159dc433df82f7b23b7832c498895c1a86317290f3d4dd827"
+    },
+    {
+      "path": "up5k.pcf",
+      "role": "constraints",
+      "sha256": "5039c08fa9b32046cf930c6f8936b80f78801ea714ad147e4ebbcd1f85e8fa8c"
+    }
+  ],
+  "tools": [
+    {
+      "name": "ghdl",
+      "version": "6.1.0"
+    },
+    {
+      "name": "icepack",
+      "version": "icestorm-0-unstable-2025-06-03"
+    },
+    {
+      "name": "nextpnr-ice40",
+      "version": "0.11.1"
+    },
+    {
+      "name": "yosys",
+      "version": "0.72+post (git sha1 v0.72)"
+    }
+  ],
+  "commands": [
+    [
+      "ghdl",
+      "--synth",
+      "--out=verilog",
+      "--std=08",
+      "--work=work",
+      "blinky.vhd",
+      "-e",
+      "blinky"
+    ],
+    [
+      "yosys",
+      "-q",
+      "-T",
+      "-p",
+      "read_verilog .gohard/impl/up5k/design.v; synth_ice40 -device u -dsp -top blinky -json .gohard/impl/up5k/netlist.json"
+    ],
+    [
+      "nextpnr-ice40",
+      "--up5k",
+      "--package",
+      "sg48",
+      "--pcf",
+      "up5k.pcf",
+      "--asc",
+      ".gohard/impl/up5k/design.asc",
+      "--json",
+      ".gohard/impl/up5k/netlist.json",
+      "--write",
+      ".gohard/impl/up5k/placed.json",
+      "--report",
+      ".gohard/impl/up5k/report.json",
+      "--detailed-timing-report",
+      "--seed",
+      "1",
+      "--threads",
+      "1",
+      "--timing-allow-fail"
+    ],
+    [
+      "icepack",
+      ".gohard/impl/up5k/design.asc",
+      ".gohard/impl/up5k/design.bin"
+    ]
+  ],
+  "bitstream": {
+    "path": "design.bin",
+    "size": 104090,
+    "sha256": "6929fd16f84c091b6af5ada284308cbc88a48da82a84e6f339a5beb02a35418c"
+  },
+  "netlist_sha256": "49b94704a28fa437060fe5c2c0c9b4a16072150a574827aca2cb53512ff8f726",
+  "report_sha256": "6f93f7f045cbacb8aa022b8e46fa5007b6cda33eb43abf4b0eab2f254f52e6df",
+  "placed_sha256": "d75277def02c88ae54750d58c80b0943dc3769cfbb149938fe5de732219ca82d",
+  "placement_sha256": "020be45892a5d3f35ace6f3e77f97bfa78c76b96631436c22cabd11729e62f67",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "led",
+      "direction": "output",
+      "width": 1
+    }
+  ],
+  "cells": [
+    {
+      "type": "SB_CARRY",
+      "count": 22
+    },
+    {
+      "type": "SB_DFF",
+      "count": 24
+    },
+    {
+      "type": "SB_LUT4",
+      "count": 24
+    }
+  ],
+  "utilization": [
+    {
+      "bel": "ICESTORM_DSP",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "ICESTORM_HFOSC",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_LC",
+      "used": 27,
+      "available": 5280
+    },
+    {
+      "bel": "ICESTORM_LFOSC",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_PLL",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_RAM",
+      "used": 0,
+      "available": 30
+    },
+    {
+      "bel": "ICESTORM_SPRAM",
+      "used": 0,
+      "available": 4
+    },
+    {
+      "bel": "IO_I3C",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_GB",
+      "used": 1,
+      "available": 8
+    },
+    {
+      "bel": "SB_I2C",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_IO",
+      "used": 2,
+      "available": 39
+    },
+    {
+      "bel": "SB_LEDDA_IP",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "SB_RGBA_DRV",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "SB_SPI",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_WARMBOOT",
+      "used": 0,
+      "available": 1
+    }
+  ],
+  "clocks": [
+    {
+      "net": "clk$SB_IO_IN_$glb_clk",
+      "signal": "clk",
+      "achieved_mhz": 79.745,
+      "constraint_mhz": 12,
+      "met": true
+    }
+  ],
+  "critical_paths": [
+    {
+      "from": "posedge clk$SB_IO_IN_$glb_clk",
+      "to": "posedge clk$SB_IO_IN_$glb_clk",
+      "delay_ns": 12.54,
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 1.39,
+          "from": {
+            "cell": "count_SB_DFF_Q_22_D_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 3,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_22_D_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 3,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 16,
+              "column": 10
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "count_SB_DFF_Q_22_D_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 3,
+            "y": 28
+          },
+          "to": {
+            "cell": "$nextpnr_ICESTORM_LC_0",
+            "port": "I1",
+            "x": 4,
+            "y": 28
+          },
+          "net": "count[0]",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 16,
+              "column": 10
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.675,
+          "from": {
+            "cell": "$nextpnr_ICESTORM_LC_0",
+            "port": "I1",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "$nextpnr_ICESTORM_LC_0",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "spans": []
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$nextpnr_ICESTORM_LC_0",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_21_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 28
+          },
+          "net": "$nextpnr_ICESTORM_LC_0$O",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_21_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_21_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_21_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_20_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 28
+          },
+          "net": "count_SB_DFF_Q_20_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_20_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_20_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_20_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_19_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 28
+          },
+          "net": "count_SB_DFF_Q_19_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_19_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_19_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_19_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_18_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 28
+          },
+          "net": "count_SB_DFF_Q_18_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_18_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_18_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_18_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_17_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 28
+          },
+          "net": "count_SB_DFF_Q_17_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_17_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_17_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_17_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_16_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 28
+          },
+          "net": "count_SB_DFF_Q_16_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_16_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_16_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_16_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_15_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 28
+          },
+          "net": "count_SB_DFF_Q_15_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_15_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_15_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.556,
+          "from": {
+            "cell": "count_SB_DFF_Q_15_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 28
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_14_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "net": "count_SB_DFF_Q_14_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_14_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_14_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_14_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_13_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "net": "count_SB_DFF_Q_13_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_13_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_13_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_13_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_12_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "net": "count_SB_DFF_Q_12_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_12_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_12_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_12_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_11_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "net": "count_SB_DFF_Q_11_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_11_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_11_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_11_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_10_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "net": "count_SB_DFF_Q_10_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_10_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_10_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_10_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_9_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "net": "count_SB_DFF_Q_9_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_9_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_9_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_9_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_8_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "net": "count_SB_DFF_Q_8_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_8_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_8_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_8_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_7_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "net": "count_SB_DFF_Q_7_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_7_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_7_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.556,
+          "from": {
+            "cell": "count_SB_DFF_Q_7_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 29
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_6_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 30
+          },
+          "net": "count_SB_DFF_Q_6_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_6_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_6_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 30
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_6_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_5_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 30
+          },
+          "net": "count_SB_DFF_Q_5_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_5_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_5_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 30
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_5_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_4_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 30
+          },
+          "net": "count_SB_DFF_Q_4_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_4_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_4_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 30
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_4_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_3_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 30
+          },
+          "net": "count_SB_DFF_Q_3_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_3_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_3_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 30
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_3_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_2_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 30
+          },
+          "net": "count_SB_DFF_Q_2_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_2_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_2_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 30
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_2_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_1_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 30
+          },
+          "net": "count_SB_DFF_Q_1_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_1_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_1_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 30
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_SB_DFF_Q_1_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 30
+          },
+          "net": "count_SB_DFF_Q_D_SB_LUT4_O_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "count_SB_DFF_Q_D_SB_LUT4_O_LC",
+            "port": "CIN",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "count_SB_DFF_Q_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 30
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.662,
+          "from": {
+            "cell": "count_SB_DFF_Q_D_SB_LUT4_O_LC",
+            "port": "COUT",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "led_SB_LUT4_I2_LC",
+            "port": "I3",
+            "x": 4,
+            "y": 30
+          },
+          "net": "led_SB_LUT4_I2_I3",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0.824,
+          "from": {
+            "cell": "led_SB_LUT4_I2_LC",
+            "port": "I3",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "led_SB_LUT4_I2_LC",
+            "port": "I3",
+            "x": 4,
+            "y": 30
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "posedge clk$SB_IO_IN_$glb_clk",
+      "to": "<async>",
+      "delay_ns": 3.151,
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 1.39,
+          "from": {
+            "cell": "led_SB_LUT4_I2_LC",
+            "port": "O",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "led_SB_LUT4_I2_LC",
+            "port": "O",
+            "x": 4,
+            "y": 30
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 11,
+              "column": 5,
+              "end_line": 11,
+              "end_column": 8
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "led_SB_LUT4_I2_LC",
+            "port": "O",
+            "x": 4,
+            "y": 30
+          },
+          "to": {
+            "cell": "led$sb_io",
+            "port": "D_OUT_0",
+            "x": 4,
+            "y": 31
+          },
+          "net": "led$SB_IO_OUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 11,
+              "column": 5,
+              "end_line": 11,
+              "end_column": 8
+            }
+          ],
+          "approximate": true
+        }
+      ]
+    }
+  ]
+}

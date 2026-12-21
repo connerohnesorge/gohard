@@ -187,9 +187,26 @@ func (n *netlist) netSrc(net string) string {
 	return s + "|" + src(n.top.Nets[net].Attributes)
 }
 
+// clockName is the port a clock net comes from through an input buffer
+// (Gowin names the net after the buffer), else the net itself.
+func (n *netlist) clockName(net string) string {
+	c := n.top.Cells[n.driver[n.nets[net]]]
+	if c.Type != "IBUF" || len(c.Connections["I"]) != 1 {
+		return net
+	}
+	for _, name := range sortedKeys(n.top.Ports) {
+		p := n.top.Ports[name]
+		if len(p.Bits) == 1 && p.Bits[0] == c.Connections["I"][0] {
+			return name
+		}
+	}
+	return net
+}
+
 // packedSuffixes are what nextpnr adds to the name of a cell it packed
 // into a logic cell.
-var packedSuffixes = []string{"_DFFLC", "_LC", "$COMB"}
+var packedSuffixes = []string{"_DFFLC", "_LC", "$COMB",
+	"$CCU2_COMB0", "$CCU2_COMB1"}
 
 // cellSrc is the src attribute of a placed cell: its own, or that of
 // the register it was packed with.

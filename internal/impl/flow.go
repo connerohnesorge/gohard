@@ -420,7 +420,7 @@ func (f *flow) step(ctx context.Context, s Step) (env.Result, error) {
 	if s.Stdout == "" {
 		text = append(slices.Clone(res.Stdout), text...)
 	}
-	if werr := f.write(log, normalizeLog(text)); werr != nil {
+	if werr := f.write(log, NormalizeLog(text)); werr != nil {
 		return res, werr
 	}
 	switch {
@@ -496,7 +496,7 @@ func lastLine(b []byte) string {
 // clip keeps a tool's message to one short, printable line; the log has
 // the rest.
 func clip(s string) string {
-	s = strings.TrimSpace(string(normalizeLog([]byte(s))))
+	s = strings.TrimSpace(string(NormalizeLog([]byte(s))))
 	s = strings.Map(func(r rune) rune {
 		if r < ' ' || r == 0x7f {
 			return ' '
@@ -568,9 +568,9 @@ func (f *flow) finish(rec *Record, netlist string) ([]diag.Diagnostic,
 	}
 	rec.Bitstream = Output{Path: f.fam.bits, Size: len(bits),
 		SHA256: hash(bits)}
-	rec.NetlistSHA256 = hash(normalize(mapped))
-	rec.PlacedSHA256 = hash(normalize(placed))
-	rec.ReportSHA256 = hash(normalize(text))
+	rec.NetlistSHA256 = hash(Normalize(mapped))
+	rec.PlacedSHA256 = hash(Normalize(placed))
+	rec.ReportSHA256 = hash(Normalize(text))
 	loc := newLocator(nl, rec.Inputs, f.Signals)
 	rec.Ports, rec.Cells = nl.ports(), nl.cells()
 	rec.Utilization = rep.utilization()
@@ -590,7 +590,7 @@ func (f *flow) finish(rec *Record, netlist string) ([]diag.Diagnostic,
 		}
 		d := diag.New(diag.ImplTiming, cmp.Or(c.Signal, c.Net),
 			mhz(c.AchievedMHz), mhz(c.ConstraintMHz))
-		if s, ok := loc.signal(c.Net); ok {
+		if s, ok := loc.signal(nl.clockName(c.Net)); ok {
 			d = d.At(s.Span.Path, s.Span.Line, s.Span.Column)
 		}
 		ds = append(ds, d)

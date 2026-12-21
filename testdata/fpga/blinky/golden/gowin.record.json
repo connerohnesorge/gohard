@@ -1,0 +1,1518 @@
+{
+  "schema": 1,
+  "gohard": "oracle",
+  "target": "gowin",
+  "top": "blinky",
+  "generics": [],
+  "part": {
+    "name": "GW1NR-LV9QN88PC6/I5",
+    "family": "gowin",
+    "device": "GW1NR-LV9QN88PC6/I5",
+    "chip": "GW1N-9C"
+  },
+  "frontend": "ghdl",
+  "seed": 1,
+  "threads": 1,
+  "inputs": [
+    {
+      "path": "blinky.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "5da6a1353459fdd159dc433df82f7b23b7832c498895c1a86317290f3d4dd827"
+    },
+    {
+      "path": "gowin.cst",
+      "role": "constraints",
+      "sha256": "5cd45ad60e091c9e3b8472ce1bec17bf5c5124a249fcf8e51f9045a3ec528668"
+    }
+  ],
+  "tools": [
+    {
+      "name": "ghdl",
+      "version": "6.1.0"
+    },
+    {
+      "name": "gowin_pack",
+      "version": "python3.14-apycula-0.35"
+    },
+    {
+      "name": "nextpnr-himbaechel",
+      "version": "0.11.1"
+    },
+    {
+      "name": "yosys",
+      "version": "0.72+post (git sha1 v0.72)"
+    }
+  ],
+  "commands": [
+    [
+      "ghdl",
+      "--synth",
+      "--out=verilog",
+      "--std=08",
+      "--work=work",
+      "blinky.vhd",
+      "-e",
+      "blinky"
+    ],
+    [
+      "yosys",
+      "-q",
+      "-T",
+      "-p",
+      "read_verilog .gohard/impl/gowin/design.v; synth_gowin -top blinky -json .gohard/impl/gowin/netlist.json"
+    ],
+    [
+      "nextpnr-himbaechel",
+      "--device",
+      "GW1NR-LV9QN88PC6/I5",
+      "--vopt",
+      "family=GW1N-9C",
+      "--vopt",
+      "cst=gowin.cst",
+      "--json",
+      ".gohard/impl/gowin/netlist.json",
+      "--write",
+      ".gohard/impl/gowin/placed.json",
+      "--report",
+      ".gohard/impl/gowin/report.json",
+      "--detailed-timing-report",
+      "--seed",
+      "1",
+      "--threads",
+      "1",
+      "--timing-allow-fail"
+    ],
+    [
+      "gowin_pack",
+      "-d",
+      "GW1N-9C",
+      "-o",
+      ".gohard/impl/gowin/design.fs",
+      ".gohard/impl/gowin/placed.json"
+    ]
+  ],
+  "bitstream": {
+    "path": "design.fs",
+    "size": 2069320,
+    "sha256": "f34f9567ec22c2cdcd5dc53c0440c3a29830212f4af432033090152e014a5c21"
+  },
+  "netlist_sha256": "aba92101db4fb3e6517f7b384280d891dedae49f438402e1c03d0b4d81a17fa8",
+  "report_sha256": "fa9d64e3974efe1a2d517103282ecdb722c3fec220240aad319be3a745de1213",
+  "placed_sha256": "e80fc9429639b596ac9517a64afd3650f580e2b74bbc64e1976e2c25793b8db1",
+  "placement_sha256": "852c9fc7a49bc76375288dd0fccca4222afd6bea4c0a7c89dcf2bfda11330d8e",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "led",
+      "direction": "output",
+      "width": 1
+    }
+  ],
+  "cells": [
+    {
+      "type": "ALU",
+      "count": 24
+    },
+    {
+      "type": "DFF",
+      "count": 24
+    },
+    {
+      "type": "GND",
+      "count": 1
+    },
+    {
+      "type": "IBUF",
+      "count": 1
+    },
+    {
+      "type": "LUT1",
+      "count": 1
+    },
+    {
+      "type": "OBUF",
+      "count": 1
+    },
+    {
+      "type": "VCC",
+      "count": 1
+    }
+  ],
+  "utilization": [
+    {
+      "bel": "ALU",
+      "used": 26,
+      "available": 6480
+    },
+    {
+      "bel": "ALU54D",
+      "used": 0,
+      "available": 10
+    },
+    {
+      "bel": "BSRAM",
+      "used": 0,
+      "available": 26
+    },
+    {
+      "bel": "BUFG",
+      "used": 0,
+      "available": 22
+    },
+    {
+      "bel": "CLKDIV",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "CLKDIV2",
+      "used": 0,
+      "available": 16
+    },
+    {
+      "bel": "DCS",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "DFF",
+      "used": 24,
+      "available": 6480
+    },
+    {
+      "bel": "DHCEN",
+      "used": 0,
+      "available": 24
+    },
+    {
+      "bel": "DQCE",
+      "used": 0,
+      "available": 24
+    },
+    {
+      "bel": "FLASH608K",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "GND",
+      "used": 1,
+      "available": 1
+    },
+    {
+      "bel": "GSR",
+      "used": 1,
+      "available": 1
+    },
+    {
+      "bel": "IDES16",
+      "used": 0,
+      "available": 80
+    },
+    {
+      "bel": "IOB",
+      "used": 2,
+      "available": 276
+    },
+    {
+      "bel": "IOLOGICI",
+      "used": 0,
+      "available": 276
+    },
+    {
+      "bel": "IOLOGICO",
+      "used": 0,
+      "available": 276
+    },
+    {
+      "bel": "LUT4",
+      "used": 8,
+      "available": 8640
+    },
+    {
+      "bel": "MIPI_IBUF",
+      "used": 0,
+      "available": 22
+    },
+    {
+      "bel": "MIPI_OBUF",
+      "used": 0,
+      "available": 20
+    },
+    {
+      "bel": "MULT18X18",
+      "used": 0,
+      "available": 20
+    },
+    {
+      "bel": "MULT36X36",
+      "used": 0,
+      "available": 5
+    },
+    {
+      "bel": "MULT9X9",
+      "used": 0,
+      "available": 40
+    },
+    {
+      "bel": "MULTADDALU18X18",
+      "used": 0,
+      "available": 10
+    },
+    {
+      "bel": "MULTALU18X18",
+      "used": 0,
+      "available": 10
+    },
+    {
+      "bel": "MULTALU36X18",
+      "used": 0,
+      "available": 10
+    },
+    {
+      "bel": "MUX2_LUT5",
+      "used": 0,
+      "available": 4320
+    },
+    {
+      "bel": "MUX2_LUT6",
+      "used": 0,
+      "available": 2160
+    },
+    {
+      "bel": "MUX2_LUT7",
+      "used": 0,
+      "available": 1080
+    },
+    {
+      "bel": "MUX2_LUT8",
+      "used": 0,
+      "available": 1080
+    },
+    {
+      "bel": "OSC",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "OSER16",
+      "used": 0,
+      "available": 80
+    },
+    {
+      "bel": "PADD18",
+      "used": 0,
+      "available": 20
+    },
+    {
+      "bel": "PADD9",
+      "used": 0,
+      "available": 40
+    },
+    {
+      "bel": "RAM16SDP4",
+      "used": 0,
+      "available": 270
+    },
+    {
+      "bel": "VCC",
+      "used": 1,
+      "available": 1
+    },
+    {
+      "bel": "rPLL",
+      "used": 0,
+      "available": 2
+    }
+  ],
+  "clocks": [
+    {
+      "net": "clk_IBUF_I_O",
+      "signal": "clk",
+      "achieved_mhz": 252.589,
+      "constraint_mhz": 12,
+      "met": true
+    }
+  ],
+  "critical_paths": [
+    {
+      "from": "posedge clk_IBUF_I_O",
+      "to": "posedge clk_IBUF_I_O",
+      "delay_ns": 3.959,
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 0.458,
+          "from": {
+            "cell": "count_DFF_Q_23",
+            "port": "Q",
+            "x": 1,
+            "y": 13
+          },
+          "to": {
+            "cell": "count_DFF_Q_23",
+            "port": "Q",
+            "x": 1,
+            "y": 13
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 16,
+              "column": 10
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.412,
+          "from": {
+            "cell": "count_DFF_Q_23",
+            "port": "Q",
+            "x": 1,
+            "y": 13
+          },
+          "to": {
+            "cell": "count_DFF_Q_22_D_ALU_SUM_CIN_ALU_COUT",
+            "port": "I1",
+            "x": 1,
+            "y": 12
+          },
+          "net": "count[0]",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 16,
+              "column": 10
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 1.044,
+          "from": {
+            "cell": "count_DFF_Q_22_D_ALU_SUM_CIN_ALU_COUT",
+            "port": "I1",
+            "x": 1,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_22_D_ALU_SUM_CIN_ALU_COUT",
+            "port": "COUT",
+            "x": 1,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_22_D_ALU_SUM_CIN_ALU_COUT",
+            "port": "COUT",
+            "x": 1,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_22_D_ALU_SUM",
+            "port": "CIN",
+            "x": 1,
+            "y": 12
+          },
+          "net": "count_DFF_Q_22_D_ALU_SUM_CIN",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_22_D_ALU_SUM",
+            "port": "CIN",
+            "x": 1,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_22_D_ALU_SUM",
+            "port": "COUT",
+            "x": 1,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_22_D_ALU_SUM",
+            "port": "COUT",
+            "x": 1,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_21_D_ALU_SUM",
+            "port": "CIN",
+            "x": 1,
+            "y": 12
+          },
+          "net": "count_DFF_Q_22_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_21_D_ALU_SUM",
+            "port": "CIN",
+            "x": 1,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_21_D_ALU_SUM",
+            "port": "COUT",
+            "x": 1,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_21_D_ALU_SUM",
+            "port": "COUT",
+            "x": 1,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_20_D_ALU_SUM",
+            "port": "CIN",
+            "x": 1,
+            "y": 12
+          },
+          "net": "count_DFF_Q_21_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_20_D_ALU_SUM",
+            "port": "CIN",
+            "x": 1,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_20_D_ALU_SUM",
+            "port": "COUT",
+            "x": 1,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_20_D_ALU_SUM",
+            "port": "COUT",
+            "x": 1,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_19_D_ALU_SUM",
+            "port": "CIN",
+            "x": 1,
+            "y": 12
+          },
+          "net": "count_DFF_Q_20_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_19_D_ALU_SUM",
+            "port": "CIN",
+            "x": 1,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_19_D_ALU_SUM",
+            "port": "COUT",
+            "x": 1,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_19_D_ALU_SUM",
+            "port": "COUT",
+            "x": 1,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_18_D_ALU_SUM",
+            "port": "CIN",
+            "x": 2,
+            "y": 12
+          },
+          "net": "count_DFF_Q_19_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_18_D_ALU_SUM",
+            "port": "CIN",
+            "x": 2,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_18_D_ALU_SUM",
+            "port": "COUT",
+            "x": 2,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_18_D_ALU_SUM",
+            "port": "COUT",
+            "x": 2,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_17_D_ALU_SUM",
+            "port": "CIN",
+            "x": 2,
+            "y": 12
+          },
+          "net": "count_DFF_Q_18_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_17_D_ALU_SUM",
+            "port": "CIN",
+            "x": 2,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_17_D_ALU_SUM",
+            "port": "COUT",
+            "x": 2,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_17_D_ALU_SUM",
+            "port": "COUT",
+            "x": 2,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_16_D_ALU_SUM",
+            "port": "CIN",
+            "x": 2,
+            "y": 12
+          },
+          "net": "count_DFF_Q_17_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_16_D_ALU_SUM",
+            "port": "CIN",
+            "x": 2,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_16_D_ALU_SUM",
+            "port": "COUT",
+            "x": 2,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_16_D_ALU_SUM",
+            "port": "COUT",
+            "x": 2,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_15_D_ALU_SUM",
+            "port": "CIN",
+            "x": 2,
+            "y": 12
+          },
+          "net": "count_DFF_Q_16_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_15_D_ALU_SUM",
+            "port": "CIN",
+            "x": 2,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_15_D_ALU_SUM",
+            "port": "COUT",
+            "x": 2,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_15_D_ALU_SUM",
+            "port": "COUT",
+            "x": 2,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_14_D_ALU_SUM",
+            "port": "CIN",
+            "x": 2,
+            "y": 12
+          },
+          "net": "count_DFF_Q_15_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_14_D_ALU_SUM",
+            "port": "CIN",
+            "x": 2,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_14_D_ALU_SUM",
+            "port": "COUT",
+            "x": 2,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_14_D_ALU_SUM",
+            "port": "COUT",
+            "x": 2,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_13_D_ALU_SUM",
+            "port": "CIN",
+            "x": 2,
+            "y": 12
+          },
+          "net": "count_DFF_Q_14_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_13_D_ALU_SUM",
+            "port": "CIN",
+            "x": 2,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_13_D_ALU_SUM",
+            "port": "COUT",
+            "x": 2,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_13_D_ALU_SUM",
+            "port": "COUT",
+            "x": 2,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_12_D_ALU_SUM",
+            "port": "CIN",
+            "x": 3,
+            "y": 12
+          },
+          "net": "count_DFF_Q_13_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_12_D_ALU_SUM",
+            "port": "CIN",
+            "x": 3,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_12_D_ALU_SUM",
+            "port": "COUT",
+            "x": 3,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_12_D_ALU_SUM",
+            "port": "COUT",
+            "x": 3,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_11_D_ALU_SUM",
+            "port": "CIN",
+            "x": 3,
+            "y": 12
+          },
+          "net": "count_DFF_Q_12_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_11_D_ALU_SUM",
+            "port": "CIN",
+            "x": 3,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_11_D_ALU_SUM",
+            "port": "COUT",
+            "x": 3,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_11_D_ALU_SUM",
+            "port": "COUT",
+            "x": 3,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_10_D_ALU_SUM",
+            "port": "CIN",
+            "x": 3,
+            "y": 12
+          },
+          "net": "count_DFF_Q_11_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_10_D_ALU_SUM",
+            "port": "CIN",
+            "x": 3,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_10_D_ALU_SUM",
+            "port": "COUT",
+            "x": 3,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_10_D_ALU_SUM",
+            "port": "COUT",
+            "x": 3,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_9_D_ALU_SUM",
+            "port": "CIN",
+            "x": 3,
+            "y": 12
+          },
+          "net": "count_DFF_Q_10_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_9_D_ALU_SUM",
+            "port": "CIN",
+            "x": 3,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_9_D_ALU_SUM",
+            "port": "COUT",
+            "x": 3,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_9_D_ALU_SUM",
+            "port": "COUT",
+            "x": 3,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_8_D_ALU_SUM",
+            "port": "CIN",
+            "x": 3,
+            "y": 12
+          },
+          "net": "count_DFF_Q_9_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_8_D_ALU_SUM",
+            "port": "CIN",
+            "x": 3,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_8_D_ALU_SUM",
+            "port": "COUT",
+            "x": 3,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_8_D_ALU_SUM",
+            "port": "COUT",
+            "x": 3,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_7_D_ALU_SUM",
+            "port": "CIN",
+            "x": 3,
+            "y": 12
+          },
+          "net": "count_DFF_Q_8_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_7_D_ALU_SUM",
+            "port": "CIN",
+            "x": 3,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_7_D_ALU_SUM",
+            "port": "COUT",
+            "x": 3,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_7_D_ALU_SUM",
+            "port": "COUT",
+            "x": 3,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_6_D_ALU_SUM",
+            "port": "CIN",
+            "x": 4,
+            "y": 12
+          },
+          "net": "count_DFF_Q_7_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_6_D_ALU_SUM",
+            "port": "CIN",
+            "x": 4,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_6_D_ALU_SUM",
+            "port": "COUT",
+            "x": 4,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_6_D_ALU_SUM",
+            "port": "COUT",
+            "x": 4,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_5_D_ALU_SUM",
+            "port": "CIN",
+            "x": 4,
+            "y": 12
+          },
+          "net": "count_DFF_Q_6_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_5_D_ALU_SUM",
+            "port": "CIN",
+            "x": 4,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_5_D_ALU_SUM",
+            "port": "COUT",
+            "x": 4,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_5_D_ALU_SUM",
+            "port": "COUT",
+            "x": 4,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_4_D_ALU_SUM",
+            "port": "CIN",
+            "x": 4,
+            "y": 12
+          },
+          "net": "count_DFF_Q_5_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.057,
+          "from": {
+            "cell": "count_DFF_Q_4_D_ALU_SUM",
+            "port": "CIN",
+            "x": 4,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_4_D_ALU_SUM",
+            "port": "COUT",
+            "x": 4,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_4_D_ALU_SUM",
+            "port": "COUT",
+            "x": 4,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_3_D_ALU_SUM",
+            "port": "CIN",
+            "x": 4,
+            "y": 12
+          },
+          "net": "count_DFF_Q_4_D_ALU_SUM_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.563,
+          "from": {
+            "cell": "count_DFF_Q_3_D_ALU_SUM",
+            "port": "CIN",
+            "x": 4,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_3_D_ALU_SUM",
+            "port": "SUM",
+            "x": 4,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "count_DFF_Q_3_D_ALU_SUM",
+            "port": "SUM",
+            "x": 4,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_3",
+            "port": "D",
+            "x": 4,
+            "y": 12
+          },
+          "net": "count_DFF_Q_3_D",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0.399,
+          "from": {
+            "cell": "count_DFF_Q_3",
+            "port": "D",
+            "x": 4,
+            "y": 12
+          },
+          "to": {
+            "cell": "count_DFF_Q_3",
+            "port": "D",
+            "x": 4,
+            "y": 12
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

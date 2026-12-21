@@ -1,0 +1,783 @@
+{
+  "schema": 1,
+  "gohard": "oracle",
+  "target": "hx1k",
+  "top": "tally",
+  "generics": [],
+  "part": {
+    "name": "ice40-hx1k-tq144",
+    "family": "ice40",
+    "device": "hx1k",
+    "package": "tq144"
+  },
+  "frontend": "ghdl",
+  "seed": 1,
+  "threads": 1,
+  "inputs": [
+    {
+      "path": "tally_pkg.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "0b0b0d2fd8cec2d20a5b21be39fd63211bf1db8fe23ea60fd789e0811c8cb0e2"
+    },
+    {
+      "path": "tally_lane.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "c81a4eed4d2ed00c10991632e81b0968f8a0728f064fd47f29778b209d441d6e"
+    },
+    {
+      "path": "tally.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "2255d35cfe17a2b682e74cbec9e2fbb43007a61ea48077af096cf5a5b6e5be3e"
+    },
+    {
+      "path": "hx1k.pcf",
+      "role": "constraints",
+      "sha256": "3787220429c94802cb16a7ba36833c9d3a26762be01a8d86a2954ac1fbb7373d"
+    }
+  ],
+  "tools": [
+    {
+      "name": "ghdl",
+      "version": "6.1.0"
+    },
+    {
+      "name": "icepack",
+      "version": "icestorm-0-unstable-2025-06-03"
+    },
+    {
+      "name": "nextpnr-ice40",
+      "version": "0.11.1"
+    },
+    {
+      "name": "yosys",
+      "version": "0.72+post (git sha1 v0.72)"
+    }
+  ],
+  "commands": [
+    [
+      "ghdl",
+      "--synth",
+      "--out=verilog",
+      "--std=08",
+      "--work=work",
+      "tally_pkg.vhd",
+      "tally_lane.vhd",
+      "tally.vhd",
+      "-e",
+      "tally"
+    ],
+    [
+      "yosys",
+      "-q",
+      "-T",
+      "-p",
+      "read_verilog .gohard/impl/hx1k/design.v; synth_ice40 -top tally -json .gohard/impl/hx1k/netlist.json"
+    ],
+    [
+      "nextpnr-ice40",
+      "--hx1k",
+      "--package",
+      "tq144",
+      "--pcf",
+      "hx1k.pcf",
+      "--asc",
+      ".gohard/impl/hx1k/design.asc",
+      "--json",
+      ".gohard/impl/hx1k/netlist.json",
+      "--write",
+      ".gohard/impl/hx1k/placed.json",
+      "--report",
+      ".gohard/impl/hx1k/report.json",
+      "--detailed-timing-report",
+      "--seed",
+      "1",
+      "--threads",
+      "1",
+      "--timing-allow-fail"
+    ],
+    [
+      "icepack",
+      ".gohard/impl/hx1k/design.asc",
+      ".gohard/impl/hx1k/design.bin"
+    ]
+  ],
+  "bitstream": {
+    "path": "design.bin",
+    "size": 32220,
+    "sha256": "d4ab230c7850f437521bcc24b64e416660d99a4c78d58f31fd8d61a7b815b9f5"
+  },
+  "netlist_sha256": "1c4e420ed09c7883dd6d3d208a846df45ff3951ebd47c3b38b1fe6fa563e3f81",
+  "report_sha256": "1ccac6a098faf7d80b9e421648e38f09e6232cc60035810ca3a9f451a047d7c3",
+  "placed_sha256": "63146af94a242b329cb3ffeb6dbc3aff5d2cf8581d64daa284cc0dfcab5e5bf4",
+  "placement_sha256": "4fac06e89fe72959cdf17bab5e72d49f6f981c75d967e94392bd83f327b4a305",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "hit",
+      "direction": "input",
+      "width": 3
+    },
+    {
+      "name": "parity",
+      "direction": "output",
+      "width": 1
+    },
+    {
+      "name": "ready",
+      "direction": "output",
+      "width": 1
+    },
+    {
+      "name": "rst",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "total",
+      "direction": "output",
+      "width": 6
+    }
+  ],
+  "cells": [
+    {
+      "type": "SB_CARRY",
+      "count": 10
+    },
+    {
+      "type": "SB_DFFESR",
+      "count": 14
+    },
+    {
+      "type": "SB_DFFSR",
+      "count": 6
+    },
+    {
+      "type": "SB_LUT4",
+      "count": 38
+    }
+  ],
+  "utilization": [
+    {
+      "bel": "ICESTORM_LC",
+      "used": 46,
+      "available": 1280
+    },
+    {
+      "bel": "ICESTORM_PLL",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_RAM",
+      "used": 0,
+      "available": 16
+    },
+    {
+      "bel": "SB_GB",
+      "used": 1,
+      "available": 8
+    },
+    {
+      "bel": "SB_IO",
+      "used": 13,
+      "available": 96
+    },
+    {
+      "bel": "SB_WARMBOOT",
+      "used": 0,
+      "available": 1
+    }
+  ],
+  "clocks": [
+    {
+      "net": "clk$SB_IO_IN_$glb_clk",
+      "signal": "clk",
+      "achieved_mhz": 192.901,
+      "constraint_mhz": 12,
+      "met": true
+    }
+  ],
+  "critical_paths": [
+    {
+      "from": "posedge clk$SB_IO_IN_$glb_clk",
+      "to": "posedge clk$SB_IO_IN_$glb_clk",
+      "delay_ns": 5.184,
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 0.54,
+          "from": {
+            "cell": "lane_SB_DFFESR_Q_11_D_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 2,
+            "y": 8
+          },
+          "to": {
+            "cell": "lane_SB_DFFESR_Q_11_D_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 2,
+            "y": 8
+          },
+          "spans": [
+            {
+              "path": "tally_lane.vhd",
+              "line": 22,
+              "column": 5
+            },
+            {
+              "path": "tally.vhd",
+              "line": 23,
+              "column": 10
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.588,
+          "from": {
+            "cell": "lane_SB_DFFESR_Q_11_D_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 2,
+            "y": 8
+          },
+          "to": {
+            "cell": "mode_SB_LUT4_I3_O_SB_LUT4_O_LC",
+            "port": "I0",
+            "x": 2,
+            "y": 8
+          },
+          "net": "lane[10]",
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 23,
+              "column": 10
+            },
+            {
+              "path": "tally_lane.vhd",
+              "line": 22,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.448,
+          "from": {
+            "cell": "mode_SB_LUT4_I3_O_SB_LUT4_O_LC",
+            "port": "I0",
+            "x": 2,
+            "y": 8
+          },
+          "to": {
+            "cell": "mode_SB_LUT4_I3_O_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 2,
+            "y": 8
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 22,
+              "column": 10,
+              "end_line": 22,
+              "end_column": 14
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.588,
+          "from": {
+            "cell": "mode_SB_LUT4_I3_O_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 2,
+            "y": 8
+          },
+          "to": {
+            "cell": "ready_SB_LUT4_I1_I3_SB_LUT4_O_1_LC",
+            "port": "I1",
+            "x": 1,
+            "y": 7
+          },
+          "net": "mode_SB_LUT4_I3_O[1]",
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 22,
+              "column": 10,
+              "end_line": 22,
+              "end_column": 14
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.399,
+          "from": {
+            "cell": "ready_SB_LUT4_I1_I3_SB_LUT4_O_1_LC",
+            "port": "I1",
+            "x": 1,
+            "y": 7
+          },
+          "to": {
+            "cell": "ready_SB_LUT4_I1_I3_SB_LUT4_O_1_LC",
+            "port": "O",
+            "x": 1,
+            "y": 7
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 16,
+              "column": 5,
+              "end_line": 16,
+              "end_column": 10
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.588,
+          "from": {
+            "cell": "ready_SB_LUT4_I1_I3_SB_LUT4_O_1_LC",
+            "port": "O",
+            "x": 1,
+            "y": 7
+          },
+          "to": {
+            "cell": "ready_SB_LUT4_I1_LC",
+            "port": "I3",
+            "x": 1,
+            "y": 7
+          },
+          "net": "ready_SB_LUT4_I1_I3[3]",
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 16,
+              "column": 5,
+              "end_line": 16,
+              "end_column": 10
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.315,
+          "from": {
+            "cell": "ready_SB_LUT4_I1_LC",
+            "port": "I3",
+            "x": 1,
+            "y": 7
+          },
+          "to": {
+            "cell": "ready_SB_LUT4_I1_LC",
+            "port": "O",
+            "x": 1,
+            "y": 7
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 16,
+              "column": 5,
+              "end_line": 16,
+              "end_column": 10
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.618,
+          "from": {
+            "cell": "ready_SB_LUT4_I1_LC",
+            "port": "O",
+            "x": 1,
+            "y": 7
+          },
+          "to": {
+            "cell": "mode_SB_DFFESR_Q_1_DFFLC",
+            "port": "CEN",
+            "x": 1,
+            "y": 6
+          },
+          "net": "ready_SB_LUT4_I1_O",
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 16,
+              "column": 5,
+              "end_line": 16,
+              "end_column": 10
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0.1,
+          "from": {
+            "cell": "mode_SB_DFFESR_Q_1_DFFLC",
+            "port": "CEN",
+            "x": 1,
+            "y": 6
+          },
+          "to": {
+            "cell": "mode_SB_DFFESR_Q_1_DFFLC",
+            "port": "CEN",
+            "x": 1,
+            "y": 6
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 38,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "<async>",
+      "to": "posedge clk$SB_IO_IN_$glb_clk",
+      "delay_ns": 4.686,
+      "hops": [
+        {
+          "type": "source",
+          "delay_ns": 0,
+          "from": {
+            "cell": "hit[2]$sb_io",
+            "port": "D_IN_0",
+            "x": 0,
+            "y": 13
+          },
+          "to": {
+            "cell": "hit[2]$sb_io",
+            "port": "D_IN_0",
+            "x": 0,
+            "y": 13
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 14,
+              "column": 5,
+              "end_line": 14,
+              "end_column": 8
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.603,
+          "from": {
+            "cell": "hit[2]$sb_io",
+            "port": "D_IN_0",
+            "x": 0,
+            "y": 13
+          },
+          "to": {
+            "cell": "ready_SB_LUT4_I1_I3_SB_LUT4_O_LC",
+            "port": "I1",
+            "x": 1,
+            "y": 7
+          },
+          "net": "hit[2]$SB_IO_IN",
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 28,
+              "column": 17
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.399,
+          "from": {
+            "cell": "ready_SB_LUT4_I1_I3_SB_LUT4_O_LC",
+            "port": "I1",
+            "x": 1,
+            "y": 7
+          },
+          "to": {
+            "cell": "ready_SB_LUT4_I1_I3_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 1,
+            "y": 7
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 16,
+              "column": 5,
+              "end_line": 16,
+              "end_column": 10
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.588,
+          "from": {
+            "cell": "ready_SB_LUT4_I1_I3_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 1,
+            "y": 7
+          },
+          "to": {
+            "cell": "ready_SB_LUT4_I1_LC",
+            "port": "I2",
+            "x": 1,
+            "y": 7
+          },
+          "net": "ready_SB_LUT4_I1_I3[2]",
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 16,
+              "column": 5,
+              "end_line": 16,
+              "end_column": 10
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.378,
+          "from": {
+            "cell": "ready_SB_LUT4_I1_LC",
+            "port": "I2",
+            "x": 1,
+            "y": 7
+          },
+          "to": {
+            "cell": "ready_SB_LUT4_I1_LC",
+            "port": "O",
+            "x": 1,
+            "y": 7
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 16,
+              "column": 5,
+              "end_line": 16,
+              "end_column": 10
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.618,
+          "from": {
+            "cell": "ready_SB_LUT4_I1_LC",
+            "port": "O",
+            "x": 1,
+            "y": 7
+          },
+          "to": {
+            "cell": "mode_SB_DFFESR_Q_1_DFFLC",
+            "port": "CEN",
+            "x": 1,
+            "y": 6
+          },
+          "net": "ready_SB_LUT4_I1_O",
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 16,
+              "column": 5,
+              "end_line": 16,
+              "end_column": 10
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0.1,
+          "from": {
+            "cell": "mode_SB_DFFESR_Q_1_DFFLC",
+            "port": "CEN",
+            "x": 1,
+            "y": 6
+          },
+          "to": {
+            "cell": "mode_SB_DFFESR_Q_1_DFFLC",
+            "port": "CEN",
+            "x": 1,
+            "y": 6
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 38,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "posedge clk$SB_IO_IN_$glb_clk",
+      "to": "<async>",
+      "delay_ns": 3.018,
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 0.54,
+          "from": {
+            "cell": "n99_SB_DFFSR_Q_D_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 1,
+            "y": 8
+          },
+          "to": {
+            "cell": "n99_SB_DFFSR_Q_D_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 1,
+            "y": 8
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 38,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.588,
+          "from": {
+            "cell": "n99_SB_DFFSR_Q_D_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 1,
+            "y": 8
+          },
+          "to": {
+            "cell": "n95_SB_LUT4_I3_LC",
+            "port": "I1",
+            "x": 1,
+            "y": 9
+          },
+          "net": "n106[1]",
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 38,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.399,
+          "from": {
+            "cell": "n95_SB_LUT4_I3_LC",
+            "port": "I1",
+            "x": 1,
+            "y": 9
+          },
+          "to": {
+            "cell": "n95_SB_LUT4_I3_LC",
+            "port": "O",
+            "x": 1,
+            "y": 9
+          },
+          "spans": []
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.588,
+          "from": {
+            "cell": "n95_SB_LUT4_I3_LC",
+            "port": "O",
+            "x": 1,
+            "y": 9
+          },
+          "to": {
+            "cell": "parity_SB_LUT4_O_LC",
+            "port": "I3",
+            "x": 1,
+            "y": 9
+          },
+          "net": "n95_SB_LUT4_I3_O[3]",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.315,
+          "from": {
+            "cell": "parity_SB_LUT4_O_LC",
+            "port": "I3",
+            "x": 1,
+            "y": 9
+          },
+          "to": {
+            "cell": "parity_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 1,
+            "y": 9
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 17,
+              "column": 5,
+              "end_line": 17,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.588,
+          "from": {
+            "cell": "parity_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 1,
+            "y": 9
+          },
+          "to": {
+            "cell": "parity$sb_io",
+            "port": "D_OUT_0",
+            "x": 0,
+            "y": 8
+          },
+          "net": "parity$SB_IO_OUT",
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 17,
+              "column": 5,
+              "end_line": 17,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        }
+      ]
+    }
+  ]
+}

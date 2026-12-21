@@ -1,0 +1,949 @@
+{
+  "schema": 1,
+  "gohard": "oracle",
+  "target": "ecp5",
+  "top": "tally",
+  "generics": [],
+  "part": {
+    "name": "LFE5U-25F-6BG381C",
+    "family": "ecp5",
+    "device": "25k",
+    "package": "CABGA381",
+    "speed": "6"
+  },
+  "frontend": "ghdl",
+  "seed": 1,
+  "threads": 1,
+  "inputs": [
+    {
+      "path": "tally_pkg.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "0b0b0d2fd8cec2d20a5b21be39fd63211bf1db8fe23ea60fd789e0811c8cb0e2"
+    },
+    {
+      "path": "tally_lane.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "c81a4eed4d2ed00c10991632e81b0968f8a0728f064fd47f29778b209d441d6e"
+    },
+    {
+      "path": "tally.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "2255d35cfe17a2b682e74cbec9e2fbb43007a61ea48077af096cf5a5b6e5be3e"
+    },
+    {
+      "path": "ecp5.lpf",
+      "role": "constraints",
+      "sha256": "fcddf82342d9740342e5bcac8e9cd1fef4e593f4515a980be98e8925853cc7b9"
+    }
+  ],
+  "tools": [
+    {
+      "name": "ecppack",
+      "version": "1.4-12-ge821bcb"
+    },
+    {
+      "name": "ghdl",
+      "version": "6.1.0"
+    },
+    {
+      "name": "nextpnr-ecp5",
+      "version": "0.11.1"
+    },
+    {
+      "name": "yosys",
+      "version": "0.72+post (git sha1 v0.72)"
+    }
+  ],
+  "commands": [
+    [
+      "ghdl",
+      "--synth",
+      "--out=verilog",
+      "--std=08",
+      "--work=work",
+      "tally_pkg.vhd",
+      "tally_lane.vhd",
+      "tally.vhd",
+      "-e",
+      "tally"
+    ],
+    [
+      "yosys",
+      "-q",
+      "-T",
+      "-p",
+      "read_verilog .gohard/impl/ecp5/design.v; synth_ecp5 -top tally -json .gohard/impl/ecp5/netlist.json"
+    ],
+    [
+      "nextpnr-ecp5",
+      "--25k",
+      "--package",
+      "CABGA381",
+      "--speed",
+      "6",
+      "--lpf",
+      "ecp5.lpf",
+      "--textcfg",
+      ".gohard/impl/ecp5/design.config",
+      "--json",
+      ".gohard/impl/ecp5/netlist.json",
+      "--write",
+      ".gohard/impl/ecp5/placed.json",
+      "--report",
+      ".gohard/impl/ecp5/report.json",
+      "--detailed-timing-report",
+      "--seed",
+      "1",
+      "--threads",
+      "1",
+      "--timing-allow-fail"
+    ],
+    [
+      "ecppack",
+      ".gohard/impl/ecp5/design.config",
+      ".gohard/impl/ecp5/design.bit"
+    ]
+  ],
+  "bitstream": {
+    "path": "design.bit",
+    "size": 582369,
+    "sha256": "4f6fd440634da92f740c92af5e5a0b70045c6890f01de23ea82063ba61c00aba"
+  },
+  "netlist_sha256": "f4f6558577a101963526968ed69fca542c115c81f4e11c184b5a3839716ecf50",
+  "report_sha256": "19e835ad115e345d76c979d0b2afb67b7c8f50946e765a5bf38a1b9e439cdbc3",
+  "placed_sha256": "2814c04b27789ad2665eb8afab764cc9a4fb5f9d99027f6e6dcf5872ab35f8b9",
+  "placement_sha256": "a40fc12d0ec8dc86206a87664cd0d884c4afeefbd6231a89ef4c6bde5927f97a",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "hit",
+      "direction": "input",
+      "width": 3
+    },
+    {
+      "name": "parity",
+      "direction": "output",
+      "width": 1
+    },
+    {
+      "name": "ready",
+      "direction": "output",
+      "width": 1
+    },
+    {
+      "name": "rst",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "total",
+      "direction": "output",
+      "width": 6
+    }
+  ],
+  "cells": [
+    {
+      "type": "CCU2C",
+      "count": 3
+    },
+    {
+      "type": "LUT4",
+      "count": 35
+    },
+    {
+      "type": "PFUMX",
+      "count": 2
+    },
+    {
+      "type": "TRELLIS_FF",
+      "count": 20
+    }
+  ],
+  "utilization": [
+    {
+      "bel": "ALU54B",
+      "used": 0,
+      "available": 14
+    },
+    {
+      "bel": "CLKDIVF",
+      "used": 0,
+      "available": 4
+    },
+    {
+      "bel": "DCCA",
+      "used": 1,
+      "available": 56
+    },
+    {
+      "bel": "DCSC",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "DCUA",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "DDRDLL",
+      "used": 0,
+      "available": 4
+    },
+    {
+      "bel": "DLLDELD",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "DP16KD",
+      "used": 0,
+      "available": 56
+    },
+    {
+      "bel": "DQSBUFM",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "DTR",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ECLKBRIDGECS",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "ECLKSYNCB",
+      "used": 0,
+      "available": 10
+    },
+    {
+      "bel": "EHXPLLL",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "EXTREFB",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "GSR",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "IOLOGIC",
+      "used": 0,
+      "available": 128
+    },
+    {
+      "bel": "JTAGG",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "MULT18X18D",
+      "used": 0,
+      "available": 28
+    },
+    {
+      "bel": "OSCG",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "PCSCLKDIV",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SEDGA",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "SIOLOGIC",
+      "used": 0,
+      "available": 69
+    },
+    {
+      "bel": "TRELLIS_COMB",
+      "used": 47,
+      "available": 24288
+    },
+    {
+      "bel": "TRELLIS_ECLKBUF",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "TRELLIS_FF",
+      "used": 20,
+      "available": 24288
+    },
+    {
+      "bel": "TRELLIS_IO",
+      "used": 13,
+      "available": 197
+    },
+    {
+      "bel": "TRELLIS_RAMW",
+      "used": 0,
+      "available": 3036
+    },
+    {
+      "bel": "USRMCLK",
+      "used": 0,
+      "available": 1
+    }
+  ],
+  "clocks": [
+    {
+      "net": "$glbnet$clk$TRELLIS_IO_IN",
+      "signal": "clk",
+      "achieved_mhz": 256.148,
+      "constraint_mhz": 25,
+      "met": true
+    }
+  ],
+  "critical_paths": [
+    {
+      "from": "posedge $glbnet$clk$TRELLIS_IO_IN",
+      "to": "posedge $glbnet$clk$TRELLIS_IO_IN",
+      "delay_ns": 3.904,
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 0.525,
+          "from": {
+            "cell": "lanes_g[1]_u_lane.n158_TRELLIS_FF_Q_2",
+            "port": "Q",
+            "x": 3,
+            "y": 15
+          },
+          "to": {
+            "cell": "lanes_g[1]_u_lane.n158_TRELLIS_FF_Q_2",
+            "port": "Q",
+            "x": 3,
+            "y": 15
+          },
+          "spans": [
+            {
+              "path": "tally_lane.vhd",
+              "line": 22,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.957,
+          "from": {
+            "cell": "lanes_g[1]_u_lane.n158_TRELLIS_FF_Q_2",
+            "port": "Q",
+            "x": 3,
+            "y": 15
+          },
+          "to": {
+            "cell": "n99_TRELLIS_FF_Q_DI_CCU2C_S1_A1_LUT4_Z",
+            "port": "B",
+            "x": 3,
+            "y": 15
+          },
+          "net": "lanes_g[1]_u_lane.n158[1]",
+          "spans": [
+            {
+              "path": "tally_lane.vhd",
+              "line": 22,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.236,
+          "from": {
+            "cell": "n99_TRELLIS_FF_Q_DI_CCU2C_S1_A1_LUT4_Z",
+            "port": "B",
+            "x": 3,
+            "y": 15
+          },
+          "to": {
+            "cell": "n99_TRELLIS_FF_Q_DI_CCU2C_S1_A1_LUT4_Z",
+            "port": "F",
+            "x": 3,
+            "y": 15
+          },
+          "spans": []
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.064,
+          "from": {
+            "cell": "n99_TRELLIS_FF_Q_DI_CCU2C_S1_A1_LUT4_Z",
+            "port": "F",
+            "x": 3,
+            "y": 15
+          },
+          "to": {
+            "cell": "n99_TRELLIS_FF_Q_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "A",
+            "x": 3,
+            "y": 16
+          },
+          "net": "n99_TRELLIS_FF_Q_DI_CCU2C_S1_A1",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.447,
+          "from": {
+            "cell": "n99_TRELLIS_FF_Q_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "A",
+            "x": 3,
+            "y": 16
+          },
+          "to": {
+            "cell": "n99_TRELLIS_FF_Q_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCO",
+            "x": 3,
+            "y": 16
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 38,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n99_TRELLIS_FF_Q_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCO",
+            "x": 3,
+            "y": 16
+          },
+          "to": {
+            "cell": "n95_TRELLIS_FF_Q_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCI",
+            "x": 3,
+            "y": 16
+          },
+          "net": "n99_TRELLIS_FF_Q_DI_CCU2C_S1_COUT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "n95_TRELLIS_FF_Q_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCI",
+            "x": 3,
+            "y": 16
+          },
+          "to": {
+            "cell": "n95_TRELLIS_FF_Q_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCO",
+            "x": 3,
+            "y": 16
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 38,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n95_TRELLIS_FF_Q_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCO",
+            "x": 3,
+            "y": 16
+          },
+          "to": {
+            "cell": "n95_TRELLIS_FF_Q_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCI",
+            "x": 3,
+            "y": 16
+          },
+          "net": "n95_TRELLIS_FF_Q_DI_CCU2C_S1$CCU2_FCI_INT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n95_TRELLIS_FF_Q_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCI",
+            "x": 3,
+            "y": 16
+          },
+          "to": {
+            "cell": "n95_TRELLIS_FF_Q_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCO",
+            "x": 3,
+            "y": 16
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 38,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n95_TRELLIS_FF_Q_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCO",
+            "x": 3,
+            "y": 16
+          },
+          "to": {
+            "cell": "n93_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 3,
+            "y": 16
+          },
+          "net": "n95_TRELLIS_FF_Q_DI_CCU2C_S1_COUT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "n93_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 3,
+            "y": 16
+          },
+          "to": {
+            "cell": "n93_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 3,
+            "y": 16
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 38,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n93_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 3,
+            "y": 16
+          },
+          "to": {
+            "cell": "n93_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 3,
+            "y": 16
+          },
+          "net": "n93_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_FCI_INT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.403,
+          "from": {
+            "cell": "n93_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 3,
+            "y": 16
+          },
+          "to": {
+            "cell": "n93_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "F",
+            "x": 3,
+            "y": 16
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 38,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.13,
+          "from": {
+            "cell": "n93_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "F",
+            "x": 3,
+            "y": 16
+          },
+          "to": {
+            "cell": "n89_TRELLIS_FF_Q",
+            "port": "DI",
+            "x": 3,
+            "y": 16
+          },
+          "net": "n93_TRELLIS_FF_Q_DI_CCU2C_S0_S1",
+          "spans": []
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n89_TRELLIS_FF_Q",
+            "port": "DI",
+            "x": 3,
+            "y": 16
+          },
+          "to": {
+            "cell": "n89_TRELLIS_FF_Q",
+            "port": "DI",
+            "x": 3,
+            "y": 16
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 38,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "<async>",
+      "to": "posedge $glbnet$clk$TRELLIS_IO_IN",
+      "delay_ns": 2.941,
+      "hops": [
+        {
+          "type": "source",
+          "delay_ns": 0,
+          "from": {
+            "cell": "hit[2]$tr_io",
+            "port": "O",
+            "x": 0,
+            "y": 17
+          },
+          "to": {
+            "cell": "hit[2]$tr_io",
+            "port": "O",
+            "x": 0,
+            "y": 17
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 14,
+              "column": 5,
+              "end_line": 14,
+              "end_column": 8
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.543,
+          "from": {
+            "cell": "hit[2]$tr_io",
+            "port": "O",
+            "x": 0,
+            "y": 17
+          },
+          "to": {
+            "cell": "hit_LUT4_D",
+            "port": "C",
+            "x": 2,
+            "y": 14
+          },
+          "net": "hit[2]$TRELLIS_IO_IN",
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 48,
+              "column": 28
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.401,
+          "from": {
+            "cell": "hit_LUT4_D",
+            "port": "C",
+            "x": 2,
+            "y": 14
+          },
+          "to": {
+            "cell": "hit_LUT4_D",
+            "port": "OFX",
+            "x": 2,
+            "y": 14
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 14,
+              "column": 5,
+              "end_line": 14,
+              "end_column": 8
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.376,
+          "from": {
+            "cell": "hit_LUT4_D",
+            "port": "OFX",
+            "x": 2,
+            "y": 14
+          },
+          "to": {
+            "cell": "n105_TRELLIS_FF_Q_CE_PFUMX_Z_BLUT_LUT4_Z",
+            "port": "M",
+            "x": 2,
+            "y": 14
+          },
+          "net": "hit_LUT4_D_Z_PFUMX_BLUT_Z[4]",
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 14,
+              "column": 5,
+              "end_line": 14,
+              "end_column": 8
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.256,
+          "from": {
+            "cell": "n105_TRELLIS_FF_Q_CE_PFUMX_Z_BLUT_LUT4_Z",
+            "port": "M",
+            "x": 2,
+            "y": 14
+          },
+          "to": {
+            "cell": "n105_TRELLIS_FF_Q_CE_PFUMX_Z_BLUT_LUT4_Z",
+            "port": "OFX",
+            "x": 2,
+            "y": 14
+          },
+          "spans": []
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.365,
+          "from": {
+            "cell": "n105_TRELLIS_FF_Q_CE_PFUMX_Z_BLUT_LUT4_Z",
+            "port": "OFX",
+            "x": 2,
+            "y": 14
+          },
+          "to": {
+            "cell": "n105_TRELLIS_FF_Q_1",
+            "port": "CE",
+            "x": 2,
+            "y": 14
+          },
+          "net": "n105_TRELLIS_FF_Q_CE",
+          "spans": []
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n105_TRELLIS_FF_Q_1",
+            "port": "CE",
+            "x": 2,
+            "y": 14
+          },
+          "to": {
+            "cell": "n105_TRELLIS_FF_Q_1",
+            "port": "CE",
+            "x": 2,
+            "y": 14
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 38,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "posedge $glbnet$clk$TRELLIS_IO_IN",
+      "to": "<async>",
+      "delay_ns": 3.682,
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 0.525,
+          "from": {
+            "cell": "n89_TRELLIS_FF_Q",
+            "port": "Q",
+            "x": 3,
+            "y": 16
+          },
+          "to": {
+            "cell": "n89_TRELLIS_FF_Q",
+            "port": "Q",
+            "x": 3,
+            "y": 16
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 38,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.903,
+          "from": {
+            "cell": "n89_TRELLIS_FF_Q",
+            "port": "Q",
+            "x": 3,
+            "y": 16
+          },
+          "to": {
+            "cell": "n89_LUT4_D",
+            "port": "D",
+            "x": 2,
+            "y": 16
+          },
+          "net": "n106[5]",
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 38,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.236,
+          "from": {
+            "cell": "n89_LUT4_D",
+            "port": "D",
+            "x": 2,
+            "y": 16
+          },
+          "to": {
+            "cell": "n89_LUT4_D",
+            "port": "F",
+            "x": 2,
+            "y": 16
+          },
+          "spans": []
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.419,
+          "from": {
+            "cell": "n89_LUT4_D",
+            "port": "F",
+            "x": 2,
+            "y": 16
+          },
+          "to": {
+            "cell": "parity_LUT4_Z",
+            "port": "D",
+            "x": 2,
+            "y": 16
+          },
+          "net": "n89_LUT4_D_Z[3]",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.236,
+          "from": {
+            "cell": "parity_LUT4_Z",
+            "port": "D",
+            "x": 2,
+            "y": 16
+          },
+          "to": {
+            "cell": "parity_LUT4_Z",
+            "port": "F",
+            "x": 2,
+            "y": 16
+          },
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 17,
+              "column": 5,
+              "end_line": 17,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.363,
+          "from": {
+            "cell": "parity_LUT4_Z",
+            "port": "F",
+            "x": 2,
+            "y": 16
+          },
+          "to": {
+            "cell": "parity$tr_io",
+            "port": "I",
+            "x": 0,
+            "y": 23
+          },
+          "net": "parity$TRELLIS_IO_OUT",
+          "spans": [
+            {
+              "path": "tally.vhd",
+              "line": 17,
+              "column": 5,
+              "end_line": 17,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        }
+      ]
+    }
+  ]
+}

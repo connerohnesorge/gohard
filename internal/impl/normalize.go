@@ -25,13 +25,17 @@ var (
 // techlib replaces the install folder in a techlib location.
 const techlib = "$YOSYS/"
 
-func normalize(b []byte) []byte {
+// Normalize takes the parts that depend on the machine out of a file a
+// tool wrote.
+func Normalize(b []byte) []byte {
 	b = techlibPath.ReplaceAllLiteral(b, []byte(techlib))
 	b = creator.ReplaceAll(b, []byte(`$1""`))
 	return threads.ReplaceAll(b, []byte(`$1""`))
 }
 
-func normalizeLog(b []byte) []byte {
+// NormalizeLog is Normalize for a tool's log, whose run times it also
+// takes out.
+func NormalizeLog(b []byte) []byte {
 	b = techlibPath.ReplaceAllLiteral(b, []byte(techlib))
 	b = logTimes.ReplaceAll(b, []byte("*$1"))
 	return routerTimes.ReplaceAll(b, []byte("$1*|"))

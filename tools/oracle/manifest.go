@@ -23,8 +23,9 @@ const manifestPath = "testdata/corpus/corpus.yaml"
 // manifest is the part of corpus.yaml the oracle reads. Unknown keys
 // are ignored here; the corpus gate owns the schema.
 type manifest struct {
-	Designs    []design   `yaml:"designs"`
-	Regression []regEntry `yaml:"regression"`
+	Designs    []design     `yaml:"designs"`
+	Regression []regEntry   `yaml:"regression"`
+	FPGA       []fpgaDesign `yaml:"fpga"`
 }
 
 // design is a corpus design; Inputs are the checked-in data files it
@@ -143,7 +144,7 @@ func readRepo(root, rel string) ([]byte, error) {
 
 // entryRef names one hash field of one corpus.yaml entry.
 type entryRef struct {
-	List  string // "designs" or "regression"
+	List  string // "designs", "regression" or "fpga"
 	Name  string // the entry's name
 	Field string // the hash field, for example format_oracle_sha256
 	// After is the field the hash line is inserted after when the

@@ -1,0 +1,1612 @@
+{
+  "schema": 1,
+  "gohard": "oracle",
+  "target": "ecp5",
+  "top": "blinky",
+  "generics": [],
+  "part": {
+    "name": "LFE5U-25F-6BG381C",
+    "family": "ecp5",
+    "device": "25k",
+    "package": "CABGA381",
+    "speed": "6"
+  },
+  "frontend": "ghdl",
+  "seed": 1,
+  "threads": 1,
+  "inputs": [
+    {
+      "path": "blinky.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "5da6a1353459fdd159dc433df82f7b23b7832c498895c1a86317290f3d4dd827"
+    },
+    {
+      "path": "ecp5.lpf",
+      "role": "constraints",
+      "sha256": "31920c5b2e288b6b2dd104441fa69eb113c6348a590d6e994194ce4418c5cfd1"
+    }
+  ],
+  "tools": [
+    {
+      "name": "ecppack",
+      "version": "1.4-12-ge821bcb"
+    },
+    {
+      "name": "ghdl",
+      "version": "6.1.0"
+    },
+    {
+      "name": "nextpnr-ecp5",
+      "version": "0.11.1"
+    },
+    {
+      "name": "yosys",
+      "version": "0.72+post (git sha1 v0.72)"
+    }
+  ],
+  "commands": [
+    [
+      "ghdl",
+      "--synth",
+      "--out=verilog",
+      "--std=08",
+      "--work=work",
+      "blinky.vhd",
+      "-e",
+      "blinky"
+    ],
+    [
+      "yosys",
+      "-q",
+      "-T",
+      "-p",
+      "read_verilog .gohard/impl/ecp5/design.v; synth_ecp5 -top blinky -json .gohard/impl/ecp5/netlist.json"
+    ],
+    [
+      "nextpnr-ecp5",
+      "--25k",
+      "--package",
+      "CABGA381",
+      "--speed",
+      "6",
+      "--lpf",
+      "ecp5.lpf",
+      "--textcfg",
+      ".gohard/impl/ecp5/design.config",
+      "--json",
+      ".gohard/impl/ecp5/netlist.json",
+      "--write",
+      ".gohard/impl/ecp5/placed.json",
+      "--report",
+      ".gohard/impl/ecp5/report.json",
+      "--detailed-timing-report",
+      "--seed",
+      "1",
+      "--threads",
+      "1",
+      "--timing-allow-fail"
+    ],
+    [
+      "ecppack",
+      ".gohard/impl/ecp5/design.config",
+      ".gohard/impl/ecp5/design.bit"
+    ]
+  ],
+  "bitstream": {
+    "path": "design.bit",
+    "size": 582369,
+    "sha256": "9260932aeff4339c3bce2d54ae2c3658ec34e4859cebf13f0a77efc5c61ca90c"
+  },
+  "netlist_sha256": "705b64cd6bebf74f9054a58c5a287f88f2686e25aa7ffd8fe51cb8e682374a6d",
+  "report_sha256": "491c409dae0d795ea1192b4d152eae614c47a68a4d61110b2decadebc2853eae",
+  "placed_sha256": "77e59cdd0d94c9b276561a7d6c007c504c345415aea06c301b18a128d1d16ff4",
+  "placement_sha256": "e1dbec151ab6dd7dd65089875212b3638ff66c666356d91c6bdce150773c30d3",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "led",
+      "direction": "output",
+      "width": 1
+    }
+  ],
+  "cells": [
+    {
+      "type": "CCU2C",
+      "count": 12
+    },
+    {
+      "type": "LUT4",
+      "count": 1
+    },
+    {
+      "type": "TRELLIS_FF",
+      "count": 24
+    }
+  ],
+  "utilization": [
+    {
+      "bel": "ALU54B",
+      "used": 0,
+      "available": 14
+    },
+    {
+      "bel": "CLKDIVF",
+      "used": 0,
+      "available": 4
+    },
+    {
+      "bel": "DCCA",
+      "used": 1,
+      "available": 56
+    },
+    {
+      "bel": "DCSC",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "DCUA",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "DDRDLL",
+      "used": 0,
+      "available": 4
+    },
+    {
+      "bel": "DLLDELD",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "DP16KD",
+      "used": 0,
+      "available": 56
+    },
+    {
+      "bel": "DQSBUFM",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "DTR",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ECLKBRIDGECS",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "ECLKSYNCB",
+      "used": 0,
+      "available": 10
+    },
+    {
+      "bel": "EHXPLLL",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "EXTREFB",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "GSR",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "IOLOGIC",
+      "used": 0,
+      "available": 128
+    },
+    {
+      "bel": "JTAGG",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "MULT18X18D",
+      "used": 0,
+      "available": 28
+    },
+    {
+      "bel": "OSCG",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "PCSCLKDIV",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SEDGA",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "SIOLOGIC",
+      "used": 0,
+      "available": 69
+    },
+    {
+      "bel": "TRELLIS_COMB",
+      "used": 31,
+      "available": 24288
+    },
+    {
+      "bel": "TRELLIS_ECLKBUF",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "TRELLIS_FF",
+      "used": 24,
+      "available": 24288
+    },
+    {
+      "bel": "TRELLIS_IO",
+      "used": 2,
+      "available": 197
+    },
+    {
+      "bel": "TRELLIS_RAMW",
+      "used": 0,
+      "available": 3036
+    },
+    {
+      "bel": "USRMCLK",
+      "used": 0,
+      "available": 1
+    }
+  ],
+  "clocks": [
+    {
+      "net": "$glbnet$clk$TRELLIS_IO_IN",
+      "signal": "clk",
+      "achieved_mhz": 306.56,
+      "constraint_mhz": 25,
+      "met": true
+    }
+  ],
+  "critical_paths": [
+    {
+      "from": "posedge $glbnet$clk$TRELLIS_IO_IN",
+      "to": "posedge $glbnet$clk$TRELLIS_IO_IN",
+      "delay_ns": 3.262,
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 0.525,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_1",
+            "port": "Q",
+            "x": 66,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_1",
+            "port": "Q",
+            "x": 66,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.976,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_1",
+            "port": "Q",
+            "x": 66,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_2_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "B",
+            "x": 67,
+            "y": 47
+          },
+          "net": "n9[0]",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.447,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_2_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "B",
+            "x": 67,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_2_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCO",
+            "x": 67,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_2_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCO",
+            "x": 67,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_2_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCI",
+            "x": 67,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_2_DI_CCU2C_S1$CCU2_FCI_INT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_2_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCI",
+            "x": 67,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_2_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCO",
+            "x": 67,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_2_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCO",
+            "x": 67,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_3_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 67,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_2_DI_CCU2C_S1_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_3_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 67,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_3_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 67,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_3_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 67,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_3_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 67,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_3_DI_CCU2C_S0$CCU2_FCI_INT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_3_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 67,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_3_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 67,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_3_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 67,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_5_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 67,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_3_DI_CCU2C_S0_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_5_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 67,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_5_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 67,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_5_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 67,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_5_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 67,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_5_DI_CCU2C_S0$CCU2_FCI_INT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_5_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 67,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_5_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 67,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_5_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 67,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_7_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_5_DI_CCU2C_S0_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_7_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_7_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_7_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_7_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_7_DI_CCU2C_S0$CCU2_FCI_INT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_7_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_7_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_7_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_10_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_7_DI_CCU2C_S0_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_10_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_10_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_10_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_10_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_10_DI_CCU2C_S1$CCU2_FCI_INT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_10_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_10_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_10_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_11_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_10_DI_CCU2C_S1_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_11_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_11_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_11_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_11_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_11_DI_CCU2C_S0$CCU2_FCI_INT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_11_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_11_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_11_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_13_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_11_DI_CCU2C_S0_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_13_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_13_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_13_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_13_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_13_DI_CCU2C_S0$CCU2_FCI_INT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_13_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_13_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_13_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_15_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_13_DI_CCU2C_S0_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_15_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_15_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_15_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_15_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_15_DI_CCU2C_S0$CCU2_FCI_INT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_15_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_15_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_15_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_17_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_15_DI_CCU2C_S0_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_17_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_17_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_17_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_17_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_17_DI_CCU2C_S0$CCU2_FCI_INT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_17_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_17_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_17_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_19_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_17_DI_CCU2C_S0_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_19_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_19_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_19_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_19_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_19_DI_CCU2C_S0$CCU2_FCI_INT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_19_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "n9_TRELLIS_FF_Q_19_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "n9_TRELLIS_FF_Q_19_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "led_CCU2C_B1_CIN_CCU2C_COUT$CCU2_COMB0",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "net": "n9_TRELLIS_FF_Q_19_DI_CCU2C_S0_COUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "led_CCU2C_B1_CIN_CCU2C_COUT$CCU2_COMB0",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "led_CCU2C_B1_CIN_CCU2C_COUT$CCU2_COMB0",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "led_CCU2C_B1_CIN_CCU2C_COUT$CCU2_COMB0",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "led_CCU2C_B1_CIN_CCU2C_COUT$CCU2_COMB1",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "net": "led_CCU2C_B1_CIN_CCU2C_COUT$CCU2_FCI_INT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 11,
+              "column": 5,
+              "end_line": 11,
+              "end_column": 8
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "led_CCU2C_B1_CIN_CCU2C_COUT$CCU2_COMB1",
+            "port": "FCI",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "led_CCU2C_B1_CIN_CCU2C_COUT$CCU2_COMB1",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "led_CCU2C_B1_CIN_CCU2C_COUT$CCU2_COMB1",
+            "port": "FCO",
+            "x": 69,
+            "y": 47
+          },
+          "to": {
+            "cell": "led_CCU2C_B1$CCU2_COMB0",
+            "port": "FCI",
+            "x": 70,
+            "y": 47
+          },
+          "net": "led_CCU2C_B1_CIN",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "led_CCU2C_B1$CCU2_COMB0",
+            "port": "FCI",
+            "x": 70,
+            "y": 47
+          },
+          "to": {
+            "cell": "led_CCU2C_B1$CCU2_COMB0",
+            "port": "FCO",
+            "x": 70,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "led_CCU2C_B1$CCU2_COMB0",
+            "port": "FCO",
+            "x": 70,
+            "y": 47
+          },
+          "to": {
+            "cell": "led_CCU2C_B1$CCU2_COMB1",
+            "port": "FCI",
+            "x": 70,
+            "y": 47
+          },
+          "net": "led_CCU2C_B1$CCU2_FCI_INT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 11,
+              "column": 5,
+              "end_line": 11,
+              "end_column": 8
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.403,
+          "from": {
+            "cell": "led_CCU2C_B1$CCU2_COMB1",
+            "port": "FCI",
+            "x": 70,
+            "y": 47
+          },
+          "to": {
+            "cell": "led_CCU2C_B1$CCU2_COMB1",
+            "port": "F",
+            "x": 70,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            },
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.13,
+          "from": {
+            "cell": "led_CCU2C_B1$CCU2_COMB1",
+            "port": "F",
+            "x": 70,
+            "y": 47
+          },
+          "to": {
+            "cell": "led_TRELLIS_FF_Q",
+            "port": "DI",
+            "x": 70,
+            "y": 47
+          },
+          "net": "led_CCU2C_B1_S1",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 21,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0,
+          "from": {
+            "cell": "led_TRELLIS_FF_Q",
+            "port": "DI",
+            "x": 70,
+            "y": 47
+          },
+          "to": {
+            "cell": "led_TRELLIS_FF_Q",
+            "port": "DI",
+            "x": 70,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "posedge $glbnet$clk$TRELLIS_IO_IN",
+      "to": "<async>",
+      "delay_ns": 1.524,
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 0.525,
+          "from": {
+            "cell": "led_TRELLIS_FF_Q",
+            "port": "Q",
+            "x": 70,
+            "y": 47
+          },
+          "to": {
+            "cell": "led_TRELLIS_FF_Q",
+            "port": "Q",
+            "x": 70,
+            "y": 47
+          },
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 11,
+              "column": 5,
+              "end_line": 11,
+              "end_column": 8
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.999,
+          "from": {
+            "cell": "led_TRELLIS_FF_Q",
+            "port": "Q",
+            "x": 70,
+            "y": 47
+          },
+          "to": {
+            "cell": "led$tr_io",
+            "port": "I",
+            "x": 72,
+            "y": 47
+          },
+          "net": "led$TRELLIS_IO_OUT",
+          "spans": [
+            {
+              "path": "blinky.vhd",
+              "line": 20,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -78,7 +78,7 @@ func (r *report) clocks(l *locator) []Clock {
 		f := r.Fmax[net]
 		c := Clock{Net: net, AchievedMHz: ps(f.Achieved),
 			ConstraintMHz: ps(f.Constraint), Met: f.Achieved >= f.Constraint}
-		if s, ok := l.signal(net); ok {
+		if s, ok := l.signal(l.netlist.clockName(net)); ok {
 			c.Signal = s.Name
 		}
 		out = append(out, c)
