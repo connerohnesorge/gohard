@@ -64,8 +64,8 @@ type SimResult struct {
 	// Run are the run's own diagnostics (elaboration, simulation,
 	// races), published with the source "gohard-sim".
 	Run []diag.Diagnostic
-	// Trace is the encoded native trace, nil when the run gave none.
-	Trace []byte
+	// Trace is the files of the trace, nil when the run gave none.
+	Trace *trace.Files
 	// Write reports that the trace and repro file are written (no tool
 	// error), as gohard check --sim does.
 	Write bool
@@ -246,7 +246,7 @@ type (
 	WriteRun struct {
 		Root   string
 		Trace  string // root-relative slash path; "" for none
-		Data   []byte
+		Files  trace.Files
 		Header repro.Header
 	}
 	// OpenWaveform asks the shell to run waveform.Open on Trace (an
@@ -492,13 +492,14 @@ func (s *State) simDone(o *out, w work, d simDone) {
 		diags: d.res.Run, repro: repro.FileName(d.tb, seed),
 		asserts: rep.Asserts}
 	if d.res.Write && s.root != "" {
+		var files trace.Files
 		if d.res.Trace != nil {
-			run.trace = rep.Trace
+			run.trace, files = rep.Trace, *d.res.Trace
 		}
 		h := s.reproHeader(d.tb, seed)
 		h.Inputs = slices.Clone(d.res.Inputs)
 		h.Listings = slices.Clone(d.res.Listings)
-		o.do(WriteRun{Root: s.root, Trace: run.trace, Data: d.res.Trace,
+		o.do(WriteRun{Root: s.root, Trace: run.trace, Files: files,
 			Header: h})
 	}
 	s.runs = cloneSet(s.runs, d.tb, run)

@@ -204,8 +204,8 @@ func (d *Driver) performSim(e Effect) {
 		var msg string
 		if e.Trace != "" {
 			name := filepath.Join(e.Root, filepath.FromSlash(e.Trace))
-			if err := trace.WriteFile(d.env.FS, name,
-				e.Data); err != nil {
+			if err := trace.WriteFiles(d.env.FS, name,
+				e.Files); err != nil {
 				msg = e.Trace + ": " + err.Error()
 			}
 		}

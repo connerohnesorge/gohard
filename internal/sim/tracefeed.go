@@ -145,10 +145,10 @@ func (k *Kernel) beginTrace() error {
 	d.Types = tt.types
 	for _, p := range k.m.Processes {
 		d.Processes = append(d.Processes, trace.Process{Path: p.Path,
-			Modeled: p.Modeled})
+			Modeled: p.Modeled, Src: p.Src.traceSrc()})
 	}
 	return w.Begin(trace.Header{Testbench: k.m.Testbench,
-		Seed: k.opts.Seed}, d)
+		Seed: k.opts.Seed, NonReproducible: k.opts.NonReproducible}, d)
 }
 
 // declare adds the trace signals of the value shape v at leaf offset

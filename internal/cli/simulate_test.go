@@ -2,8 +2,13 @@ package cli
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
+
+	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
 
 // TestFindCandidate: matching is case-insensitive, a library prefix
@@ -23,33 +28,69 @@ func TestFindCandidate(t *testing.T) {
 	}
 }
 
-// TestDiffTraces: equal traces say so, and a difference names the
-// first differing line with both sides.
+// TestDiffTraces: equal traces say so, also when the recorded one is of
+// before #73 (no process source references); a difference names the
+// first differing line with both sides; and the chunks of a recorded
+// long trace are still there to compare with.
 func TestDiffTraces(t *testing.T) {
-	run := func(old, cur string) string {
+	const name = "/w/t.trace"
+	record := func(fsys env.FS, src string, edges, inline int,
+	) *trace.FileWriter {
+		t.Helper()
+		w := trace.NewFileWriter(fsys, name, trace.StreamOptions{
+			ChunkEntries: 8, Inline: inline})
+		err := w.Begin(trace.Header{Testbench: "tb"}, trace.Design{
+			Types: []trace.Type{{Name: "bit_t", Kind: trace.Logic}},
+			Signals: []trace.Signal{{Path: "tb.clk", Type: "bit_t",
+				Dir: trace.Internal}},
+			Processes: []trace.Process{{Path: "tb.p", Src: src}}})
+		for i := range edges {
+			err = errors.Join(err, w.Change(trace.Change{
+				Time: trace.Time(i), Process: 1,
+				Value: trace.Int(int64(2 + i%2))}))
+		}
+		if err = errors.Join(err, w.End(100)); err != nil {
+			t.Fatal(err)
+		}
+		return w
+	}
+	const src = "a.vhd:1.1-2.3"
+	run := func(oldSrc string, oldEdges, edges, inline int) string {
+		t.Helper()
+		fsys := simenv.New(simenv.Options{Dir: "/w"}).FS
+		if oldEdges >= 0 {
+			if err := record(fsys, oldSrc, oldEdges,
+				inline).Commit(); err != nil {
+				t.Fatal(err)
+			}
+		}
 		var buf bytes.Buffer
-		inv := &Invocation{stderr: &buf}
-		var o []byte
-		if old != "\x00" {
-			o = []byte(old)
+		inv := &Invocation{stderr: &buf, Env: env.Env{FS: fsys}}
+		if err := diffTraces(inv, "t.trace", name,
+			record(fsys, src, edges, inline)); err != nil {
+			t.Fatal(err)
 		}
-		diffTraces(inv, "t.trace", o, []byte(cur))
-		return inv.stderr.String()
+		return buf.String()
 	}
-	if got := run("a\nb\n", "a\nb\n"); !strings.Contains(got,
-		"matches") {
-		t.Errorf("equal: %q", got)
-	}
-	if got := run("\x00", "a\n"); !strings.Contains(got, "no recorded") {
-		t.Errorf("missing: %q", got)
-	}
-	got := run("a\nb\nc\n", "a\nx\nc\n")
-	for _, w := range []string{"line 2", `-"b"`, `+"x"`} {
-		if !strings.Contains(got, w) {
-			t.Errorf("diff %q lacks %q", got, w)
+	for _, c := range []struct {
+		src                string
+		old, edges, inline int
+		want               []string
+	}{
+		{src, 5, 5, 0, []string{"matches"}},
+		{"", 5, 5, 0, []string{"matches"}},
+		{"", 50, 50, -1, []string{"matches"}},
+		{src, -1, 5, 0, []string{"no recorded"}},
+		{src, 3, 5, 0, []string{"line 10", "-end of trace",
+			`+"3 0 tb.clk 1 p1"`}},
+		{"", 40, 30, -1, []string{"line 37",
+			`-"30 0 tb.clk 0 p1"`, "+end of trace"}},
+	} {
+		got := run(c.src, c.old, c.edges, c.inline)
+		for _, w := range c.want {
+			if !strings.Contains(got, w) {
+				t.Errorf("%+v: %q lacks %q", c, got, w)
+			}
 		}
-	}
-	if got := run("a\n", "a\nb\n"); !strings.Contains(got, "line 2") {
-		t.Errorf("longer: %q", got)
 	}
 }

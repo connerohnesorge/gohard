@@ -1,5 +1,5 @@
-gohard-trace 1
+gohard-trace 2
 testbench tb
 end 0
 scope tb instance tb(sim)
-process 1 tb._p0
+process 1 tb._p0 src tb.vhd:10.3-18.15

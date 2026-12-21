@@ -48,8 +48,8 @@ func runLSPSim(inv *Invocation) Result {
 	if len(runs) > 0 {
 		o := runs[0]
 		end := ""
-		if o.Trace != nil {
-			end = config.Time(o.Trace.Header.End).String()
+		if o.Recorded {
+			end = config.Time(o.End).String()
 		}
 		out = server.NewSimReport(o.Testbench, &o.Seed,
 			o.Status.String(), end, r.Diagnostics)

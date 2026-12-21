@@ -2,9 +2,11 @@ package simrun
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/sim"
+	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
 
 // errNoTrace stops race detection when a seed's run gave no trace.
@@ -20,6 +22,7 @@ func Races(o Options, seeds []uint64) []diag.Diagnostic {
 	if len(seeds) < 2 {
 		return nil
 	}
+	o.Stream = nil
 	var model *sim.Model
 	run := func(seed uint64) (sim.RaceRun, error) {
 		ro := o
@@ -51,4 +54,24 @@ func Races(o Options, seeds []uint64) []diag.Diagnostic {
 		return nil
 	}
 	return ds
+}
+
+// StreamRaces is Races of seed 0 and the finished run out of o, which
+// wrote to o.Stream. It records seed 0 without storing it and compares
+// the chunk hashes; only when they differ are both runs recorded in
+// memory to find the processes.
+func StreamRaces(o Options, out Outcome) []diag.Diagnostic {
+	if out.Seed == 0 || !out.Recorded {
+		return nil
+	}
+	ro := o
+	ro.Seed, ro.Coverage, ro.Orders = 0, false, nil
+	ro.Stream = trace.NewStreamWriter(trace.StreamOptions{
+		DumpScope: o.Sim.DumpScope})
+	ref := Run(ro)
+	if !ref.Recorded || ref.End == out.End &&
+		slices.Equal(ref.Chunks, out.Chunks) {
+		return nil
+	}
+	return Races(o, []uint64{0, out.Seed})
 }

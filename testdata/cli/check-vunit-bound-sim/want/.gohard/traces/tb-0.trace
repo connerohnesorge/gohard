@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench tb
 end 25000000
 type std_logic logic
@@ -11,9 +11,9 @@ signal tb.clk std_logic signal
 signal tb.u.a std_logic in
 signal tb.u.b std_logic in
 signal tb.u.clk std_logic in
-process 1 tb._p0
-process 2 tb._p1
-process 3 tb.u.v_dut@work._p0
+process 1 tb._p0 src tb.vhd:8.3-8.47
+process 2 tb._p1 src tb.vhd:9.3-12.15
+process 3 tb.u.v_dut@work._p0 src props.vhd:3.3-3.26
 0 0 tb.a 0 -
 0 0 tb.b 0 -
 0 0 tb.clk 0 -

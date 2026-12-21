@@ -241,8 +241,12 @@ func (t simTask) result(out simrun.Outcome) server.SimResult {
 		Inputs:   repro.InputFiles(out.Inputs),
 		Listings: repro.InputFiles(out.Listings)}
 	if out.Trace != nil {
-		end = config.Time(out.Trace.Header.End).String()
-		r.Trace = trace.Encode(out.Trace)
+		end = config.Time(out.End).String()
+		f, err := trace.Pack(out.Trace)
+		if err != nil {
+			panic(err) // a recorded trace is valid
+		}
+		r.Trace = &f
 	}
 	r.Report = server.NewSimReport(out.Testbench, &seed,
 		out.Status.String(), end, append(slices.Clone(t.base), ds...))
