@@ -18,8 +18,8 @@ type SigID int32
 
 // SrcRef locates model elements in the source: the project-relative
 // file and a byte span, plus the one-based line and column (UTF-8
-// bytes) of the start for diagnostics, and of the end for the trace. Content-derived node IDs are
-// never used as source references (#35).
+// bytes) of the start for diagnostics, and of the end for the trace.
+// Content-derived node IDs are never used as source references (#35).
 type SrcRef struct {
 	Path       string
 	Start, End int

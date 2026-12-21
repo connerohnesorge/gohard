@@ -188,11 +188,23 @@ func TestStreamMatchesRecorder(t *testing.T) {
 	}
 }
 
-// TestStreamCorpus: every corpus golden and every source fixture
+// TestStreamCorpus: every corpus golden, in v1 and v2 text, and every
+// source fixture
 // survives text, chunks and text again byte for byte, in both codecs
 // and with the same root.
 func TestStreamCorpus(t *testing.T) {
 	all := corpusGoldens(t)
+	for name, tr := range corpusGoldens(t) {
+		// As recorded before #73, which is gohard-trace 1 text.
+		for i := range tr.Processes {
+			tr.Processes[i].Src = ""
+		}
+		if !bytes.HasPrefix(trace.Encode(tr),
+			[]byte(trace.Magic+"\n")) {
+			t.Errorf("%s: not v1 text without src", name)
+		}
+		all[name+" v1"] = tr
+	}
 	for name := range sources {
 		all[name], _ = fixture(t, name)
 	}
