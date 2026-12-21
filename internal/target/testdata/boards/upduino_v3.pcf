@@ -1,0 +1,5 @@
+set_io clk 20
+set_io led[0] 41
+set_io led[1] 39
+set_io led[2] 40
+set_frequency clk 12
