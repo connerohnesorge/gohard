@@ -413,6 +413,10 @@ func (w *StreamWriter) Root() (string, error) {
 	return w.root, nil
 }
 
+// Err returns the error that ended the recording: of Put, or of an entry
+// the trace cannot hold; nil while there is none.
+func (w *StreamWriter) Err() error { return w.err }
+
 // Header returns the header recorded so far; End is set by End.
 func (w *StreamWriter) Header() Header {
 	if w.t == nil {

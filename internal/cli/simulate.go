@@ -353,6 +353,10 @@ func writeRun(inv *Invocation, in simInput, out simrun.Outcome,
 	if ds := flushRun(inv, in.root, runDir, out); ds != nil {
 		return ds
 	}
+	if err := file.Err(); err != nil {
+		// A chunk could not be stored, which stopped the run.
+		return failed(trace.FileName(out.Testbench, out.Seed), err)
+	}
 	if out.Recorded {
 		name := trace.FileName(out.Testbench, out.Seed)
 		abs := filepath.Join(in.root, filepath.FromSlash(name))

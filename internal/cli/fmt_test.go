@@ -35,7 +35,11 @@ const (
 // fmtRun runs one gohard command line in sim and returns the exit
 // code, stdout and stderr.
 func fmtRun(sim *simenv.Sim, args ...string) (int, string, string) {
-	e := sim.Env()
+	return runEnv(sim.Env(), args...)
+}
+
+// runEnv is fmtRun in e.
+func runEnv(e env.Env, args ...string) (int, string, string) {
 	var out, errb bytes.Buffer
 	e.Transport.Stdout, e.Transport.Stderr = &out, &errb
 	code := cli.Run(context.Background(), e, args)
