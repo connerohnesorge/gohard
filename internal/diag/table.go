@@ -63,6 +63,22 @@ const (
 	ConfigUnquotedStandard Code = "config/unquoted-standard"
 	ConfigUnreadable       Code = "config/unreadable"
 
+	// constraint: constraint files, targets and parts (#82, #83).
+	ConstraintBadIOStandard     Code = "constraint/bad-io-standard"
+	ConstraintClockNotClock     Code = "constraint/clock-not-clock"
+	ConstraintDuplicatePin      Code = "constraint/duplicate-pin"
+	ConstraintDuplicatePort     Code = "constraint/duplicate-port"
+	ConstraintIgnored           Code = "constraint/ignored"
+	ConstraintIndexOutOfRange   Code = "constraint/index-out-of-range"
+	ConstraintPortCase          Code = "constraint/port-case"
+	ConstraintSyntax            Code = "constraint/syntax"
+	ConstraintUnconstrainedPort Code = "constraint/unconstrained-port"
+	ConstraintUnknownPart       Code = "constraint/unknown-part"
+	ConstraintUnknownPin        Code = "constraint/unknown-pin"
+	ConstraintUnknownPort       Code = "constraint/unknown-port"
+	ConstraintUnknownTop        Code = "constraint/unknown-top"
+	ConstraintUnreadable        Code = "constraint/unreadable"
+
 	// coverage: coverage files (#62).
 	CoverageInvalid Code = "coverage/invalid"
 
@@ -282,6 +298,109 @@ var table = []Info{
 		Code: ConfigUnreadable, Severity: Error, Class: Tool,
 		Owner:   28,
 		Summary: "gohard.yaml exists but cannot be read",
+		Message: "cannot read {path}: {reason}",
+	},
+	{
+		Code: ConstraintBadIOStandard, Severity: Error,
+		Class: Design,
+		Owner: 82,
+		Summary: "an I/O attribute has a value the part does not " +
+			"take",
+		Message: "{setting} is not valid here: {reason}",
+	},
+	{
+		Code: ConstraintClockNotClock, Severity: Warning,
+		Class: Design,
+		Owner: 82,
+		Summary: "a clock constraint is on a port no process uses as" +
+			" a clock",
+		Message: "{port} has a clock constraint, but {entity} never " +
+			"uses it as a clock",
+	},
+	{
+		Code: ConstraintDuplicatePin, Severity: Error,
+		Class:   Design,
+		Owner:   82,
+		Summary: "two ports are placed on one package pin",
+		Message: "pin {pin} is given to {port} and to {other}",
+	},
+	{
+		Code: ConstraintDuplicatePort, Severity: Error,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a port is placed more than once",
+		Message: "{port} is placed more than once",
+	},
+	{
+		Code: ConstraintIgnored, Severity: Warning,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a constraint has no effect",
+		Message: "ignored: {reason}",
+	},
+	{
+		Code: ConstraintIndexOutOfRange, Severity: Warning,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a constraint selects a bit the port does not have",
+		Message: "{name} {reason}",
+	},
+	{
+		Code: ConstraintPortCase, Severity: Error,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a constraint names a port in another letter case",
+		Message: "{name} is not matched, because constraint names " +
+			"are case sensitive; the port is {port}",
+	},
+	{
+		Code: ConstraintSyntax, Severity: Error,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a constraint file does not parse",
+		Message: "{format}: {reason}",
+	},
+	{
+		Code: ConstraintUnconstrainedPort, Severity: Error,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a port of the top entity has no pin",
+		Message: "{port} has no pin in target {target}",
+	},
+	{
+		Code: ConstraintUnknownPart, Severity: Error,
+		Class:   Tool,
+		Owner:   83,
+		Summary: "a target names no known part or board",
+		Message: "target {target}: {reason}",
+	},
+	{
+		Code: ConstraintUnknownPin, Severity: Error,
+		Class:   Design,
+		Owner:   82,
+		Summary: "the package has no such pin",
+		Message: "{part} has no user pin {pin}",
+	},
+	{
+		Code: ConstraintUnknownPort, Severity: Warning,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a constraint names no port of the top entity",
+		Message: "{entity} has no port {name}{suggestion}",
+	},
+	{
+		Code: ConstraintUnknownTop, Severity: Error,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a target names no entity of the project",
+		Message: "target {target}: the project has no entity " +
+			"{entity}",
+	},
+	{
+		Code: ConstraintUnreadable, Severity: Error,
+		Class:   Tool,
+		Owner:   82,
+		Summary: "a file a target names cannot be read",
 		Message: "cannot read {path}: {reason}",
 	},
 	{
