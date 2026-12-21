@@ -170,6 +170,19 @@ func TestExecutor(t *testing.T) {
 		Args: []string{"-c", "exit 0"}}); err == nil {
 		t.Fatal("Run with a done context must fail")
 	}
+	// A program past its Timeout is killed; its output so far is kept,
+	// and a child that holds the pipes open does not make Run wait.
+	res, err = e.Executor.Run(context.Background(), env.Command{Path: sh,
+		Args:    []string{"-c", "echo first; sleep 60 & wait"},
+		Timeout: 300 * time.Millisecond})
+	if !errors.Is(err, env.ErrTimeout) || string(res.Stdout) != "first\n" {
+		t.Fatalf("Run past its timeout = %+v, %v", res, err)
+	}
+	res, err = e.Executor.Run(context.Background(), env.Command{Path: sh,
+		Args: []string{"-c", "exit 4"}, Timeout: time.Minute})
+	if err != nil || res.ExitCode != 4 {
+		t.Fatalf("Run within its timeout = %+v, %v", res, err)
+	}
 	if _, err := e.Executor.LookPath("no-such-program-gohard"); err == nil {
 		t.Fatal("LookPath of a missing program succeeded")
 	}
