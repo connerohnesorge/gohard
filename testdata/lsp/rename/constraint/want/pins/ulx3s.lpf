@@ -1,0 +1,4 @@
+LOCATE COMP "clk" SITE "G2";
+LOCATE COMP "btn" SITE "D6";
+LOCATE COMP "lamp[0]" SITE "B2";
+LOCATE COMP "lamp[1]" SITE "C2";

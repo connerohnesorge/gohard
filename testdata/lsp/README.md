@@ -162,6 +162,18 @@ result; positions are zero-based UTF-8.
 | `hover/vunit-bound-port` | a port used inside a PSL vunit bound to `dut(rtl)` in another file (#110): the port of `dut`; own project (`dut.vhd`, `props.vhd`, `tb.vhd`) |
 | `definition/vunit-bound-port` | the same name: the port in `dut.vhd` |
 | `definition/vunit-config-port` | a port used inside an unbound PSL vunit that a component configuration binds to `dut(rtl)` (`use vunit`, #66): the port in `dut.vhd` |
+| `hover/constraint-pin` | a pin in a PCF (#82): the part, the port on it, what it can do and what the board wires to it |
+| `hover/constrained-port` | a port of a target's top entity: its declaration and the constraints on it in every file |
+| `definition/constraint-port` | `led[0]` in a PCF: the port `led` |
+| `definition/port-constraints` | the declaration of a port: the constraints on it |
+| `references/constraint` | a port, from an LPF: its declaration, uses and constraints |
+| `rename/constraint` | a port renamed from an LPF: the VHDL and both constraint files, the indexes kept |
+| `rename/constraint-dry-run` | the same from the VHDL, as an edit plan |
+| `completion/constraint-port` | the free ports after `set_io l` |
+| `completion/constraint-pin` | the pins that start with `3`, with what the board wires to them |
+| `diagnostics/constraint` | a misspelled port in a PCF, as `gohard check` reports it |
+| `diagnostics/constraint-config` | a missing constraint file, at its line of `gohard.yaml` |
+| `codeaction/constraint-did-you-mean` | a misspelled port becomes the one it resembles |
 
 | `run/lens-position` | `gohard lsp run --at PATH:LINE:COL`: the Run testbench code lens (`gohard.runTestbench`) on the entity at the position; the result is `gohard lsp sim`'s JSON, and the run writes its trace and repro file (`want/`) |
 | `run/seed` | `gohard lsp run --at PATH:1:1 1`: re-run with a seed; the `sim/race` warning against seed 0, as `gohard lsp sim --seed 1` |
