@@ -1,0 +1,15 @@
+# Written by gohard import from counter.qsf.
+standard: "1993"
+libraries:
+  mylib:
+    - src/pkg.vhd
+  work:
+    - src/top.vhd
+    - tb/tb_top.vhd
+targets:
+  counter:
+    top: top
+    part: 5CSEMA5F31C6
+    constraints:
+      - counter.qsf
+      - counter.sdc

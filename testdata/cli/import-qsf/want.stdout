@@ -1,2 +1,2 @@
-counter.qsf:9:1: hint[import/ignored]: SDC_FILE counter.sdc ignored: not a VHDL_FILE assignment
+counter.qsf:9:38: hint[import/ignored]: counter.sdc ignored: the constraint file does not exist
 summary: 0 errors, 0 warnings, 1 hint, 3 files

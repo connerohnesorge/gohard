@@ -6,3 +6,9 @@ libraries:
   work:
     - src/top.vhd
     - tb/tb_top.vhd
+targets:
+  counter:
+    top: top
+    part: 5CSEMA5F31C6
+    constraints:
+      - counter.qsf
