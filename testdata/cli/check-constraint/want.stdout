@@ -1,0 +1,23 @@
+icebreaker.pcf:3:16: hint[constraint/unknown-port]: blinky has no port btm; did you mean btn?
+icebreaker.pcf:5:8: error[constraint/port-case]: LED[1] is not matched, because constraint names are case sensitive; the port is led[1]
+  rtl/blinky.vhd:8:5: note: port led is declared here
+icebreaker.pcf:6:8: warning[constraint/index-out-of-range]: led[3] is outside led[2] to led[0], the bits of the port
+  rtl/blinky.vhd:8:5: note: port led is declared here
+icebreaker.pcf:7:15: error[constraint/unknown-pin]: iCE40UP5K-SG48 has no user pin 100
+icebreaker.pcf:8:16: error[constraint/syntax]: PCF: -pullup takes yes or no, not maybe
+icebreaker.pcf:8:22: warning[constraint/unknown-port]: blinky has no port uart
+icebreaker.pcf:9:15: warning[constraint/clock-not-clock]: btn has a clock constraint, but blinky never uses it as a clock
+rtl/blinky.vhd:7:5: error[constraint/unconstrained-port]: btn has no pin in target icebreaker
+rtl/blinky.vhd:8:5: error[constraint/unconstrained-port]: led[2,0] has no pin in target tang
+tang.cst:2:14: error[constraint/duplicate-pin]: pin 52 is given to btn and to clk
+  tang.cst:1:1: note: the other port is placed here
+tang.cst:3:2: warning[constraint/ignored]: ignored: nextpnr-himbaechel skips this IO_LOC, which does not start its line
+tang.cst:5:26: error[constraint/bad-io-standard]: IO_TYPE=LVCMOS99 is not valid here: it is none of the I/O standards of the family
+ulx3s.lpf:6:14: warning[constraint/duplicate-port]: led[2] is placed more than once
+  ulx3s.lpf:5:1: note: placed here first
+ulx3s.lpf:7:44: error[constraint/bad-io-standard]: DRIVE=5 is not valid here: it is 4, 8, 12 or 16
+ulx3s.lpf:7:46: warning[constraint/ignored]: ignored: nextpnr-ecp5 knows no IOBUF attribute SLEW
+ulx3s.lpf:8:1: error[constraint/syntax]: LPF: expected FREQUENCY PORT "NAME" NUMBER MHZ;
+ulx3s.sdc:2:1: hint[constraint/ignored]: ignored: GoHard does not read the Tcl command set_clocks_somehow
+ulx3s.sdc:3:36: warning[constraint/clock-not-clock]: btn has a clock constraint, but blinky never uses it as a clock
+summary: 9 errors, 7 warnings, 2 hints, 5 files

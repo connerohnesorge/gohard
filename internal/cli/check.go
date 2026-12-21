@@ -13,6 +13,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/lint"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/stdlib"
+	"github.com/connerohnesorge/gohard/v2/internal/target"
 	"github.com/connerohnesorge/gohard/v2/internal/workspace"
 )
 
@@ -76,15 +77,23 @@ func runCheck(inv *Invocation) Result {
 		0)
 	r.Diagnostics = append(r.Diagnostics, ds...)
 	r.Source = sources(l, srcs)
-	if len(found.Files) == 0 && !hasTool(r.Diagnostics) &&
-		!inv.Bool("allow-empty") {
+	// Constraint files of a target are named like VHDL files (#82).
+	only := constraintArgs(l.Root, cwd, inv.Args, l.Config)
+	if len(found.Files) == 0 && len(only) == 0 &&
+		!hasTool(r.Diagnostics) && !inv.Bool("allow-empty") {
 		r.Diagnostics = append(r.Diagnostics,
 			diag.New(diag.CLINoFiles, searched(inv.Args)))
 	}
 	ctx := contextSources(inv, l.Root, cwd, found.Files)
 	cfg, libs := libraryFolders(inv, l.Root, l.Config, found.Files, ctx)
-	res := analyzeSources(inv, r, cfg, srcs, append(ctx, libs...),
-		l.Root)
+	var res *sema.Result
+	if len(only) > 0 {
+		res = analyzeAll(inv, r, cfg, srcs, append(ctx, libs...), l.Root)
+	} else {
+		res = analyzeSources(inv, r, cfg, srcs, append(ctx, libs...),
+			l.Root)
+	}
+	checkTargets(inv, r, cfg, res, l.Root, only)
 
 	in := simInput{root: l.Root, cfg: cfg, res: res, files: srcs,
 		repro: rp}
@@ -199,6 +208,14 @@ func analyzeSources(inv *Invocation, r *diag.Report, cfg config.Config,
 	if len(srcs) == 0 {
 		return nil
 	}
+	return analyzeAll(inv, r, cfg, srcs, ctx, root)
+}
+
+// analyzeAll is analyzeSources that also analyzes the context sources
+// when none is checked.
+func analyzeAll(inv *Invocation, r *diag.Report, cfg config.Config,
+	srcs, ctx []workspace.Source, root string,
+) *sema.Result {
 	in := sema.Input{Config: cfg, ToolVersion: Version,
 		Jobs: inv.Env.Jobs, Limit: inv.Jobs,
 		Cache: inv.openCache(root, cfg)}
@@ -227,6 +244,67 @@ func analyzeSources(inv *Invocation, r *diag.Report, cfg config.Config,
 	keep(lint.Check(res, cfg.Lint))
 	r.Incomplete = append(r.Incomplete, h.Incomplete...)
 	return res
+}
+
+// constraintArgs returns the constraint files of the targets that the
+// command line names, themselves or by a folder above them, by their
+// path in diagnostics.
+func constraintArgs(root, cwd string, args []string, cfg config.Config,
+) map[string]bool {
+	out := map[string]bool{}
+	for _, a := range args {
+		_, rel := rootRelative(root, env.Abs(cwd,
+			filepath.FromSlash(a)))
+		for _, t := range cfg.Targets {
+			for _, f := range t.Constraints {
+				p := target.Clean(f.Path)
+				if rel == "." || p == rel ||
+					strings.HasPrefix(p, rel+"/") {
+					out[p] = true
+				}
+			}
+		}
+	}
+	return out
+}
+
+// checkTargets checks the constraint files of the targets of
+// gohard.yaml against the ports and the parts (#82, #83). When the
+// command line names paths, only is the constraint files among them,
+// and only the diagnostics of those and of the checked VHDL files are
+// added.
+func checkTargets(inv *Invocation, r *diag.Report, cfg config.Config,
+	res *sema.Result, root string, only map[string]bool,
+) {
+	if len(cfg.Targets) == 0 || res == nil {
+		return
+	}
+	ts, ds := target.Check(&target.Loader{Read: target.FSReader(
+		inv.Env.FS, root)}, cfg, res)
+	for _, d := range ds {
+		if len(inv.Args) == 0 || only[d.Path] ||
+			slices.Contains(r.Checked, d.Path) {
+			r.Diagnostics = append(r.Diagnostics, d)
+		}
+	}
+	text := r.Source
+	files := map[string]string{}
+	r.Source = func(p string) ([]byte, bool) {
+		if s, ok := files[p]; ok {
+			return []byte(s), true
+		}
+		return text(p)
+	}
+	for _, t := range ts {
+		for _, f := range t.Files {
+			files[f.Path] = f.Text
+			if (len(inv.Args) == 0 || only[f.Path]) &&
+				!slices.Contains(r.Checked, f.Path) {
+				r.Checked = append(r.Checked, f.Path)
+				r.Files++
+			}
+		}
+	}
 }
 
 // searched names what discovery looked at, for cli/no-files.
