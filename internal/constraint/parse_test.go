@@ -307,7 +307,7 @@ func TestParseErrorBudget(t *testing.T) {
 	}
 }
 
-func FuzzParse(f *testing.F) {
+func FuzzConstraint(f *testing.F) {
 	for _, c := range parseCases {
 		f.Add(uint8(FormatOf(c.path)), c.src)
 	}

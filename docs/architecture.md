@@ -57,6 +57,10 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 1 | `internal/text` | immutable document text and incremental edits | #25 |
 | 1 | `internal/gen/vhdlgen` | seeded generator of small, legal, bounded VHDL designs (entities, generics, processes, waits, resolved signals) for `FuzzElab`, `FuzzSim` and property tests; a pure function of (seed, bytes) | #58 |
 | 1 | `internal/token` | token kinds; per-standard keyword table (data); PSL flags | #31 |
+| 1 | `internal/xz` | a bounded pure-Go xz decoder, for Apicula's chip databases | #83 |
+| 1 | `internal/tcl` | Tcl split into commands and words, never evaluated | #81 |
+| 1 | `internal/parts` | part numbers to nextpnr options, package pins and boards, from hashed committed data (`tools/genparts`) or an installed Apicula database | #83 |
+| 2 | `internal/constraint` | PCF, LPF, CST, SDC, QSF, XDC and PDC files in one lossless model, and the checks against ports and pins; see [constraints](constraints.md) | #81, #82 |
 | 2 | `internal/lexer` | bytes + standard -> tokens with trivia; PSL modes; conditional analysis as a token pass | #31 |
 | 2 | `internal/cst` | lossless red/green tree, content-derived IDs, kinds generated from `kinds.yaml` | #31 |
 | 3 | `internal/parser` | hand-written error-tolerant recursive descent; `rules.csv` standard gates | #31 |
@@ -69,6 +73,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 4 | `internal/ieeenative` | native Go bodies of the hottest `std_logic_1164` and `numeric_std` functions, which sema's evaluator runs in simulation instead of the vendored source (see [native-bodies.md](native-bodies.md)) | #59 |
 | 4 | `internal/libs` | `gohard libs detect`: the read-only search of vendor installs (Vivado, Quartus, Diamond), vendor variables, `PATH` and GHDL library indexes through `env.FS`/`Getenv`; the `gohard.yaml` edits shared with the "library not found" quick fix | #1 |
 | 5 | `internal/resolve` | queries over sema results: definition, references, hover data | #34 |
+| 6 | `internal/target` | the `targets` of `gohard.yaml` loaded and bound to the top entity, for `gohard check` and the server | #82 |
 | 5 | `internal/lint` | lint rules over a sema result, run by `gohard check` and the language server after `hier`; each unit's lint runs under a budget of 1,000,000 steps, past which the unit gets `sema/eval-limit` in place of its findings; `lint/clock-edge-style` looks at every unit, so when a unit over budget leaves it undecided, each other unit with a `'event` edge test gets `sema/eval-limit` for that rule | #54 |
 | 5 | `internal/cache` | the on-disk analysis cache `.gohard/cache` (#37): whole-cache key, file format and versioning, recovery; sema stores and restores the entries (`sema.Cache`) | #37 |
 | 6 | `internal/elab` | lowers a resolved design to a compact model; instance paths like `tb.dut.u0` | #35 |
@@ -93,7 +98,8 @@ mapping (#34), which must also count those files before `check` reports
 
 `elab`, `sim`, `trace` and `repro` are not in #4's package list; they are
 the homes for #35, #36 and #29. Tools live under `tools/`: `tools/detlint`
-(#30) and the developer-only `tools/oracle` (#8), plus generators.
+(#30) and the developer-only `tools/oracle` (#8) and
+`tools/constraintoracle` (#82), plus generators.
 
 ## The env doors (#29)
 
