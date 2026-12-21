@@ -18,12 +18,12 @@
       "path": "mac.vhd",
       "role": "vhdl",
       "library": "work",
-      "sha256": "fcf5117786ee3c6198f70215dd9df70ff3c89c118b0e434453e11aeed8125806"
+      "sha256": "83cd93f50dd0c3cae47e96c3b2964930441d780a60f61e0602ca7d715542b68a"
     },
     {
       "path": "up5k.pcf",
       "role": "constraints",
-      "sha256": "a1064dbc625166a3260d13f4b96e473f9b827b3f773dcead7d5f04deec6b258c"
+      "sha256": "d19cf82f0a6138c59f87e818b9e7288e8745b52cd8bfce8ceb0943c27544efc0"
     }
   ],
   "tools": [
@@ -93,22 +93,17 @@
   "bitstream": {
     "path": "design.bin",
     "size": 104090,
-    "sha256": "485d2d97b3dd1c28054884ca1e30ca097bc2665347303b6a12047f76bc9254c9"
+    "sha256": "0098f5b2e15b74568950a3f588cb1d800743898250c31ff03868d119956da715"
   },
-  "netlist_sha256": "df24dbf161d5027515a2fa18c6025a16f91af63de847cb7ec7336eaace568a82",
-  "report_sha256": "29dd047788d1d21d4d487a4bf46bea5cb9ea9b922bd6ad3496b9e3d732f31bbb",
-  "placed_sha256": "2753749206d85fd72ca7058f31eb6ca4f16c73799b07068c8e00fb7bfb23d1cd",
-  "placement_sha256": "f823a6ffa62ac79e13dfb1e4abd02826b015b981ff2f38ce0f2aac0a82e84b55",
+  "netlist_sha256": "2961fb134b34f64ac5d5648751a971b94e3624dfd99f76f01529d7a6c0f2b079",
+  "report_sha256": "3e164d81613b8abfdea8ae1f286b86ed70fd55b292018dda46461886886fbbc6",
+  "placed_sha256": "a731ef5a86464a25d7c8111bc02c9cb83658da5465bc443d3eb06abdc393abd1",
+  "placement_sha256": "14d11e3c69c8ecaca7796f4cd102ceddccc8bc52d4a39fa698e9ee3158aef943",
   "ports": [
     {
       "name": "a",
       "direction": "input",
       "width": 8
-    },
-    {
-      "name": "acc",
-      "direction": "output",
-      "width": 16
     },
     {
       "name": "b",
@@ -121,27 +116,15 @@
       "width": 1
     },
     {
-      "name": "rst",
-      "direction": "input",
-      "width": 1
+      "name": "q",
+      "direction": "output",
+      "width": 16
     }
   ],
   "cells": [
     {
-      "type": "SB_CARRY",
-      "count": 15
-    },
-    {
-      "type": "SB_DFF",
-      "count": 16
-    },
-    {
-      "type": "SB_DFFSR",
-      "count": 16
-    },
-    {
       "type": "SB_LUT4",
-      "count": 16
+      "count": 24
     },
     {
       "type": "SB_MAC16",
@@ -161,7 +144,7 @@
     },
     {
       "bel": "ICESTORM_LC",
-      "used": 34,
+      "used": 26,
       "available": 5280
     },
     {
@@ -191,7 +174,7 @@
     },
     {
       "bel": "SB_GB",
-      "used": 2,
+      "used": 1,
       "available": 8
     },
     {
@@ -201,7 +184,7 @@
     },
     {
       "bel": "SB_IO",
-      "used": 34,
+      "used": 33,
       "available": 39
     },
     {
@@ -225,907 +208,34 @@
       "available": 1
     }
   ],
-  "clocks": [
-    {
-      "net": "clk$SB_IO_IN_$glb_clk",
-      "signal": "clk",
-      "achieved_mhz": 103.157,
-      "constraint_mhz": 12,
-      "met": true
-    }
-  ],
+  "clocks": [],
   "critical_paths": [
-    {
-      "from": "posedge clk$SB_IO_IN_$glb_clk",
-      "to": "posedge clk$SB_IO_IN_$glb_clk",
-      "delay_ns": 9.694,
-      "hops": [
-        {
-          "type": "clk-to-q",
-          "delay_ns": 1.39,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_15_D_SB_LUT4_O_LC",
-            "port": "O",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_15_D_SB_LUT4_O_LC",
-            "port": "O",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 12,
-              "column": 5,
-              "end_line": 12,
-              "end_column": 8
-            }
-          ],
-          "approximate": true
-        },
-        {
-          "type": "routing",
-          "delay_ns": 1.761,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_15_D_SB_LUT4_O_LC",
-            "port": "O",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_15_D_SB_LUT4_O_LC",
-            "port": "I2",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc[0]$SB_IO_OUT",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.609,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_15_D_SB_LUT4_O_LC",
-            "port": "I2",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_15_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_15_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_14_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc_SB_DFFSR_Q_14_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_14_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_14_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_14_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_13_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc_SB_DFFSR_Q_13_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_13_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_13_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_13_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_12_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc_SB_DFFSR_Q_12_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_12_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_12_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_12_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_11_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc_SB_DFFSR_Q_11_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_11_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_11_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_11_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_10_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc_SB_DFFSR_Q_10_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_10_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_10_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_10_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_9_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc_SB_DFFSR_Q_9_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_9_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_9_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_9_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_8_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc_SB_DFFSR_Q_8_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_8_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_8_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0.556,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_8_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_7_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_7_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_7_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_7_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_7_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_6_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_6_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_6_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_6_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_6_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_5_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_5_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_5_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_5_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_5_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_4_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_4_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_4_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_4_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_4_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_3_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_3_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_3_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_3_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_3_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_2_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_2_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_2_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_2_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_2_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_1_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_1_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_1_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_1_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0.662,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_1_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_D_SB_LUT4_O_LC",
-            "port": "I3",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "setup",
-          "delay_ns": 0.824,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_D_SB_LUT4_O_LC",
-            "port": "I3",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_D_SB_LUT4_O_LC",
-            "port": "I3",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        }
-      ]
-    },
     {
       "from": "<async>",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
-      "delay_ns": 9.269,
+      "delay_ns": 11.644,
       "hops": [
         {
           "type": "source",
           "delay_ns": 0,
           "from": {
-            "cell": "b[0]$sb_io",
+            "cell": "b[5]$sb_io",
             "port": "D_IN_0",
-            "x": 22,
-            "y": 0
+            "x": 19,
+            "y": 31
           },
           "to": {
-            "cell": "b[0]$sb_io",
+            "cell": "b[5]$sb_io",
             "port": "D_IN_0",
-            "x": 22,
-            "y": 0
+            "x": 19,
+            "y": 31
           },
           "spans": [
             {
               "path": "mac.vhd",
-              "line": 11,
+              "line": 13,
               "column": 5,
-              "end_line": 11,
+              "end_line": 13,
               "end_column": 6
             }
           ],
@@ -1133,1050 +243,201 @@
         },
         {
           "type": "routing",
-          "delay_ns": 8.035,
+          "delay_ns": 7.387,
           "from": {
-            "cell": "b[0]$sb_io",
+            "cell": "b[5]$sb_io",
             "port": "D_IN_0",
-            "x": 22,
-            "y": 0
+            "x": 19,
+            "y": 31
           },
           "to": {
-            "cell": "n10_SB_DFF_Q_7_DFFLC",
-            "port": "I0",
-            "x": 1,
-            "y": 22
+            "cell": "n21_SB_MAC16_O_B_6_SB_LUT4_O_LC",
+            "port": "I2",
+            "x": 2,
+            "y": 5
           },
-          "net": "b[0]$SB_IO_IN",
+          "net": "b[5]$SB_IO_IN",
           "spans": [
             {
               "path": "mac.vhd",
-              "line": 25,
-              "column": 12
+              "line": 26,
+              "column": 24
             }
           ]
         },
         {
-          "type": "setup",
-          "delay_ns": 1.234,
+          "type": "logic",
+          "delay_ns": 1.205,
           "from": {
-            "cell": "n10_SB_DFF_Q_7_DFFLC",
-            "port": "I0",
-            "x": 1,
-            "y": 22
+            "cell": "n21_SB_MAC16_O_B_6_SB_LUT4_O_LC",
+            "port": "I2",
+            "x": 2,
+            "y": 5
           },
           "to": {
-            "cell": "n10_SB_DFF_Q_7_DFFLC",
-            "port": "I0",
-            "x": 1,
-            "y": 22
+            "cell": "n21_SB_MAC16_O_B_6_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 2,
+            "y": 5
           },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "from": "posedge $PACKER_GND_NET_$glb_clk",
-      "to": "posedge clk$SB_IO_IN_$glb_clk",
-      "delay_ns": 9.118,
-      "hops": [
+          "spans": []
+        },
         {
-          "type": "clk-to-q",
+          "type": "routing",
+          "delay_ns": 2.952,
+          "from": {
+            "cell": "n21_SB_MAC16_O_B_6_SB_LUT4_O_LC",
+            "port": "O",
+            "x": 2,
+            "y": 5
+          },
+          "to": {
+            "cell": "n21_SB_MAC16_O_DSP",
+            "port": "B_13",
+            "x": 0,
+            "y": 5
+          },
+          "net": "n21_SB_MAC16_O_B_6",
+          "spans": []
+        },
+        {
+          "type": "setup",
           "delay_ns": 0.1,
           "from": {
-            "cell": "n11_SB_MAC16_O_DSP",
-            "port": "O_0",
+            "cell": "n21_SB_MAC16_O_DSP",
+            "port": "B_13",
             "x": 0,
-            "y": 23
+            "y": 5
           },
           "to": {
-            "cell": "n11_SB_MAC16_O_DSP",
-            "port": "O_0",
+            "cell": "n21_SB_MAC16_O_DSP",
+            "port": "B_13",
             "x": 0,
-            "y": 23
+            "y": 5
           },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 24
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 2.409,
-          "from": {
-            "cell": "n11_SB_MAC16_O_DSP",
-            "port": "O_0",
-            "x": 0,
-            "y": 23
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_15_D_SB_LUT4_O_LC",
-            "port": "I1",
-            "x": 1,
-            "y": 24
-          },
-          "net": "n11[0]",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 24
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.675,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_15_D_SB_LUT4_O_LC",
-            "port": "I1",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_15_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_15_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_14_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc_SB_DFFSR_Q_14_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_14_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_14_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_14_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_13_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc_SB_DFFSR_Q_13_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_13_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_13_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_13_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_12_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc_SB_DFFSR_Q_12_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_12_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_12_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_12_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_11_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc_SB_DFFSR_Q_11_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_11_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_11_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_11_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_10_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc_SB_DFFSR_Q_10_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_10_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_10_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_10_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_9_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc_SB_DFFSR_Q_9_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_9_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_9_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_9_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_8_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "net": "acc_SB_DFFSR_Q_8_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_8_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_8_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0.556,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_8_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 24
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_7_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_7_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_7_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_7_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_7_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_6_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_6_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_6_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_6_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_6_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_5_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_5_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_5_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_5_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_5_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_4_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_4_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_4_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_4_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_4_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_3_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_3_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_3_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_3_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_3_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_2_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_2_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_2_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_2_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_2_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_1_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_1_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_1_D_SB_LUT4_O_LC",
-            "port": "CIN",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_1_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 0.662,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_1_D_SB_LUT4_O_LC",
-            "port": "COUT",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_D_SB_LUT4_O_LC",
-            "port": "I3",
-            "x": 1,
-            "y": 25
-          },
-          "net": "acc_SB_DFFSR_Q_D_SB_LUT4_O_I3",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            }
-          ]
-        },
-        {
-          "type": "setup",
-          "delay_ns": 0.824,
-          "from": {
-            "cell": "acc_SB_DFFSR_Q_D_SB_LUT4_O_LC",
-            "port": "I3",
-            "x": 1,
-            "y": 25
-          },
-          "to": {
-            "cell": "acc_SB_DFFSR_Q_D_SB_LUT4_O_LC",
-            "port": "I3",
-            "x": 1,
-            "y": 25
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 20
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
+          "spans": []
         }
       ]
     },
     {
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "<async>",
-      "delay_ns": 8.773,
+      "delay_ns": 12.437,
       "hops": [
         {
           "type": "clk-to-q",
-          "delay_ns": 1.39,
+          "delay_ns": 0.1,
           "from": {
-            "cell": "acc_SB_DFFSR_Q_2_D_SB_LUT4_O_LC",
-            "port": "O",
-            "x": 1,
-            "y": 25
+            "cell": "n21_SB_MAC16_O_DSP",
+            "port": "O_17",
+            "x": 0,
+            "y": 5
           },
           "to": {
-            "cell": "acc_SB_DFFSR_Q_2_D_SB_LUT4_O_LC",
-            "port": "O",
-            "x": 1,
-            "y": 25
+            "cell": "n21_SB_MAC16_O_DSP",
+            "port": "O_17",
+            "x": 0,
+            "y": 5
           },
           "spans": [
             {
               "path": "mac.vhd",
-              "line": 12,
+              "line": 28,
+              "column": 20
+            },
+            {
+              "path": "mac.vhd",
+              "line": 32,
+              "column": 28
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 2.952,
+          "from": {
+            "cell": "n21_SB_MAC16_O_DSP",
+            "port": "O_17",
+            "x": 0,
+            "y": 5
+          },
+          "to": {
+            "cell": "q_SB_LUT4_O_1_LC",
+            "port": "I2",
+            "x": 2,
+            "y": 5
+          },
+          "net": "n16[1]",
+          "spans": [
+            {
+              "path": "mac.vhd",
+              "line": 25,
+              "column": 5
+            },
+            {
+              "path": "mac.vhd",
+              "line": 28,
+              "column": 20
+            },
+            {
+              "path": "mac.vhd",
+              "line": 32,
+              "column": 28
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 1.205,
+          "from": {
+            "cell": "q_SB_LUT4_O_1_LC",
+            "port": "I2",
+            "x": 2,
+            "y": 5
+          },
+          "to": {
+            "cell": "q_SB_LUT4_O_1_LC",
+            "port": "O",
+            "x": 2,
+            "y": 5
+          },
+          "spans": [
+            {
+              "path": "mac.vhd",
+              "line": 14,
               "column": 5,
-              "end_line": 12,
-              "end_column": 8
+              "end_line": 14,
+              "end_column": 6
             }
           ],
           "approximate": true
         },
         {
           "type": "routing",
-          "delay_ns": 7.383,
+          "delay_ns": 8.18,
           "from": {
-            "cell": "acc_SB_DFFSR_Q_2_D_SB_LUT4_O_LC",
+            "cell": "q_SB_LUT4_O_1_LC",
             "port": "O",
-            "x": 1,
-            "y": 25
+            "x": 2,
+            "y": 5
           },
           "to": {
-            "cell": "acc[13]$sb_io",
+            "cell": "q[1]$sb_io",
             "port": "D_OUT_0",
-            "x": 7,
-            "y": 0
+            "x": 17,
+            "y": 31
           },
-          "net": "acc[13]$SB_IO_OUT",
+          "net": "q[1]$SB_IO_OUT",
           "spans": [
             {
               "path": "mac.vhd",
-              "line": 23,
-              "column": 5
+              "line": 14,
+              "column": 5,
+              "end_line": 14,
+              "end_column": 6
             }
-          ]
-        }
-      ]
-    },
-    {
-      "from": "posedge clk$SB_IO_IN_$glb_clk",
-      "to": "posedge $PACKER_GND_NET_$glb_clk",
-      "delay_ns": 5.528,
-      "hops": [
-        {
-          "type": "clk-to-q",
-          "delay_ns": 1.39,
-          "from": {
-            "cell": "n10_SB_DFF_Q_5_DFFLC",
-            "port": "O",
-            "x": 10,
-            "y": 23
-          },
-          "to": {
-            "cell": "n10_SB_DFF_Q_5_DFFLC",
-            "port": "O",
-            "x": 10,
-            "y": 23
-          },
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            },
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 24
-            }
-          ]
-        },
-        {
-          "type": "routing",
-          "delay_ns": 4.038,
-          "from": {
-            "cell": "n10_SB_DFF_Q_5_DFFLC",
-            "port": "O",
-            "x": 10,
-            "y": 23
-          },
-          "to": {
-            "cell": "n11_SB_MAC16_O_DSP",
-            "port": "B_2",
-            "x": 0,
-            "y": 23
-          },
-          "net": "n10[2]",
-          "spans": [
-            {
-              "path": "mac.vhd",
-              "line": 29,
-              "column": 24
-            },
-            {
-              "path": "mac.vhd",
-              "line": 23,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "type": "setup",
-          "delay_ns": 0.1,
-          "from": {
-            "cell": "n11_SB_MAC16_O_DSP",
-            "port": "B_2",
-            "x": 0,
-            "y": 23
-          },
-          "to": {
-            "cell": "n11_SB_MAC16_O_DSP",
-            "port": "B_2",
-            "x": 0,
-            "y": 23
-          },
-          "spans": []
+          ],
+          "approximate": true
         }
       ]
     }

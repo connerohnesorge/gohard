@@ -34,12 +34,13 @@ import (
 
 // fpgaDesign is one entry of the fpga list.
 type fpgaDesign struct {
-	Name   string              `yaml:"name"`
-	Path   string              `yaml:"path"`
-	Top    string              `yaml:"top"`
-	Files  []string            `yaml:"files"`
-	Builds []fpgaBuild         `yaml:"builds"`
-	Cases  map[string][]string `yaml:"cases"`
+	Name    string              `yaml:"name"`
+	Path    string              `yaml:"path"`
+	Top     string              `yaml:"top"`
+	Files   []string            `yaml:"files"`
+	Vectors string              `yaml:"vectors"`
+	Builds  []fpgaBuild         `yaml:"builds"`
+	Cases   map[string][]string `yaml:"cases"`
 }
 
 type fpgaBuild struct {

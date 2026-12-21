@@ -43,7 +43,7 @@ type target struct {
 var sections = []*section{formatSection, semerrSection,
 	traceSection, treeSection, goldenSection, coverageSection,
 	stdlibSection, conformanceSection, implSection, bitstreamSection,
-	portsSection, constraintsSection}
+	portsSection, constraintsSection, icesimSection}
 
 // ctx is the state shared by the sections: the repository root, the
 // corpus.yaml bytes and their parsed form.

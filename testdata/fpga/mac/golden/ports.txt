@@ -1,7 +1,6 @@
-sources fabf2192e1c59448e5895540e2ec296b65ddc8d4e43647fb1d48703dc7186ee4
+sources 4207d876017585dd426e7197955cdaaf2838f112c91e5f3c1f1983746f0b363d
 tools ghdl 6.1.0, yosys 0.72+post (git sha1 v0.72)
 a input 8
-acc output 16
 b input 8
 clk input 1
-rst input 1
+q output 16
