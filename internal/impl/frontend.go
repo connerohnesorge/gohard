@@ -92,7 +92,9 @@ func (v VHDL) Plan(dir string) (Plan, error) {
 	if !ok {
 		return Plan{}, fmt.Errorf("GHDL has no standard %q", v.Standard)
 	}
-	args := []string{"--std=" + std}
+	// PSL and assertions have no hardware, and GHDL writes a PSL cover
+	// as Verilog that Yosys cannot read.
+	args := []string{"--no-formal", "--std=" + std}
 	for _, g := range v.Generics {
 		args = append(args, "-g"+g)
 	}

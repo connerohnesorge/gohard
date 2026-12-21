@@ -62,6 +62,7 @@
       "ghdl",
       "--synth",
       "--out=verilog",
+      "--no-formal",
       "--std=08",
       "--work=work",
       "tally_pkg.vhd",

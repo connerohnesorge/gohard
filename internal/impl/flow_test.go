@@ -331,7 +331,7 @@ func TestFrontends(t *testing.T) {
 		{impl.Mapped{JSON: netlist, Inputs: in},
 			"icepack nextpnr-ice40", ""},
 		{vhdl, "ghdl-plugin icepack nextpnr-ice40 yosys",
-			"-q -T -m ghdl -p ghdl --std=08 -gWIDTH=24 --work=work " +
+			"-q -T -m ghdl -p ghdl --no-formal --std=08 -gWIDTH=24 --work=work " +
 				"blinky.vhd -e blinky; " + synth},
 	} {
 		so := "/nix/store/p79ycna1x2v1xfxdyf9viaq1racvnc4z-" +

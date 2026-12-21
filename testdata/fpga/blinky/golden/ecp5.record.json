@@ -50,6 +50,7 @@
       "ghdl",
       "--synth",
       "--out=verilog",
+      "--no-formal",
       "--std=08",
       "--work=work",
       "blinky.vhd",
