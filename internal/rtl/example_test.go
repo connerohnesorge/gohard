@@ -94,8 +94,12 @@ func counter(t testing.TB) *rtl.Design {
 		Init: "0000", InitFrom: rtl.InitReset,
 	})
 	m.Notes = append(m.Notes, rtl.Note{
-		Kind: "counter", Subject: m.Cell(ff).Name,
-		Meta: rtl.Meta{Srcs: b.Srcs, Attrs: []rtl.Attr{{"step", "1"}}},
+		Kind:    "counter",
+		Subject: m.Cell(ff).Name,
+		Meta: rtl.Meta{
+			Srcs:  b.Srcs,
+			Attrs: []rtl.Attr{{Key: "step", Value: "1"}},
+		},
 	})
 	return e.d
 }
@@ -112,7 +116,12 @@ func fsm(t testing.TB) *rtl.Design {
 	e.d.Types = append(e.d.Types, rtl.Type{
 		Name: "work.fsm(rtl).state_t", Kind: rtl.EnumType, Width: 2,
 		Literals: []rtl.Literal{
-			{"idle", "00"}, {"run", "01"}, {"done", "10"},
+			{
+				Name: "idle",
+				Code: "00",
+			},
+			{Name: "run", Code: "01"},
+			{Name: "done", Code: "10"},
 		},
 	})
 	b.Srcs = e.at("signal state : state_t")
@@ -149,7 +158,12 @@ func fsm(t testing.TB) *rtl.Design {
 		Meta: rtl.Meta{
 			Srcs: e.at("type state_t is (idle, run, done)"),
 			Attrs: []rtl.Attr{
-				{"encoding", "binary"}, {"reset", "idle"}, {"states", "3"},
+				{
+					Key:   "encoding",
+					Value: "binary",
+				},
+				{Key: "reset", Value: "idle"},
+				{Key: "states", Value: "3"},
 			},
 		},
 	})

@@ -77,8 +77,9 @@ func (m *Module) Drivers() [][]CellID {
 		c.Outputs(func(_ string, n NetID) { out[n] = append(out[n], id) })
 		c.Buses(func(_ string, s *Sig) {
 			for _, x := range *s {
-				if !slices.Contains(out[x.Net], id) {
-					out[x.Net] = append(out[x.Net], id)
+				// id is the largest so far, so a repetition is last.
+				if o := out[x.Net]; len(o) == 0 || o[len(o)-1] != id {
+					out[x.Net] = append(o, id)
 				}
 			}
 		})
@@ -102,6 +103,7 @@ type Group struct {
 // order depends only on the CellIDs.
 func (m *Module) Order(r *Resolver) []Group {
 	drivers := m.Drivers()
+	seen := make([]CellID, len(m.Cells)) // the last reader of each cell
 	deps := func(id CellID) []CellID {
 		var out []CellID
 		c := &m.Cells[id]
@@ -111,7 +113,8 @@ func (m *Module) Order(r *Resolver) []Group {
 					continue
 				}
 				for _, d := range drivers[b.Net] {
-					if m.Cells[d].Kind != Dff && !slices.Contains(out, d) {
+					if m.Cells[d].Kind != Dff && seen[d] != id {
+						seen[d] = id
 						out = append(out, d)
 					}
 				}
@@ -134,8 +137,10 @@ func (m *Module) Order(r *Resolver) []Group {
 			roots = append(roots, CellID(i))
 		}
 	}
+	comps := components(len(m.Cells), roots, deps)
+	clear(seen) // each cell is asked at most once more below
 	var out []Group
-	for _, g := range components(len(m.Cells), roots, deps) {
+	for _, g := range comps {
 		cyclic := len(g) > 1 || slices.Contains(deps(g[0]), g[0])
 		out = append(out, Group{Cells: g, Cyclic: cyclic})
 	}
@@ -305,7 +310,7 @@ func (l Loop) Srcs(m *Module) []Span {
 }
 
 // Loops returns the combinational loops of m, bit-accurately: one
-// shortest loop for every set of bits that depend on each other. A loop
+// short loop for every set of bits that depend on each other. A loop
 // through a register, a latch or an instance is not one; flatten first
 // to see loops through the hierarchy. An asynchronous load of a
 // register is not followed.
@@ -323,73 +328,170 @@ func (m *Module) Loops() []Loop {
 		slices.Reverse(b)
 		out = append(out, Loop{Bits: b, Cells: make([]CellID, len(b))})
 	}
-	drivers := m.Drivers()
 	for _, g := range m.Order(r) {
 		if g.Cyclic {
-			out = append(out, m.bitLoops(r, drivers, g.Cells)...)
+			out = append(out, m.bitLoops(r, g.Cells)...)
 		}
 	}
 	return out
 }
 
-func (m *Module) bitLoops(
-	r *Resolver, drivers [][]CellID, cells []CellID,
-) []Loop {
-	in := map[CellID]bool{}
+// bitLoops finds the loops among the bits of cells. Where every output
+// bit reads a run of operand bits, inner nodes that each stand for one
+// more operand bit keep the graph linear in the widths.
+func (m *Module) bitLoops(r *Resolver, cells []CellID) []Loop {
 	nodes := map[SigBit]int32{}
-	var bits []SigBit
-	node := func(n NetID, i int) {
-		b := SigBit{Net: n, Bit: i}
+	var bits []SigBit // of the first nodes; the inner ones follow
+	var by []CellID
+	node := func(b SigBit, id CellID) {
 		if _, ok := nodes[b]; !ok {
 			nodes[b] = int32(len(bits))
-			bits = append(bits, b)
+			bits, by = append(bits, b), append(by, id)
 		}
 	}
 	for _, id := range cells {
-		in[id] = true
 		m.Cells[id].Outputs(func(_ string, n NetID) {
 			for i := range m.Nets[n].Width {
-				node(n, i)
+				node(SigBit{Net: n, Bit: i}, id)
 			}
 		})
-		for _, x := range m.Cells[id].Bus {
-			for i := range x.Width {
-				node(x.Net, x.Lo+i)
-			}
+		for _, b := range m.Cells[id].Bus.Bits() {
+			node(b, id)
 		}
 	}
-	by := func(v int32) (cell CellID, deps []int32) {
-		b := bits[v]
-		for _, id := range drivers[b.Net] {
-			if !in[id] {
-				continue
-			}
-			m.BitDeps(&m.Cells[id], b.Net, b.Bit, func(d SigBit) {
-				if n, ok := nodes[r.Bit(d)]; ok {
-					deps = append(deps, n)
+	edges := make([][]int32, len(bits))
+	add := func(from int32, to SigBit) {
+		if n, ok := nodes[r.Bit(to)]; ok {
+			edges[from] = append(edges[from], n)
+		}
+	}
+	inner := func() int32 {
+		edges = append(edges, nil)
+		return int32(len(edges) - 1)
+	}
+	for _, id := range cells {
+		c := &m.Cells[id]
+		// every is one node that reads all bits of some operands.
+		every := func(sigs ...Sig) int32 {
+			n := inner()
+			for _, s := range sigs {
+				for _, b := range s.Bits() {
+					add(n, b)
 				}
-			})
-			if cell == 0 {
-				cell = id
+			}
+			return n
+		}
+		if c.Mem != nil {
+			for i := range c.Mem.Reads {
+				p := &c.Mem.Reads[i]
+				if len(p.Clock) > 0 {
+					continue
+				}
+				n := every(p.Addr)
+				for j := range c.Mem.Width {
+					o := nodes[SigBit{Net: p.Data, Bit: j}]
+					edges[o] = append(edges[o], n)
+				}
+			}
+			continue
+		}
+		if c.Kind == Tribuf {
+			n := every(c.S)
+			a := c.A.Bits()
+			for i, b := range c.Bus.Bits() {
+				o := nodes[b]
+				edges[o] = append(edges[o], n)
+				add(o, a[i])
+			}
+			continue
+		}
+		if !c.Kind.Comb() {
+			continue
+		}
+		w := m.Nets[c.Y].Width
+		a, b, z := c.A.Bits(), c.B.Bits(), c.C.Bits()
+		sel := every(c.S)
+		// link makes output bit i read node n.
+		link := func(i int, n int32) {
+			o := nodes[SigBit{Net: c.Y, Bit: i}]
+			edges[o] = append(edges[o], n)
+		}
+		// run adds one node per bit of ops from i in the direction
+		// step, each reading the one before it.
+		run := func(from, n, step int, ops ...[]SigBit) {
+			last := int32(-1)
+			for i := from; n > 0; i, n = i+step, n-1 {
+				x := inner()
+				if last >= 0 {
+					edges[x] = append(edges[x], last)
+				}
+				for _, o := range ops {
+					if i < len(o) {
+						add(x, o[i])
+					}
+				}
+				if i < w {
+					link(i, x)
+				}
+				last = x
 			}
 		}
-		return cell, deps
+		one := func(i int, s []SigBit, at int) {
+			add(nodes[SigBit{Net: c.Y, Bit: i}], s[at])
+		}
+		switch c.Kind {
+		case Not:
+			for i := range w {
+				one(i, a, i)
+			}
+		case And, Or, Xor, Xnor, Mux:
+			for i := range w {
+				one(i, a, i)
+				one(i, b, i)
+			}
+		case Neg, Add, Sub, Mul, Macc:
+			run(0, w, 1, a, b, z)
+		case Shl:
+			sel = every(c.B)
+			run(0, w, 1, a)
+		case Shr, Sshr, Shiftx:
+			sel = every(c.B)
+			run(len(a)-1, len(a), -1, a)
+		case Pmux, Bmux:
+			for i := range a {
+				one(i%w, a, i)
+			}
+			for i := range b {
+				one(i%w, b, i)
+			}
+		case Demux:
+			for i := range w {
+				one(i, a, i%len(a))
+			}
+		default:
+			sel = every(c.A, c.B)
+		}
+		for i := range w {
+			link(i, sel)
+		}
 	}
-	deps := func(v int32) []int32 { _, d := by(v); return d }
+	deps := func(v int32) []int32 { return edges[v] }
 	roots := make([]int32, len(bits))
 	for i := range roots {
 		roots[i] = int32(i)
 	}
 	var out []Loop
-	for _, g := range components(len(bits), roots, deps) {
-		if len(g) == 1 && !slices.Contains(deps(g[0]), g[0]) {
+	for _, g := range components(len(edges), roots, deps) {
+		// The first node is a bit: inner nodes alone have no cycle.
+		if len(g) == 1 && !slices.Contains(edges[g[0]], g[0]) {
 			continue
 		}
 		var l Loop
 		for _, v := range shortest(g, deps) {
-			c, _ := by(v)
-			l.Bits = append(l.Bits, bits[v])
-			l.Cells = append(l.Cells, c)
+			if int(v) < len(bits) {
+				l.Bits = append(l.Bits, bits[v])
+				l.Cells = append(l.Cells, by[v])
+			}
 		}
 		out = append(out, l)
 	}
