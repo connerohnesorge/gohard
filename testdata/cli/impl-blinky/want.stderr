@@ -1,0 +1,5 @@
+gohard: ghdl --synth --out=verilog --std=08 --work=work blinky.vhd -e blinky
+gohard: yosys -q -T -p read_verilog .gohard/impl/up5k/design.v; synth_ice40 -device u -dsp -top blinky -json .gohard/impl/up5k/netlist.json
+gohard: nextpnr-ice40 --up5k --package sg48 --pcf up5k.pcf --asc .gohard/impl/up5k/design.asc --json .gohard/impl/up5k/netlist.json --write .gohard/impl/up5k/placed.json --report .gohard/impl/up5k/report.json --detailed-timing-report --seed 1 --threads 1 --timing-allow-fail
+gohard: icepack .gohard/impl/up5k/design.asc .gohard/impl/up5k/design.bin
+gohard: blinky for ice40-up5k-sg48: .gohard/impl/up5k/design.bin; clk 79.75 MHz (constraint 12.00)

@@ -102,7 +102,9 @@ func (r *Recorder) Run(ctx context.Context, c env.Command) (env.Result,
 		Stderr: clean(r.CleanOutput, res.Stderr)}
 	if c.Dir != "" {
 		run.Files = map[string]text{}
-		for name, data := range r.files(c.Dir) {
+		after := r.files(c.Dir)
+		for _, name := range slices.Sorted(maps.Keys(after)) {
+			data := after[name]
 			if old, ok := before[name]; !ok || !bytes.Equal(old, data) {
 				run.Files[name] = clean(r.CleanFile, data)
 			}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -245,7 +246,8 @@ func placementDigest(placed []byte) (string, error) {
 		return "", errors.New("the placed netlist is not one module")
 	}
 	var b strings.Builder
-	for _, m := range d.Modules {
+	for _, top := range sortedKeys(d.Modules) {
+		m := d.Modules[top]
 		for _, name := range sortedKeys(m.Cells) {
 			bel, _ := m.Cells[name].Attributes["NEXTPNR_BEL"].(string)
 			fmt.Fprintf(&b, "%q %q\n", name, bel)
@@ -255,10 +257,5 @@ func placementDigest(placed []byte) (string, error) {
 }
 
 func sortedKeys[K cmp.Ordered, V any](m map[K]V) []K {
-	out := make([]K, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	slices.Sort(out)
-	return out
+	return slices.Sorted(maps.Keys(m))
 }

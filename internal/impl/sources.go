@@ -3,6 +3,7 @@ package impl
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -105,11 +106,7 @@ func files(r *sema.Result, top *sema.Unit) []File {
 			}
 		})
 	}
-	all := make([]*sema.File, 0, len(need))
-	for f := range need {
-		all = append(all, f)
-	}
-	slices.SortFunc(all, func(a, b *sema.File) int {
+	all := slices.SortedFunc(maps.Keys(need), func(a, b *sema.File) int {
 		return cmp.Or(cmp.Compare(a.Library, b.Library),
 			cmp.Compare(a.Path, b.Path))
 	})

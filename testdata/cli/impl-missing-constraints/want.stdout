@@ -1,0 +1,2 @@
+gohard: error[cli/missing-path]: nope.pcf does not exist
+summary: 1 error, 0 warnings, 0 hints, 1 file
