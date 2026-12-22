@@ -10,15 +10,16 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/corpus"
 )
 
-// The conformance section (#18): the NVC cross-check of the
+// The conformance section (#18): the NVC and GHDL cross-check of the
 // conformance cases under testdata/conformance (corpus.ConformanceDir,
 // format in its README). Its targets are the cases that have a
-// <case>.nvc.txt; to add one, create the file empty and run
+// <case>.nvc.txt or a <case>.ghdl.txt; to add one, create the file empty
+// and run
 //
 //	go run ./tools/oracle --update -design FEATURE/CASE conformance
 //
-// The record step runs NVC (corpus.ConformanceCase.NVCArgs) in a fresh
-// folder holding only the case file and writes the combined output,
+// The record step runs the tool (corpus.ConformanceCase.NVCArgs and
+// GHDLArgs) in a fresh folder holding only the case file and writes the combined output,
 // exit code, NVC version and the source's sha256. The check, which
 // runs in CI without NVC, requires the recording to be of the current
 // source and command, and NVC's report and assertion messages (as a
@@ -42,7 +43,7 @@ var conformanceSection = &section{
 				Ref: entryRef{List: conformanceList,
 					Name: c.Feature + "/" + c.Name},
 				Dir:   path.Join(corpus.ConformanceDir, c.Feature),
-				Files: []string{c.NVCFile()},
+				Files: recordings(x.root, c),
 			})
 		}
 		return ts, nil
@@ -52,23 +53,20 @@ var conformanceSection = &section{
 		if err != nil {
 			return nil, err
 		}
-		nvc, err := tl.get("nvc")
-		if err != nil {
-			return nil, err
+		var gs []goldenFile
+		for _, f := range t.Files {
+			name, args, render := "nvc", c.NVCArgs(), c.RenderNVC
+			if f == c.GHDLFile() {
+				name, args, render = "ghdl", c.GHDLArgs(), c.RenderGHDL
+			}
+			version, code, out, err := runCase(tl, name, c, src, args)
+			if err != nil {
+				return nil, err
+			}
+			gs = append(gs, goldenFile{Name: f,
+				Data: render(version, src, code, out)})
 		}
-		w, err := newWorkDir(map[string][]byte{c.File(): src},
-			[]string{c.File()})
-		if err != nil {
-			return nil, err
-		}
-		defer w.close()
-		out, code, err := nvc.run(w.dir, c.NVCArgs()...)
-		if err != nil {
-			return nil, err
-		}
-		out = strings.ReplaceAll(out, w.dir, "$WORK")
-		return []goldenFile{{Name: c.NVCFile(),
-			Data: c.RenderNVC(nvc.version, src, code, out)}}, nil
+		return gs, nil
 	},
 	check: func(x *ctx, t target, golden []goldenFile) []string {
 		c, src, err := conformanceCase(x.root, t)
@@ -88,15 +86,51 @@ var conformanceSection = &section{
 				"./internal/cli -run TestConformance -update"}
 		}
 		var probs []string
-		for _, p := range c.CheckNVC(src, golden[0].Data, want) {
-			probs = append(probs, p+": "+rerun+" -design "+
-				t.Ref.Name+" conformance")
+		for _, g := range golden {
+			check := c.CheckNVC
+			if g.Name == c.GHDLFile() {
+				check = c.CheckGHDL
+			}
+			for _, p := range check(src, g.Data, want) {
+				probs = append(probs, p+": "+rerun+" -design "+
+					t.Ref.Name+" conformance")
+			}
 		}
 		return probs
 	},
 }
 
-// conformanceCases lists the cases with an NVC recording, in folder
+// runCase runs the named tool on the case in a new folder.
+func runCase(tl *toolset, name string, c corpus.ConformanceCase,
+	src []byte, args []string,
+) (version string, code int, out string, err error) {
+	tool, err := tl.get(name)
+	if err != nil {
+		return "", 0, "", err
+	}
+	w, err := newWorkDir(map[string][]byte{c.File(): src},
+		[]string{c.File()})
+	if err != nil {
+		return "", 0, "", err
+	}
+	defer w.close()
+	out, code, err = tool.run(w.dir, args...)
+	return tool.version, code, strings.ReplaceAll(out, w.dir, "$WORK"), err
+}
+
+// recordings are the names of the recordings that the case has.
+func recordings(root string, c corpus.ConformanceCase) []string {
+	var out []string
+	for _, f := range []string{c.GHDLFile(), c.NVCFile()} {
+		if _, err := readRepo(root, path.Join(corpus.ConformanceDir,
+			c.Feature, f)); err == nil {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// conformanceCases lists the cases with a recording, in folder
 // and file name order.
 func conformanceCases(root string) ([]corpus.ConformanceCase, error) {
 	dir := filepath.Join(root, filepath.FromSlash(corpus.ConformanceDir))
@@ -117,7 +151,7 @@ func conformanceCases(root string) ([]corpus.ConformanceCase, error) {
 			return nil, err
 		}
 		for _, e := range ents {
-			name, ok := strings.CutSuffix(e.Name(), ".nvc.txt")
+			name, ok := strings.CutSuffix(e.Name(), ".vhd")
 			if !ok {
 				continue
 			}
@@ -130,7 +164,9 @@ func conformanceCases(root string) ([]corpus.ConformanceCase, error) {
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, c)
+			if len(recordings(root, c)) > 0 {
+				out = append(out, c)
+			}
 		}
 	}
 	return out, nil

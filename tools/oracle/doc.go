@@ -104,7 +104,9 @@
 //     of the current source and command, and NVC's report and
 //     assertion messages and pass/fail to equal the case's .want
 //     (gohard check --sim), unless the case is pending or says
-//     nvc-differs. Start a recording by creating the file empty. No
+//     nvc-differs. A <case>.ghdl.txt is the same for GHDL (ghdl -c
+//     --std=STD <case>.vhd -r TOP) with ghdl-differs. Start a
+//     recording by creating the file empty. No
 //     hash: the source hash inside each recording makes it stale.
 //
 //   - impl (#84, #88): `gohard impl`'s flow for each build of the
