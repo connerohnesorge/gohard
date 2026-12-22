@@ -119,7 +119,8 @@ func (a *Agreement) Add(point string, sample int, ref, impl Const) Verdict {
 	if keep == 0 {
 		keep = 10
 	}
-	if !v.OK() && !(v == Unknown && (a.AllowUnknown || sample < a.UnknownUntil)) {
+	if !v.OK() &&
+		!(v == Unknown && (a.AllowUnknown || sample < a.UnknownUntil)) {
 		a.bad++
 		if len(a.First) < keep {
 			a.First = append(a.First,
