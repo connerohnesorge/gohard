@@ -56,7 +56,7 @@ type frameSolver struct {
 	e     *encoder
 	temps int
 	act   sat.Lit // guards the clause of the last query, 0 for none
-	steps int64 // steps of the solver already counted
+	steps int64   // steps of the solver already counted
 }
 
 func newPDR(g *aig.Graph) *pdr {
@@ -89,6 +89,7 @@ func (p *pdr) solver(k int) *frameSolver {
 	}
 	s := &sat.Solver{Budget: sat.NoLimit}
 	f := &frameSolver{s: s, e: newEncoder(p.g, s)}
+	p.charge(int64(p.g.NumNodes() / 8))
 	p.solve[k] = f
 	if k == 0 {
 		for i, r := range p.reset {
@@ -137,10 +138,19 @@ func (p *pdr) query(f *frameSolver, as []sat.Lit) sat.Status {
 	st := f.s.Solve(as...)
 	d := f.s.Stats.Steps - f.steps + 16
 	f.steps = f.s.Stats.Steps
-	p.left -= d
-	p.steps += d
+	p.charge(d)
 	return st
 }
+
+// charge counts work done outside the solvers.
+func (p *pdr) charge(steps int64) {
+	p.left -= steps
+	p.steps += steps
+}
+
+func (p *pdr) work() int64 { return p.steps }
+
+func (p *pdr) stuck() bool { return false }
 
 // touchesReset reports whether a reset state is in the cube.
 func (p *pdr) touchesReset(c cube) bool {
@@ -231,7 +241,9 @@ func (p *pdr) predecessor(k int, c cube) (cube, []bool) {
 	for i, x := range p.g.Inputs {
 		in[i] = leaf(x.Node)
 	}
-	return p.lift.lift(want, leaf), in
+	c = p.lift.lift(want, leaf, nil)
+	p.charge(int64(p.lift.seen / 4))
+	return c, in
 }
 
 // run goes on for about steps more steps: Sat with p.trace, Unsat with

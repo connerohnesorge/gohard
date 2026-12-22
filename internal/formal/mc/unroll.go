@@ -11,6 +11,7 @@ type unroller struct {
 	memo [][]aig.Lit // by frame and node: literal in u + 1, or 0
 	init []aig.Lit   // by latch: its literal at frame 0
 
+	fresh []aig.Lit // latches built since the last call of states
 	stack []frameNode
 }
 
@@ -91,6 +92,9 @@ func (r *unroller) at(k int, l aig.Lit) aig.Lit {
 			v = r.u.And(p, q)
 		}
 		r.memo[x.k][x.n] = v + 1
+		if r.g.Kind(x.n) == aig.LatchNode {
+			r.fresh = append(r.fresh, v)
+		}
 	}
 	v, _ := r.has(k, l)
 	return v
@@ -118,4 +122,18 @@ func (r *unroller) trace(steps int, value func(aig.Lit) bool) *aig.Trace {
 		t.Inputs = append(t.Inputs, row)
 	}
 	return t
+}
+
+// size returns the nodes and table entries built so far.
+func (r *unroller) size() int {
+	return r.u.NumNodes() + len(r.memo)*r.g.NumNodes()
+}
+
+// states returns the latches built since the last call, at any frame.
+// They keep their variables in a solver, so what it learns about one
+// frame serves the next ones.
+func (r *unroller) states() []aig.Lit {
+	s := r.fresh
+	r.fresh = nil
+	return s
 }

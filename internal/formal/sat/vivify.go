@@ -5,9 +5,11 @@ import "slices"
 // vivify shortens learned clauses at level 0: it assumes the negated
 // literals of a clause one by one, without the clause itself, and when
 // that conflicts, or implies another literal of it, the literals used
-// are the clause. It spends at most a fraction of the search steps.
+// are the clause. It spends at most a twentieth of the search steps.
 func (s *Solver) vivify() {
-	limit := s.Stats.Steps + s.Stats.Steps/8
+	limit := s.Stats.Steps + (s.Stats.Steps-s.viviSteps)/20 - s.viviSteps
+	start := s.Stats.Steps
+	defer func() { s.viviSteps += s.Stats.Steps - start }()
 	if b := s.Budget.Steps; b >= 0 {
 		limit = min(limit, b)
 	}

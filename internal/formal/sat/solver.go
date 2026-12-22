@@ -163,6 +163,7 @@ type Solver struct {
 	rephaseN     int64
 	simplified   int // trail length at level 0 of the last simplify
 	simplifyAt   int64
+	viviSteps    int64
 	sinceRestart int64
 	buf          []Lit
 }

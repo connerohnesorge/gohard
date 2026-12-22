@@ -11,16 +11,20 @@ import (
 type lifter struct {
 	g     *aig.Graph
 	val   []uint8 // by node: 0 unknown, 1 false, 2 true
-	cost  []int32 // latches needed to justify the value
+	cost  []int32 // of justifying the value
 	keep  []bool
 	nodes []int // nodes evaluated, fanins first
+	seen  int   // nodes the last lift evaluated
 	stack []int
+
+	// The cost of a latch, and of an input that is 1.
+	latchCost, inputCost int32
 }
 
 func newLifter(g *aig.Graph) *lifter {
 	n := g.NumNodes()
 	return &lifter{g: g, val: make([]uint8, n), cost: make([]int32, n),
-		keep: make([]bool, n)}
+		keep: make([]bool, n), latchCost: 1}
 }
 
 func truth(b bool) uint8 {
@@ -47,8 +51,11 @@ func (l *lifter) eval(n int, leaf func(n int) bool) {
 			l.val[n], l.cost[n] = 1, 0
 		case aig.InputNode:
 			l.val[n], l.cost[n] = truth(leaf(n)), 0
+			if l.val[n] == 2 {
+				l.cost[n] = l.inputCost
+			}
 		case aig.LatchNode:
-			l.val[n], l.cost[n] = truth(leaf(n)), 1
+			l.val[n], l.cost[n] = truth(leaf(n)), l.latchCost
 		default:
 			a, b := l.g.Fanins(n)
 			if l.val[a.Node()] == 0 || l.val[b.Node()] == 0 {
@@ -76,8 +83,10 @@ func (l *lifter) is(x aig.Lit) bool {
 }
 
 // lift returns a cube of the latch values that justify the values of
-// the wanted literals under the values of leaf.
-func (l *lifter) lift(want []aig.Lit, leaf func(n int) bool) cube {
+// the wanted literals under the values of leaf. When in is not nil, it
+// sets the entries of the inputs that are 1 and take part.
+func (l *lifter) lift(want []aig.Lit, leaf func(n int) bool,
+	in []bool) cube {
 	for _, w := range want {
 		l.eval(w.Node(), leaf)
 		l.keep[w.Node()] = true
@@ -93,6 +102,10 @@ func (l *lifter) lift(want []aig.Lit, leaf func(n int) bool) cube {
 				x |= 1
 			}
 			c = append(c, x)
+		}
+		if keep && in != nil && v == 2 &&
+			l.g.Kind(n) == aig.InputNode {
+			in[l.g.Index(n)] = true
 		}
 		if keep && l.g.IsAnd(n) {
 			a, b := l.g.Fanins(n)
@@ -116,6 +129,7 @@ func (l *lifter) lift(want []aig.Lit, leaf func(n int) bool) cube {
 	for _, n := range l.nodes {
 		l.val[n], l.keep[n] = 0, false
 	}
+	l.seen = len(l.nodes)
 	l.nodes = l.nodes[:0]
 	slices.Sort(c)
 	return c

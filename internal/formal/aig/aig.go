@@ -1,5 +1,7 @@
 package aig
 
+import "slices"
+
 // Lit is a node with a sign: node index times two, plus one when
 // negated. The zero Lit is the constant false.
 type Lit uint32
@@ -135,6 +137,24 @@ type Graph struct {
 // New returns an empty graph.
 func New() *Graph {
 	return &Graph{nodes: []node{{tagConst, 0}}}
+}
+
+// Clone returns a copy that shares nothing with g.
+func (g *Graph) Clone() *Graph {
+	h := *g
+	h.Inputs = slices.Clone(g.Inputs)
+	h.Latches = slices.Clone(g.Latches)
+	h.Outputs = slices.Clone(g.Outputs)
+	h.Props = slices.Clone(g.Props)
+	h.Constraints = slices.Clone(g.Constraints)
+	h.Justice = slices.Clone(g.Justice)
+	for i, j := range h.Justice {
+		h.Justice[i].Lits = slices.Clone(j.Lits)
+	}
+	h.Fairness = slices.Clone(g.Fairness)
+	h.nodes = slices.Clone(g.nodes)
+	h.table = slices.Clone(g.table)
+	return &h
 }
 
 // NumNodes returns the number of nodes, the constant included.
