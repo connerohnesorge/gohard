@@ -162,6 +162,16 @@ const (
 	// libs: `gohard libs detect` (#1).
 	LibsUnreadable Code = "libs/unreadable"
 
+	// impl: the open FPGA flow of `gohard impl` (#84).
+	ImplRejected      Code = "impl/rejected"
+	ImplTimeout       Code = "impl/timeout"
+	ImplTiming        Code = "impl/timing-failed"
+	ImplToolFailed    Code = "impl/tool-failed"
+	ImplToolMissing   Code = "impl/tool-missing"
+	ImplToolVersion   Code = "impl/tool-version"
+	ImplToolWarning   Code = "impl/tool-warning"
+	ImplUnconstrained Code = "impl/unconstrained"
+
 	// import: `gohard import` of other tools' project files (#2, #64).
 	ImportConfigExists         Code = "import/config-exists"
 	ImportDependencyConflict   Code = "import/dependency-conflict"
@@ -425,6 +435,56 @@ var table = []Info{
 		Owner:   32,
 		Summary: "the formatted file could not be written",
 		Message: "cannot write formatted file: {reason}",
+	},
+	{
+		Code: ImplRejected, Severity: Error, Class: Design, Owner: 84,
+		Summary: "an FPGA tool rejected the design or its constraints",
+		Message: "{tool}: {message}",
+	},
+	{
+		Code: ImplTimeout, Severity: Error, Class: Tool, Owner: 84,
+		Summary: "an FPGA tool ran longer than its time limit",
+		Message: "{tool} was stopped after {limit}; --timeout sets " +
+			"the limit. Its output is in {log}",
+	},
+	{
+		Code: ImplTiming, Severity: Error, Class: Design, Owner: 84,
+		Summary: "a clock misses its constraint after routing",
+		Message: "clock {clock} reaches {achieved} MHz, below its " +
+			"constraint of {constraint} MHz",
+	},
+	{
+		Code: ImplToolFailed, Severity: Error, Class: Tool, Owner: 84,
+		Summary: "an FPGA tool crashed or gave no usable output",
+		Message: "{tool} failed: {reason}. Its output is in {log}",
+	},
+	{
+		Code: ImplToolMissing, Severity: Error, Class: Tool, Owner: 84,
+		Summary: "a program of the FPGA flow is not installed",
+		Message: "{tool} was not found on PATH. gohard impl needs " +
+			"{tools} for {family} parts; see docs/impl.md",
+	},
+	{
+		Code: ImplToolVersion, Severity: Warning, Class: Design,
+		Owner:   84,
+		Summary: "an FPGA tool is not the version GoHard is tested with",
+		Message: "{tool} is version {version}, not the tested " +
+			"{pinned}; the bitstream may differ from one built " +
+			"with that",
+	},
+	{
+		Code: ImplToolWarning, Severity: Warning, Class: Design,
+		Owner:   84,
+		Summary: "place and route warned about the design",
+		Message: "{tool}: {message}",
+	},
+	{
+		Code: ImplUnconstrained, Severity: Error, Class: Design,
+		Owner:   84,
+		Summary: "no constraint file assigns the ports to pins",
+		Message: "no {ext} file assigns the ports of {top} to pins; " +
+			"pass one with --constraints, or --allow-unconstrained " +
+			"to let the tool choose",
 	},
 	{
 		Code: ImportConfigExists, Severity: Error, Class: Tool,

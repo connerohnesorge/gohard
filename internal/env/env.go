@@ -119,7 +119,8 @@ type Transport struct {
 }
 
 // Executor looks up and launches subprocesses: `gohard libs detect`
-// (#1) and the waveform viewer (#36).
+// (#1), the waveform viewer (#36) and the FPGA tools of `gohard impl`
+// (#84).
 type Executor interface {
 	// LookPath finds an executable on PATH like exec.LookPath.
 	LookPath(file string) (string, error)
@@ -137,7 +138,16 @@ type Command struct {
 	Args  []string // arguments, without the program name
 	Dir   string   // working directory; "" means Getwd
 	Stdin []byte   // standard input for Run
+	// Timeout, when positive, bounds a Run in wall time, the shell's
+	// guard around a program GoHard has no steps to count in (P7). Run
+	// kills a program that is still running then and returns
+	// ErrTimeout, with the output so far.
+	Timeout time.Duration
 }
+
+// ErrTimeout is what Executor.Run returns for a program that ran longer
+// than its Command.Timeout.
+var ErrTimeout = errors.New("timed out")
 
 // Result is the outcome of Executor.Run.
 type Result struct {

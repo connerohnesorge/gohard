@@ -1,0 +1,307 @@
+file cases/ok.pcf 8d58df9d991eb4577a0b64880a19ef0672b5d6944faf0c750e1dd08b59564ef6
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+accept
+
+file cases/bad-pullup.pcf d377f388c72067bf18ae5bc371e88c0e5d50cb066a226fc2ccd4439a792b60da
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+reject exit 125
+ERROR: Invalid value 'maybe' for -pullup (on line 3)
+ERROR: Loading PCF failed.
+
+file cases/bit-range.pcf 7bf19cc823a616693f838a985f611b6a8066569ee7e2a2870f2d47fcc82a8228
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+accept
+Warning: unmatched constraint 'hit[3]' (on line 15)
+
+file cases/comments.pcf 8eecda8045ce9c901f74118b312a5930f62e16744d0a0b7393927b42c12fc554
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+accept
+
+file cases/crlf.pcf 09f0818a6f7aa928f153739980396da60e79336fc94b0e737267bec7f71a6c30
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+accept
+
+file cases/extra-word.pcf 5e7824190bdbde8208260f4bc81cb80f2631c51d1cdec454c24fab7106d783c6
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+accept
+Warning: Ignoring trailing PCF settings (on line 3)
+
+file cases/frequency.pcf bee7e5d363b01c634b9cf98e5bfab56096ff3f4fbbe07d1837221cd9af3a4cae
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+accept
+
+file cases/frequency-bad.pcf 0f677bc7b7c6cbe2fe3512cddbb66828fd8db31ab945e1846ab184220c4548f1
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+crash terminate called after throwing an instance of 'std::invalid_argument'
+
+file cases/frequency-unknown.pcf f2e51a91bca3cb78a45060615d78b9f253d84d4ad41d541d24ee6d773b1c59cb
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+accept
+Warning: net 'nosuch' does not exist in design, ignoring clock constraint
+
+file cases/missing-port.pcf becf01ade7d621a5777594dce585fc71cb57b6e713f35e8677d64c21147327ac
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+reject exit 125
+ERROR: IO 'parity' is unconstrained in PCF (override this error with --pcf-allow-unconstrained)
+ERROR: Loading PCF failed.
+
+file cases/no-pin.pcf d9f7be875914d9753e7c53e4b3f496cb39d95453994c5db3b43d73beddfb676c
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+reject exit 125
+ERROR: expected PCF syntax 'set_io cell pin' (on line 3)
+ERROR: Loading PCF failed.
+
+file cases/nowarn.pcf 5b9580e02e15228d7f62561a16a94a838805e41acf87d147fcb5865667f35989
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+accept
+
+file cases/pin-twice.pcf ff42a4d07352356789f386dee3300bf84c4abec504c81eb5613577b56b6be735
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+reject exit 125
+ERROR: Cell 'rst$sb_io' cannot be bound to bel 'X9/Y0/io1' since it is already bound to cell 'hit[0]$sb_io'
+
+file cases/port-repeated.pcf c445cbca3aed1152706cbc8e85e11143b7a8bfc7014fbc97c8f5d55140b3dbb0
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+reject exit 125
+ERROR: duplicate pin constraint on 'rst' (on line 4)
+ERROR: Loading PCF failed.
+
+file cases/port-twice.pcf f20b128d3e3567bb5482b8262fceb0f2086e802c0074bdd82408aba22b6d6e4a
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+reject exit 125
+ERROR: duplicate pin constraint on 'rst' (on line 4)
+ERROR: Loading PCF failed.
+
+file cases/rgb-pin.pcf 173abafef603dc0d54faf07d2caefe7a5f77e52ed7dde37f2118da41f52a11db
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+accept
+
+file cases/unknown-command.pcf 54ed5ee200de751cfaf63e0dcda72b9d396b27a81801ce24d3faa8928da0733e
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+reject exit 125
+ERROR: unsupported PCF command 'set_pin' (on line 4)
+ERROR: Loading PCF failed.
+
+file cases/unknown-flag.pcf 3d12b1a61a82d04c02d72ba626c8bfbcee89c8d63ce7a7542be1ee0728f4bf1c
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+reject exit 125
+Warning: Ignoring PCF setting '-drive' (on line 3)
+Warning: Ignoring trailing PCF settings (on line 3)
+Warning: unmatched constraint '4' (on line 3)
+ERROR: IO 'rst' is unconstrained in PCF (override this error with --pcf-allow-unconstrained)
+ERROR: Loading PCF failed.
+
+file cases/unknown-pin.pcf 5370ea13eaf875eeb21cc7ead48db06d69b2fc99b8fd7f60fda2c7b5c4a86045
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+reject exit 125
+ERROR: package does not have a pin named '99' (on line 3)
+ERROR: Loading PCF failed.
+
+file cases/unknown-port.pcf 01826f61ecd5039d7583cb988aac00cc364861f9c490333aba6da812d7af1450
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+accept
+Warning: unmatched constraint 'nosuch' (on line 15)
+
+file cases/vhdl-index.pcf d76c93ba821adffeee94f733fb92b7cf95154a8873a60b350abc961d72cd1cb1
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+reject exit 125
+Warning: unmatched constraint 'hit(0)' (on line 4)
+ERROR: IO 'hit[0]' is unconstrained in PCF (override this error with --pcf-allow-unconstrained)
+ERROR: Loading PCF failed.
+
+file cases/wrong-case.pcf 997ff0a70acac67d04821bfb1b56b60c690c7e85cbe386dd24864322fa64051a
+tool nextpnr-ice40 0.11.1
+part ice40-up5k-sg48
+reject exit 125
+Warning: unmatched constraint 'RST' (on line 3)
+ERROR: IO 'rst' is unconstrained in PCF (override this error with --pcf-allow-unconstrained)
+ERROR: Loading PCF failed.
+
+file cases/ok.lpf 278a889eb51e332a52324f8e1109429b943ffc76594eff80861abe43c6788f13
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+accept
+
+file cases/bad-frequency.lpf 5d3bb7a6aa2e5f3fc39cad12993c8b58b28631a08bdb56e84152330ce7835bb8
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+reject exit 125
+ERROR: unsupported frequency unit 'FOO' (on line 2)
+ERROR: Failed to parse LPF file 'cases/bad-frequency.lpf'
+
+file cases/bad-iotype.lpf 20fdedc7701f141d817b45703b53b213981c891598effbab41cb94a1359dbf9c
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+accept
+
+file cases/frequency-unknown.lpf 37e7c2527b1c9b1ca766202c435edf3e45fdaa5310056fa08cb7f06f6acf9902
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+accept
+Warning: net 'nosuch' does not exist in design, ignoring clock constraint
+
+file cases/lower-case.lpf abc026601c3c8b067f92101deb129681bf5368c55e3357d2b3b2b0690f508f0b
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+reject exit 125
+ERROR: IO 'rst' is unconstrained in LPF (override this error with --lpf-allow-unconstrained)
+
+file cases/missing-port.lpf 45772fb18077e9c476e97b756b98e4b07bf2a9e6e2312f04d9337c46914e05c0
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+reject exit 125
+ERROR: IO 'parity' is unconstrained in LPF (override this error with --lpf-allow-unconstrained)
+
+file cases/no-iobuf.lpf 1274b83621b58960d904905215d7ee4c748bbb9a9379ab1ded5a2aadd2cc5659
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+accept
+
+file cases/no-quotes.lpf 2000a9ebc6e98ff7a48443c3efeaac59f4f851ce41bb2822a04ff8650e856689
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+accept
+
+file cases/no-semicolon.lpf bff7ac2f1308d0d940eb2a2cfd0d12872cf07f87ac44560b36bb8de9083d00d8
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+reject exit 125
+ERROR: unexpected input following LOCATE clause (on line 6)
+ERROR: Failed to parse LPF file 'cases/no-semicolon.lpf'
+
+file cases/pin-twice.lpf d80d66e14e9c4663a0fa936bab263a0357dac88ea4f234dbcb6d294065a69015
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+reject exit 125
+ERROR: Cell 'rst$tr_io' cannot be bound to bel 'X0/Y14/PIOB' since it is already bound to cell 'hit[0]$tr_io'
+
+file cases/port-twice.lpf 4b52be4216afcd855d02a3b309143d554f2777271cd8b93c3db61c49a429d811
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+accept
+
+file cases/two-lines.lpf f79500188656c0f7954842940db94831138b955f40a7edfb0906f2c531e4b0d9
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+accept
+
+file cases/unknown-command.lpf 063fa4ade197dac02d631c43bb070476cf1ede46725bcda523d333ff8a6ee0a6
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+accept
+
+file cases/unknown-pin.lpf b1f9214b5eeabacffc2013342b04067815a54a3dd8e05d10900e30117be2a36c
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+reject exit 125
+ERROR: IO pin 'rst$tr_io' constrained to pin 'ZZ9', which does not exist for package 'CABGA381'.
+ERROR: Packing design failed.
+
+file cases/unknown-port.lpf 91137f1a0c1b423f951c1ef0aac442e1f2b1f9ed881a16c2a644b0f6c3c9040d
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+accept
+
+file cases/wrong-case.lpf 9090134c6df7891db205d22ca422ef9279f126dc5d3c1ccf44d7f5bd4121bb08
+tool nextpnr-ecp5 0.11.1
+part LFE5U-25F-6BG381C
+reject exit 125
+ERROR: IO 'rst' is unconstrained in LPF (override this error with --lpf-allow-unconstrained)
+
+file cases/ok.cst c70a144b5b24703e38e0b574dd957f0cd32c7bee75ecc9a7077e609da239d447
+tool nextpnr-himbaechel 0.11.1
+part GW1NR-LV9QN88PC6/I5
+accept
+
+file cases/bad-iotype.cst e1f6f88c66e201ab483d5f0631ae9cfeca082b9d2602e1b52b00b4d6bdfb7f77
+tool nextpnr-himbaechel 0.11.1
+part GW1NR-LV9QN88PC6/I5
+accept
+
+file cases/hash-comment.cst 2a37fe7ecb8f0a2e05dfacae48fb7d478a0712f6f1310feb6885c44d20e49258
+tool nextpnr-himbaechel 0.11.1
+part GW1NR-LV9QN88PC6/I5
+accept
+Warning: Invalid constraint: # not a comment here
+
+file cases/missing-port.cst 9245d001b78a07a965f1192a6ba618188b9c0d14da426662ac3db0113485607f
+tool nextpnr-himbaechel 0.11.1
+part GW1NR-LV9QN88PC6/I5
+reject exit 125
+ERROR: Unconstrained IO:parity_OBUF_O
+
+file cases/no-iotype.cst 45e7329390c29655263692eea01069000109be11813c306cf8f04d75326a3348
+tool nextpnr-himbaechel 0.11.1
+part GW1NR-LV9QN88PC6/I5
+accept
+
+file cases/no-quotes.cst 33c4e9d202786c11363dc9a6b475069d8e1f5e8d00fa852be5bdf6ddc5fcf4fe
+tool nextpnr-himbaechel 0.11.1
+part GW1NR-LV9QN88PC6/I5
+reject exit 125
+Warning: Invalid constraint: IO_LOC rst 3;
+ERROR: Unconstrained IO:lanes_g[0]_u_lane.rst_IBUF_O
+
+file cases/no-semicolon.cst dac9ad37b7ccd9668bab75d77511c815ffa5bc77c972ce8123b54fb4e143daea
+tool nextpnr-himbaechel 0.11.1
+part GW1NR-LV9QN88PC6/I5
+reject exit 125
+Warning: Invalid constraint: IO_LOC "rst" 3
+ERROR: Unconstrained IO:lanes_g[0]_u_lane.rst_IBUF_O
+
+file cases/pin-twice.cst 16100bb5dc465fc2f5ac8fc8fa7b042028bdf778258bdf26c25062816eb5c028
+tool nextpnr-himbaechel 0.11.1
+part GW1NR-LV9QN88PC6/I5
+reject exit 125
+ERROR: Can't place lanes_g[0]_u_lane.rst_IBUF_O at X0Y4/IOBA because it's already taken by n5_IBUF_O
+
+file cases/port-twice.cst f7fb2212e46493983e6bc310a99fb6d4a0d40be495106088d896c6acea661251
+tool nextpnr-himbaechel 0.11.1
+part GW1NR-LV9QN88PC6/I5
+accept
+
+file cases/unknown-command.cst a27e6bcae2c55a8f2a0708c09e2cbda9c782b4f3cee7b9bac91d0400e5feac6e
+tool nextpnr-himbaechel 0.11.1
+part GW1NR-LV9QN88PC6/I5
+accept
+Warning: Invalid constraint: IO_FOO "rst" 3;
+
+file cases/unknown-pin.cst 1d4b22d52229e368668ba2998e9e6f05421495f0b004a73727706548a4ad4c81
+tool nextpnr-himbaechel 0.11.1
+part GW1NR-LV9QN88PC6/I5
+reject exit 125
+ERROR: Pin 99 not found (pin# style)
+ERROR: failed to parse CST file 'cases/unknown-pin.cst'
+
+file cases/unknown-port.cst 24dfd8b71022f7f0eb69ff205be29f349982b3cef7b5201011f752af14b42faf
+tool nextpnr-himbaechel 0.11.1
+part GW1NR-LV9QN88PC6/I5
+accept
+
+file cases/wrong-case.cst 3a815e922f46b340eaada85385f693cef9b8025004b883d4399dd945253f31b7
+tool nextpnr-himbaechel 0.11.1
+part GW1NR-LV9QN88PC6/I5
+reject exit 125
+ERROR: Unconstrained IO:lanes_g[0]_u_lane.rst_IBUF_O
+

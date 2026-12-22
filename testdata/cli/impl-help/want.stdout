@@ -1,0 +1,26 @@
+Usage:
+  gohard impl [flags] [PATH...]
+
+Build a bitstream with the open FPGA tools (Yosys, nextpnr) and record the result.
+
+Flags:
+      --allow-unconstrained  let nextpnr choose the pins of ports without a constraint (iCE40, ECP5)
+      --chip NAME            Gowin chip when the part number does not tell, such as GW1N-9C
+      --constraints FILE     a .pcf, .lpf or .cst pin file, or an .sdc timing file; repeatable
+      --define NAME=VALUE    define a conditional-analysis identifier (overrides defines:); repeatable
+      --format FORMAT        diagnostic output format: text, json or sarif (default text)
+      --freq MHZ             target frequency of clocks without a constraint
+      --frontend NAME        read VHDL with ghdl, or with the GHDL plugin of Yosys (ghdl-plugin) (default ghdl)
+      --generic NAME=VALUE   set a generic of the top-level entity; repeatable
+      --netlist FILE         build a netlist instead of the VHDL: RTLIL (.il), or mapped Yosys JSON (.json)
+      --part NAME            the device (required), such as ice40-up5k-sg48
+      --seed N               place and route seed (default 1)
+      --strict               exit 1 on any warning (hints never fail a run)
+      --target NAME          folder of the results below .gohard/impl (default: the part)
+      --timeout DURATION     stop a tool that runs longer than this (default 30m)
+      --top NAME             the top-level entity (default: the only one)
+
+Global flags:
+  -h, --help         show help
+  -p, --jobs N       run at most N parallel jobs (output never depends on N)
+      --output FILE  write standard output to FILE (a temp file, then rename)

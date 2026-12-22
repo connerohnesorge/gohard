@@ -271,7 +271,19 @@ func (x executor) command(ctx context.Context, c env.Command) *exec.Cmd {
 func (x executor) Run(ctx context.Context, c env.Command) (
 	env.Result, error,
 ) {
+	if c.Timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeoutCause(ctx, c.Timeout,
+			env.ErrTimeout)
+		defer cancel()
+	}
 	cmd := x.command(ctx, c)
+	if c.Timeout > 0 {
+		killGroup(cmd)
+		// A child that got away may hold the output open; do not wait
+		// for it.
+		cmd.WaitDelay = 2 * time.Second
+	}
 	var stdout, stderr bytes.Buffer
 	cmd.Stdin = bytes.NewReader(c.Stdin)
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -283,6 +295,9 @@ func (x executor) Run(ctx context.Context, c env.Command) (
 		return res, nil
 	}
 	if err != nil && ctx.Err() != nil {
+		if errors.Is(context.Cause(ctx), env.ErrTimeout) {
+			return res, env.ErrTimeout
+		}
 		return res, ctx.Err()
 	}
 	return res, err
