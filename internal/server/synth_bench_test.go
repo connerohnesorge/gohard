@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
 	"github.com/connerohnesorge/gohard/v2/internal/ide"
@@ -85,25 +84,25 @@ func BenchmarkSynthesisOnSave(b *testing.B) {
 	for i := range b.N {
 		p := cpu[i%len(cpu)]
 		for _, on := range []bool{true, false} {
-			t0 := time.Now()
+			t0 := b.Elapsed()
 			edit(p, on)
 			save(p)
 			if err := d.Run(); err != nil {
 				b.Fatal(err)
 			}
-			all = append(all, float64(time.Since(t0))/1e6)
+			all = append(all, float64(b.Elapsed()-t0)/1e6)
 		}
 		for _, on := range []bool{true, false} {
 			edit(p, on)
 			if err := d.Run(); err != nil {
 				b.Fatal(err)
 			}
-			t0 := time.Now()
+			t0 := b.Elapsed()
 			save(p)
 			if err := d.Run(); err != nil {
 				b.Fatal(err)
 			}
-			synth = append(synth, float64(time.Since(t0))/1e6)
+			synth = append(synth, float64(b.Elapsed()-t0)/1e6)
 		}
 	}
 	b.StopTimer()

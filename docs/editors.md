@@ -572,10 +572,11 @@ of the last save and say `(when last saved)`; an architecture edited
 since has no hardware hovers. `gohard lsp hover|codelens|codeaction|fsm
 --at PATH:LINE:COL` prints each.
 
-On NEORV32, saving any `neorv32_cpu*.vhd` synthesizes the changed tops
-in 230 ms (median; 95th percentile 390 ms) after the diagnostics of the
-edit, on a 2.3 GHz machine that was running five times more work than it
-has cores (`go test ./internal/server -run xxx -bench OnSave`).
+On NEORV32, a save of a `neorv32_cpu*.vhd` file whose text is already
+checked publishes the `synth/` diagnostics in 216 ms (median; 95th
+percentile 300 ms), and an edit saved at once in 298 ms (440 ms, the
+check included). That is on a 2.3 GHz machine with 4 cores and a load of
+8 from other work (`go test ./internal/server -run xxx -bench OnSave`).
 
 ## Code actions
 
