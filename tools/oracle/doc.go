@@ -147,7 +147,7 @@
 //
 //   - formal (#93): other provers agree with check --formal on the
 //     corpus designs with properties (golden/formal.txt), on
-//     testdata/formal/directives.vhd and on random designs
+//     testdata/formal/{directives,samples}.vhd and on random designs
 //     (testdata/formal/oracle). ABC reads the exported AIGER file,
 //     Bitwuzla the exported BTOR2 file, unrolled here, and SymbiYosys
 //     what GHDL makes of the VHDL. A line has the verdicts and in which

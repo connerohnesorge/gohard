@@ -1,0 +1,17 @@
+gohard-trace 2
+testbench samples
+end 10000000
+source formal
+property refuted samples.fell_low samples.vhd:31.3-31.54
+input formal-job samples.fell_low 03e2bc2eaca8acb88f371287d100ee1417ee3929037174e38fef2c7d10d02a8f
+stream 0 samples.clk 10000000 0
+type std_ulogic logic
+signal samples.a std_ulogic in
+signal samples.b std_ulogic in
+signal samples.q std_ulogic signal
+0 0 samples.a 1 -
+0 0 samples.b 0 -
+0 0 samples.q 0 -
+10000000 0 samples.a 0 -
+10000000 0 samples.b 1 -
+10000000 0 ! assert error samples.vhd:31 - "assertion fell_low failed"

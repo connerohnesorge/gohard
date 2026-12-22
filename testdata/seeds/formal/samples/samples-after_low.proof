@@ -1,0 +1,6 @@
+gohard-proof 1
+model ab6b089920e6dba026fad1ea8baea1b3c35e64c27704b39d22090a148f86ade5
+property 3 "after_low$assert"
+depth 1
+clause "after_low$assert$s0"
+end

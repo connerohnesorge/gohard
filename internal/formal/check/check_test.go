@@ -32,6 +32,7 @@ const (
 // designs are the ones whose certificates and traces are committed.
 var designs = []struct{ top, dir string }{
 	{"directives", "formal/"},
+	{"samples", "formal/"},
 	{"md_resolve", "corpus/md_resolve/"},
 	{"psl_comments", "corpus/psl_comments/"},
 	{"psl_halt", "corpus/psl_halt/"},
@@ -51,9 +52,13 @@ func (backwards) Run(_, n int, job func(int)) {
 
 func options(t testing.TB, top, dir string) check.Options {
 	t.Helper()
+	pattern := "*.vhd"
+	if dir == "formal/" {
+		pattern = top + ".vhd"
+	}
 	cfg := config.Defaults()
 	cfg.PSL.Comments = top == "psl_comments"
-	names, err := filepath.Glob(data + dir + "*.vhd")
+	names, err := filepath.Glob(data + dir + pattern)
 	if err != nil || len(names) == 0 {
 		t.Fatal(dir, err)
 	}

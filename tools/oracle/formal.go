@@ -64,7 +64,15 @@ var formalDesigns = []string{"psl_comments", "psl_halt", "psl_named",
 
 // formalDiffer are the known disagreements with SymbiYosys, by design
 // and property, with who is right.
-var formalDiffer = map[string]string{}
+var formalDiffer = map[string]string{
+	"samples/fell_was_high": ghdlSamples,
+	"samples/rose_was_low":  ghdlSamples,
+}
+
+// ghdlSamples: in the first cycle GHDL's fell(a) and prev(a) may say
+// that a was 1 and 0. No signal has two pasts, so GoHard is right.
+const ghdlSamples = "GHDL gives each call registers of its own, which " +
+	"start with any value"
 
 // formalUnknown are the properties of designs from VHDL that GoHard does
 // not decide within formalBudget, with the reason.
@@ -93,7 +101,8 @@ var formalSection = &section{
 		if len(ts) == 0 {
 			return nil, nil
 		}
-		for _, n := range []string{"directives", "random"} {
+		for _, n := range []string{"directives", "samples",
+			"random"} {
 			ts = append(ts, target{
 				Ref: entryRef{List: "formal", Name: n},
 				Dir: formalOracleDir, Files: []string{n + ".txt"},
@@ -132,14 +141,14 @@ func formalCases(x *ctx, name string) ([]formalCase, error) {
 	switch name {
 	case "random":
 		return randomFormal(), nil
-	case "directives":
-		const file = "testdata/formal/directives.vhd"
+	case "directives", "samples":
+		file := "testdata/formal/" + name + ".vhd"
 		text, err := readRepo(x.root, file)
 		if err != nil {
 			return nil, err
 		}
 		c := formalCase{name: name,
-			files: []sema.Source{{Path: "directives.vhd", Text: text}}}
+			files: []sema.Source{{Path: name + ".vhd", Text: text}}}
 		cfg := config.Defaults()
 		return c.lower(sema.Analyze(sema.Input{Config: cfg,
 			Files: c.files, Jobs: env.Sequential{}}))
