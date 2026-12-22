@@ -1,0 +1,15 @@
+gohard-rtl 1
+file testdata/synth/postponed/top.vhd "690da3dbcb35e84fcb7ac6d27ea6dff695f8ee406738557073e103763635e942"
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:132-135
+net $and$_p0_y 1 @1:290-314
+net a 1 type=std_ulogic @1:152-153
+net b 1 type=std_ulogic @1:155-156
+net q 1 type=std_ulogic @1:179-180
+port in a
+port in b
+port out q
+assign q $and$_p0_y
+cell and $and$_p0 a=a b=b y=$and$_p0_y scope=_p0 @1:290-314
+end

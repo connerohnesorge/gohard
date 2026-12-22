@@ -2,6 +2,7 @@ package cli
 
 import (
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -295,15 +296,16 @@ func (s synthesis) run(r *diag.Report, top string) *rtl.Design {
 				ToolVersion: Version, Root: s.in.root,
 				FS: s.inv.Env.FS}}),
 		Text: s.text})
-	// What synthesis knows wins over the lint rules that guess it.
-	r.Diagnostics = slices.DeleteFunc(r.Diagnostics,
-		func(l diag.Diagnostic) bool {
-			return l.Code == diag.LintLatch && slices.ContainsFunc(ds,
-				func(g diag.Diagnostic) bool {
-					return g.Code == diag.SynthLatch && g.Path == l.Path &&
-						g.Line == l.Line && g.Col == l.Col
-				})
-		})
-	r.Diagnostics = append(r.Diagnostics, ds...)
+	r.Diagnostics = synth.Supersedes(r.Diagnostics, ds,
+		synth.Covers(s.res, d))
+	for _, g := range ds {
+		// Tops share units: each finding once.
+		if !slices.ContainsFunc(r.Diagnostics,
+			func(h diag.Diagnostic) bool {
+				return reflect.DeepEqual(g, h)
+			}) {
+			r.Diagnostics = append(r.Diagnostics, g)
+		}
+	}
 	return d
 }

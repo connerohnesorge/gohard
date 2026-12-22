@@ -2,8 +2,8 @@
 
 This is the list of constructs GoHard will report in RTL code because
 synthesis rejects them or builds hardware that does not behave like the
-simulation. `gohard synth` and `gohard check --synth` report them
-while they infer the hardware ([architecture.md](architecture.md),
+simulation. `gohard synth`, `gohard check --synth` and the language server report
+them while they infer the hardware ([architecture.md](architecture.md),
 Synthesis). Rule names below name the example directories in
 `testdata/synth/`; they are not diagnostic codes. [GoHard's
 verdicts](#gohards-verdicts) lists the codes.
@@ -281,8 +281,9 @@ a clock edge: a level-sensitive latch. 1076.6 6.2 covers latches as a
 modeling style, but an inferred latch is most often a missing
 assignment, and GHDL rejects it unless `--latches` is given. Example:
 `if en = '1' then q <= d; end if;` in a process sensitive to `en, d`.
-This rule needs inference (#97). It supersedes `lint/latch` (#54) for
-synthesized units once inference lands (#106 Q5).
+This rule needs inference (#97). It supersedes `lint/latch` (#54):
+`gohard check --synth` and the language server drop that rule's reports
+in the architectures that were synthesized.
 
 ### dynamic-loop
 
@@ -308,10 +309,15 @@ holds the exact message of every example.
 | --- | --- |
 | `wait-for`, `wait-forms`, `multi-waveform`, `time-now`, `sim-control`, `access-type`, `file-io`, `real-signal`, `shared-variable`, `guarded`, `history-attr`, `edge-else`, `two-edges`, `dynamic-loop` | error `synth/unsupported` |
 | `after-delay` | warning `synth/delay-ignored`; the delay is dropped |
-| `latch` | warning `synth/latch` for each signal or variable |
+| `latch` | warning `synth/latch` for each signal or variable, with the branches that do not assign it as related places |
 | `init-as-reset` | accepted, the initial value is the register's; `synth/init-ignored` is reserved for a target that cannot load it |
 | `comb-loop` | error `synth/comb-loop` with the nets of the loop |
 | `multi-driver` | error `synth/multi-driver` for a resolved signal with two drivers that are not three-state |
+| `force` | error `synth/unsupported`: `force` and `release` are for testbenches |
+| `external-name` | error `synth/unsupported`. GHDL 6.1.0 accepts a name inside the same architecture |
+| `postponed` | accepted like any process; its assignments need a delay, so `synth/delay-ignored` reports them |
+| `fsm-states` | hints `synth/unreachable-state` and `synth/dead-end-state` ([inference.md](inference.md)), and `synth/reset-mismatch` for a register whose declared initial value is not its reset value |
+| `fsm-encoding` | hint `synth/bad-encoding` for an attribute that gives no usable encoding |
 | `sensitivity` | accepted; `lint/sensitivity-list` reports it |
 
 `wait until rising_edge(clk)` as the first statement of a process is
@@ -342,9 +348,11 @@ no power of two), `latches` and `shared-ram`.
 - **Three-state logic** (`'Z'`, 1076.6 6.3). Inside the subset.
 - **Synthesis attributes** (1076.6 7.1), RAM and ROM modeling styles,
   vendor libraries and vendor IP. Vendor-specific, out of scope.
-- **Not examined yet**, for #97 to record before it adds rules:
-  postponed processes, VHDL-93 shared variables without a protected
-  type, external names, `force` and `release`.
+- **VHDL-93 shared variables** without a protected type are a memory or
+  an error (`shared-ram`, `shared-variable`).
+
+Every rule of the table has a verdict above; only `sensitivity` and
+`synth/init-ignored` report nothing.
 
 ## NEORV32 verdicts
 

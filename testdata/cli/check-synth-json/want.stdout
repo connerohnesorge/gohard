@@ -23,8 +23,8 @@
           "path": "top.vhd",
           "line": 11,
           "col": 3,
-          "end_line": 0,
-          "end_col": 0,
+          "end_line": 11,
+          "end_col": 16,
           "message": "the loop goes through here"
         }
       ]

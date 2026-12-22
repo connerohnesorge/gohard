@@ -110,6 +110,13 @@ func place2(g diag.Diagnostic, f *sema.File, r span2) diag.Diagnostic {
 	return g.At(f.Path, l, c).To(el, ec)
 }
 
+func related(f *sema.File, r span2, msg string) diag.Related {
+	l, c := f.Lines.LineCol(r.Start)
+	el, ec := f.Lines.LineCol(r.End)
+	return diag.Related{Path: f.Path, Line: l, Col: c, EndLine: el,
+		EndCol: ec, Message: msg}
+}
+
 func (s site) nodeSpan() span2 {
 	if s.node.IsZero() {
 		return span2{}
@@ -145,9 +152,7 @@ func (d *design) exceeded(at site) {
 func (d *design) multiDriver(o *object, a, b site) {
 	g := diag.New(diag.SynthMultiDriver, o.name)
 	if a.file != nil {
-		l, c := a.file.Lines.LineCol(a.nodeSpan().Start)
-		g = g.WithRelated(diag.Related{Path: a.file.Path, Line: l,
-			Col: c, Message: "another driver"})
+		g = g.WithRelated(related(a.file, a.nodeSpan(), "another driver"))
 	}
 	d.report(g, b)
 }
@@ -513,7 +518,7 @@ func (d *design) module(in *hier.Instance) *unit {
 		g := newGates(rtl.NewBuilder(d.out, mod))
 		m := &lowering{d: d, in: in, g: g, vs: newValues(g),
 			sigs: map[sigKey]int{}, claims: map[int][]claim{},
-			latches: map[string]site{}, regs: map[string]*object{},
+			latches: map[string]claim{}, regs: map[string]*object{},
 			registers: registers}
 		m.run()
 		if m.wanted && !d.stop {
@@ -593,9 +598,17 @@ func (d *design) latchWarnings(m *lowering) {
 	for i := 1; i < len(m.g.M.Cells); i++ {
 		c := &m.g.M.Cells[i]
 		if c.Kind == rtl.Latch {
-			if at, ok := m.latches[c.Name]; ok {
-				d.report(diag.New(diag.SynthLatch,
-					d.latchName[m.latchKey(rtl.CellID(i))]), at)
+			if x, ok := m.latches[c.Name]; ok {
+				g := diag.New(diag.SynthLatch,
+					d.latchName[m.latchKey(rtl.CellID(i))])
+				slices.SortStableFunc(x.open, func(a, b arm) int {
+					return a.at.node.Offset() - b.at.node.Offset()
+				})
+				for _, a := range x.open {
+					g = g.WithRelated(related(a.at.file, a.at.nodeSpan(),
+						a.what))
+				}
+				d.report(g, x.src)
 			}
 		}
 	}

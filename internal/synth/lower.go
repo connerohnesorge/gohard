@@ -26,7 +26,7 @@ type lowering struct {
 	order   []int
 	domains []domain
 	claims  map[int][]claim
-	latches map[string]site
+	latches map[string]claim
 	regs    map[string]*object // by cell
 	// registers names the arrays that are no memory, wanted those a
 	// restart adds.
@@ -58,6 +58,7 @@ type claim struct {
 	oe    []bit    // nil: always driven
 	reg   *rtl.Reg // drives the bits instead
 	latch bool
+	open  []arm         // the branches that make it a latch
 	bus   func(rtl.Sig) // an inout port takes the bits' net
 	// inst connects an output port to the net it drives.
 	inst  func(rtl.NetID)
@@ -538,7 +539,7 @@ func (p *proc) finishBits(o *object, id, by int, c control,
 		if g.bad {
 			return nil
 		}
-		cl.latch = true
+		cl.latch, cl.open = true, p.open[id]
 		cl.reg = &rtl.Reg{D: g.sig(lvl.val[lo:hi]), En: g.sig([]bit{c.len})}
 		p.m.initial(o, base+lo, w, cl.reg)
 		add()
@@ -707,7 +708,7 @@ func (m *lowering) output(o *object, c claim, n rtl.NetID) {
 	g.Srcs, g.Scope = m.srcs(c.src), c.scope
 	if c.latch {
 		id := g.Latch(n, *c.reg)
-		m.latches[g.M.Cell(id).Name] = c.src
+		m.latches[g.M.Cell(id).Name] = c
 		m.d.latchName[m.latchKey(id)] = o.name
 	} else {
 		m.regs[g.M.Cell(g.Dff(n, *c.reg)).Name] = o

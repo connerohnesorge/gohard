@@ -42,10 +42,14 @@ var rejects = map[string]string{
 		"logic for the case that there is no clock edge",
 	"edge-stable": "17:8: " + notHardware +
 		"the signal attribute 'stable",
+	"external-name": "19:8: " + notHardware +
+		"an external name",
 	"file-io": "15:5: " + notHardware +
 		"a file",
 	"file-io-binary": "15:5: " + notHardware +
 		"a file",
+	"force": "19:7: " + notHardware +
+		"force and release",
 	"guarded-block": "16:5: " + notHardware +
 		"guarded signal assignments",
 	"guarded-signal": "18:5: " + notHardware +
@@ -83,6 +87,7 @@ var warns = map[string]string{
 		"\n35:5: synth/latch: latch for part: " + notEvery,
 	"after-delay": "18:7: synth/delay-ignored: " + noDelay +
 		"\n22:3: synth/delay-ignored: " + noDelay,
+	"postponed": "17:5: synth/delay-ignored: " + noDelay,
 	"registers-ok": "24:10: synth/reset-mismatch: the initial value of " +
 		"c is not its reset value",
 	"memories-ok": "45:10: synth/reset-mismatch: the initial value of " +
@@ -109,6 +114,7 @@ const (
 // hardware does, with the reason: they lower, and must not agree.
 var differs = map[string]string{
 	"after-delay": "a delay",
+	"postponed":   "a delay",
 	"sensitivity": "an incomplete sensitivity list",
 }
 
