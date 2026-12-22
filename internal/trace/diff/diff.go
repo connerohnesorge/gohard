@@ -30,7 +30,7 @@
 // which no value was compared are not the same but an error: they have
 // no signal in common, or none that has a value in both. Only in Exact,
 // which also compares the processes, events and end times, can two
-// traces that declare no signal at all be the same.
+// traces with processes that declare no signal at all be the same.
 //
 // Run reads both traces once, chunk by chunk, and holds one value per
 // signal and the entries of one time step.
@@ -245,10 +245,7 @@ func Run(a, b *trace.Reader, o Options) (*Report, error) {
 	if err != nil && !errors.Is(err, errStop) {
 		return nil, err
 	}
-	// Exact compares more than values: two traces without any signal
-	// have the same processes, events and end.
-	bare := o.Mode == Exact && len(d.ofA)+len(d.ofB) == 0
-	if d.rep.Same() && !d.compared && !bare {
+	if d.rep.Same() && !d.compared && !d.bare() {
 		return nil, errors.New("no signal has a value in both, so nothing " +
 			"was compared")
 	}

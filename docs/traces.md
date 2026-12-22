@@ -30,8 +30,9 @@ difference. In `exact` every change of one is a difference already. A
 signal with another width in the other trace is a difference in every
 mode. When no signal has a value in both traces, nothing was compared:
 that is an error, never `same`. The one exception is `exact` on two
-traces that declare no signal at all, as of a testbench with only
-variables: it still compares their processes, events and end times.
+traces that declare processes but no signal at all, as of a testbench
+with only variables: it still compares the processes, events and end
+times.
 
 `-o OUT.fst` writes both traces to one FST file, below the scopes `a` and
 `b`, to look at them together in a waveform viewer.
