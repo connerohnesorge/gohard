@@ -181,11 +181,11 @@ func TestNEORV32CPU(t *testing.T) {
 	p := neorv32(t)
 	p.prev = analyze(t, p)
 	d := p.lower(t, "neorv32.neorv32_cpu")
-	seeds := uint64(2)
+	n := max(*seeds/2, 1)
 	if testing.Short() {
-		seeds = 1
+		n = 1
 	}
-	for seed := range seeds {
+	for seed := range n {
 		tr := simulate(t, p, cpuBench(program(seed), 1500))
 		// 31 instructions of at most 5 cycles, and the reset.
 		a, err := replay(tr, d, 2000_000_000)

@@ -23,6 +23,12 @@ import (
 var update = flag.Bool("update", false, "rewrite the IR goldens "+
 	"testdata/synth/<name>/gohard.ir")
 
+// Every design runs in a pull request too; only seeds are left to the
+// nightly job (scripts/ci/synth-seeds.sh).
+var seeds = flag.Uint64("synth.seeds", 2, "random runs of each corpus "+
+	"design; half as many NEORV32 programs, 25 times as many random "+
+	"designs; nightly: 16")
+
 const corpusDir = "testdata/synth"
 
 const notHardware = "synth/unsupported: not synthesizable: "
@@ -158,7 +164,7 @@ func TestCorpus(t *testing.T) {
 			golden(t, name, d)
 			located(t, d)
 			equal, wrong := int64(0), int64(0)
-			for seed := range uint64(4) {
+			for seed := range *seeds {
 				a, err := agree(t, p, d, seed, 150, warmUp)
 				if err != nil {
 					t.Fatalf("seed %d: %v", seed, err)
