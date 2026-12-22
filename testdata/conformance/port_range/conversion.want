@@ -1,0 +1,10 @@
+# gohard check --sim --seed 0 --tb conversion_tb (VHDL-2008)
+exit 1
+== stdout
+conversion.vhd:15:5: hint[sim/assert-note]: report note: p = 0
+conversion.vhd:15:5: hint[sim/assert-note]: report note: p = 5
+conversion.vhd:26:41: error[sim/runtime-error]: value 12 of n is out of range 0 to 7 of narrow(n) in conversion_tb.dut at 1 ns
+summary: 1 error, 0 warnings, 2 hints, 1 file
+== stderr
+gohard: simulated conversion_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/conversion_tb-0.repro.json

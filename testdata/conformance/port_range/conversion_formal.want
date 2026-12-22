@@ -1,0 +1,9 @@
+# gohard check --sim --seed 0 --tb conversion_formal_tb (VHDL-2008)
+exit 0
+== stdout
+conversion_formal.vhd:50:7: hint[sim/assert-note]: report note: n = -2, p(1) = -14, v = 01
+conversion_formal.vhd:50:7: hint[sim/assert-note]: report note: n = 1, p(1) = 2, v = 10
+conversion_formal.vhd:50:7: hint[sim/assert-note]: report note: n = 3, p(1) = 10, v = 00
+summary: 0 errors, 0 warnings, 3 hints, 1 file
+== stderr
+gohard: simulated conversion_formal_tb (seed 0): quiet

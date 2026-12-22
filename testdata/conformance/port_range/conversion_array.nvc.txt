@@ -1,0 +1,14 @@
+# NVC output of testdata/conformance/port_range/conversion_array.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a conversion_array.vhd -e conversion_array_tb -r
+# source sha256: c2ce7dc11f9c76bd08979ebd23d6a2d8ed1ba214322e2abb121ce3265eba9ece
+# exit: 0
+** Note: 0ms+0: p(1) = 0
+   Process :conversion_array_tb:dut:show at conversion_array.vhd:23
+** Note: 0ms+1: p(1) = 5
+   Process :conversion_array_tb:dut:show at conversion_array.vhd:23
+** Note: 1ns+1: p(1) = 12
+   Process :conversion_array_tb:dut:show at conversion_array.vhd:23
+** Note: 2ns+0: end
+   Process :conversion_array_tb:stim at conversion_array.vhd:39

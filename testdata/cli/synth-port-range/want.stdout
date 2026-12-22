@@ -1,0 +1,2 @@
+d.vhd:16:39: error[sema/static-error]: the range 0 to 15 of n is not within the range 0 to 7 of port p in top.u
+summary: 1 error, 0 warnings, 0 hints, 1 file

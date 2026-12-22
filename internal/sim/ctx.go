@@ -222,10 +222,17 @@ func (c *Ctx) force(t Target, v eval.Value, release, out bool) error {
 		return err
 	}
 	var flat []eval.Value
+	s := &k.m.Signals[t.Sig]
 	if !release {
 		flat = flatten(v, nil)
 		if len(flat) != hi-lo {
 			return eval.LengthError(int64(hi-lo), int64(len(flat)))
+		}
+		for i, x := range flat {
+			if lt := LeafType(s.Type, s.Init, lo+i); !within(x, lt) {
+				x.T = lt
+				return eval.RangeError(x, lt)
+			}
 		}
 	}
 	for j := lo; j < hi; j++ {

@@ -1,0 +1,9 @@
+# GHDL output of testdata/conformance/port_range/conversion_formal.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 conversion_formal.vhd -r conversion_formal_tb
+# source sha256: edaa6ace00092891fbb0154522acbf16df225894e34a29f40454e107bb552544
+# exit: 0
+conversion_formal.vhd:50:7:@500ps:(report note): n = 1, p(1) = 2, v = 10
+conversion_formal.vhd:50:7:@1500ps:(report note): n = 3, p(1) = 10, v = 00
+conversion_formal.vhd:50:7:@2500ps:(report note): n = -2, p(1) = -14, v = 01

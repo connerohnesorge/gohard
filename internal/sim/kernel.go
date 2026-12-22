@@ -237,6 +237,12 @@ type Kernel struct {
 	diags     []diag.Diagnostic
 	ctx       Ctx
 
+	// checked is, for each net, 1 + the index in checks of its first
+	// check; nil in a model without any (portrange.go). Both are fixed
+	// by New, so a Clone shares them.
+	checked []int32
+	checks  []netCheck
+
 	// The VHDL-2019 assert state of std.env (#18), indexed by
 	// trace.Severity: the enabled violations counted per severity,
 	// the severities disabled by SetVhdlAssertEnable (zero: all
@@ -289,6 +295,9 @@ func New(m *Model, o Options) (*Kernel, error) {
 	}
 	if err := k.buildNets(); err != nil {
 		return nil, err
+	}
+	if err := k.buildChecks(); err != nil {
+		return nil, fmt.Errorf("sim: a range check: %w", err)
 	}
 	k.procs = make([]procState, len(m.Processes))
 	k.allocDrivers()
@@ -734,6 +743,9 @@ func (k *Kernel) initialize() {
 		k.initOverrides()
 	}
 	k.emitInitial()
+	if k.checkInitial(); k.status.Done() {
+		return
+	}
 	order := make([]int32, 0, len(k.procs))
 	var post []int32
 	for i := range k.procs {
@@ -940,6 +952,9 @@ func (k *Kernel) updateNet(ni int32, changed *[]int32) bool {
 	}
 	if v.Equal(n.cur) {
 		return false
+	}
+	if k.checked != nil && k.checked[ni] != 0 && k.checkNet(ni, v) {
+		return true
 	}
 	for _, s := range n.users {
 		st := &k.sigs[s]
@@ -1400,6 +1415,11 @@ func (k *Kernel) runtime(p int32, err error) {
 	if p >= 0 {
 		src, inst = k.m.Processes[p].Src, k.m.Processes[p].Path
 	}
+	k.runtimeAt(src, inst, err)
+}
+
+// runtimeAt ends the run with sim/runtime-error at src in inst.
+func (k *Kernel) runtimeAt(src SrcRef, inst string, err error) {
 	k.report(src, diag.New(diag.SimRuntimeError, err.Error(), inst,
 		timeText(k.now)))
 	k.finish(Failed)

@@ -1,0 +1,10 @@
+# gohard check --sim --seed 0 --tb conversion_out_tb (VHDL-2008)
+exit 1
+== stdout
+conversion_out.vhd:30:52: error[sim/runtime-error]: value 12 of port p is out of range 0 to 7 of narrow(p) in conversion_out_tb.dut at 1 ns
+conversion_out.vhd:34:5: hint[sim/assert-note]: report note: n = 0
+conversion_out.vhd:34:5: hint[sim/assert-note]: report note: n = 5
+summary: 1 error, 0 warnings, 2 hints, 1 file
+== stderr
+gohard: simulated conversion_out_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/conversion_out_tb-0.repro.json

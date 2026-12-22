@@ -1,0 +1,12 @@
+# NVC output of testdata/conformance/port_range/conversion_formal.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a conversion_formal.vhd -e conversion_formal_tb -r
+# source sha256: edaa6ace00092891fbb0154522acbf16df225894e34a29f40454e107bb552544
+# exit: 0
+** Note: 500ps+0: n = 1, p(1) = 2, v = 10
+   Process :conversion_formal_tb:show at conversion_formal.vhd:46
+** Note: 1500ps+0: n = 3, p(1) = 10, v = 00
+   Process :conversion_formal_tb:show at conversion_formal.vhd:46
+** Note: 2500ps+0: n = -2, p(1) = -14, v = 01
+   Process :conversion_formal_tb:show at conversion_formal.vhd:46

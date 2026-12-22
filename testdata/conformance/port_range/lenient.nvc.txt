@@ -1,0 +1,14 @@
+# NVC output of testdata/conformance/port_range/lenient.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a lenient.vhd -e lenient_tb -r
+# source sha256: 6357f644901d9b48d89ef470f8457e327abe5ae6e28f1c967ad4e67ed1dbfc6a
+# exit: 0
+** Note: 0ms+0: p = 0
+   Process :lenient_tb:dut:u:show at lenient.vhd:15
+** Note: 0ms+1: p = 5
+   Process :lenient_tb:dut:u:show at lenient.vhd:15
+** Note: 1ns+1: p = 12
+   Process :lenient_tb:dut:u:show at lenient.vhd:15
+** Note: 2ns+0: end
+   Process :lenient_tb:stim at lenient.vhd:38

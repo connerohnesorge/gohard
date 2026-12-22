@@ -137,6 +137,28 @@ func TestAgreeing(t *testing.T) {
 // construct to blame.
 func TestRefused(t *testing.T) {
 	for _, c := range []struct{ name, text, want string }{
+		{"converted output", `
+  port (d : in integer range 0 to 7; q : out integer);
+end entity;
+architecture rtl of top is
+  function twice (x : integer) return integer is
+  begin
+    return 2 * x;
+  end function;
+  component sub is
+    port (d : in integer; p : out integer);
+  end component;
+begin
+  u : sub port map (d => d, twice(p) => q);
+end architecture;
+entity sub is
+  port (d : in integer; p : out integer);
+end entity;
+architecture rtl of sub is
+begin
+  p <= d;
+end architecture;
+`, "a conversion of a port in a port map\n"},
 		{"process constant of a signal", `
   port (clk, d : in std_logic; q : out std_logic);
 end entity;
