@@ -14,6 +14,32 @@ import (
 // agreement law holds only for designs whose clocks are known.
 var ErrClockX = errors.New("a clock of the reference was x")
 
+// unknownStart reports whether a register without a power-up value
+// clocks another of the flat module: x to 1 is no edge, but it is one
+// from the 0 that a netlist may start at.
+func unknownStart(m *rtl.Module, clks []rtl.Sig) bool {
+	res := rtl.NewResolver(m)
+	x := map[rtl.SigBit]bool{}
+	for i := range m.Cells {
+		c := &m.Cells[i]
+		if c.Reg == nil {
+			continue
+		}
+		for k, b := range m.Sig(c.Y).Bits() {
+			if k >= len(c.Reg.Init) || c.Reg.Init.Bit(k) != rtl.Zero &&
+				c.Reg.Init.Bit(k) != rtl.One {
+				x[res.Bit(b)] = true
+			}
+		}
+	}
+	for _, c := range clks {
+		if x[res.Bit(c.Bits()[0])] {
+			return true
+		}
+	}
+	return false
+}
+
 // clocks returns the clocks of a flat module.
 func clocks(m *rtl.Module) []rtl.Sig {
 	var out []rtl.Sig
@@ -58,17 +84,16 @@ func Refines(gold, gate *rtl.Design, seed uint64, steps int) (
 	}
 	a, b := ms[0], ms[1]
 	m := gold.Module(gold.Top)
-	clks, lostClock := clocks(a.Program().Module()), false
+	clks := clocks(a.Program().Module())
+	lostClock := unknownStart(a.Program().Module(), clks)
 	r := NewRand(seed)
 	for i := range steps {
+		in := stimulus(m, r, i)
 		for _, p := range m.Ports {
 			n := m.Net(p.Net)
-			if p.Dir != rtl.In || i > 0 && r.Bool(3) {
-				continue
-			}
-			c := r.Const(n.Width, "01")
-			if !a.Set(a.Program().Net(n.Name), c) ||
-				!b.Set(b.Program().Net(n.Name), c) {
+			c, ok := in[n.Name]
+			if ok && (!a.Set(a.Program().Net(n.Name), c) ||
+				!b.Set(b.Program().Net(n.Name), c)) {
 				return defined, unknown, fmt.Errorf("cannot set %s", n.Name)
 			}
 		}
@@ -102,6 +127,19 @@ func Refines(gold, gate *rtl.Design, seed uint64, steps int) (
 		}
 	}
 	return defined, unknown, nil
+}
+
+// stimulus returns the inputs of m that change in step i.
+func stimulus(m *rtl.Module, r *Rand, i int) map[string]rtl.Const {
+	in := map[string]rtl.Const{}
+	for _, p := range m.Ports {
+		if p.Dir != rtl.In || i > 0 && r.Bool(3) {
+			continue
+		}
+		n := m.Net(p.Net)
+		in[n.Name] = r.Const(n.Width, "01")
+	}
+	return in
 }
 
 // Tame removes the one thing that no netlist format can express: a read
