@@ -262,3 +262,64 @@ func TestCheckLasso(t *testing.T) {
 		t.Error("a trace without a saved state gives a lasso")
 	}
 }
+
+// TestReaches: a run that Reaches accepts reaches the property with any
+// values of the free inputs, and one that needs their values is refused.
+func TestReaches(t *testing.T) {
+	g := New()
+	a, b := g.AddInput("a"), g.AddInput("b")
+	g.AddBad("either", g.Or(a, b))
+	g.AddBad("both", g.And(a, b))
+	isB := func(i int) bool { return i == 1 }
+	run := trace(-1, "", "11")
+	if !g.Reaches(0, run, isB) || g.Reaches(1, run, isB) {
+		t.Error("two gates")
+	}
+	yes, no := 0, 0
+	r := &env.SplitMix64{State: 7}
+	for seed := range uint64(3000) {
+		g := randomGraph(seed, 4, 5, 12)
+		x := &Trace{Init: make([]bool, len(g.Latches)), Loop: -1}
+		for i, l := range g.Latches {
+			x.Init[i] = l.Init == Init1 ||
+				l.Init == InitFree && env.Intn(r, 2) == 1
+		}
+		fill := func(free func(int) bool) {
+			for _, in := range x.Inputs {
+				for i := range in {
+					if free(i) {
+						in[i] = env.Intn(r, 2) == 1
+					}
+				}
+			}
+		}
+		for range 1 + env.Intn(r, 4) {
+			x.Inputs = append(x.Inputs, make([]bool, len(g.Inputs)))
+		}
+		fill(func(int) bool { return true })
+		free := func(i int) bool { return i >= 2 }
+		if g.CheckTrace(0, x) != nil {
+			if g.Reaches(0, x, free) {
+				t.Fatalf("seed %d: no run at all", seed)
+			}
+			continue
+		}
+		if !g.Reaches(0, x, func(int) bool { return false }) {
+			t.Fatalf("seed %d: with all inputs known", seed)
+		}
+		if !g.Reaches(0, x, free) {
+			no++
+			continue
+		}
+		yes++
+		for range 20 {
+			fill(free)
+			if err := g.CheckTrace(0, x); err != nil {
+				t.Fatalf("seed %d: %v", seed, err)
+			}
+		}
+	}
+	if yes < 100 || no < 100 {
+		t.Errorf("%d yes, %d no", yes, no)
+	}
+}

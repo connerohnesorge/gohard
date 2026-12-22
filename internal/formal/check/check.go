@@ -15,6 +15,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/config"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/mc"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/proof"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/prove"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
@@ -159,13 +160,27 @@ func Run(o Options) (*Report, error) {
 	if jobs == nil {
 		jobs = env.Sequential{}
 	}
-	jobs.Run(o.Limit, r.Len(), func(i int) { errs[i] = r.Settle(i) })
+	jobs.Run(r.atOnce(), r.Len(), func(i int) { errs[i] = r.Settle(i) })
 	for _, err := range errs {
 		if err != nil {
 			return nil, err
 		}
 	}
 	return r.Report()
+}
+
+// nodesAtOnce bounds the nodes of the graphs that are worked on at once:
+// the engines need some 2 kB for each, so this is 4 GB.
+const nodesAtOnce = 2_000_000
+
+// atOnce is Options.Limit, or less if the design is so large that the
+// memory for so many jobs is a problem.
+func (r *Running) atOnce() int {
+	most := max(1, nodesAtOnce/max(1, r.Nodes()))
+	if most < 8 && (r.o.Limit <= 0 || r.o.Limit > most) {
+		return most
+	}
+	return r.o.Limit
 }
 
 // Running is a check that goes on one property at a time.
@@ -219,6 +234,7 @@ func Start(o Options) (*Running, error) {
 		if po.Budget == 0 {
 			po.CheckBudget = checkBudget
 		}
+		po.CheckTotal = checkTotal * cmp.Or(po.Budget, mc.DefaultBudget)
 	}
 	texts := Texts(o.D, o.Text)
 	if o.Only != nil {

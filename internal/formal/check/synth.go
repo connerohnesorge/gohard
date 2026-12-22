@@ -25,6 +25,11 @@ import (
 // many more of them than assertions.
 const checkBudget = 4_000_000
 
+// checkTotal is the work for all of them together, in budgets of one
+// assertion. The initial values have as much again, in a model of their
+// own.
+const checkTotal = 10
+
 // place is where a finding is.
 type place struct {
 	path      string
@@ -131,6 +136,7 @@ type decided struct {
 	// open: a loop is not proved to be none, so the model has more runs
 	// than the design, and a run of it means nothing.
 	open bool
+	none string // why there is no model at all
 	// after says which reset a proof rests on, "" if on none.
 	after string
 }
@@ -148,7 +154,7 @@ func (r *Running) decide(res *prove.Result, out *Report) error {
 		return nil
 	}
 	d := &out.decided
-	d.answers = r.answers(res)
+	d.answers, d.none = r.answers(res), res.None
 	if res.Model != nil {
 		d.after = after(res.Model, r.o.Config.Formal.Reset)
 	}
@@ -165,13 +171,20 @@ func (r *Running) decide(res *prove.Result, out *Report) error {
 			count[a.Status]++ // not an example nobody needs
 		}
 	}
+	over := res.Over
+	defer func() {
+		if out.Checked = summary(count); over > 0 {
+			out.Checked += "; the budget of all checks was used up before " +
+				strconv.Itoa(over) + " of them (raise formal.step_budget)"
+		}
+	}()
 	if err := r.simulate(d, out); err != nil || r.initial == nil {
-		out.Checked = summary(count)
 		return err
 	}
 	more := &prove.Result{}
 	if r.initial.Running != nil {
 		more = r.initial.Result()
+		over += more.Over
 	}
 	for _, a := range r.answers(more) {
 		if a.Check.Code != diag.SynthInitialValue {
@@ -195,7 +208,6 @@ func (r *Running) decide(res *prove.Result, out *Report) error {
 		count[p.Status]++
 		d.answers = append(d.answers, r.answer(more, &p))
 	}
-	out.Checked = summary(count)
 	return nil
 }
 
@@ -380,7 +392,7 @@ func (d *decided) finding(x diag.Diagnostic, ds []diag.Diagnostic,
 		}
 	}
 	if len(as) == 0 {
-		why = "it has no property"
+		why = cmp.Or(d.none, "it has no property")
 	}
 	if x.Code == diag.SynthCombLoop && proved {
 		// The loops of the structure and those of the proof are found

@@ -99,7 +99,7 @@ type Result struct {
 	// Safe is the number of first steps at which the property is known
 	// to be false on every trace.
 	Safe int
-	// Steps is the work of all engines.
+	// Steps is the work of all engines, and that before they start.
 	Steps int64
 }
 
@@ -116,7 +116,7 @@ type engine interface {
 // internal one: a trace or certificate that does not pass its check.
 func Check(g *aig.Graph, p int, o Options) (*Result, error) {
 	small, m := prepare(g, p)
-	r := &Result{}
+	r := &Result{Steps: m.work}
 	if small.Props[0].Lit == aig.False {
 		r.Verdict, r.Engine = Holds, KInduction
 		r.Proof = m.certificate(g, p, nil, 0, false)
@@ -317,6 +317,7 @@ type prep struct {
 	// facts are cubes over the latches of the given graph that the
 	// reduction relies on being unreachable.
 	facts []cube
+	work  int64 // that it took
 }
 
 // trace carries a trace of the reduced graph over to g, with every
