@@ -338,6 +338,9 @@ func (p *proc) Call(fn eval.Func, args []eval.Value, b *eval.Budget,
 			if err != nil {
 				return eval.Value{}, true, err
 			}
+			if err := p.arguments(x, args, b); err != nil {
+				return eval.Value{}, true, err
+			}
 			v, ok, err := p.ieee(x, args, rt)
 			if ok || err != nil {
 				return v, true, err
@@ -348,6 +351,31 @@ func (p *proc) Call(fn eval.Func, args []eval.Value, b *eval.Budget,
 		return v, true, err
 	}
 	return eval.Value{}, false, nil
+}
+
+// arguments checks the integers among args against the parameters of x,
+// a function of ieee whose body may not be executed: most counts and
+// numbers there are NATURAL.
+func (p *proc) arguments(x *sema.Decl, args []eval.Value, b *eval.Budget,
+) error {
+	if p.oblige == nil || len(args) != len(x.Params) {
+		return nil
+	}
+	for i, q := range x.Params {
+		if !args[i].HasSymbolic() || args[i].Kind() != eval.KindInteger {
+			continue
+		}
+		t, err := p.ev.LayoutIn(q.Type, b)
+		if err != nil {
+			return err
+		}
+		w, err := p.asWord(args[i])
+		if err != nil {
+			return err
+		}
+		p.within(w, t)
+	}
+	return nil
 }
 
 // function executes the body of the function x.

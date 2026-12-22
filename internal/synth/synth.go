@@ -60,6 +60,10 @@ type Options struct {
 	// Antecedents adds a cover of the left side of each implication to
 	// them (rtl.AntecedentSuffix).
 	Antecedents bool
+	// Checks adds the properties that decide the findings of #103
+	// (checks.go), and keeps the design if its only errors are
+	// combinational loops. It needs Properties.
+	Checks bool
 
 	plain bool // leaves out package infer's Run, for tests
 }
@@ -103,7 +107,8 @@ func Elaborate(r *sema.Result, o Options) (*rtl.Design,
 		diags: ds, consts: map[constKey]constant{},
 		typeIDs:  map[*sema.Type]int{},
 		attrs:    map[*sema.Decl][]attrSpec{},
-		attrRead: map[*sema.Unit]bool{}, codes: map[string]string{}}
+		attrRead: map[*sema.Unit]bool{}, codes: map[string]string{},
+		enums: map[string]*sema.Type{}, generics: map[string]bool{}}
 	for _, p := range ed.Procs {
 		d.procs[p.Inst] = append(d.procs[p.Inst], p)
 	}
@@ -112,11 +117,15 @@ func Elaborate(r *sema.Result, o Options) (*rtl.Design,
 		return nil, d.diags
 	}
 	d.out.Top = u.mod.Name
-	if d.loops(d.out.Top); hasError(d.diags) {
+	if d.flat(d.out.Top); d.stop || d.shorted ||
+		d.looped && !o.Checks {
 		return nil, d.diags
 	}
 	if !o.plain {
 		d.infer()
+	}
+	if o.Checks {
+		d.machines()
 	}
 	return d.out, d.diags
 }

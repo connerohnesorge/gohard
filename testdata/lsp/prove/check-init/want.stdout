@@ -1,0 +1,1 @@
+{"unit":"top","properties":[],"diagnostics":[{"path":"top.vhd","line":16,"col":10,"severity":"warning","code":"synth/initial-value","message":"seen has no reset, so its initial value matters after one; an output depends on it in clock cycle 1"}],"initialValues":"free (no target is configured)","resets":"rst active first"}

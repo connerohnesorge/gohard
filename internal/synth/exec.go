@@ -164,8 +164,11 @@ type proc struct {
 	// open are the branches that leave an object unassigned that a
 	// branch next to them assigns, without a clock edge.
 	open map[int][]arm
-	n    int
-	nest int // the forks we are in
+	// under are the conditions on which the operand being evaluated is
+	// evaluated at all (eval.Guarded).
+	under []bit
+	n     int
+	nest  int // the forks we are in
 }
 
 type write struct {
@@ -1057,7 +1060,7 @@ func (p *proc) clipTo(v eval.Value, t *eval.Type) eval.Value {
 	if k, id := v.Symbolic(); k == symWord && t != nil &&
 		v.Kind() == eval.KindInteger {
 		w := p.words[id]
-		if c := clip(w, t); c.lo != w.lo || c.hi != w.hi {
+		if c := p.within(w, t); c.lo != w.lo || c.hi != w.hi {
 			c.bits = extend(c.bits, rtl.IntWidth(c.lo, c.hi), w.signed())
 			return p.word(t, c)
 		}

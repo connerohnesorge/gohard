@@ -14,9 +14,9 @@ const maxLoopNames = 8
 // maxLoopSteps bounds the places a loop's message lists, in order.
 const maxLoopSteps = 32
 
-// loops reports the combinational loops of the design, through the
-// hierarchy: an error each, at the first statement of the loop.
-func (d *design) loops(top string) {
+// flat reports what only shows through the hierarchy: combinational
+// loops, and nets with several drivers.
+func (d *design) flat(top string) {
 	flat, err := rtl.Flatten(d.out, top, maxFlat)
 	if err != nil {
 		d.stop = true
@@ -25,10 +25,63 @@ func (d *design) loops(top string) {
 		return
 	}
 	m := flat.Module(flat.Top)
+	d.shorts(m)
+	d.loops(m)
+}
+
+// shorts reports the bits of three-state nets that two drivers drive
+// all the time: in one module drive does that. Drivers of the same bits
+// agree. Pull-ups are not told from strong drivers, so one that is a
+// constant is left to the proof.
+func (d *design) shorts(m *rtl.Module) {
+	r := rtl.NewResolver(m)
+	type driver struct {
+		by  *rtl.Cell
+		bit rtl.SigBit
+	}
+	first := map[rtl.SigBit]driver{}
+	done := map[string]bool{}
+	for i := 1; i < len(m.Cells); i++ {
+		c := &m.Cells[i]
+		if c.Kind != rtl.Tribuf ||
+			r.Bit(c.S.Bits()[0]) != (rtl.SigBit{Const: rtl.One}) {
+			continue
+		}
+		in := c.A.Bits()
+		for k, b := range c.Bus.Bits() {
+			x := driver{c, r.Bit(in[k])}
+			if x.bit.Net == 0 {
+				continue
+			}
+			old, ok := first[b]
+			if !ok {
+				first[b] = x
+				continue
+			}
+			name := m.Net(b.Net).Name
+			if old.bit == x.bit || done[name] {
+				continue
+			}
+			done[name], d.shorted = true, true
+			g := diag.New(diag.SynthMultiDriver, name)
+			if s := old.by.Srcs; len(s) > 0 {
+				g = g.WithRelated(related(d.byID[s[0].File],
+					span2{Start: s[0].Start, End: s[0].End},
+					"another driver"))
+			}
+			d.reportSrcs(g, c.Srcs)
+		}
+	}
+}
+
+// loops reports the combinational loops of the flat module m: an error
+// each, at the first statement of the loop.
+func (d *design) loops(m *rtl.Module) {
 	loops := m.Loops()
 	if len(loops) == 0 {
 		return
 	}
+	d.looped = true
 	named := loopNames(m, loops)
 	for _, l := range loops {
 		var names []string

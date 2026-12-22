@@ -131,6 +131,9 @@ func TestResets(t *testing.T) {
 			"the name does not say reset", prove.Refuted},
 		{"once", "rst", "rst = '1'",
 			"rst active first and never again (formal.reset)", prove.Proved},
+		// A word that ends in rst.
+		{"first", "burst", "burst = '1'", "none found; not burst, as " +
+			"the name does not say reset", prove.Refuted},
 		{"free", "clear", "clear = '1'", "none (formal.reset)",
 			prove.Refuted},
 		// Logic is in front of it.

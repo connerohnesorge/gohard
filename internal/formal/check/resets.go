@@ -20,17 +20,9 @@ func resets(m *model.Model, rule string) string {
 	if rule == "free" {
 		return "none" + key
 	}
-	name := func(r model.ResetInput) string {
-		for i, v := range m.Inputs {
-			if v.Name == r.Net {
-				return ts.BitName(r.Net, r.Bit, m.Width(m.Inputs[i].Node))
-			}
-		}
-		return r.Net
-	}
 	var all, doubt, not []string
 	for _, r := range m.Resets {
-		n := name(r)
+		n := resetName(m, r)
 		if !model.NamesReset(r.Net) {
 			doubt = append(doubt, n)
 		}
@@ -40,7 +32,7 @@ func resets(m *model.Model, rule string) string {
 		all = append(all, n)
 	}
 	for _, r := range m.Clears {
-		not = append(not, name(r))
+		not = append(not, resetName(m, r))
 	}
 	slices.Sort(all)
 	slices.Sort(doubt)
@@ -61,4 +53,34 @@ func resets(m *model.Model, rule string) string {
 			", as the name does not say reset"
 	}
 	return out
+}
+
+func resetName(m *model.Model, r model.ResetInput) string {
+	for _, v := range m.Inputs {
+		if v.Name == r.Net {
+			return ts.BitName(r.Net, r.Bit, m.Width(v.Node))
+		}
+	}
+	return r.Net
+}
+
+// after names the resets that every run of m starts with, "" for none.
+func after(m *model.Model, rule string) string {
+	var all []string
+	for _, r := range m.Resets {
+		n := resetName(m, r)
+		if r.Low {
+			n += " (low)"
+		}
+		all = append(all, n)
+	}
+	if len(all) == 0 {
+		return ""
+	}
+	slices.Sort(all)
+	what := " after a reset by "
+	if rule == "once" {
+		what = " after the only reset by "
+	}
+	return what + strings.Join(all, " and ")
 }

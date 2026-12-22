@@ -9,7 +9,7 @@ Flags:
       --define NAME=VALUE   define a conditional-analysis identifier (overrides defines:); repeatable
       --env NAME=VALUE      set a variable GETENV sees in simulation (overrides simulation.env.vars); repeatable
       --format FORMAT       diagnostic output format: text, json, sarif or junit (default text)
-      --formal              also prove or refute the assertions and cover directives of the --top unit
+      --formal              also prove or refute the assertions and cover directives of the --top unit; with --synth also the findings of synthesis
       --generic NAME=VALUE  set a generic of the --top unit or, with --replay, of the replayed entity; repeatable
       --real-env            let simulation read the real clock and environment; the run is marked non-reproducible
       --replay TRACE        drive the inputs of the entity --tb from a recorded trace

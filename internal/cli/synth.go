@@ -298,8 +298,8 @@ type synthesis struct {
 	in       simInput
 	res      *sema.Result
 	generics []hier.Override
-	// properties and antecedents: see synth.Options.
-	properties, antecedents bool
+	// properties, antecedents and checks: see synth.Options.
+	properties, antecedents, checks bool
 }
 
 // newSynthesis analyzes the project without the regions its pragmas
@@ -404,9 +404,16 @@ func (s synthesis) texts(d *rtl.Design) rtl.Texts {
 
 // run synthesizes one top and adds its diagnostics to r.
 func (s synthesis) run(r *diag.Report, top string) *rtl.Design {
-	d, ds := synth.Elaborate(s.res, synth.Options{Top: top,
+	d, ds := s.elaborate(top)
+	s.add(r, d, ds)
+	return d
+}
+
+func (s synthesis) elaborate(top string) (*rtl.Design, []diag.Diagnostic) {
+	return synth.Elaborate(s.res, synth.Options{Top: top,
 		Properties:  s.properties,
 		Antecedents: s.antecedents,
+		Checks:      s.checks,
 		BlackBoxes:  s.in.cfg.Synth.BlackBoxes,
 		StepBudget:  s.in.cfg.Synth.StepBudget, Generics: s.generics,
 		Env: simrun.Constants(simrun.Options{Result: s.res,
@@ -414,6 +421,12 @@ func (s synthesis) run(r *diag.Report, top string) *rtl.Design {
 				ToolVersion: Version, Root: s.in.root,
 				FS: s.inv.Env.FS}}),
 		Text: s.text})
+}
+
+// add adds the diagnostics ds of the design d to r.
+func (s synthesis) add(r *diag.Report, d *rtl.Design,
+	ds []diag.Diagnostic,
+) {
 	r.Diagnostics = synth.Supersedes(r.Diagnostics, ds,
 		synth.Covers(s.res, d))
 	for _, g := range ds {
@@ -425,5 +438,4 @@ func (s synthesis) run(r *diag.Report, top string) *rtl.Design {
 			r.Diagnostics = append(r.Diagnostics, g)
 		}
 	}
-	return d
 }

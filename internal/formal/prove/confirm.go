@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/replay"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
@@ -32,13 +31,11 @@ type Confirmation struct {
 func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
 	texts rtl.Texts,
 ) (*Confirmation, error) {
-	rd, err := trace.NewReader(trace.Encode(w.Trace), nil)
+	sim, err := r.Simulate(p, w, o)
 	if err != nil {
-		return nil, fmt.Errorf("the witness is no trace: %w", err)
+		return nil, err
 	}
-	o.Testbench = w.Trace.Header.Testbench
-	o.Replay = &replay.Source{Trace: rd, Name: p.Name, ToEnd: true}
-	c := &Confirmation{Outcome: simrun.Run(o)}
+	c := &Confirmation{Outcome: sim}
 	c.Excused = len(w.Hidden) > 0
 	last := w.Steps - 1
 	at, ok := Place(r.Model.Design, p.Srcs, texts)

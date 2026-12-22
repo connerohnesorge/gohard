@@ -134,10 +134,14 @@ const (
 	SynthDeadEndState     Code = "synth/dead-end-state"
 	SynthDelayIgnored     Code = "synth/delay-ignored"
 	SynthInitIgnored      Code = "synth/init-ignored"
+	SynthInitialValue     Code = "synth/initial-value"
 	SynthLatch            Code = "synth/latch"
 	SynthMemoryLogic      Code = "synth/memory-as-logic"
 	SynthMultiDriver      Code = "synth/multi-driver"
+	SynthRangeCheck       Code = "synth/range-check"
 	SynthResetMismatch    Code = "synth/reset-mismatch"
+	SynthSensitivityList  Code = "synth/sensitivity-list"
+	SynthTruncation       Code = "synth/truncation"
 	SynthUnreachableState Code = "synth/unreachable-state"
 	SynthUnsupported      Code = "synth/unsupported"
 
@@ -1016,6 +1020,13 @@ var table = []Info{
 		Message: "the initial value of {signal} is lost: {reason}",
 	},
 	{
+		Code: SynthInitialValue, Severity: Hint, Class: Design,
+		Owner:   103,
+		Summary: "a register has an initial value and no reset",
+		Message: "{signal} has no reset, so its initial value matters " +
+			"after one",
+	},
+	{
 		Code: SynthLatch, Severity: Warning, Class: Design,
 		Owner:   97,
 		Summary: "a signal keeps its value without a clock edge",
@@ -1034,10 +1045,29 @@ var table = []Info{
 		Message: "{signal} has more than one driver",
 	},
 	{
+		Code: SynthRangeCheck, Severity: Error, Class: Design,
+		Owner:   103,
+		Summary: "a runtime check of VHDL can fail in hardware",
+		Message: "{problem}",
+	},
+	{
 		Code: SynthResetMismatch, Severity: Hint, Class: Design,
 		Owner:   77,
 		Summary: "a reset gives another value than the declaration",
 		Message: "the initial value of {signal} is not its reset value",
+	},
+	{
+		Code: SynthSensitivityList, Severity: Warning, Class: Design,
+		Owner:   103,
+		Summary: "logic reads a signal the sensitivity list omits",
+		Message: "the sensitivity list omits {signal}: a simulation " +
+			"keeps the old result, the hardware does not",
+	},
+	{
+		Code: SynthTruncation, Severity: Hint, Class: Design,
+		Owner:   103,
+		Summary: "the value of a generic makes a conversion drop bits",
+		Message: "{function} from {from} to {to} bits drops bits",
 	},
 	{
 		Code: SynthUnreachableState, Severity: Hint, Class: Design,

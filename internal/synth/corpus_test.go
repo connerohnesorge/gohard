@@ -95,7 +95,13 @@ var warns = map[string]string{
 		"\n22:3: synth/delay-ignored: " + noDelay,
 	"postponed": "17:5: synth/delay-ignored: " + noDelay,
 	"registers-ok": "24:10: synth/reset-mismatch: the initial value of " +
-		"c is not its reset value",
+		"c is not its reset value" +
+		"\n94:14: synth/initial-value: _p7.v" + noReset,
+	"read-address-ok": "25:14: synth/initial-value: a2" + noReset +
+		"\n25:22: synth/initial-value: a4" + noReset,
+	"sensitivity": "17:16: synth/sensitivity-list: the sensitivity " +
+		"list omits b: a simulation keeps the old result, the hardware " +
+		"does not",
 	"fsm-encoding": "21:38: synth/bad-encoding: the attribute " +
 		"fsm_encoding of wrong is ignored: \"sequential\" is none of " +
 		"none, user, one-hot, binary and auto: auto is used" +
@@ -103,14 +109,15 @@ var warns = map[string]string{
 		"short is ignored: it has 2 codes for 3 literals",
 	"fsm-states": "19:10: synth/reset-mismatch: the initial value of " +
 		"start is not its reset value" +
-		"\n18:10: synth/unreachable-state: the state never of state is " +
+		"\n17:31: synth/unreachable-state: the state never of state is " +
 		"never reached" +
-		"\n18:10: synth/dead-end-state: the state failure of state is " +
+		"\n17:38: synth/dead-end-state: the state failure of state is " +
 		"never left",
 }
 
 const (
 	notEvery = "it is not assigned on every path"
+	noReset  = " has no reset, so its initial value matters after one"
 	noDelay  = "synthesis ignores the delay of this assignment"
 )
 

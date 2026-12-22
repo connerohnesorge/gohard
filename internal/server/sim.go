@@ -51,6 +51,9 @@ type Testbench struct {
 	// files of the units it reaches and the simulation keys):
 	// simulation.auto_run_on_save runs a testbench when it changes.
 	Deps string
+	// Bare: a design top without a property (Provable). Only its hardware
+	// can be checked, which the prove command does and a save does not.
+	Bare bool
 }
 
 // SimResult is one finished run.

@@ -106,7 +106,8 @@ var commands = []Command{
 			{
 				Name: "formal", Kind: Bool,
 				Usage: "also prove or refute the assertions and cover " +
-					"directives of the --top unit",
+					"directives of the --top unit; with --synth also " +
+					"the findings of synthesis",
 			},
 			checkGenericFlag,
 			realEnvFlag,

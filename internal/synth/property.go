@@ -4,7 +4,9 @@ import (
 	"errors"
 	"slices"
 	"strconv"
+	"strings"
 
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/elab"
 	"github.com/connerohnesorge/gohard/v2/internal/elab/psl"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
@@ -37,6 +39,10 @@ type check struct {
 	name     string
 	message  string
 	severity trace.Severity
+	// code and args are of a finding that the check decides (checks.go),
+	// not of an assertion.
+	code diag.Code
+	args string
 }
 
 // unchecked notes that the property at a place is not in the design.
@@ -167,20 +173,24 @@ func onlyNull(ss []*sema.SeqStmt) bool {
 
 // finishChecks makes the properties of the assertions that the process
 // executed. A statement that ran several times, in a loop or in a
-// procedure, is one property.
+// procedure, is one property. ep is nil for a port map.
 func (m *lowering) finishChecks(ep *elab.Proc, p *proc) {
 	if len(p.st.checks) == 0 {
 		return
 	}
-	p.sensitivity(ep)
+	if ep != nil {
+		p.sensitivity(ep)
+	}
 	type key struct {
-		s   site
-		dom int
+		s    site
+		dom  int
+		code diag.Code
+		args string
 	}
 	var order []key
 	first, fails := map[key]check{}, map[key]bit{}
 	for _, c := range p.st.checks {
-		k := key{c.src, c.dom}
+		k := key{c.src, c.dom, c.code, c.args}
 		if _, ok := first[k]; !ok {
 			order = append(order, k)
 			first[k] = c
@@ -189,12 +199,15 @@ func (m *lowering) finishChecks(ep *elab.Proc, p *proc) {
 	}
 	for _, k := range order {
 		c, fail := first[k], fails[k]
+		if c.code != "" && (fail == b0 || fail.isEdge()) {
+			continue
+		}
 		if fail.isEdge() || p.g.bad {
 			p.g.bad = false
 			p.m.unchecked(c.name, errEdgeData, c.src)
 			continue
 		}
-		if k.dom == 0 && !p.resumes(fail) {
+		if k.dom == 0 && c.code == "" && !p.resumes(fail) {
 			p.m.unchecked(c.name, errors.New("the process does not "+
 				"run whenever a signal that matters changes"), c.src)
 			continue
@@ -202,12 +215,21 @@ func (m *lowering) finishChecks(ep *elab.Proc, p *proc) {
 		old := p.g.Srcs
 		p.g.Srcs = p.m.srcs(c.src)
 		name, ok := c.name+"$assert", p.g.not(fail)
+		if c.code != "" {
+			_, kind, _ := strings.Cut(string(c.code), "/")
+			name = c.name + "$" + kind + "$assert"
+		}
 		if k.dom != 0 {
 			d := p.m.domains[k.dom-1]
 			ok = p.watch(name+"$ok", b1, ok,
 				edge{kind: edgeKindOf(d.neg), clk: d.clk, en: b1})
 		}
 		x := p.m.property(rtl.Assert, name, ok)
+		if c.code != "" {
+			decides(x, c.code, strings.Split(c.args, rtl.ArgSep), c.name)
+			p.g.Srcs = old
+			continue
+		}
 		x.SetAttr(rtl.AttrMessage, c.message)
 		x.SetAttr(rtl.AttrSeverity, c.severity.String())
 		p.g.Srcs = old

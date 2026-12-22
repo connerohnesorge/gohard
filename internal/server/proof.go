@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"maps"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -26,8 +28,8 @@ import (
 // A Prover is a Simulator that can prove. Its methods are pure functions
 // of their arguments.
 type Prover interface {
-	// Provable returns the design tops of the snapshot with something to
-	// prove, sorted by name.
+	// Provable returns the design tops of the snapshot, sorted by name;
+	// see Testbench.Bare.
 	Provable(snap *Snapshot) Task[[]Testbench]
 	// Prove decides the properties of top. quick is the short search on
 	// save, formal.on_save_depth.
@@ -39,8 +41,11 @@ type ProofResult struct {
 	// Report is the response of the command.
 	Report ProofReport
 	// Ran: the design was understood. Only then does the rest count.
-	Ran        bool
-	Run        []diag.Diagnostic
+	Ran bool
+	Run []diag.Diagnostic
+	// Decided are findings about the same text that Run answers (#103):
+	// what it has of them replaces them.
+	Decided    []diag.Diagnostic
 	Properties []ProvedProperty
 	Files      []ProofFile
 }
@@ -160,8 +165,10 @@ type proofRun struct {
 	snap  *Snapshot // what was proved
 	uri   string
 	diags []diag.Diagnostic
-	props []ProvedProperty
-	n     uint64 // as simRun.n
+	// decided: see ProofResult.
+	decided []diag.Diagnostic
+	props   []ProvedProperty
+	n       uint64 // as simRun.n
 }
 
 type (
@@ -207,6 +214,10 @@ func (s *State) proofCommand(cmd string, args []json.RawMessage) (
 	snap, proofs, enc := s.snap, s.proofs, s.enc
 	find := SimArgs{Testbench: a.Unit, URI: a.URI, Position: a.Position}
 	t := Chain(pr.Provable(snap), func(tops []Testbench) Task[any] {
+		if a.Unit == "" && a.URI == "" {
+			tops = slices.DeleteFunc(slices.Clone(tops),
+				func(t Testbench) bool { return t.Bare })
+		}
 		top, ok := pick(snap, enc, tops, find)
 		if !ok {
 			what := a.Unit
@@ -255,7 +266,7 @@ func (s *State) proofDone(o *out, w work, d proofDone) {
 		s.runCount++
 		s.proofs = cloneSet(s.proofs, d.top.Name, proofRun{
 			deps: d.top.Deps, snap: d.snap, uri: d.top.URI,
-			diags: d.res.Run, props: d.res.Properties, n: s.runCount})
+			diags: d.res.Run, decided: d.res.Decided, props: d.res.Properties, n: s.runCount})
 		if s.root != "" && len(d.res.Files) > 0 {
 			o.do(WriteProof{Root: s.root, Files: s.proofFiles(d.res.Files)})
 		}
@@ -386,10 +397,34 @@ func (s *State) property(ps []ProvedProperty, a ProofArgs) (
 	return best, found
 }
 
+// decided returns the findings that a proof of the present text answers,
+// by decidedKey.
+func (s *State) decided() map[string]bool {
+	out := map[string]bool{}
+	for _, top := range slices.Sorted(maps.Keys(s.proofs)) {
+		r := s.proofs[top]
+		if len(r.decided) == 0 || !sameInput(r.snap, s.snap) {
+			continue
+		}
+		for _, d := range r.decided {
+			out[decidedKey(d)] = true
+		}
+	}
+	return out
+}
+
+func decidedKey(d diag.Diagnostic) string {
+	return fmt.Sprintf("%s:%d:%d %s %s", d.Path, d.Line, d.Col, d.Code,
+		d.Message)
+}
+
 // autoProve proves, on save, every top that changed since its last
 // proof.
 func (s *State) autoProve(tops []Testbench) {
 	for _, t := range tops {
+		if t.Bare {
+			continue
+		}
 		if r, ok := s.proofs[t.Name]; ok && r.deps == t.Deps {
 			continue
 		}
@@ -444,7 +479,7 @@ func proofLenses(c conv, uri string, t Testbench, r proofRun,
 	add := func(at Span, x command) {
 		out = append(out, marshal(lens{c.rng(uri, at), x}))
 	}
-	if t.URI != "" && docKey(t.URI) == docKey(uri) {
+	if !t.Bare && t.URI != "" && docKey(t.URI) == docKey(uri) {
 		add(t.Span, command{ProveTitle(t.Name), CmdProve,
 			[]ProofArgs{{Unit: t.Name, URI: t.URI}}})
 	}

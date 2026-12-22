@@ -68,6 +68,15 @@ type Options struct {
 	// Only, if set, selects the properties to decide. The others are
 	// Unknown without a Reason.
 	Only func(p *Property) bool
+	// Checks decides the findings of synthesis too (#103): the design is
+	// of synth.Options.Checks and may have combinational loops.
+	// CheckBudget is the budget of each, and CheckTotal of all of them
+	// but the loops: a design may have thousands. 0 is no bound.
+	Checks      bool
+	CheckBudget int64
+	CheckTotal  int64
+	// extend may add to the model.
+	extend func(*model.Model) error
 }
 
 // raise ends the reason of an Unknown that more work may decide.
@@ -83,6 +92,11 @@ type Result struct {
 	Props []Property
 	Model *model.Model // nil if there is none
 	Bits  *ts.BitModel
+	// Over counts the properties that were not looked at since
+	// Options.CheckTotal was used up.
+	Over int
+	// None is why there is no model, "" if there is one.
+	None string
 }
 
 // Property is the result for one property.
@@ -111,6 +125,8 @@ type Property struct {
 	Loop  int
 	// Edge: see model.Prop.
 	Edge bool
+	// Check is set for a property that is not of the source.
+	Check *Check
 	// Proof is the encoded certificate, and Live the one about runs
 	// without an end, if the property has such violations.
 	Proof, Live []byte
@@ -167,7 +183,7 @@ func Start(d *rtl.Design, o Options) (*Running, error) {
 	}
 	r, err := start(d, o)
 	if err == nil && r.c != nil && len(r.c.m.Still) > 0 {
-		o.Model.Still, o.Known = false, nil
+		o.Model.Still, o.Known, o.CheckTotal = false, nil, 0
 		r.strict, err = start(d, o)
 	}
 	return r, err
@@ -178,8 +194,25 @@ func start(d *rtl.Design, o Options) (*Running, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := &Running{out: &Result{}, flat: flat, settles: -1}
+	r, whole := &Running{out: &Result{}, flat: flat, settles: -1}, d
+	if o.Checks {
+		if d, err = cut(flat, d.Module(d.Top)); err != nil {
+			r.out.all(flat, err)
+			return r, nil
+		}
+		if d == flat {
+			d = whole
+		} else {
+			d.Top = d.Modules[0].Name
+		}
+		o.Model.Watch = append(slices.Clip(o.Model.Watch),
+			watched(flat.Modules[0])...)
+		o.extend = examples
+	}
 	m, err := model.Build(d, d.Top, o.Model)
+	if err == nil && o.extend != nil {
+		err = o.extend(m)
+	}
 	if err == nil {
 		r.out.Model = m
 		r.out.Bits, err = m.Blast(aig.MaxNodes)
@@ -188,7 +221,8 @@ func start(d *rtl.Design, o Options) (*Running, error) {
 		r.out.all(flat, err)
 		return r, nil
 	}
-	r.c = &checker{o: o, m: m, g: r.out.Bits.Graph}
+	r.c = &checker{o: o, m: m, g: r.out.Bits.Graph, bits: r.out.Bits,
+		spent: make([]atomic.Int64, len(m.PropInfo))}
 	r.out.Props = make([]Property, len(m.PropInfo))
 	for i, p := range m.PropInfo {
 		r.out.Props[i] = r.c.describe(i)
@@ -244,6 +278,14 @@ func (r *Running) Len() int {
 	return len(r.out.Props)
 }
 
+// Nodes is the size of the graph that every step reads.
+func (r *Running) Nodes() int {
+	if r.c == nil {
+		return 0
+	}
+	return r.c.g.NumNodes()
+}
+
 // Decide does step i. Different steps may be done at once.
 func (r *Running) Decide(i int) error {
 	p := &r.out.Props[i]
@@ -256,6 +298,8 @@ func (r *Running) Decide(i int) error {
 	case r.doubt != "":
 		p.Reason = r.doubt
 		return nil
+	case r.over(i):
+		return nil // see Result
 	}
 	err := r.c.decide(i, p)
 	if r.unsettled != "" && p.Status != Unknown {
@@ -291,10 +335,49 @@ func (r *Running) Decide(i int) error {
 	return err
 }
 
+// limited reports whether property i counts for Options.CheckTotal.
+func (c *checker) limited(i int) bool {
+	code, ok := c.m.PropInfo[i].Meta.Attr(rtl.AttrCheck)
+	return ok && code != loopCheck && c.o.CheckTotal > 0
+}
+
+// over reports whether the properties before i used up what all may
+// take. Only those that are done count, so while others still run it may
+// say no too often. Of the properties before the first that has to be
+// left out none is ever left out: so once all are done it is exact, in
+// whatever order they were.
+func (r *Running) over(i int) bool {
+	if !r.c.limited(i) {
+		return false
+	}
+	left := r.c.o.CheckTotal
+	for j := range i {
+		if r.c.limited(j) {
+			left -= r.c.spent[j].Load()
+			if r.strict != nil && r.strict.c != nil {
+				left -= r.strict.c.spent[j].Load()
+			}
+		}
+	}
+	return left < 0
+}
+
 // Result returns the result once every step is done.
 func (r *Running) Result() *Result {
 	out := *r.out
 	out.Props = slices.Clone(out.Props)
+	for i := range r.Len() {
+		if r.doubt != "" || !r.over(i) {
+			continue
+		}
+		p := &out.Props[i]
+		*p = r.c.describe(i)
+		if !strings.HasSuffix(p.Name, ExampleSuffix) {
+			p.Reason = "the budget of all checks was used up" +
+				r.c.o.raise()
+			out.Over++
+		}
+	}
 	if r.settles >= 0 {
 		out.Props = slices.Delete(out.Props, r.settles, r.settles+1)
 	}
@@ -311,6 +394,7 @@ func (r *Result) all(flat *rtl.Design, err error) {
 	if errors.Is(err, ts.ErrLimit) {
 		reason = "the design is too large for a proof"
 	}
+	r.None = reason
 	for i := range flat.Modules[0].Cells {
 		c := &flat.Modules[0].Cells[i]
 		if c.Kind == rtl.Assert || c.Kind == rtl.Cover {
@@ -340,6 +424,7 @@ func of(name string, k rtl.Kind, srcs []rtl.Span, m rtl.Meta) Property {
 	p.Message, _ = m.Attr(rtl.AttrMessage)
 	_, p.PSL = m.Attr(rtl.AttrPSL)
 	_, p.First = m.Attr(rtl.AttrFirst)
+	p.Check = checkOf(name, m)
 	return p
 }
 
@@ -359,6 +444,10 @@ type checker struct {
 	o Options
 	m *model.Model
 	g *aig.Graph
+	// bits relates g to m, and spent is the work of each property: see
+	// Running.over.
+	bits  *ts.BitModel
+	spent []atomic.Int64
 }
 
 func (c *checker) describe(i int) Property {
@@ -377,7 +466,16 @@ func (c *checker) options() mc.Options {
 }
 
 func (c *checker) check(i int) (*mc.Result, error) {
-	return mc.Check(c.g, i, c.options())
+	o := c.options()
+	if _, ok := c.m.PropInfo[i].Meta.Attr(rtl.AttrCheck); ok &&
+		c.o.CheckBudget > 0 {
+		o.Budget = c.o.CheckBudget
+	}
+	r, err := mc.Check(c.g, i, o)
+	if err == nil {
+		c.spent[i].Add(r.Steps)
+	}
+	return r, err
 }
 
 const aliveBudget = 100_000_000
@@ -446,7 +544,10 @@ func (c *checker) known(name string, g *aig.Graph, i int) []byte {
 
 func (c *checker) decide(i int, p *Property) error {
 	info := c.m.PropInfo[i]
-	if p.Proof = c.known(p.Name, c.g, i); p.Proof == nil {
+	if !c.limited(i) { // else a second run had more budget for the rest
+		p.Proof = c.known(p.Name, c.g, i)
+	}
+	if p.Proof == nil {
 		r, err := c.check(i)
 		if err != nil {
 			return err
@@ -457,7 +558,7 @@ func (c *checker) decide(i int, p *Property) error {
 			p.Reason = "the search ended"
 			return nil
 		case mc.Reached:
-			if len(c.m.Free) > 0 {
+			if len(c.m.Free) > 0 && !c.g.Reaches(i, r.Trace, c.unread) {
 				p.Reason = "the memory " + c.m.Free[0] + " is too " +
 					"large for the model, and the run found may read " +
 					"values from it that it does not hold"
@@ -486,6 +587,12 @@ func (c *checker) decide(i int, p *Property) error {
 		return nil
 	}
 	return c.live(info.Live, p)
+}
+
+// unread reports whether the input i is a value that no source has, as
+// the words of a memory that is too large for the model are.
+func (c *checker) unread(i int) bool {
+	return c.m.Inputs[c.bits.InputBits[i].Var].Kind == ts.Unknown
 }
 
 // live decides the violations without an end.

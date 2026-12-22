@@ -15,6 +15,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/config"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/mc"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/proof"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/prove"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
@@ -54,6 +55,9 @@ type Options struct {
 	Capped bool
 	// Only, if set, selects the properties to look at.
 	Only func(p *prove.Property, at rtl.SrcLoc) bool
+	// Checks decides the findings of synthesis too: D is of
+	// synth.Options.Checks. See Report.Synth.
+	Checks bool
 }
 
 // Texts returns the line index of the files of D. Several jobs may use
@@ -115,6 +119,11 @@ type Report struct {
 	// Undecided names the implications that are proved while it is not
 	// known if anything meets their left sides, "" if there are none.
 	Undecided string
+	// Checked counts the properties behind the findings of synthesis:
+	// "1 proved, 2 refuted".
+	Checked string
+
+	decided decided
 }
 
 // Diagnostics returns the diagnostics in the order of the source.
@@ -151,7 +160,7 @@ func Run(o Options) (*Report, error) {
 	if jobs == nil {
 		jobs = env.Sequential{}
 	}
-	jobs.Run(o.Limit, r.Len(), func(i int) { errs[i] = r.Settle(i) })
+	jobs.Run(r.atOnce(), r.Len(), func(i int) { errs[i] = r.Settle(i) })
 	for _, err := range errs {
 		if err != nil {
 			return nil, err
@@ -160,12 +169,46 @@ func Run(o Options) (*Report, error) {
 	return r.Report()
 }
 
+// nodesAtOnce bounds the nodes of the graphs that are worked on at once:
+// the engines need some 2 kB for each, so this is 4 GB.
+const nodesAtOnce = 2_000_000
+
+// atOnce is Options.Limit, or less if the design is so large that the
+// memory for so many jobs is a problem.
+func (r *Running) atOnce() int {
+	most := max(1, nodesAtOnce/max(1, r.Nodes()))
+	if most < 8 && (r.o.Limit <= 0 || r.o.Limit > most) {
+		return most
+	}
+	return r.o.Limit
+}
+
 // Running is a check that goes on one property at a time.
 type Running struct {
 	*prove.Running
 	o     Options
 	texts rtl.Texts
 	rule  string // Report.Initial
+	// initial decides whether initial values matter, nil if there is
+	// nothing to decide. Its steps come last.
+	initial *prove.Initial
+}
+
+// Len is the number of steps of the check.
+func (r *Running) Len() int {
+	n := r.Running.Len()
+	if r.initial != nil && r.initial.Running != nil {
+		n += r.initial.Len()
+	}
+	return n
+}
+
+// Settle does step i; see prove.Running.Settle.
+func (r *Running) Settle(i int) error {
+	if n := r.Running.Len(); i >= n {
+		return r.initial.Settle(i - n)
+	}
+	return r.Running.Settle(i)
 }
 
 // Start begins a check. Then come the steps of prove.Running, by Settle,
@@ -186,6 +229,13 @@ func Start(o Options) (*Running, error) {
 			return o.Kept(ProofDir + "/" + FileName(o.Top, name, ".proof"))
 		}
 	}
+	if o.Checks {
+		po.Checks, po.CheckBudget = true, min(po.Budget, checkBudget)
+		if po.Budget == 0 {
+			po.CheckBudget = checkBudget
+		}
+		po.CheckTotal = checkTotal * cmp.Or(po.Budget, mc.DefaultBudget)
+	}
 	texts := Texts(o.D, o.Text)
 	if o.Only != nil {
 		po.Only = func(p *prove.Property) bool {
@@ -196,7 +246,11 @@ func Start(o Options) (*Running, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Running{r, o, texts, rule}, nil
+	out := &Running{Running: r, o: o, texts: texts, rule: rule}
+	if o.Checks {
+		out.initial, err = prove.StartInitial(o.D, po)
+	}
+	return out, err
 }
 
 // Report repeats the runs that were found in the simulator and returns
@@ -207,10 +261,19 @@ func (r *Running) Report() (*Report, error) {
 	if res.Model != nil {
 		out.Resets = resets(res.Model, r.o.Config.Formal.Reset)
 	}
+	if err := r.decide(res, out); err != nil {
+		return nil, err
+	}
 	var unmet []string
 	count := map[prove.Status]int{}
 	for i := range res.Props {
 		p := &res.Props[i]
+		if p.Check != nil || p.Bus != "" && r.o.Checks {
+			continue
+		}
+		if out.decided.open {
+			continue // the loop is an error
+		}
 		if !r.o.only(p, r.texts) {
 			continue
 		}
@@ -240,6 +303,11 @@ func (r *Running) Report() (*Report, error) {
 			"side of " + strings.Join(unmet, ", ") +
 			", which may be proved for that reason alone"
 	}
+	out.Summary = summary(count)
+	return out, nil
+}
+
+func summary(count map[prove.Status]int) string {
 	var parts []string
 	for _, s := range []prove.Status{prove.Proved, prove.Refuted,
 		prove.Unreachable, prove.Covered, prove.Unknown} {
@@ -247,8 +315,7 @@ func (r *Running) Report() (*Report, error) {
 			parts = append(parts, strconv.Itoa(count[s])+" "+s.String())
 		}
 	}
-	out.Summary = strings.Join(parts, ", ")
-	return out, nil
+	return strings.Join(parts, ", ")
 }
 
 // keep adds a file about a property and returns its name.

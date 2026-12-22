@@ -157,6 +157,11 @@
 //     again. It needs yosys, yosys-abc, bitwuzla, ghdl and sby. Hash:
 //     formal_sha256, for the corpus designs.
 //
+//   - elaboration (#103): GHDL and NVC reject a signal of an unresolved
+//     type with several drivers on the designs of testdata/elaboration
+//     on which GoHard does (golden.txt). The check asks GoHard again.
+//     No corpus.yaml hash.
+//
 // The sections impl to icesim run the tools of the .#fpga shell and
 // refuse other versions than impl.Pinned:
 //

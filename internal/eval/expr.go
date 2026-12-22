@@ -259,7 +259,9 @@ func (o *Operation) eval(m *Machine) (Value, error) {
 				return Value{T: o.T, I: v}, nil
 			}
 		}
+		done := m.under(x, o.Op == OpAnd || o.Op == OpNand)
 		y, err := m.Eval(o.Args[1])
+		done()
 		if err != nil {
 			return Value{}, err
 		}
@@ -474,13 +476,17 @@ func (c *Cond) eval(m *Machine) (Value, error) {
 			return Value{}, err
 		}
 		if b.F != 0 && m.Sym != nil {
+			done := m.under(b, true)
 			x, err := m.Eval(c.Values[i])
+			done()
 			if err != nil {
 				return Value{}, err
 			}
 			rest := &Cond{Conds: c.Conds[i+1:], Values: c.Values[i+1:],
 				Else: c.Else}
+			done = m.under(b, false)
 			y, err := rest.eval(m)
+			done()
 			if err != nil {
 				return Value{}, err
 			}

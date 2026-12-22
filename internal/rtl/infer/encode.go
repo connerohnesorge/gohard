@@ -32,6 +32,7 @@ func machines(d *rtl.Design, m *rtl.Module, o Options) []Finding {
 				continue
 			}
 			done[f.Name] = true
+			typ := f.Type // before recode
 			bad := func(attr, why string) {
 				find(&f, Finding{Problem: BadEncoding, Attr: attr,
 					Detail: why})
@@ -50,9 +51,11 @@ func machines(d *rtl.Design, m *rtl.Module, o Options) []Finding {
 			for _, s := range f.States {
 				switch {
 				case s.Unreachable:
-					find(&f, Finding{Problem: Unreachable, State: s.Name})
+					find(&f, Finding{Problem: Unreachable, State: s.Name,
+						Type: typ})
 				case s.DeadEnd:
-					find(&f, Finding{Problem: DeadEnd, State: s.Name})
+					find(&f, Finding{Problem: DeadEnd, State: s.Name,
+						Type: typ})
 				}
 			}
 			if again {

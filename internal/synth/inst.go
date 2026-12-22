@@ -42,6 +42,7 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 		return
 	}
 	p := m.newProc(c.Parent(), path, at.file)
+	defer p.watchChecks()()
 	defer p.enterStmt(c.Stmt.Node)()
 	m.g.Hint = path
 	defer func() { m.g.Hint = "" }()
@@ -77,6 +78,9 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 		if err != nil {
 			m.report(p.located(err, c.Stmt.Node), at)
 		}
+	}
+	if !m.wanted && !m.failed {
+		m.finishChecks(nil, p)
 	}
 }
 
@@ -235,7 +239,7 @@ func (p *proc) output(f formal, a *sema.Expr, parts []sema.Association,
 }
 
 // outputInt connects an integer output whose subtype takes another
-// number of bits than the signal it drives.
+// number of bits than the signal it drives, or whose values are checked.
 func (p *proc) outputInt(f formal, a *sema.Expr, path string,
 	conn func(rtl.Sig),
 	claimAt func(*sema.Expr, int) (int, claim, error),
@@ -248,7 +252,13 @@ func (p *proc) outputInt(f formal, a *sema.Expr, path string,
 		return true, p.located(err, a.Node)
 	}
 	w, err := widthOf(pl.shape)
-	if err != nil || w == f.width {
+	same := w == f.width
+	if a, b := f.shape.T, pl.shape.T; same && p.oblige != nil &&
+		a != nil && b != nil {
+		same = b.Range.Low() <= a.Range.Low() &&
+			a.Range.High() <= b.Range.High()
+	}
+	if err != nil || same {
 		return err != nil, err
 	}
 	n := p.m.g.Net(path+"."+f.name, f.width)
