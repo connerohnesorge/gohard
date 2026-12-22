@@ -76,9 +76,11 @@ type msg struct {
 // cli's newAnalyzer) over pipes, with the probe attached to the
 // analyzer.
 type client struct {
-	in    *io.PipeWriter
+	in *io.PipeWriter
+	// msgs is closed at the end of the output, after err is set, so the
+	// end never overtakes a message.
 	msgs  chan msg
-	errs  chan error
+	err   error
 	rec   *recorder
 	next  int
 	snap  uint64   // the largest $/gohard/snapshot ID seen
@@ -94,7 +96,7 @@ func start(dir string) *client {
 	e := realenv.New(realenv.Options{Dir: dir, Stdin: c2sR,
 		Stdout: s2cW, Stderr: io.Discard})
 	c := &client{in: c2sW, msgs: make(chan msg, 1<<16),
-		errs: make(chan error, 1), rec: &recorder{}}
+		rec: &recorder{}}
 	o := ide.Options{ToolVersion: cli.Version, Jobs: e.Jobs,
 		Probe: c.rec.probe()}
 	// The on-disk analysis cache of the project (#37), as gohard lsp
@@ -116,10 +118,11 @@ func start(dir string) *client {
 }
 
 func (c *client) readLoop(r *bufio.Reader) {
+	defer close(c.msgs)
 	for {
 		m, err := readFrame(r)
 		if err != nil {
-			c.errs <- err
+			c.err = err
 			return
 		}
 		c.msgs <- msg{at: time.Now(), m: m}
@@ -222,7 +225,11 @@ func (c *client) await(what string, timeout time.Duration,
 	deadline := time.After(timeout)
 	for {
 		select {
-		case m := <-c.msgs:
+		case m, ok := <-c.msgs:
+			if !ok {
+				return msg{}, fmt.Errorf("waiting for %s: %w", what,
+					c.err)
+			}
 			if debug {
 				b, _ := json.Marshal(m.m)
 				fmt.Fprintf(os.Stderr, "%s <- %.300s\n",
@@ -232,8 +239,6 @@ func (c *client) await(what string, timeout time.Duration,
 			if match(m.m) {
 				return m, nil
 			}
-		case err := <-c.errs:
-			return msg{}, fmt.Errorf("waiting for %s: %w", what, err)
 		case <-deadline:
 			return msg{}, fmt.Errorf("no %s within %s", what, timeout)
 		}

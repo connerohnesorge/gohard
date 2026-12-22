@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"encoding/json"
 	"os"
@@ -26,10 +25,11 @@ type dapClient struct {
 func (d *dapClient) next(what string) map[string]json.RawMessage {
 	d.io.t.Helper()
 	select {
-	case m := <-d.io.msgs:
+	case m, ok := <-d.io.msgs:
+		if !ok {
+			d.io.t.Fatalf("waiting for %s: %v", what, d.io.err)
+		}
 		return m
-	case err := <-d.io.errs:
-		d.io.t.Fatalf("waiting for %s: %v", what, err)
 	case <-time.After(60 * time.Second):
 		d.io.t.Fatalf("no %s within 60 s", what)
 	}
@@ -236,25 +236,16 @@ func dialDAP(t *testing.T, bin, dir string) (*dapClient, func()) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = cmd.Process.Kill() })
-	c := &lspClient{t: t, in: in, out: bufio.NewReader(outp),
-		msgs: make(chan map[string]json.RawMessage, 64),
-		errs: make(chan error, 1)}
-	go func() {
-		for {
-			m, err := c.read()
-			if err != nil {
-				c.errs <- err
-				return
-			}
-			c.msgs <- m
-		}
-	}()
+	c := newLSPClient(t, in, outp)
 	d := &dapClient{io: c}
 	return d, func() {
 		t.Helper()
 		d.request("disconnect", map[string]any{"restart": false,
 			"terminateDebuggee": true}, nil)
 		_ = in.Close()
+		if left := c.drain(); len(left) > 0 {
+			t.Fatalf("messages after the disconnect response: %v", left)
+		}
 		waited := make(chan error, 1)
 		go func() { waited <- cmd.Wait() }()
 		select {
