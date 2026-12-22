@@ -1,0 +1,18 @@
+gohard-trace 2
+testbench directives
+end 20000000
+source formal
+property refuted directives.delay_raw directives.vhd:48.3-48.62
+input formal-job directives.delay_raw 9cb54cb4e23047e596484b0bf7d59b6430b962cb50b565df2a3b45b3b0af890c
+stream 0 directives.clk 10000000 0
+type std_ulogic logic
+signal directives.a std_ulogic in
+signal directives.b std_ulogic in
+signal directives.rst std_ulogic in
+0 0 directives.a 0 -
+0 0 directives.b 0 -
+0 0 directives.rst 1 -
+10000000 0 directives.a 1 -
+20000000 0 directives.a 0 -
+20000000 0 directives.rst 0 -
+20000000 0 ! assert error directives.vhd:48 - "assertion delay_raw failed"

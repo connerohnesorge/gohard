@@ -1,0 +1,9 @@
+gohard-proof 1
+model 2ffbe3185f014f01aba0e25465bef3fa8c9bd859250c03e602dd4abe0173f2f8
+property 0 "b_follows_a$assert"
+depth 3
+unique
+clause "b_follows_a$assert$s0"
+clause !"$before.b_follows_a$assert$s0" !"$first"
+clause "$before.b_follows_a$assert$s0" "$first"
+end

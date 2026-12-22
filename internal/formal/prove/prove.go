@@ -105,71 +105,106 @@ const LiveSuffix = ".live"
 // design as a whole; one that is only beyond the model makes every
 // property Unknown.
 func Run(d *rtl.Design, o Options) (*Result, error) {
-	flat, err := rtl.Flatten(d, d.Top, flatLimit)
+	r, err := Start(d, o)
 	if err != nil {
 		return nil, err
-	}
-	out := &Result{}
-	defer out.missing(flat)
-	m, err := model.Build(d, d.Top, o.Model)
-	if err == nil {
-		out.Model = m
-		out.Bits, err = m.Blast(aig.MaxNodes)
-	}
-	if err != nil {
-		out.all(flat, err)
-		return out, nil
 	}
 	if o.Jobs == nil {
 		o.Jobs = env.Sequential{}
 	}
-	c := &checker{o: o, m: m, g: out.Bits.Graph}
-	// Nothing else means anything unless these two are right.
-	doubt := ""
-	settles := -1
+	errs := make([]error, r.Len())
+	o.Jobs.Run(o.Limit, r.Len(), func(i int) { errs[i] = r.Decide(i) })
+	return r.Result(), errors.Join(errs...)
+}
+
+// Running is a run that decides one property after the other.
+type Running struct {
+	c       *checker // nil if there is no model
+	out     *Result
+	flat    *rtl.Design
+	settles int // see model.Prop, -1
+	// doubt and unsettled say why no result means anything.
+	doubt, unsettled string
+}
+
+// Start builds the model and checks what every property rests on.
+func Start(d *rtl.Design, o Options) (*Running, error) {
+	flat, err := rtl.Flatten(d, d.Top, flatLimit)
+	if err != nil {
+		return nil, err
+	}
+	r := &Running{out: &Result{}, flat: flat, settles: -1}
+	m, err := model.Build(d, d.Top, o.Model)
+	if err == nil {
+		r.out.Model = m
+		r.out.Bits, err = m.Blast(aig.MaxNodes)
+	}
+	if err != nil {
+		r.out.all(flat, err)
+		return r, nil
+	}
+	r.c = &checker{o: o, m: m, g: r.out.Bits.Graph}
+	r.out.Props = make([]Property, len(m.PropInfo))
 	for i, p := range m.PropInfo {
+		r.out.Props[i] = r.c.describe(i)
 		if p.Settles {
-			settles = i
+			r.settles = i
 		}
 	}
+	// Nothing else means anything unless these two are right.
 	if len(m.PropInfo) > 0 {
-		if doubt, err = c.alive(); err != nil {
+		if r.doubt, err = r.c.alive(); err != nil {
 			return nil, err
 		}
 	}
-	unsettled := ""
-	if settles >= 0 && doubt == "" {
-		r, err := c.check(settles)
+	if r.settles >= 0 && r.doubt == "" {
+		x, err := r.c.check(r.settles)
 		if err != nil {
 			return nil, err
 		}
-		if r.Verdict != mc.Holds {
-			unsettled = "registers that clock or reset each other in a " +
-				"loop may not come to rest"
+		if x.Verdict != mc.Holds {
+			r.unsettled = "registers that clock or reset each other in " +
+				"a loop may not come to rest"
 		}
 	}
-	out.Props = make([]Property, len(m.PropInfo))
-	errs := make([]error, len(m.PropInfo))
-	o.Jobs.Run(o.Limit, len(m.PropInfo), func(i int) {
-		p := &out.Props[i]
-		*p = c.describe(i)
-		if m.PropInfo[i].Settles {
-			return
-		}
-		if doubt != "" {
-			p.Reason = doubt
-			return
-		}
-		errs[i] = c.decide(i, p)
-		if unsettled != "" && p.Status != Unknown {
-			*p = c.describe(i)
-			p.Reason = unsettled
-		}
-	})
-	if settles >= 0 {
-		out.Props = slices.Delete(out.Props, settles, settles+1)
+	return r, nil
+}
+
+// Len is the number of steps of the run.
+func (r *Running) Len() int {
+	if r.c == nil {
+		return 0
 	}
-	return out, errors.Join(errs...)
+	return len(r.out.Props)
+}
+
+// Decide does step i. Different steps may be done at once.
+func (r *Running) Decide(i int) error {
+	p := &r.out.Props[i]
+	switch {
+	case i == r.settles:
+		return nil
+	case r.doubt != "":
+		p.Reason = r.doubt
+		return nil
+	}
+	err := r.c.decide(i, p)
+	if r.unsettled != "" && p.Status != Unknown {
+		*p = r.c.describe(i)
+		p.Reason = r.unsettled
+	}
+	return err
+}
+
+// Result returns the result once every step is done.
+func (r *Running) Result() *Result {
+	out := *r.out
+	out.Props = slices.Clone(out.Props)
+	if r.settles >= 0 {
+		out.Props = slices.Delete(out.Props, r.settles, r.settles+1)
+	}
+	out.missing(r.flat)
+	return &out
 }
 
 // flatLimit bounds the objects of the flat design.

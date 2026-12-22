@@ -1,0 +1,6 @@
+gohard-proof 1
+model 96b9228aeccce8cd58a9039d320970c6bed4c624186cb29f7c09040c72cd832e
+property 9 "some_past$assert"
+depth 3
+clause "some_past$assert$s0"
+end

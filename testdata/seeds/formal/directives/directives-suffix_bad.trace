@@ -1,0 +1,18 @@
+gohard-trace 2
+testbench directives
+end 40000000
+source formal
+property refuted directives.suffix_bad directives.vhd:68.3-69.21
+input formal-job directives.suffix_bad c025710e36c050fb313f5dbfef2df28557fed87fa26038a0da0bb6cf994a90e5
+stream 0 directives.clk 10000000 0
+type std_ulogic logic
+signal directives.a std_ulogic in
+signal directives.b std_ulogic in
+signal directives.rst std_ulogic in
+0 0 directives.a 0 -
+0 0 directives.b 0 -
+0 0 directives.rst 1 -
+10000000 0 directives.a 1 -
+10000000 0 directives.rst 0 -
+40000000 0 directives.a 0 -
+40000000 0 ! assert error directives.vhd:68 - "assertion suffix_bad failed"

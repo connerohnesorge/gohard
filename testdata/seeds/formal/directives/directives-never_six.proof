@@ -1,0 +1,7 @@
+gohard-proof 1
+model 96b9228aeccce8cd58a9039d320970c6bed4c624186cb29f7c09040c72cd832e
+property 2 "never_six$assert"
+depth 2
+unique
+clause "never_six$assert$s0"
+end

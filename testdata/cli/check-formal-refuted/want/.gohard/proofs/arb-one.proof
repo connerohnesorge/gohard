@@ -1,0 +1,6 @@
+gohard-proof 1
+model be8bc60d6859dad507309f36b05973147fd80624aee519639c279bca70065975
+property 0 "one$assert"
+depth 1
+clause "one$assert$s0"
+end

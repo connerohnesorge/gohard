@@ -1,0 +1,304 @@
+// Package check runs the proofs of a design for `gohard check --formal`
+// and the editor (#85, #96): what is reported of each property, and the
+// certificates and traces that are kept. It writes nothing itself.
+package check
+
+import (
+	"cmp"
+	"crypto/sha256"
+	"fmt"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/connerohnesorge/gohard/v2/internal/config"
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
+	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/proof"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/prove"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v2/internal/simrun"
+	"github.com/connerohnesorge/gohard/v2/internal/span"
+	"github.com/connerohnesorge/gohard/v2/internal/trace"
+)
+
+// The folders of what is kept, below the project root.
+const (
+	ProofDir   = ".gohard/proofs"
+	WitnessDir = ".gohard/traces"
+)
+
+// Options configures a check of the design D of the unit Top.
+type Options struct {
+	D      *rtl.Design
+	Top    string
+	Config config.Config
+	// Text returns the text that D was made from.
+	Text func(path string) []byte
+	// Sim has the design, its generics and its world for the runs that
+	// are repeated.
+	Sim simrun.Options
+	// Kept returns the kept file of that name below the root, nil if
+	// there is none.
+	Kept func(name string) []byte
+	Jobs env.Jobs
+	// Limit is the number of jobs at once.
+	Limit int
+	Stop  func() bool
+	// Depth and Budget, if not 0, are used in place of the
+	// configuration's.
+	Depth  int
+	Budget int64
+}
+
+// Texts returns the line index of the files of D.
+func Texts(d *rtl.Design, text func(path string) []byte) rtl.Texts {
+	known := map[span.FileID]*span.Index{}
+	return func(id span.FileID) *span.Index {
+		x, ok := known[id]
+		if !ok {
+			if t := text(d.FilePath(id)); t != nil {
+				x = span.NewIndex(t)
+			}
+			known[id] = x
+		}
+		return x
+	}
+}
+
+// Model returns the options of a model under a configuration.
+func Model(c config.Formal) model.Options {
+	o := model.Options{KeepInit: c.InitialValues == "declared"}
+	switch c.Reset {
+	case "once":
+		o.Reset = model.ResetOnce
+	case "free":
+		o.Reset = model.ResetFree
+	}
+	return o
+}
+
+// File is a file to be kept. The name is a slash path below the root.
+type File struct {
+	Name string
+	Data []byte
+}
+
+// Finding is what is known of one property.
+type Finding struct {
+	*prove.Property
+	At     rtl.SrcLoc
+	Placed bool // At is known
+	// Trace is the name of the kept trace of a violation or hit, and
+	// Witness the trace. Confirmed: the simulator repeats it.
+	Trace     string
+	Witness   *prove.Witness
+	Confirmed bool
+	// Diagnostic is nil for a property that is as it should be.
+	Diagnostic *diag.Diagnostic
+}
+
+// Report is the result of a check.
+type Report struct {
+	Findings []Finding // in the order of the design
+	Files    []File
+	// Summary counts the outcomes: "1 proved, 2 refuted".
+	Summary string
+}
+
+// Diagnostics returns the diagnostics in the order of the source.
+func (r *Report) Diagnostics() []diag.Diagnostic {
+	var out []diag.Diagnostic
+	for _, f := range r.Findings {
+		if f.Diagnostic != nil {
+			out = append(out, *f.Diagnostic)
+		}
+	}
+	slices.SortStableFunc(out, func(a, b diag.Diagnostic) int {
+		return cmp.Or(cmp.Compare(a.Path, b.Path),
+			cmp.Compare(a.Line, b.Line), cmp.Compare(a.Col, b.Col))
+	})
+	return out
+}
+
+// Run checks every property. The error is one of the engines.
+func Run(o Options) (*Report, error) {
+	r, err := Start(o)
+	if err != nil {
+		return nil, err
+	}
+	errs := make([]error, r.Len())
+	jobs := o.Jobs
+	if jobs == nil {
+		jobs = env.Sequential{}
+	}
+	jobs.Run(o.Limit, r.Len(), func(i int) { errs[i] = r.Decide(i) })
+	for _, err := range errs {
+		if err != nil {
+			return nil, err
+		}
+	}
+	return r.Report()
+}
+
+// Running is a check that goes on one property at a time.
+type Running struct {
+	*prove.Running
+	o     Options
+	texts rtl.Texts
+}
+
+// Start begins a check. Then come the steps of prove.Running and Report.
+func Start(o Options) (*Running, error) {
+	c := o.Config.Formal
+	po := prove.Options{Model: Model(c), Depth: int(c.Depth),
+		Budget: c.StepBudget, Stop: o.Stop}
+	if o.Depth > 0 {
+		po.Depth = o.Depth
+	}
+	if o.Budget > 0 {
+		po.Budget = o.Budget
+	}
+	if o.Kept != nil {
+		po.Known = func(name string) []byte {
+			return o.Kept(ProofDir + "/" + FileName(o.Top, name, ".proof"))
+		}
+	}
+	r, err := prove.Start(o.D, po)
+	if err != nil {
+		return nil, err
+	}
+	return &Running{r, o, Texts(o.D, o.Text)}, nil
+}
+
+// Report repeats the runs that were found in the simulator and returns
+// what there is to say.
+func (r *Running) Report() (*Report, error) {
+	res := r.Result()
+	out := &Report{}
+	count := map[prove.Status]int{}
+	for i := range res.Props {
+		p := &res.Props[i]
+		count[p.Status]++
+		f := Finding{Property: p}
+		f.At, f.Placed = prove.Place(r.o.D, p.Srcs, r.texts)
+		if err := r.finding(res, &f, out); err != nil {
+			return nil, err
+		}
+		if x := f.Diagnostic; x != nil && f.Placed {
+			x.Path, x.Line, x.Col = f.At.Path, f.At.Line, f.At.Col
+			x.EndLine, x.EndCol = f.At.EndLine, f.At.EndCol
+		}
+		out.Findings = append(out.Findings, f)
+	}
+	var parts []string
+	for _, s := range []prove.Status{prove.Proved, prove.Refuted,
+		prove.Unreachable, prove.Covered, prove.Unknown} {
+		if count[s] > 0 {
+			parts = append(parts, strconv.Itoa(count[s])+" "+s.String())
+		}
+	}
+	out.Summary = strings.Join(parts, ", ")
+	return out, nil
+}
+
+func (r *Running) finding(res *prove.Result, f *Finding,
+	out *Report,
+) error {
+	p, top := f.Property, r.o.Top
+	keep := func(dir, name, ext string, data []byte) string {
+		x := File{dir + "/" + FileName(top, name, ext), data}
+		out.Files = append(out.Files, x)
+		return x.Name
+	}
+	say := func(c diag.Code, args ...string) *diag.Diagnostic {
+		x := diag.New(c, args...)
+		f.Diagnostic = &x
+		return f.Diagnostic
+	}
+	if p.Proof != nil {
+		keep(ProofDir, p.Name, ".proof", p.Proof)
+	}
+	if p.Live != nil {
+		keep(ProofDir, p.Name+prove.LiveSuffix, ".proof", p.Live)
+	}
+	switch p.Status {
+	case prove.Unknown:
+		why := p.Reason
+		if !p.Missing && p.Safe > 0 {
+			why += "; it does not happen in the first " +
+				strconv.Itoa(p.Safe) + " steps"
+		}
+		say(diag.FormalUnknown, p.Name, why)
+		return nil
+	case prove.Unreachable:
+		say(diag.FormalCoverUnreachable, p.Name)
+		return nil
+	case prove.Proved:
+		return nil
+	}
+	job := fmt.Sprintf("%x", sha256.Sum256([]byte("gohard-formal 1\n"+
+		proof.ModelHash(res.Bits.Graph)+"\n"+p.Name+"\n")))
+	w, err := res.Witness(p, job, r.texts)
+	if err != nil {
+		return err
+	}
+	c, err := res.Confirm(p, w, r.o.Sim, r.texts)
+	if err != nil {
+		return err
+	}
+	f.Witness, f.Confirmed = w, c.OK
+	f.Trace = keep(WitnessDir, p.Name, ".trace", trace.Encode(w.Trace))
+	if !c.OK && !c.Excused {
+		say(diag.FormalReplayMismatch, p.Name, f.Trace, c.Why)
+		return nil
+	}
+	if p.Cover {
+		return nil
+	}
+	when := "in " + res.Step(p.Trace.Steps()-1)
+	if p.Loop >= 0 {
+		when = "on a run that repeats from " + res.Step(p.Loop) +
+			" for ever"
+	}
+	if p.Message != "" && !(p.PSL &&
+		strings.HasPrefix(p.Message, "assertion ")) {
+		when += ": " + strconv.Quote(p.Message)
+	}
+	x := say(diag.FormalRefuted, p.Name, when, f.Trace)
+	if p.Assumed {
+		x.Message += "; an instance assumes this of its inputs"
+	}
+	if !c.OK {
+		x.Message += "; a simulation does not show it: " + c.Why
+		if len(w.Hidden) > 0 {
+			x.Message += "; it cannot set " + w.Hidden[0]
+		}
+	}
+	return nil
+}
+
+// FileName is the name of the file about a property of a top. A name
+// that had to change gets a hash, so that no two are the same.
+func FileName(top, prop, ext string) string {
+	name := strings.TrimPrefix(strings.ToLower(top), "work.") + "-" + prop
+	clean := strings.Map(func(c rune) rune {
+		if c < 0x80 && (c == '-' || c == '_' || c == '.' ||
+			'0' <= c && c <= '9' || 'a' <= c && c <= 'z') {
+			return c
+		}
+		return '_'
+	}, name)
+	if clean != name || len(name) > 100 {
+		sum := sha256.Sum256([]byte(name))
+		clean = fmt.Sprintf("%.100s-%x", clean, sum[:4])
+	}
+	return clean + ext
+}
+
+// Path returns the place of a kept file.
+func Path(root, name string) string {
+	return filepath.Join(root, filepath.FromSlash(name))
+}

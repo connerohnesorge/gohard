@@ -1,0 +1,6 @@
+gohard-proof 1
+model 96b9228aeccce8cd58a9039d320970c6bed4c624186cb29f7c09040c72cd832e
+property 15 "suffix_n$assert"
+depth 2
+clause "suffix_n$assert$s0"
+end

@@ -1,0 +1,7 @@
+gohard-proof 1
+model 96b9228aeccce8cd58a9039d320970c6bed4c624186cb29f7c09040c72cd832e
+property 19 "jumps$cover"
+depth 1
+clause !"jumps$cover$s0" !"jumps$cover$s1"
+clause "jumps$cover$s0" "jumps$cover$s1"
+end

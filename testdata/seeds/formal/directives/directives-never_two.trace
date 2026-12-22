@@ -1,0 +1,20 @@
+gohard-trace 2
+testbench directives
+end 50000000
+source formal
+property refuted directives.never_two directives.vhd:45.3-45.51
+input formal-job directives.never_two 5c5cadd49a69fba901670bb0aca41ab1585109fe3c456a70bcc57715737f12bb
+stream 0 directives.clk 10000000 0
+type std_ulogic logic
+signal directives.a std_ulogic in
+signal directives.b std_ulogic in
+signal directives.rst std_ulogic in
+0 0 directives.a 0 -
+0 0 directives.b 0 -
+0 0 directives.rst 1 -
+10000000 0 directives.a 1 -
+10000000 0 directives.rst 0 -
+30000000 0 directives.a 0 -
+40000000 0 directives.b 1 -
+50000000 0 directives.b 0 -
+50000000 0 ! assert error directives.vhd:45 - "assertion never_two failed"

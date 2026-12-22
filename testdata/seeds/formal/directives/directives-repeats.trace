@@ -1,0 +1,20 @@
+gohard-trace 2
+testbench directives
+end 90000000
+source formal
+property covered directives.repeats directives.vhd:74.3-74.43
+input formal-job directives.repeats 2431690811ed6603c4281f0f83f882ffffa76fa05abf32f369e98ca15e384d77
+stream 0 directives.clk 10000000 0
+type std_ulogic logic
+signal directives.a std_ulogic in
+signal directives.b std_ulogic in
+signal directives.rst std_ulogic in
+0 0 directives.a 0 -
+0 0 directives.b 0 -
+0 0 directives.rst 1 -
+10000000 0 directives.a 1 -
+10000000 0 directives.rst 0 -
+60000000 0 directives.a 0 -
+80000000 0 directives.b 1 -
+90000000 0 directives.b 0 -
+90000000 0 ! cover-hit - directives.vhd:74 - "cover repeats"

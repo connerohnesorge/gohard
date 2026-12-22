@@ -1,0 +1,18 @@
+gohard-trace 2
+testbench directives
+end 60000000
+source formal
+property refuted directives.below directives.vhd:43.3-43.37
+input formal-job directives.below f173ba04055acfc5b8cb383b13300d985e2cdc209efb317516822cb5c84c3bad
+stream 0 directives.clk 10000000 0
+type std_ulogic logic
+signal directives.a std_ulogic in
+signal directives.b std_ulogic in
+signal directives.rst std_ulogic in
+0 0 directives.a 0 -
+0 0 directives.b 0 -
+0 0 directives.rst 1 -
+10000000 0 directives.a 1 -
+10000000 0 directives.rst 0 -
+60000000 0 directives.a 0 -
+60000000 0 ! assert error directives.vhd:43 - "assertion below failed"

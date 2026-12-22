@@ -98,6 +98,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 6 | `internal/formal/ts` | word-level transition systems and their translation to bits | #85 |
 | 6 | `internal/formal/model` | what an RTL design means to a proof under [semantics.md](semantics.md): time, resets, unknown values, memories | #85, #78 |
 | 6 | `internal/formal/export` | writes a model as AIGER, BTOR2 or SMT-LIB 2 | #93 |
+| 8 | `internal/formal/check` | what `check --formal` and the editor report of a design, and the files that are kept; the committed certificates and witnesses are its test | #85, #96 |
 | 7 | `internal/formal/prove` | decides the properties of a design, and repeats the runs that violate or cover them in the simulator; see [formal.md](formal.md) | #85, #96 |
 | 7 | `internal/simdbg` | the simulation debugger: breakpoints, stepping forward and back by replay from `simrun.Checkpoint`s, the state at each stop; see [Debugger](#debugger-68) | #68 |
 | 7 | `internal/dap` | the Debug Adapter Protocol state machine of `gohard dap` over a `simdbg.Session` | #68 |

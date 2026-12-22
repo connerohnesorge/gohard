@@ -1,33 +1,22 @@
 package cli
 
 import (
-	"cmp"
-	"crypto/sha256"
-	"fmt"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/check"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/export"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/proof"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/prove"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
-	"github.com/connerohnesorge/gohard/v2/internal/span"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
 
 func init() { lookup("formal").Run = runFormal }
-
-// The folders of what check --formal keeps, below the project root.
-const (
-	proofDir   = ".gohard/proofs"
-	witnessDir = ".gohard/traces"
-)
 
 // A formalFormat is a model format of `gohard formal export` (#93).
 type formalFormat struct {
@@ -138,47 +127,19 @@ func (f formal) pick(r *diag.Report) []string {
 	return tops
 }
 
-// texts returns the line index of the files as synthesis sees them.
-// Stripping keeps every line where it was.
-func (f formal) texts(d *rtl.Design) rtl.Texts {
-	known := map[span.FileID]*span.Index{}
-	return func(id span.FileID) *span.Index {
-		x, ok := known[id]
-		if !ok {
-			if t := f.text(d.FilePath(id)); t != nil {
-				x = span.NewIndex(t)
-			}
-			known[id] = x
-		}
-		return x
-	}
-}
-
-func (f formal) model() model.Options {
-	c := f.in.cfg.Formal
-	o := model.Options{KeepInit: c.InitialValues == "declared"}
-	switch c.Reset {
-	case "once":
-		o.Reset = model.ResetOnce
-	case "free":
-		o.Reset = model.ResetFree
-	}
-	return o
-}
-
 func (f formal) export(r *diag.Report, top string) []byte {
 	d := f.run(r, top)
 	if d == nil || blocked(r.Diagnostics) {
 		return nil
 	}
-	m, err := model.Build(d, d.Top, f.model())
+	m, err := model.Build(d, d.Top, check.Model(f.in.cfg.Formal))
 	var out []byte
 	name := f.inv.String("format")
 	if err == nil {
 		i := slices.IndexFunc(formalFormats,
 			func(x formalFormat) bool { return x.Name == name })
 		out, err = formalFormats[i].Write(m,
-			export.Options{Texts: f.texts(d)})
+			export.Options{Texts: check.Texts(d, f.text)})
 	}
 	if err != nil {
 		r.Diagnostics = append(r.Diagnostics, diag.New(
@@ -210,7 +171,7 @@ func (f formal) unchecked(r *diag.Report, d *rtl.Design,
 func (f formal) place(x *diag.Diagnostic, d *rtl.Design,
 	srcs []rtl.Span,
 ) {
-	l, ok := prove.Place(d, srcs, f.texts(d))
+	l, ok := prove.Place(d, srcs, check.Texts(d, f.text))
 	if ok {
 		x.Path, x.Line, x.Col = l.Path, l.Line, l.Col
 		x.EndLine, x.EndCol = l.EndLine, l.EndCol
@@ -240,188 +201,90 @@ func checkFormal(inv *Invocation, r *diag.Report, in simInput) {
 	}
 }
 
-// decide runs the engines on one top. The design is nil after an error.
-func (f formal) decide(r *diag.Report, top string) (*rtl.Design,
-	*prove.Result,
-) {
+// decide checks one top; the report is nil after an error.
+func (f formal) decide(r *diag.Report, top string) *check.Report {
 	d := f.run(r, top)
 	if d == nil || blocked(r.Diagnostics) {
-		return nil, nil
+		return nil
 	}
-	c := f.in.cfg.Formal
 	inv := f.inv
-	res, err := prove.Run(d, prove.Options{Model: f.model(),
-		Depth: int(c.Depth), Budget: c.StepBudget, Jobs: inv.Env.Jobs,
-		Limit: inv.Jobs,
-		Stop:  func() bool { return inv.Ctx.Err() != nil },
-		Known: func(name string) []byte {
-			data, err := inv.Env.FS.ReadFile(f.path(proofDir, top, name,
-				".proof"))
+	stop := func() bool { return inv.Ctx.Err() != nil }
+	out, err := check.Run(check.Options{D: d, Top: top,
+		Config: f.in.cfg, Text: f.text, Jobs: inv.Env.Jobs,
+		Limit: inv.Jobs, Stop: stop,
+		Sim: simrun.Options{Result: f.res, Sim: f.in.cfg.Simulation,
+			Generics: f.generics, Env: simrun.Env{ToolVersion: Version,
+				Root: f.in.root, FS: inv.Env.FS}, Cancelled: stop},
+		Kept: func(name string) []byte {
+			b, err := inv.Env.FS.ReadFile(check.Path(f.in.root, name))
 			if err != nil {
 				return nil
 			}
-			return data
+			return b
 		}})
 	if err != nil {
 		r.Diagnostics = append(r.Diagnostics,
 			diag.New(diag.FormalInternal, top, err.Error()))
-		return nil, nil
 	}
-	return d, res
+	return out
 }
 
-// fileName is the name of the file about a property of a top. A name
-// that had to change gets a hash, so that no two are the same.
-func (f formal) fileName(top, prop, ext string) string {
-	name := strings.TrimPrefix(strings.ToLower(top), "work.") + "-" +
-		prop
-	clean := strings.Map(func(c rune) rune {
-		if c < 0x80 && (c == '-' || c == '_' || c == '.' ||
-			'0' <= c && c <= '9' || 'a' <= c && c <= 'z') {
-			return c
-		}
-		return '_'
-	}, name)
-	if clean != name || len(name) > 100 {
-		clean = fmt.Sprintf("%.100s-%x", clean,
-			sha256.Sum256([]byte(name)))
-		clean = clean[:len(clean)-56]
-	}
-	return clean + ext
-}
-
-func (f formal) path(dir, top, prop, ext string) string {
-	return filepath.Join(f.in.root, filepath.FromSlash(dir),
-		f.fileName(top, prop, ext))
-}
-
-func (f formal) write(r *diag.Report, dir, top, prop, ext string,
-	data []byte,
-) {
-	if err := trace.WriteFile(f.inv.Env.FS, f.path(dir, top, prop, ext),
-		data); err != nil {
+func (f formal) write(r *diag.Report, name, path string, data []byte,
+) bool {
+	err := trace.WriteFile(f.inv.Env.FS, path, data)
+	if err != nil {
 		r.Diagnostics = append(r.Diagnostics, diag.New(
-			diag.CLIOutputFailed, dir+"/"+f.fileName(top, prop, ext),
-			errReason(err)))
+			diag.CLIOutputFailed, name, errReason(err)))
 	}
+	return err == nil
 }
 
 // check decides one top and returns the number of its properties.
 func (f formal) check(r *diag.Report, top string) int {
-	d, res := f.decide(r, top)
-	if res == nil {
+	out := f.decide(r, top)
+	if out == nil {
 		return 0
 	}
-	count := map[prove.Status]int{}
-	var ds []diag.Diagnostic
-	for i := range res.Props {
-		p := &res.Props[i]
-		count[p.Status]++
-		if p.Proof != nil {
-			f.write(r, proofDir, top, p.Name, ".proof", p.Proof)
-		}
-		if p.Live != nil {
-			f.write(r, proofDir, top, p.Name+prove.LiveSuffix, ".proof",
-				p.Live)
-		}
-		if x, ok := f.report(r, d, res, p, top); ok {
-			f.place(&x, d, p.Srcs)
-			ds = append(ds, x)
+	for _, x := range out.Files {
+		if !f.write(r, x.Name, check.Path(f.in.root, x.Name), x.Data) {
+			break
 		}
 	}
-	slices.SortStableFunc(ds, func(a, b diag.Diagnostic) int {
-		return cmp.Or(cmp.Compare(a.Path, b.Path),
-			cmp.Compare(a.Line, b.Line), cmp.Compare(a.Col, b.Col))
-	})
-	r.Diagnostics = append(r.Diagnostics, ds...)
-	var parts []string
-	for s := prove.Proved; s <= prove.Covered; s++ {
-		if count[s] > 0 {
-			parts = append(parts, strconv.Itoa(count[s])+" "+s.String())
+	for _, x := range out.Findings {
+		f.reached(r, x)
+		if x.Trace == "" {
+			// A run of an earlier design would mislead. There is mostly
+			// none, so the error says nothing.
+			_ = f.inv.Env.FS.Remove(check.Path(f.in.root,
+				check.WitnessDir+"/"+check.FileName(top, x.Name,
+					".trace")))
 		}
 	}
-	if n := count[prove.Unknown]; n > 0 {
-		parts = append(parts, strconv.Itoa(n)+" unknown")
+	r.Diagnostics = append(r.Diagnostics, out.Diagnostics()...)
+	if out.Summary != "" {
+		f.inv.Logf("formal %s: %s", top, out.Summary)
 	}
-	if len(parts) > 0 {
-		f.inv.Logf("formal %s: %s", top, strings.Join(parts, ", "))
-	}
-	return len(res.Props)
-}
-
-// report returns the diagnostic of a property, if it has one, and
-// writes and confirms its run.
-func (f formal) report(r *diag.Report, d *rtl.Design,
-	res *prove.Result, p *prove.Property, top string,
-) (diag.Diagnostic, bool) {
-	switch p.Status {
-	case prove.Unknown:
-		why := p.Reason
-		if !p.Missing && p.Safe > 0 {
-			why += "; it does not happen in the first " +
-				strconv.Itoa(p.Safe) + " steps"
-		}
-		return diag.New(diag.FormalUnknown, p.Name, why), true
-	case prove.Unreachable:
-		f.reached(r, d, p, "")
-		return diag.New(diag.FormalCoverUnreachable, p.Name), true
-	case prove.Proved:
-		return diag.Diagnostic{}, false
-	}
-	w, c, err := f.replay(d, res, p)
-	if err != nil {
-		return diag.New(diag.FormalInternal, top, err.Error()), true
-	}
-	f.write(r, witnessDir, top, p.Name, ".trace", trace.Encode(w.Trace))
-	name := witnessDir + "/" + f.fileName(top, p.Name, ".trace")
-	if !c.OK && !c.Excused {
-		return diag.New(diag.FormalReplayMismatch, p.Name, name, c.Why),
-			true
-	}
-	if p.Cover {
-		f.reached(r, d, p, name)
-		return diag.Diagnostic{}, false
-	}
-	when := "in " + res.Step(p.Trace.Steps()-1)
-	if p.Loop >= 0 {
-		when = "on a run that repeats from " + res.Step(p.Loop) +
-			" for ever"
-	}
-	if p.Message != "" && !(p.PSL &&
-		strings.HasPrefix(p.Message, "assertion ")) {
-		when += ": " + strconv.Quote(p.Message)
-	}
-	x := diag.New(diag.FormalRefuted, p.Name, when, name)
-	if p.Assumed {
-		x.Message += "; an instance assumes this of its inputs"
-	}
-	if !c.OK {
-		x.Message += "; a simulation does not show it: " + c.Why
-		if len(w.Hidden) > 0 {
-			x.Message += "; it cannot set " + w.Hidden[0]
-		}
-	}
-	return x, true
+	return len(out.Findings)
 }
 
 // reached says in the report of a simulation in the same run what is
-// known about a cover directive that it missed (#96): the trace name
-// hits it, or nothing does.
-func (f formal) reached(r *diag.Report, d *rtl.Design,
-	p *prove.Property, name string,
-) {
-	at, ok := prove.Place(d, p.Srcs, f.texts(d))
-	if !ok {
+// known about a cover directive that it missed (#96): a trace hits it,
+// or nothing does.
+func (f formal) reached(r *diag.Report, p check.Finding) {
+	if !p.Placed {
 		return
 	}
-	r.Diagnostics = slices.DeleteFunc(r.Diagnostics,
-		func(x diag.Diagnostic) bool {
-			return name == "" && missed(x, at)
-		})
+	if p.Status == prove.Unreachable {
+		r.Diagnostics = slices.DeleteFunc(r.Diagnostics,
+			func(x diag.Diagnostic) bool { return missed(x, p.At) })
+	}
+	if p.Status != prove.Covered || p.Diagnostic != nil {
+		return
+	}
 	for i, x := range r.Diagnostics {
-		if missed(x, at) {
+		if missed(x, p.At) {
 			x.Severity = diag.Hint
-			x.Message += "; the trace " + name + " hits it"
+			x.Message += "; the trace " + p.Trace + " hits it"
 			r.Diagnostics[i] = x
 		}
 	}
@@ -432,71 +295,37 @@ func missed(x diag.Diagnostic, at rtl.SrcLoc) bool {
 		x.Line == at.Line
 }
 
-// replay makes the trace of a run and repeats it in the simulator.
-func (f formal) replay(d *rtl.Design, res *prove.Result,
-	p *prove.Property,
-) (*prove.Witness, *prove.Confirmation, error) {
-	job := fmt.Sprintf("%x", sha256.Sum256([]byte("gohard-formal 1\n"+
-		proof.ModelHash(res.Bits.Graph)+"\n"+p.Name+"\n")))
-	w, err := res.Witness(p, job, f.texts(d))
-	if err != nil {
-		return nil, nil, err
-	}
-	c, err := res.Confirm(p, w, simrun.Options{Result: f.res,
-		Sim: f.in.cfg.Simulation, Generics: f.generics,
-		Env: simrun.Env{ToolVersion: Version, Root: f.in.root,
-			FS: f.inv.Env.FS},
-		Cancelled: func() bool { return f.inv.Ctx.Err() != nil },
-	}, f.texts(d))
-	return w, c, err
-}
-
 // genTests writes a trace for each cover directive that can be hit to
 // the folder --out: `gohard check --sim --tb TOP --replay TRACE` hits it
 // again.
 func (f formal) genTests(r *diag.Report, top string) {
-	d, res := f.decide(r, top)
-	if res == nil {
+	out := f.decide(r, top)
+	if out == nil {
 		return
 	}
-	dir := f.inv.String("out")
-	for i := range res.Props {
-		p := &res.Props[i]
+	for _, p := range out.Findings {
 		if !p.Cover {
 			continue
 		}
-		if p.Status != prove.Covered {
-			x, _ := f.report(r, d, res, p, top)
-			f.place(&x, d, p.Srcs)
-			r.Diagnostics = append(r.Diagnostics, x)
-			continue
-		}
-		w, c, err := f.replay(d, res, p)
-		if err != nil {
-			r.Diagnostics = append(r.Diagnostics,
-				diag.New(diag.FormalInternal, top, err.Error()))
-			return
-		}
-		file := f.fileName(top, p.Name, ".trace")
-		if !c.OK {
-			x := diag.New(diag.FormalReplayMismatch, p.Name, file, c.Why)
-			if c.Excused {
-				x = diag.New(diag.FormalUnknown, p.Name,
-					"a simulation does not repeat the run found: "+c.Why)
+		if p.Diagnostic == nil && !p.Confirmed {
+			x := diag.New(diag.FormalUnknown, p.Name,
+				"a simulation does not repeat the run that hits it")
+			if p.Placed {
+				x.Path, x.Line, x.Col = p.At.Path, p.At.Line, p.At.Col
 			}
-			f.place(&x, d, p.Srcs)
-			r.Diagnostics = append(r.Diagnostics, x)
+			p.Diagnostic = &x
+		}
+		if p.Diagnostic != nil {
+			r.Diagnostics = append(r.Diagnostics, *p.Diagnostic)
 			continue
 		}
-		name := filepath.Join(dir, file)
-		if err := trace.WriteFile(f.inv.Env.FS, name,
-			trace.Encode(w.Trace)); err != nil {
-			r.Diagnostics = append(r.Diagnostics, diag.New(
-				diag.CLIOutputFailed, filepath.ToSlash(name),
-				errReason(err)))
+		path := filepath.Join(f.inv.String("out"),
+			check.FileName(top, p.Name, ".trace"))
+		name := filepath.ToSlash(path)
+		if !f.write(r, name, path, trace.Encode(p.Witness.Trace)) {
 			return
 		}
 		f.inv.Logf("wrote %s: gohard check --sim --tb %s --replay %[1]s",
-			filepath.ToSlash(name), w.Trace.Header.Testbench)
+			name, p.Witness.Trace.Header.Testbench)
 	}
 }
