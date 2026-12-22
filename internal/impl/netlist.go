@@ -176,9 +176,26 @@ func (n *netlist) cells() []CellCount {
 	return out
 }
 
+// globalSuffixes are what nextpnr-ice40 adds to the name of a net for the
+// part behind the global buffer it puts in.
+var globalSuffixes = []string{"_$glb_clk", "_$glb_ce", "_$glb_sr"}
+
+// net finds the net of the netlist that a net of the placed design is,
+// also behind a global buffer.
+func (n *netlist) net(name string) (string, bit, bool) {
+	b, ok := n.nets[name]
+	for i := 0; !ok && i < len(globalSuffixes); i++ {
+		if base, cut := strings.CutSuffix(name, globalSuffixes[i]); cut {
+			name = base
+			b, ok = n.nets[name]
+		}
+	}
+	return name, b, ok
+}
+
 // netSrc is the src attribute of the cell driving a net, or of the net.
 func (n *netlist) netSrc(net string) string {
-	b, ok := n.nets[net]
+	net, b, ok := n.net(net)
 	if !ok {
 		return ""
 	}
@@ -199,7 +216,7 @@ func tracePath(attrs map[string]any) string {
 // netPath is the path of a net, of the vector it is a bit of, or of the
 // cell that drives it.
 func (n *netlist) netPath(net string) string {
-	b, ok := n.nets[net]
+	net, b, ok := n.net(net)
 	if !ok {
 		return ""
 	}

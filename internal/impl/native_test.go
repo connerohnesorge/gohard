@@ -313,3 +313,30 @@ architecture a of SB_top is begin q <= clk; end;
 		t.Errorf("%s", b)
 	}
 }
+
+// TestGlobalNets: nextpnr-ice40 puts a global buffer behind a net with
+// many loads. The new net has the place of the old one.
+func TestGlobalNets(t *testing.T) {
+	n, err := parseNetlist([]byte(`{"modules": {"top": {
+		"attributes": {"top": "1"},
+		"ports": {"q": {"direction": "output", "bits": [2]}},
+		"cells": {"c": {"type": "SB_LUT4",
+			"attributes": {"src": "a.vhd:3.1-3.4", "gohard.path": "en"},
+			"port_directions": {"O": "output"},
+			"connections": {"O": [2]}}},
+		"netnames": {"en": {"bits": [2], "attributes": {}}}}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, net := range []string{"en", "en_$glb_ce", "en_$glb_sr"} {
+		if n.netPath(net) != "en" ||
+			!strings.Contains(n.netSrc(net), "a.vhd:3.1-3.4") {
+			t.Errorf("%s: %q, %q", net, n.netPath(net), n.netSrc(net))
+		}
+	}
+	for _, net := range []string{"x_$glb_ce", "en_$glb_x", ""} {
+		if n.netPath(net) != "" || n.netSrc(net) != "" {
+			t.Errorf("%q has a source", net)
+		}
+	}
+}
