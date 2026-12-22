@@ -317,7 +317,7 @@ func (p *condParser) has(chars string, arg bool) (node, error) {
 		if !ok {
 			return false
 		}
-		if v.Elems == nil {
+		if o.et == nil {
 			return strings.IndexByte(chars, v.Logic()) >= 0
 		}
 		return slices.ContainsFunc(v.Elems, func(e trace.Value) bool {

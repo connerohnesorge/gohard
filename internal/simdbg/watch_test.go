@@ -270,6 +270,7 @@ architecture sim of tb is
   signal t  : time := 0 ns;
   signal r  : real := 0.0;
   signal v  : ints_t := (0, 0, 0);
+  signal z  : std_logic_vector(1 to 0);
 begin
   process
   begin
@@ -342,6 +343,7 @@ func TestConditions(t *testing.T) {
 		{"", "b'event and b = '0'", "3 6 10"},
 		{"", "ok", "3"},
 		{"", "is_x(b)", ""},
+		{"q", "is_x(z)", ""},
 	} {
 		s := simdbg.Start(o)
 		w, err := s.NewWatch(1, c.signal, c.cond, nil)
