@@ -1,11 +1,29 @@
 # From gohard. EQY has never run on it; see docs/export.md.
 [gold]
 ghdl --std=08 fsm.vhd -e fsm
+hierarchy -check -top fsm
+cd fsm
+select -assert-count 1 i:clk s:1 %i o:clk %d
+select -assert-count 1 i:rst s:1 %i o:rst %d
+select -assert-count 1 i:go s:1 %i o:go %d
+select -assert-count 1 i:stop s:1 %i o:stop %d
+select -assert-count 1 o:busy s:1 %i i:busy %d
+select -assert-count 5 x:*
+cd ..
 prep -flatten -top fsm
 memory_map
 
 [gate]
 read_rtlil gate.il
+hierarchy -check -top fsm
+cd fsm
+select -assert-count 1 i:clk s:1 %i o:clk %d
+select -assert-count 1 i:rst s:1 %i o:rst %d
+select -assert-count 1 i:go s:1 %i o:go %d
+select -assert-count 1 i:stop s:1 %i o:stop %d
+select -assert-count 1 o:busy s:1 %i i:busy %d
+select -assert-count 5 x:*
+cd ..
 prep -flatten -top fsm
 memory_map
 

@@ -85,6 +85,37 @@ func otherClock(d *rtl.Design) {
 	}
 }
 
+// portFaults change a port of the netlist but not what it does. Yosys
+// would leave out or fit such a port without a word.
+var portFaults = []struct {
+	name  string
+	fault func(d *rtl.Design, m *rtl.Module)
+}{
+	{"extraport", func(d *rtl.Design, m *rtl.Module) {
+		b := rtl.NewBuilder(d, m)
+		b.Assign(b.Port("spare", rtl.Out, 1), rtl.C("0"))
+	}},
+	{"wideport", func(_ *rtl.Design, m *rtl.Module) {
+		i := slices.IndexFunc(m.Ports, func(p rtl.Port) bool {
+			return p.Dir == rtl.Out
+		})
+		old := m.Ports[i].Net
+		n := rtl.Net{Name: m.Net(old).Name, Width: m.Net(old).Width + 1,
+			Assign: rtl.Cat(rtl.C("0"), m.Sig(old))}
+		m.Net(old).Name = "narrow"
+		m.Ports[i].Net = m.AddNet(n)
+	}},
+	{"portdir", func(_ *rtl.Design, m *rtl.Module) {
+		for i, p := range m.Ports {
+			if p.Dir == rtl.In && p.Net != m.FindNet("clk") &&
+				m.Net(p.Net).Width == 1 {
+				m.Ports[i].Dir = rtl.Out
+				return
+			}
+		}
+	}},
+}
+
 func onCell(m *rtl.Module, k rtl.Kind, f func(c *rtl.Cell)) {
 	for i := range m.Cells {
 		if m.Cells[i].Kind == k {
@@ -152,17 +183,30 @@ func equivRuns(x *ctx) ([]equivRun, error) {
 		if bytes.Equal(good, bad) || bytes.Equal(good, clocked) {
 			return nil, fmt.Errorf("%s: the fault changes nothing", e.name)
 		}
+		var ports [][]byte
+		for _, f := range portFaults {
+			if d, _, err = readExample(x, e.name); err != nil {
+				return nil, err
+			}
+			f.fault(d, d.Module(d.Top))
+			b, err := export.RTLIL(d, export.Options{})
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", f.name, err)
+			}
+			ports = append(ports, b)
+		}
 		if d, _, err = readExample(x, e.name); err != nil {
 			return nil, err
 		}
 		ghdl := export.EquivSide{Read: []string{"read_rtlil ghdl.il"}}
 		ours := export.EquivSide{Read: []string{"read_rtlil gohard.il"}}
 		files := []string{"ghdl.il", "gohard.il"}
-		for _, v := range []struct {
+		type variant struct {
 			name, want string
 			eq         export.Equiv
 			ours       []byte
-		}{
+		}
+		variants := []variant{
 			{"ghdl>gohard", "PASS", export.Equiv{
 				Gold: ghdl, Gate: ours, Files: files}, good},
 			{"ghdl>gohard/instants", "PASS", export.Equiv{
@@ -176,7 +220,13 @@ func equivRuns(x *ctx) ([]equivRun, error) {
 				Gold: ghdl, Gate: ours, Files: files}, clocked},
 			{"gohard>ghdl", "", export.Equiv{
 				Gold: ours, Gate: ghdl, Files: files}, good},
-		} {
+		}
+		for i, f := range portFaults {
+			variants = append(variants, variant{"ghdl>" + f.name, "ERROR",
+				export.Equiv{Gold: ghdl, Gate: ours, Files: files},
+				ports[i]})
+		}
+		for _, v := range variants {
 			sby, err := export.SBY(d, v.eq)
 			if err != nil {
 				return nil, err
@@ -277,7 +327,7 @@ func proveEquiv(r equivRun, yosys, sby *tool, strict bool) (string,
 	verdict, _, _ := strings.Cut(rest, ",")
 	// A harness may stop only where it must.
 	stopped := verdict == "ERROR" && r.want == verdict &&
-		strings.Contains(out, "Assertion failed: selection is not empty")
+		strings.Contains(out, "Assertion failed: selection ")
 	if !ok || verdict != "PASS" && verdict != "FAIL" && !stopped {
 		return "", fmt.Errorf("sby: %s", tail(out))
 	}

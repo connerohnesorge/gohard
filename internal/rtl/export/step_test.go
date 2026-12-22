@@ -190,6 +190,16 @@ func TestStepRejects(t *testing.T) {
 		{"mixed", good, mixed, all, "gate: $3 has another clock edge"},
 		{"clock", other, good, all, "gold: the clock of $2 is not clk"},
 		{"loop", good, loop, all, "gate: "},
+		{"narrow port", good, strings.Replace(good, `width 2 input 3 \d`,
+			`width 1 input 3 \d`, 1), all, "gate: port d is an in of 1 " +
+			"bits, not an in of 2"},
+		{"other direction", strings.Replace(good, `input 2 \rst`,
+			`output 2 \rst`, 1), good, all, "gold: port rst is an out"},
+		{"one port more", good, strings.Replace(good, `wire \cut1`,
+			"wire \\cut1\n  wire output 5 \\spare", 1), all,
+			"gate: port spare is not in the design"},
+		{"one port less", strings.Replace(good, `wire input 2 \rst`,
+			`wire \rst`, 1), good, all, "gold: there is no port rst"},
 	} {
 		_, err := export.Step(d, stepModule(t, c.gold),
 			stepModule(t, c.gate), c.cuts)
