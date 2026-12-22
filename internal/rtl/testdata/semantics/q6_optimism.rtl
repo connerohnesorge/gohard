@@ -1,0 +1,17 @@
+gohard-rtl 1
+top q6_optimism
+module q6_optimism logic work q6_optimism rtl
+net $eq$q_y 1
+net $mux$q_y 1
+net clk 1
+net q 1
+net s 1
+net sel 1
+port in clk
+port in sel
+port out q
+cell dff $dff$q clk=clk d=$mux$q_y y=q
+cell dff $dff$s clk=clk d=sel y=s
+cell eq $eq$q a=s b=1'1 y=$eq$q_y
+cell mux $mux$q a=1'0 b=1'1 s=$eq$q_y y=$mux$q_y
+end

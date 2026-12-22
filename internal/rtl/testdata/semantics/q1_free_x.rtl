@@ -1,0 +1,21 @@
+gohard-rtl 1
+top q1_free_x
+module q1_free_x logic work q1_free_x rtl
+net $eq$known$2_y 1
+net $eq$known_y 1
+net $or$known_y 1
+net clk 1
+net d 1
+net known 1
+net load 1
+net r 1
+port in clk
+port in load
+port in d
+port out known
+assign known $or$known_y
+cell dff $dff$r clk=clk d=d en=load y=r
+cell eq $eq$known a=r b=1'0 y=$eq$known_y
+cell eq $eq$known$2 a=r b=1'1 y=$eq$known$2_y
+cell or $or$known a=$eq$known_y b=$eq$known$2_y y=$or$known_y
+end
