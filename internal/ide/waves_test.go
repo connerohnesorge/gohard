@@ -66,18 +66,18 @@ func TestWaves(t *testing.T) {
 	w := wavesOf(t, project{"tb.vhd": []byte(wavesSrc)}, "tb")
 	for _, c := range []struct{ sig, drivers, loads string }{
 		// Through the ports: b is driven inside u0.
-		{"tb.b", "tb.u0.r", "tb.p.x"},
-		{"tb.u0.q", "tb.u0.r", "tb.p.x"},
+		{"tb.b", "tb.u0.q tb.u0.r", "tb.p.x"},
+		{"tb.u0.q", "tb.u0.r", "tb.b tb.p.x"},
 		{"tb.u0.r", "tb.u0.clk tb.u0.d", "tb.u0.q"},
-		{"tb.a", "tb.v", "tb.u0.r"},
+		{"tb.a", "tb.v", "tb.u0.d tb.u0.r"},
 		// One process reads clk in each instance.
-		{"tb.clk", "tb.v", "tb.u0.r tb.u1.r"},
+		{"tb.clk", "tb.v", "tb.u0.clk tb.u0.r tb.u1.clk tb.u1.r"},
 		// The fields of a record are signals of their own.
 		{"tb.p.x", "tb.b tb.v", ""},
-		{"tb.p.y", "tb.v", "tb.u1.r"},
-		{"tb.u1.d", "tb.v", "tb.u1.r"},
+		{"tb.p.y", "tb.v", "tb.u1.d tb.u1.r"},
+		{"tb.u1.d", "tb.p.y tb.v", "tb.u1.r"},
 		// Element 1 is driven in u1, element 0 by nobody.
-		{"tb.v", "tb.u1.r", "tb.a tb.clk tb.p.x tb.p.y"},
+		{"tb.v", "tb.u1.q tb.u1.r", "tb.a tb.clk tb.p.x tb.p.y"},
 	} {
 		i, ok := w.Find(c.sig)
 		if !ok {

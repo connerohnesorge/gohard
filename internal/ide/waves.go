@@ -109,7 +109,8 @@ func waves(d *elab.Design, t *trace.Trace,
 			continue
 		}
 		var ds, ls []int
-		for _, n := range of(targets[j].Target) {
+		w.Signals[i].Nets = of(targets[j].Target)
+		for _, n := range w.Signals[i].Nets {
 			ds, ls = append(ds, drivers[n]...), append(ls, loads[n]...)
 		}
 		slices.Sort(ds)

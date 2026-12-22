@@ -31,6 +31,9 @@ type WaveSignal struct {
 	// Drivers and Loads are the processes that drive and that read any
 	// element of its net: indexes into Waves.Processes, ascending.
 	Drivers, Loads []int
+	// Nets are the nets of its elements: signals that share one are
+	// connected through ports.
+	Nets []int32
 }
 
 // WaveProcess is one process or concurrent statement.
@@ -80,24 +83,44 @@ func (w *Waves) Declared(uri string, sp Span) []int {
 }
 
 // DriversOf returns the paths of the signals that signal i depends on:
-// those read by the processes that drive its net.
+// for each process that drives its net, the name the process drives it
+// by, at the other end of a port, and the signals the process reads.
 func (w *Waves) DriversOf(i int) []string {
-	return w.via(i, w.Signals[i].Drivers,
-		func(p *WaveProcess) []int { return p.Reads })
+	return w.via(i, w.Signals[i].Drivers, func(p *WaveProcess) (net,
+		others []int,
+	) {
+		return p.Drives, p.Reads
+	})
 }
 
-// LoadsOf returns the paths of the signals that depend on signal i:
-// those driven by the processes that read its net.
+// LoadsOf returns the paths of the signals that depend on signal i: for
+// each process that reads its net, the name it reads it by and the
+// signals the process drives.
 func (w *Waves) LoadsOf(i int) []string {
-	return w.via(i, w.Signals[i].Loads,
-		func(p *WaveProcess) []int { return p.Drives })
+	return w.via(i, w.Signals[i].Loads, func(p *WaveProcess) (net,
+		others []int,
+	) {
+		return p.Reads, p.Drives
+	})
 }
 
-func (w *Waves) via(i int, procs []int, of func(*WaveProcess) []int,
+func (w *Waves) via(i int, procs []int,
+	of func(*WaveProcess) (net, others []int),
 ) []string {
+	mine := map[int32]bool{} // lookup only
+	for _, n := range w.Signals[i].Nets {
+		mine[n] = true
+	}
 	var all []int
 	for _, p := range procs {
-		all = append(all, of(&w.Processes[p])...)
+		net, others := of(&w.Processes[p])
+		for _, s := range net {
+			if slices.ContainsFunc(w.Signals[s].Nets,
+				func(n int32) bool { return mine[n] }) {
+				all = append(all, s)
+			}
+		}
+		all = append(all, others...)
 	}
 	slices.Sort(all)
 	var out []string
