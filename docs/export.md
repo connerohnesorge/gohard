@@ -146,7 +146,8 @@ the clocks are inputs.
 `Step` is for designs too large for `pdr`. With every register and
 memory word named on both sides (`Equiv.Cuts`), it writes one step of an
 induction without any state: if the registers agree before a clock edge,
-they do after it, and the outputs agree too. `SBY` with the same cuts
+they do after it, and the outputs agree too. The state is any state, so
+no wire of the miter may keep an `init`. `SBY` with the same cuts
 checks the first two steps from power-up. Together they are a proof for
 all time.
 

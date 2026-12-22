@@ -240,6 +240,8 @@ func (c *Counts) Refines(stage string, gold, gate *rtl.Design,
 	case errors.Is(err, rtltest.ErrClockX):
 	case err != nil:
 		return &Failure{stage, err}
+	case n == 0:
+		return fail(stage, "nothing was compared")
 	case x > 0 && !initLatch(gold):
 		return fail(stage+" unknown", "%d of %d bits are unknown", x, n)
 	}
