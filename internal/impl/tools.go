@@ -74,11 +74,11 @@ func identify(ctx context.Context, e env.Env, name, file string,
 			return v, nil
 		}
 	}
-	real := resolve(e.FS, file)
-	if pkg := storePackage(real); pkg != "" {
+	resolved := resolve(e.FS, file)
+	if pkg := storePackage(resolved); pkg != "" {
 		return pkg, nil
 	}
-	f, err := e.FS.Open(real)
+	f, err := e.FS.Open(resolved)
 	if err != nil {
 		return "", err
 	}

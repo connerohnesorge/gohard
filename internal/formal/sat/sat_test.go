@@ -230,8 +230,8 @@ func TestBudget(t *testing.T) {
 	if st := s.Solve(); st != sat.Unknown {
 		t.Fatalf("no budget gives %v", st)
 	}
-	slices := 0
-	for st := sat.Unknown; st == sat.Unknown; slices++ {
+	rounds := 0
+	for st := sat.Unknown; st == sat.Unknown; rounds++ {
 		s.Budget.Conflicts = s.Stats.Conflicts + 200
 		if st = s.Solve(); st == sat.Sat {
 			t.Fatal("the pigeons fit")
@@ -241,8 +241,8 @@ func TestBudget(t *testing.T) {
 				s.Stats.Conflicts, s.Budget.Conflicts)
 		}
 	}
-	if slices < 3 || r.Err != nil || !r.Implied(nil) {
-		t.Fatalf("%d slices, %v", slices, r.Err)
+	if rounds < 3 || r.Err != nil || !r.Implied(nil) {
+		t.Fatalf("%d slices, %v", rounds, r.Err)
 	}
 }
 

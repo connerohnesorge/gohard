@@ -575,15 +575,15 @@ func (p *Parser) pslExprStop() bool {
 
 // ------------------------------------------------------- properties
 
-func (x pslParser) propOrErr(min int) {
-	if !x.prop(min) {
+func (x pslParser) propOrErr(floor int) {
+	if !x.prop(floor) {
 		x.errorExpected("a PSL property")
 	}
 }
 
 // prop parses a property whose operators bind at least as tightly as
-// min.
-func (x pslParser) prop(min int) bool {
+// floor.
+func (x pslParser) prop(floor int) bool {
 	if !x.enter() {
 		x.tooDeep()
 		x.leave()
@@ -597,22 +597,22 @@ func (x pslParser) prop(min int) bool {
 	for !x.ended() {
 		k := x.nth(0)
 		switch {
-		case k == token.At && min <= bpClock:
+		case k == token.At && floor <= bpClock:
 			x.openAt(m, cst.KindPSLClockedProp)
 			x.bump()
 			x.hdl("a clock expression")
 		case (k == token.PSLImplies || k == token.PSLIff) &&
-			min <= bpImplication:
+			floor <= bpImplication:
 			x.openAt(m, cst.KindPSLImplication)
 			x.bump()
 			x.propOrErr(bpImplication)
 		case (k == token.PSLOverlapImplies || k == token.PSLNextImplies) &&
-			min <= bpSuffix:
+			floor <= bpSuffix:
 			x.openAt(m, cst.KindPSLSuffixImplication)
 			x.bump()
 			x.propOrErr(bpSuffix)
 		case (k == token.KwUntil || k == token.KwBefore) &&
-			min <= bpBounding:
+			floor <= bpBounding:
 			kind := cst.KindPSLUntil
 			if k == token.KwBefore {
 				kind = cst.KindPSLBefore
@@ -622,12 +622,12 @@ func (x pslParser) prop(min int) bool {
 			x.suffixes()
 			x.propOrErr(bpBounding)
 		case (k == token.KwAbort || k == token.KwAsyncAbort ||
-			k == token.KwSyncAbort) && min <= bpAbort:
+			k == token.KwSyncAbort) && floor <= bpAbort:
 			x.openAt(m, cst.KindPSLAbort)
 			x.bump()
 			x.hdl("an abort condition")
 		case (k == token.KwAnd || k == token.KwOr || k == token.PSLOrOr) &&
-			min <= bpLogical:
+			floor <= bpLogical:
 			x.openAt(m, cst.KindPSLLogicalProp)
 			x.bump()
 			x.propOrErr(bpLogical + 1)
@@ -910,13 +910,13 @@ func (x pslParser) sequenceOrErr() {
 	}
 }
 
-// sere parses a SERE whose operators bind at least as tightly as min
+// sere parses a SERE whose operators bind at least as tightly as floor
 // (sbConcat inside braces; sbFusion where `;` ends the directive).
-func (x pslParser) sere(min int) bool { return x.sereT(min, true) }
+func (x pslParser) sere(floor int) bool { return x.sereT(floor, true) }
 
 // sereT is sere; tight says whether an `@` binds to an item (inside a
 // sequence) or is left to the enclosing property.
-func (x pslParser) sereT(min int, tight bool) bool {
+func (x pslParser) sereT(floor int, tight bool) bool {
 	if !x.enter() {
 		x.tooDeep()
 		x.leave()
@@ -929,7 +929,7 @@ func (x pslParser) sereT(min int, tight bool) bool {
 	}
 	for !x.ended() {
 		kind, bp := x.sereOp()
-		if kind == 0 || bp < min {
+		if kind == 0 || bp < floor {
 			break
 		}
 		x.openAt(m, kind)

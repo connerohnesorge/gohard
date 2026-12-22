@@ -87,7 +87,7 @@ type Debuggee interface {
 	GotoTime(at sim.Time, delta uint32) simdbg.Result
 	Outcome() (simrun.Outcome, bool)
 	Scopes() []trace.Scope
-	SetBreakpoints(path string, lines []int) []bool
+	SetBreakpoints(file string, lines []int) []bool
 	Signal(name string, scopes []string) (simdbg.SignalRef, error)
 	NewWatch(id int, signal, condition string, scopes []string) (
 		*simdbg.Watch, error)

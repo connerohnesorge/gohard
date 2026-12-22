@@ -65,7 +65,7 @@ func analyzed(t *testing.T) *sema.Result {
 	return r
 }
 
-func envOptions(t *testing.T, seed uint64, real bool) Options {
+func envOptions(t *testing.T, seed uint64, realEnv bool) Options {
 	t.Helper()
 	if DefaultCode == nil {
 		t.Skip("no interpreter registered")
@@ -76,7 +76,7 @@ func envOptions(t *testing.T, seed uint64, real bool) Options {
 	return Options{Result: analyzed(t), Sim: config.Defaults().Simulation,
 		Testbench: "tb", Seed: seed,
 		Env: Env{Root: root, FS: s.Env().FS, RunDir: ".gohard/run/x",
-			Real: real, Clock: s.Clock, Getenv: s.Env().Getenv}}
+			Real: realEnv, Clock: s.Clock, Getenv: s.Env().Getenv}}
 }
 
 // TestRunFilesAndAsserts: the design reads the project through the

@@ -38,7 +38,7 @@ func arithmetic(seed uint64) *rtl.Design {
 		}
 		return s
 	}
-	any := func(w int) rtl.Sig {
+	operand := func(w int) rtl.Sig {
 		if r.Bool(6) {
 			return rtl.C(r.Const(w, "01"))
 		}
@@ -48,7 +48,7 @@ func arithmetic(seed uint64) *rtl.Design {
 	}
 	for range 10 + r.Intn(14) {
 		w := 1 + r.Intn(14)
-		x, y, bit := any(w), any(w), any(1)
+		x, y, bit := operand(w), operand(w), operand(1)
 		var s rtl.Sig
 		switch r.Intn(10) {
 		case 0, 1:
@@ -65,9 +65,14 @@ func arithmetic(seed uint64) *rtl.Design {
 			k := []rtl.Kind{rtl.Lt, rtl.Le, rtl.Gt, rtl.Ge}[r.Intn(4)]
 			s = b.Binary(k, x, y, r.Bool(2))
 		case 8:
-			s = b.MulTo(w, any(1+r.Intn(5)), any(1+r.Intn(5)), r.Bool(2))
+			s = b.MulTo(
+				w,
+				operand(1+r.Intn(5)),
+				operand(1+r.Intn(5)),
+				r.Bool(2),
+			)
 		default: // logic on a sum
-			s = b.Xor(b.Add(x, y), any(w))
+			s = b.Xor(b.Add(x, y), operand(w))
 		}
 		if r.Bool(3) {
 			q := b.Net("q", s.Width())

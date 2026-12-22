@@ -436,21 +436,21 @@ func evalRun(root string, r *semRun, rec recRun,
 	return o
 }
 
-// cleanFile checks GoHard's errors in path, a file both tools accept:
+// cleanFile checks GoHard's errors in file, a file both tools accept:
 // each starts on a line with a recorded "error" decision (line 0
 // records every error of the file), and every such decision of the
 // file still holds.
-func (o *runOutcome) cleanFile(r *semRun, path string, gh gohardFile,
+func (o *runOutcome) cleanFile(r *semRun, file string, gh gohardFile,
 	decided map[string]decision) {
 	o.stats.CleanFiles++
 	if len(gh.starts) > 0 {
 		o.stats.FalseFiles++
 	}
 	for _, l := range slices.Sorted(maps.Keys(gh.starts)) {
-		key := path + ":" + strconv.Itoa(l)
+		key := file + ":" + strconv.Itoa(l)
 		d, ok := decided[key]
 		if !ok {
-			d, ok = decided[path+":0"] // the whole file
+			d, ok = decided[file+":0"] // the whole file
 		}
 		if ok && d.GoHard == "error" {
 			o.stats.FalseDecided++
@@ -468,7 +468,7 @@ func (o *runOutcome) cleanFile(r *semRun, path string, gh gohardFile,
 	for _, key := range slices.Sorted(maps.Keys(decided)) {
 		d := decided[key]
 		p, l, _ := strings.Cut(key, ":")
-		if p != path || d.GoHard != "error" {
+		if p != file || d.GoHard != "error" {
 			continue
 		}
 		if n, _ := strconv.Atoi(l); !gh.starts[n] && (n != 0 ||
@@ -481,19 +481,19 @@ func (o *runOutcome) cleanFile(r *semRun, path string, gh gohardFile,
 	}
 }
 
-// oneSided lists GoHard's errors on the lines of path only one tool
+// oneSided lists GoHard's errors on the lines of file only one tool
 // reports (ghdlOnly, nvcOnly) that follows does not record.
-func oneSided(path string, gh gohardFile, ghdlOnly, nvcOnly []int,
+func oneSided(file string, gh gohardFile, ghdlOnly, nvcOnly []int,
 	follows map[string]follow) []string {
 	var out []string
 	for side, ls := range map[string][]int{"ghdl": ghdlOnly,
 		"nvc": nvcOnly} {
 		for _, l := range ls {
-			if _, ok := follows[path+":"+strconv.Itoa(l)]; ok ||
+			if _, ok := follows[file+":"+strconv.Itoa(l)]; ok ||
 				!gh.errs[l] {
 				continue
 			}
-			out = append(out, fmt.Sprintf("%s:%d %s %s", path, l, side,
+			out = append(out, fmt.Sprintf("%s:%d %s %s", file, l, side,
 				gh.msgs[l]))
 		}
 	}

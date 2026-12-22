@@ -333,8 +333,8 @@ func TestOverlaySymlinks(t *testing.T) {
 		0o644); err != nil {
 		t.Fatal(err)
 	}
-	if fs := o.Files(); len(fs) != 1 || fs[0].Path != "data/new.txt" {
-		t.Errorf("files %+v, want data/new.txt", fs)
+	if files := o.Files(); len(files) != 1 || files[0].Path != "data/new.txt" {
+		t.Errorf("files %+v, want data/new.txt", files)
 	}
 }
 

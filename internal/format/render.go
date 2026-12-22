@@ -81,26 +81,26 @@ func (d *doc) edits(out []byte, pos []int) []Edit {
 }
 
 // gapEdits appends the edits that turn the whitespace old (at offset
-// off) into new. The first and last lines of a gap are compared on
+// off) into next. The first and last lines of a gap are compared on
 // their own, so an edit never spans a line break that both texts keep:
 // range formatting then can fix one line's indentation alone.
-func gapEdits(es []Edit, off int, old, new []byte) []Edit {
-	if bytes.Equal(old, new) {
+func gapEdits(es []Edit, off int, old, next []byte) []Edit {
+	if bytes.Equal(old, next) {
 		return es
 	}
 	oi := bytes.IndexByte(old, '\n')
-	ni := bytes.IndexByte(new, '\n')
+	ni := bytes.IndexByte(next, '\n')
 	if oi < 0 || ni < 0 {
-		return appendTrimmed(es, off, old, new)
+		return appendTrimmed(es, off, old, next)
 	}
 	oj := bytes.LastIndexByte(old, '\n')
-	nj := bytes.LastIndexByte(new, '\n')
+	nj := bytes.LastIndexByte(next, '\n')
 	// Head: up to and including the first line end.
-	es = appendTrimmed(es, off, old[:oi+1], new[:ni+1])
-	if bytes.Count(old, []byte{'\n'}) == bytes.Count(new, []byte{'\n'}) {
+	es = appendTrimmed(es, off, old[:oi+1], next[:ni+1])
+	if bytes.Count(old, []byte{'\n'}) == bytes.Count(next, []byte{'\n'}) {
 		// Same lines: pair them one by one.
 		ol := bytes.SplitAfter(old[oi+1:oj+1], []byte{'\n'})
-		nl := bytes.SplitAfter(new[ni+1:nj+1], []byte{'\n'})
+		nl := bytes.SplitAfter(next[ni+1:nj+1], []byte{'\n'})
 		o := off + oi + 1
 		for k := range ol {
 			if k < len(nl) {
@@ -110,27 +110,27 @@ func gapEdits(es []Edit, off int, old, new []byte) []Edit {
 		}
 	} else {
 		es = appendTrimmed(es, off+oi+1, old[oi+1:oj+1],
-			new[ni+1:nj+1])
+			next[ni+1:nj+1])
 	}
 	// Tail: the indentation of the last line.
-	return appendTrimmed(es, off+oj+1, old[oj+1:], new[nj+1:])
+	return appendTrimmed(es, off+oj+1, old[oj+1:], next[nj+1:])
 }
 
-// appendTrimmed appends one edit for old -> new at off, without their
+// appendTrimmed appends one edit for old -> next at off, without their
 // common prefix and suffix.
-func appendTrimmed(es []Edit, off int, old, new []byte) []Edit {
+func appendTrimmed(es []Edit, off int, old, next []byte) []Edit {
 	p := 0
-	for p < len(old) && p < len(new) && old[p] == new[p] {
+	for p < len(old) && p < len(next) && old[p] == next[p] {
 		p++
 	}
 	s := 0
-	for s < len(old)-p && s < len(new)-p &&
-		old[len(old)-1-s] == new[len(new)-1-s] {
+	for s < len(old)-p && s < len(next)-p &&
+		old[len(old)-1-s] == next[len(next)-1-s] {
 		s++
 	}
-	if p == len(old) && p == len(new) {
+	if p == len(old) && p == len(next) {
 		return es
 	}
 	return append(es, Edit{Start: off + p, End: off + len(old) - s,
-		NewText: string(new[p : len(new)-s])})
+		NewText: string(next[p : len(next)-s])})
 }

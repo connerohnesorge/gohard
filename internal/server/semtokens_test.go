@@ -161,18 +161,18 @@ func TestDiffTokens(t *testing.T) {
 			}
 			return out
 		}
-		old, new := gen(), gen()
-		es := diffTokens(old, new)
-		if slices.Equal(old, new) != (len(es) == 0) {
-			t.Fatalf("%d: %v -> %v: %d edits", i, old, new, len(es))
+		old, next := gen(), gen()
+		es := diffTokens(old, next)
+		if slices.Equal(old, next) != (len(es) == 0) {
+			t.Fatalf("%d: %v -> %v: %d edits", i, old, next, len(es))
 		}
 		got := slices.Clone(old)
 		for _, e := range es {
 			got = slices.Concat(got[:e.Start], e.Data,
 				got[e.Start+e.DeleteCount:])
 		}
-		if !slices.Equal(got, new) {
-			t.Fatalf("%d: %v -> %v: edits %+v give %v", i, old, new,
+		if !slices.Equal(got, next) {
+			t.Fatalf("%d: %v -> %v: edits %+v give %v", i, old, next,
 				es, got)
 		}
 	}

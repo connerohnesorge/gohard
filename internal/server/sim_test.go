@@ -98,11 +98,11 @@ type simHarness struct {
 	log     []string
 }
 
-func newSimHarness(t *testing.T, slices int) *simHarness {
+func newSimHarness(t *testing.T, steps int) *simHarness {
 	h := &simHarness{harness: &harness{t: t, exit: -1},
 		cfg: config.Defaults()}
 	h.s = New(Options{Analyzer: logged{slow{hover: 1, diags: 1}, &h.log},
-		Simulator: fakeSim{slices, &h.log}, Version: "t"})
+		Simulator: fakeSim{steps, &h.log}, Version: "t"})
 	return h
 }
 

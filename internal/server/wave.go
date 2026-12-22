@@ -825,11 +825,11 @@ func (s *State) decorateWave(method string, q Query, p docParams,
 			}), same)
 		}}
 	}
-	var span Span
+	var sp Span
 	if d, ok := q.Snap.Document(q.URI); ok {
-		span.End = len(d.Text())
+		sp.End = len(d.Text())
 		if p.Range != nil {
-			span = toSpan(d.index, *p.Range, s.enc)
+			sp = toSpan(d.index, *p.Range, s.enc)
 		}
 	}
 	return thenRunner{run, func(res any) runner {
@@ -840,7 +840,7 @@ func (s *State) decorateWave(method string, q Query, p docParams,
 		_ = json.Unmarshal(marshal(res), &items)
 		var more []json.RawMessage
 		_ = json.Unmarshal(marshal(cv.inlayHints(q.URI,
-			valueHints(r, q.URI, span, c))), &more)
+			valueHints(r, q.URI, sp, c))), &more)
 		items = append(items, more...)
 		if items == nil {
 			items = []json.RawMessage{}
@@ -852,10 +852,10 @@ func (s *State) decorateWave(method string, q Query, p docParams,
 // maxHintValues is how many distinct values one inlay hint shows.
 const maxHintValues = 3
 
-// valueHints are the values at c of the signals declared in span of the
+// valueHints are the values at c of the signals declared in sp of the
 // document uri, one hint after each name. A declaration in a unit with
 // several instances has the distinct values of them all.
-func valueHints(r simRun, uri string, span Span, c WaveCursor,
+func valueHints(r simRun, uri string, sp Span, c WaveCursor,
 ) []InlayHint {
 	rd, err := openRun(*r.files)
 	if err != nil {
@@ -866,9 +866,9 @@ func valueHints(r simRun, uri string, span Span, c WaveCursor,
 		vals []string
 	}
 	var ds []decl
-	for _, i := range r.waves.Declared(uri, span) {
+	for _, i := range r.waves.Declared(uri, sp) {
 		g := r.waves.Signals[i]
-		if g.Span.End < span.Start || g.Span.End > span.End {
+		if g.Span.End < sp.Start || g.Span.End > sp.End {
 			continue
 		}
 		v, ok, err := ValueOf(rd, g.Path, c)

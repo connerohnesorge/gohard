@@ -65,16 +65,16 @@ type gen struct {
 //     g.Create.
 func (an *Analysis) Refactors(uri string, r server.Span, g Generate,
 ) []server.CodeAction {
-	path, ok := an.Path(uri)
+	file, ok := an.Path(uri)
 	if !ok || an.Result == nil {
 		return nil
 	}
-	f, ok := an.Result.File(path)
+	f, ok := an.Result.File(file)
 	doc, _ := an.Snap.Document(uri)
 	if !ok || doc == nil || f.Parse == nil {
 		return nil
 	}
-	x := &gen{an: an, path: path, uri: uri, text: doc.Text(), f: f,
+	x := &gen{an: an, path: file, uri: uri, text: doc.Text(), f: f,
 		popts: parser.FromConfig(an.Snap.Config, g.ToolVersion),
 		fopts: format.FromConfig(an.Snap.Config)}
 	var out []server.CodeAction

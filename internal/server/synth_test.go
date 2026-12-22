@@ -62,10 +62,10 @@ func (f fakeSynth) StateMachines(q Query) Task[[]StateMachine] {
 		Reset: -1}})
 }
 
-func newSynthHarness(t *testing.T, slices int) *simHarness {
+func newSynthHarness(t *testing.T, steps int) *simHarness {
 	h := newSimHarness(t, 1)
 	h.s = New(Options{Analyzer: logged{slow{hover: 1, diags: 1}, &h.log},
-		Synthesizer: fakeSynth{slices, &h.log}, Version: "t"})
+		Synthesizer: fakeSynth{steps, &h.log}, Version: "t"})
 	return h
 }
 

@@ -167,9 +167,9 @@ func (f *FS) lookup(p string, follow bool) (*node, string, error) {
 		if hops > maxHops {
 			return nil, "", ErrLoop
 		}
-		n, real, next, err := f.step(p, follow)
+		n, resolved, next, err := f.step(p, follow)
 		if err != nil || next == "" {
-			return n, real, err
+			return n, resolved, err
 		}
 		p = next
 	}
@@ -325,10 +325,10 @@ func (f *FS) openFile(p string, perm fs.FileMode, trunc bool) (
 		return nil, err
 	}
 	// A dangling final link creates its target, as with open(2).
-	if l, real, lerr := f.lookup(p, false); lerr == nil && l.isLink() {
+	if l, resolved, lerr := f.lookup(p, false); lerr == nil && l.isLink() {
 		t := l.target
 		if !path.IsAbs(t) {
-			t = path.Join(path.Dir(real), t)
+			t = path.Join(path.Dir(resolved), t)
 		}
 		p = path.Clean(t)
 	}

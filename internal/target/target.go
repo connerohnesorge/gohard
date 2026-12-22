@@ -23,7 +23,7 @@ import (
 
 // Reader reads a file by a path written in gohard.yaml: relative to the
 // project root, or absolute.
-type Reader func(path string) ([]byte, error)
+type Reader func(name string) ([]byte, error)
 
 // ErrSkipped is what a Reader returns for a constraint file it does not
 // read by design; there is no diagnostic for it.

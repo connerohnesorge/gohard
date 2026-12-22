@@ -79,12 +79,12 @@ func shrinkLines(text string, try func(string) bool) bool {
 		lines = next
 		return true
 	}
-	any := false
+	cut := false
 	for size := len(lines) / 2; size > 1; size /= 2 {
 		for i := len(lines) - size; i >= 0; i -= size {
 			i = min(i, len(lines)-size)
 			if i >= 0 && test(without(i, i+size)) {
-				any = true
+				cut = true
 			}
 		}
 	}
@@ -94,24 +94,24 @@ func shrinkLines(text string, try func(string) bool) bool {
 		}
 		if j := blockEnd(lines, i); j > i {
 			if test(without(i, j+1)) {
-				any = true
+				cut = true
 				continue
 			}
 			if test(slices.Concat(lines[:i], lines[i+1:j],
 				lines[j+1:])) {
-				any = true
+				cut = true
 				continue
 			}
 		}
 		// A statement or a port may go on over a few lines.
 		for n := 1; n <= 5 && i+n <= len(lines); n++ {
 			if test(without(i, i+n)) {
-				any = true
+				cut = true
 				break
 			}
 		}
 	}
-	return any
+	return cut
 }
 
 // closing returns the index of the parenthesis that closes the one at i,
@@ -143,7 +143,7 @@ var infix = regexp.MustCompile(` (\+|-|\*|/|and|or|xor|xnor|nand|mod|` +
 
 // shrinkTokens replaces a call or a parenthesis by one of its parts.
 func shrinkTokens(text string, try func(string) bool) bool {
-	any := false
+	cut := false
 	for i := 0; i < len(text); i++ {
 		if text[i] != '(' {
 			continue
@@ -181,11 +181,11 @@ func shrinkTokens(text string, try func(string) bool) bool {
 		for _, p := range parts {
 			next := text[:from] + p + text[j+1:]
 			if try(next) {
-				text, any = next, true
+				text, cut = next, true
 				i = max(from-1, 0)
 				break
 			}
 		}
 	}
-	return any
+	return cut
 }

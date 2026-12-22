@@ -47,13 +47,13 @@ func Encode(d *Design) []byte {
 	return e.b.Bytes()
 }
 
-// sorted returns 0..n-1 stably sorted by cmp on indices.
-func sorted(n int, cmp func(i, j int) int) []int {
+// sorted returns 0..n-1 stably sorted by compare on indices.
+func sorted(n int, compare func(i, j int) int) []int {
 	out := make([]int, n)
 	for i := range out {
 		out[i] = i
 	}
-	slices.SortStableFunc(out, cmp)
+	slices.SortStableFunc(out, compare)
 	return out
 }
 

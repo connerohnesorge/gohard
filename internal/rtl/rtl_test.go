@@ -508,11 +508,11 @@ func TestValidate(t *testing.T) {
 
 func TestDecodeErrors(t *testing.T) {
 	good := string(rtl.Encode(counter(t)))
-	edit := func(old, new string) string {
+	edit := func(old, repl string) string {
 		if !strings.Contains(good, old) {
 			t.Fatalf("no %q", old)
 		}
-		return strings.Replace(good, old, new, 1)
+		return strings.Replace(good, old, repl, 1)
 	}
 	for _, x := range []struct{ text, want string }{
 		{"", "line 1: want"},

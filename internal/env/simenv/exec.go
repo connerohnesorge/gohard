@@ -36,11 +36,11 @@ type Call struct {
 	Command env.Command
 }
 
-// NewExecutor returns an executor searching the directories of path in
+// NewExecutor returns an executor searching the directories dirs in
 // order over programs.
-func NewExecutor(path []string, programs map[string]Program) *Executor {
+func NewExecutor(dirs []string, programs map[string]Program) *Executor {
 	return &Executor{
-		path:     slices.Clone(path),
+		path:     slices.Clone(dirs),
 		programs: maps.Clone(programs),
 	}
 }

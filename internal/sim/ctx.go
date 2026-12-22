@@ -96,16 +96,16 @@ func (c *Ctx) LastValue(s SigID) eval.Value {
 // driver of the process on s is disconnected (null).
 func (c *Ctx) Driving(s SigID) (bool, error) {
 	k := c.k
-	any := false
+	driven := false
 	for j := range k.sigs[s].nets {
 		d, ok := k.findDriver(k.current, s, j)
 		if !ok {
 			return false, errors.New("'driving of " +
 				k.m.Signals[s].Path + ": the process has no driver")
 		}
-		any = any || !k.drivers[d].null
+		driven = driven || !k.drivers[d].null
 	}
-	return any, nil
+	return driven, nil
 }
 
 // DrivingValue returns S'DRIVING_VALUE: the current values of the

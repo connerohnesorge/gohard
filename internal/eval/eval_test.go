@@ -310,11 +310,11 @@ func TestBudgetExact(t *testing.T) {
 // TestBudgetLoop: a large aggregate charges its elements, so the
 // editor budget stops it.
 func TestBudgetLoop(t *testing.T) {
-	big := &Aggregate{T: BitVector.ArraySubtype(Range{0, 5_000_000, To}),
+	huge := &Aggregate{T: BitVector.ArraySubtype(Range{0, 5_000_000, To}),
 		Assocs: []Assoc{{Choices: []Choice{{Kind: ChoiceOthers}},
 			Value: &Const{V: Enum(Bit, 0)}}}}
 	m := &Machine{Budget: NewBudget(EditorSteps)}
-	if _, err := m.Eval(big); CodeOf(err) != ErrCodeBudget {
+	if _, err := m.Eval(huge); CodeOf(err) != ErrCodeBudget {
 		t.Fatalf("5M-element aggregate under the editor budget: %v", err)
 	}
 }

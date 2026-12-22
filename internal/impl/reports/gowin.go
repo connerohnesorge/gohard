@@ -122,13 +122,13 @@ func (v gowin) read(b *builder, data []byte) bool {
 		switch {
 		case t.column("Actual Fmax") >= 0:
 			known = true
-			n, max := t.column("Clock Name"), t.column("Actual Fmax")
+			n, fmax := t.column("Clock Name"), t.column("Actual Fmax")
 			want, of := t.column("Constraint"), t.column("Entity")
 			for _, r := range t.rows {
 				if e := cell(r, of); e != "" && e != "TOP" {
 					continue
 				}
-				got, ok1 := frequency(cell(r, max))
+				got, ok1 := frequency(cell(r, fmax))
 				need, ok2 := frequency(cell(r, want))
 				if ok1 && ok2 && cell(r, n) != "" {
 					c := b.clock(cell(r, n))

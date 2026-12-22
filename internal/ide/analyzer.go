@@ -224,15 +224,15 @@ func Files(snap *server.Snapshot) []*server.Document {
 // slash path, the form of the file paths, as `gohard check` does.
 func Config(snap *server.Snapshot) config.Config {
 	cfg := snap.Config
-	libs := slices.Clone(cfg.Libraries)
-	for i, lib := range libs {
+	mapped := slices.Clone(cfg.Libraries)
+	for i, lib := range mapped {
 		lib.Folders = slices.Clone(lib.Folders)
 		for j, f := range lib.Folders {
 			lib.Folders[j].Path = rootRelative(snap.Root, f.Path)
 		}
-		libs[i] = lib
+		mapped[i] = lib
 	}
-	cfg.Libraries = libs
+	cfg.Libraries = mapped
 	return cfg
 }
 

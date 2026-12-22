@@ -426,15 +426,15 @@ func TestDiscoverProperties(t *testing.T) {
 		for _, d := range r.Diagnostics {
 			seen[d.Code]++
 		}
-		real := map[string]bool{}
+		resolved := map[string]bool{}
 		for i, f := range r.Files {
 			if i > 0 && r.Files[i-1].Path >= f.Path {
 				t.Fatalf("seed %d: not sorted: %q", seed, paths(r))
 			}
-			if !IsVHDL(f.Path) || real[f.Name] {
+			if !IsVHDL(f.Path) || resolved[f.Name] {
 				t.Fatalf("seed %d: bad file %+v", seed, f)
 			}
-			real[f.Name] = true
+			resolved[f.Name] = true
 			for part := range strings.SplitSeq(path.Dir(f.Path),
 				"/") {
 				if strings.HasPrefix(part, ".") && part != "." {

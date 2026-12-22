@@ -50,17 +50,17 @@ func memories(d *rtl.Design, lib *library40, rep *Report, t tune) (
 	x := memMapper{
 		d: d, m: d.Module(d.Top), lib: lib, rep: rep, tune: t,
 	}
-	any := false
+	found := false
 	for _, id := range gates.ByName(x.m) {
 		if x.m.Cells[id].Kind != rtl.Mem {
 			continue
 		}
-		any = true
+		found = true
 		if err := x.memory(id); err != nil {
 			return nil, fmt.Errorf("%s: %w", x.m.Cells[id].Name, err)
 		}
 	}
-	if !any {
+	if !found {
 		return d, nil
 	}
 	return gates.Memories(d, softLimit)

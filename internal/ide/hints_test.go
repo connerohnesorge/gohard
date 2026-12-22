@@ -103,10 +103,10 @@ func TestInlayHintsOff(t *testing.T) {
 	p := corpus(t)["overload_ops"]
 	snap := snapshotOf(t, p, nil)
 	d := Files(snap)[0]
-	hs, slices := run(New(Options{}).InlayHints(snap, d.URI,
+	hs, runs := run(New(Options{}).InlayHints(snap, d.URI,
 		server.Span{End: len(d.Text())}))
-	if len(hs) != 0 || slices != 1 {
-		t.Fatalf("%d hints in %d slices", len(hs), slices)
+	if len(hs) != 0 || runs != 1 {
+		t.Fatalf("%d hints in %d slices", len(hs), runs)
 	}
 }
 

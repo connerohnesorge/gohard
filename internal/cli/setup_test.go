@@ -287,12 +287,12 @@ func mkparent(t tb, p string) {
 // run's context.
 func (st setup) wrap(e *env.Env, cancel context.CancelCauseFunc) {
 	if len(st.env) > 0 {
-		real := e.Getenv
+		getenv := e.Getenv
 		e.Getenv = func(k string) (string, bool) {
 			if v, ok := st.env[k]; ok {
 				return v, true
 			}
-			return real(k)
+			return getenv(k)
 		}
 	}
 	if st.rand != nil {

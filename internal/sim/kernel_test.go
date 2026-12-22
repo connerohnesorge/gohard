@@ -480,8 +480,8 @@ func TestCancel(t *testing.T) {
 		}}}}
 	r := &rec{}
 	k := mustKernel(t, m, Options{Writer: r})
-	slices := 0
-	st := k.RunAll(10, func() bool { slices++; return slices > 3 })
+	runs := 0
+	st := k.RunAll(10, func() bool { runs++; return runs > 3 })
 	if st != Cancelled || !r.ended || r.end != k.Now() || k.Now() > 31 {
 		t.Errorf("cancel: %v ended=%v end=%d now=%d", st, r.ended, r.end,
 			k.Now())
