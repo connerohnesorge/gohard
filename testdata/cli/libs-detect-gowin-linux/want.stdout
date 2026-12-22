@@ -1,0 +1,4 @@
+libraries:
+  # Gowin EDA 1.9.11 at /srv/Gowin_V1.9.11 (found via gw_sh on PATH)
+  gw1n: ['/srv/Gowin_V1.9.11/IDE/simlib/gw1n']
+  gw2a: ['/srv/Gowin_V1.9.11/IDE/simlib/gw2a']
