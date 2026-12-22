@@ -58,6 +58,8 @@ type Options struct {
 	Top string
 	// Signals place netlist names that carry no source location.
 	Signals []Signal
+	// Notes are the diagnostics of the front end for the record.
+	Notes []diag.Diagnostic
 	// Log, when set, is told what runs.
 	Log func(format string, args ...any)
 }
@@ -590,6 +592,7 @@ func (f *flow) finish(rec *Record, netlist string) ([]diag.Diagnostic,
 	rec.Utilization = rep.utilization()
 	rec.Clocks = rep.clocks(loc)
 	rec.CriticalPaths = rep.paths(loc)
+	rec.Diagnostics = notes(f.Notes)
 	data, err := Marshal(rec)
 	if err != nil {
 		return nil, err
@@ -610,6 +613,21 @@ func (f *flow) finish(rec *Record, netlist string) ([]diag.Diagnostic,
 		ds = append(ds, d)
 	}
 	return ds, nil
+}
+
+// notes are the diagnostics as the record has them.
+func notes(ds []diag.Diagnostic) []Note {
+	var out []Note
+	for _, d := range ds {
+		n := Note{Code: string(d.Code), Severity: d.Severity.String(),
+			Message: d.Message}
+		if d.Path != "" {
+			n.Span = &Span{Path: d.Path, Line: d.Line, Column: d.Col,
+				EndLine: d.EndLine, EndColumn: d.EndCol}
+		}
+		out = append(out, n)
+	}
+	return out
 }
 
 func mhz(f float64) string { return strconv.FormatFloat(f, 'f', 2, 64) }

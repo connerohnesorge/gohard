@@ -1,0 +1,2 @@
+gohard: mapped to up5k: 24 LUT4, 24 registers, 22 carries, 0 RAMs, 0 DSPs, 25 logic cells
+gohard: estimated 72.2 MHz, 1 LUTs deep; the delay of the wires is a guess before routing

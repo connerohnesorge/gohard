@@ -398,6 +398,8 @@ func TestFrontends(t *testing.T) {
 			"-q -T -p read_rtlil " + dir + "design.il; " + synth},
 		{impl.Mapped{JSON: netlist, Inputs: in},
 			"icepack nextpnr-ice40", ""},
+		{impl.GoHard{JSON: netlist, Files: in, Generics: vhdl.Generics},
+			"icepack nextpnr-ice40", ""},
 		{vhdl, "ghdl-plugin icepack nextpnr-ice40 yosys",
 			"-q -T -m ghdl -p ghdl --no-formal --std=08 -gWIDTH=24 --work=work " +
 				"blinky.vhd -e blinky; " + synth},
@@ -438,6 +440,34 @@ func TestFrontends(t *testing.T) {
 			rec.Frontend != c.fe.Name() {
 			t.Errorf("%s: record %+v", c.fe.Name(), rec.Bitstream)
 		}
+	}
+}
+
+// TestNotes: what GoHard's synthesis says about the design is in the
+// record, and nothing is without a front end that says something.
+func TestNotes(t *testing.T) {
+	e := world()
+	e.Executor = recording(t, "blinky/golden/up5k.replay.gz").
+		Executor(e.FS)
+	o := blinky(t, e)
+	d := diag.New(diag.SynthUnsupported, "x").At("blinky.vhd", 3, 4).
+		To(3, 9)
+	o.Notes = []diag.Diagnostic{d, diag.New(diag.SynthUnsupported, "y")}
+	rec, ds := impl.Run(context.Background(), o)
+	if rec == nil {
+		t.Fatal(ds)
+	}
+	n := rec.Diagnostics
+	if len(n) != 2 || n[0].Code != string(d.Code) ||
+		n[0].Severity != "error" || n[0].Message != d.Message ||
+		n[1].Span != nil || n[0].Span == nil || *n[0].Span != (impl.Span{
+		Path: "blinky.vhd", Line: 3, Column: 4, EndLine: 3, EndColumn: 9,
+	}) {
+		t.Errorf("%+v", n)
+	}
+	b, err := e.FS.ReadFile(recordPath)
+	if err != nil || !bytes.Contains(b, []byte(`"diagnostics"`)) {
+		t.Errorf("not in the file: %v", err)
 	}
 }
 

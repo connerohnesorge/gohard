@@ -18,9 +18,9 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/impl"
 	"github.com/connerohnesorge/gohard/v2/internal/parts"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/stdlib"
 	"github.com/connerohnesorge/gohard/v2/internal/target"
+	"github.com/connerohnesorge/gohard/v2/internal/techmap"
 	"github.com/connerohnesorge/gohard/v2/internal/workspace"
 )
 
@@ -284,19 +284,21 @@ func implVHDL(inv *Invocation, r *diag.Report, l config.Loaded,
 	}
 	ctx := contextSources(inv, l.Root, cwd, found.Files)
 	cfg, libs := libraryFolders(inv, l.Root, l.Config, found.Files, ctx)
-	res := analyzeSources(inv, r, cfg, srcs, append(ctx, libs...),
-		l.Root)
-	if res == nil || hasErrors(r) {
+	in := simInput{root: l.Root, cfg: cfg, files: srcs,
+		context: append(ctx, libs...)}
+	in.res = analyzeSources(inv, r, cfg, srcs, in.context, l.Root)
+	if in.res == nil || hasErrors(r) {
 		return
 	}
-	implDesign(inv, r, cfg, res, t, o)
+	implDesign(inv, r, in, t, o)
 }
 
 // implDesign selects the files below the top entity and checks the
 // target against its ports; o is complete only without errors.
-func implDesign(inv *Invocation, r *diag.Report, cfg config.Config,
-	res *sema.Result, t *target.Target, o *impl.Options,
+func implDesign(inv *Invocation, r *diag.Report, in simInput,
+	t *target.Target, o *impl.Options,
 ) {
+	res := in.res
 	fromFile := t.Config.Top != "" && !inv.IsSet("top")
 	d, err := impl.Select(res, t.Config.Top)
 	if err != nil && !fromFile {
@@ -318,9 +320,62 @@ func implDesign(inv *Invocation, r *diag.Report, cfg config.Config,
 		return
 	}
 	o.Top, o.Signals = d.Top, d.Signals
-	o.Frontend = impl.VHDL{Files: d.Files, Standard: cfg.Standard,
-		Top: d.Top, Generics: inv.Strings("generic"),
-		Plugin: inv.String("frontend") == "ghdl-plugin"}
+	front := inv.String("frontend")
+	device, native := impl.NativeDevice(o.Part)
+	if front == "auto" {
+		front = "ghdl"
+		if native {
+			front = "gohard"
+		}
+	}
+	if front != "gohard" {
+		o.Frontend = impl.VHDL{Files: d.Files, Standard: in.cfg.Standard,
+			Top: d.Top, Generics: inv.Strings("generic"),
+			Plugin: front == "ghdl-plugin"}
+		return
+	}
+	if !native {
+		r.Diagnostics = append(r.Diagnostics, newUsage(
+			"--frontend gohard builds for the iCE40 UP5K and HX1K, not "+
+				"for "+impl.Describe(o.Part).Name+
+				"; use --frontend ghdl"))
+		return
+	}
+	o.Signals = d.Objects
+	implNative(inv, r, in, t, d, o, techmap.Options{Device: device,
+		DSP: device == techmap.UP5K})
+}
+
+// implNative is --frontend gohard: it synthesizes and maps the design
+// (#75, #99) and sets the front end of o, unless there is an error in r.
+func implNative(inv *Invocation, r *diag.Report, in simInput,
+	t *target.Target, d impl.Design, o *impl.Options, m techmap.Options,
+) {
+	s, ok := newSynthesis(inv, r, in)
+	if !ok {
+		return
+	}
+	ir := s.run(r, t.Config.Top)
+	if ir == nil || hasErrors(r) {
+		return
+	}
+	texts := s.texts(ir)
+	ir = s.mapSynth(r, ir, m)
+	if ir == nil || hasErrors(r) {
+		return
+	}
+	text, err := impl.MappedJSON(ir, t.Top.Ports, texts)
+	if err != nil {
+		r.Diagnostics = append(r.Diagnostics, diag.New(
+			diag.SynthUnsupported, err.Error()))
+		return
+	}
+	o.Frontend = impl.GoHard{JSON: text, Files: d.Files,
+		Generics: inv.Strings("generic")}
+	o.Notes = slices.DeleteFunc(slices.Clone(r.Diagnostics),
+		func(d diag.Diagnostic) bool {
+			return !strings.HasPrefix(string(d.Code), "synth/")
+		})
 }
 
 // unwritable reports the one-bit elements of record ports: nextpnr

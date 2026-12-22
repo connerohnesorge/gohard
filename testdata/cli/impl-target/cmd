@@ -1,1 +1,1 @@
-gohard impl --target up5k
+gohard impl --target up5k --frontend ghdl

@@ -98,13 +98,16 @@ func (r *report) paths(l *locator) []Path {
 			case h.Type == "routing":
 				l.locate(&hop, strings.Join(h.Sources, "|")+"|"+
 					l.netlist.netSrc(h.Net), h.Net)
+				hop.Object = l.netlist.netPath(h.Net)
 			case h.Type == "clk-to-q" && i+1 < len(p.Path):
 				// A register packed with a LUT has the LUT's name; the
 				// net it drives leads to it.
 				net := p.Path[i+1].Net
 				l.locate(&hop, l.netlist.netSrc(net), net)
+				hop.Object = l.netlist.netPath(net)
 			default:
 				l.locate(&hop, l.netlist.cellSrc(h.To.Cell), h.To.Cell)
+				hop.Object = l.netlist.cellPath(h.To.Cell)
 			}
 			q.Hops = append(q.Hops, hop)
 		}

@@ -44,6 +44,9 @@ type Record struct {
 	Utilization   []Utilization `json:"utilization"`
 	Clocks        []Clock       `json:"clocks"`
 	CriticalPaths []Path        `json:"critical_paths"`
+	// Diagnostics are what GoHard's synthesis and mapping reported
+	// about the design (the front end "gohard").
+	Diagnostics []Note `json:"diagnostics,omitempty"`
 }
 
 // Input is one input file. A record is stale when an input no longer
@@ -119,12 +122,25 @@ type Hop struct {
 	To      Pin     `json:"to"`
 	// Net is the routed net of a routing hop.
 	Net string `json:"net,omitempty"`
+	// Object is the signal or process of the VHDL that the net or cell
+	// was made for, by its path below the top ("u1.count"), when the
+	// netlist says so (gohard.path).
+	Object string `json:"object,omitempty"`
 	// Spans are the VHDL places the hop comes from: those of the net,
 	// else those of the driving cell. Approximate is set when they were
 	// found by matching the net's name to a signal, not from the
 	// netlist's source locations.
 	Spans       []Span `json:"spans"`
 	Approximate bool   `json:"approximate,omitempty"`
+}
+
+// Note is a diagnostic of the build that did not stop it.
+type Note struct {
+	Code     string `json:"code"`
+	Severity string `json:"severity"`
+	Message  string `json:"message"`
+	// Span is the place in the VHDL, if there is one.
+	Span *Span `json:"span,omitempty"`
 }
 
 // Pin is a cell port and the cell's place on the device grid.

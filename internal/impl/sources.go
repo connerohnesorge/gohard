@@ -20,8 +20,9 @@ type Design struct {
 	// Files are the VHDL files the top needs, in analysis order.
 	Files []File
 	// Signals are the signals and ports of the elaborated hierarchy
-	// under the names the netlist gives them.
-	Signals []Signal
+	// under the names GHDL's netlist gives them, Objects the same under
+	// their instance paths below the top, which are GoHard's names.
+	Signals, Objects []Signal
 }
 
 // Select finds the design below the top-level entity top ("name" or
@@ -56,7 +57,7 @@ func Select(r *sema.Result, top string) (Design, error) {
 	}
 	in := h.Tops[0]
 	d := Design{Top: in.Entity.Text, Files: files(r, in.Entity.Unit)}
-	signals(in, "", &d.Signals)
+	signals(in, "", &d.Signals, &d.Objects)
 	return d, nil
 }
 
@@ -162,8 +163,12 @@ func component(r *sema.Result, u *sema.Unit, c *sema.Decl) *sema.Unit {
 
 // signals lists the ports and signals of in and its children with GHDL's
 // names: instances and blocks add "label.", generates "label_" or
-// "label[i]_" for an iteration.
-func signals(in *hier.Instance, prefix string, out *[]Signal) {
+// "label[i]_" for an iteration. paths gets them by instance path.
+func signals(in *hier.Instance, prefix string, out, paths *[]Signal) {
+	_, at, below := strings.Cut(in.Path, ".")
+	if below {
+		at += "."
+	}
 	var regions []*sema.Region
 	switch in.Kind {
 	case hier.KindEntity:
@@ -194,9 +199,12 @@ func signals(in *hier.Instance, prefix string, out *[]Signal) {
 			}
 			line, col := d.File.Lines.LineCol(d.Span.Start)
 			eline, ecol := d.File.Lines.LineCol(d.Span.End)
-			*out = append(*out, Signal{Name: prefix + d.Text,
+			s := Signal{Name: prefix + d.Text,
 				Span: Span{Path: d.File.Path, Line: line, Column: col,
-					EndLine: eline, EndColumn: ecol}})
+					EndLine: eline, EndColumn: ecol}}
+			*out = append(*out, s)
+			s.Name = at + d.Text
+			*paths = append(*paths, s)
 		}
 	}
 	for _, c := range in.Children {
@@ -212,7 +220,7 @@ func signals(in *hier.Instance, prefix string, out *[]Signal) {
 		default:
 			label += "_"
 		}
-		signals(c, prefix+label, out)
+		signals(c, prefix+label, out, paths)
 	}
 }
 
