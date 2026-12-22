@@ -143,6 +143,16 @@ func (r *intake) fail(err error) error {
 // Begin implements Writer.
 func (r *Recorder) Begin(h Header, d Design) error { return r.begin(h, d) }
 
+// Declare returns a trace with header h that declares d and records
+// nothing, for lookups by path and conversions of values.
+func Declare(h Header, d Design) (*Trace, error) {
+	var r intake
+	if err := r.begin(h, d); err != nil {
+		return nil, err
+	}
+	return r.t, nil
+}
+
 func (r *intake) begin(h Header, d Design) error {
 	if r.err != nil {
 		return r.err

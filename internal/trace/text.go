@@ -164,21 +164,25 @@ func (t *Trace) appendDecls(b []byte, version int) []byte {
 		b = line(b, "process", f...)
 	}
 	for i := range t.Names {
-		m := &t.Names[i]
-		f := []string{tok(m.Signal), tok(m.RTL)}
-		if m.Sliced {
-			f = append(append(f, "slice"), rng(m.Left, m.Right,
-				m.Downto)...)
-		}
-		if m.Approx {
-			f = append(f, "approx")
-		}
-		for _, c := range m.Codes {
-			f = append(f, "code", tok(c.Value), tok(c.RTL))
-		}
-		b = line(b, "name", f...)
+		b = append(append(b, t.Names[i].String()...), '\n')
 	}
 	return b
+}
+
+// String is the "name" record of m.
+func (m *NameMap) String() string {
+	f := []string{tok(m.Signal), tok(m.RTL)}
+	if m.Sliced {
+		f = append(append(f, "slice"), rng(m.Left, m.Right,
+			m.Downto)...)
+	}
+	if m.Approx {
+		f = append(f, "approx")
+	}
+	for _, c := range m.Codes {
+		f = append(f, "code", tok(c.Value), tok(c.RTL))
+	}
+	return "name " + strings.Join(f, " ")
 }
 
 func rng(left, right int64, downto bool) []string {
@@ -616,33 +620,59 @@ func (p *parser) ranges(left, right *int64, downto *bool) error {
 }
 
 func (p *parser) name() error {
+	m, err := p.nameMap()
+	p.t.Names = append(p.t.Names, m)
+	return err
+}
+
+// ParseNameMap parses the tokens of a "name" record after its first one
+// (SplitLine), as a map file has it.
+func ParseNameMap(f []string) (NameMap, error) {
+	p := parser{f: f}
+	m, err := p.nameMap()
+	if err == nil && p.more() {
+		err = p.errf("unexpected %s", p.f[p.k])
+	}
+	if err != nil {
+		_, msg, _ := strings.Cut(err.Error(), ": ")
+		return m, errors.New(msg)
+	}
+	return m, nil
+}
+
+// SplitLine splits a line of the canonical text into its tokens.
+func SplitLine(l string) ([]string, error) { return split(l) }
+
+// Token writes s as one token of the canonical text.
+func Token(s string) string { return tok(s) }
+
+func (p *parser) nameMap() (NameMap, error) {
 	var m NameMap
 	var err error
 	if m.Signal, err = p.next(); err != nil {
-		return err
+		return m, err
 	}
 	if m.RTL, err = p.next(); err != nil {
-		return err
+		return m, err
 	}
 	if p.mark("slice") {
 		m.Sliced = true
 		if err := p.ranges(&m.Left, &m.Right, &m.Downto); err != nil {
-			return err
+			return m, err
 		}
 	}
 	m.Approx = p.mark("approx")
 	for p.mark("code") {
 		var c Code
 		if c.Value, err = p.next(); err != nil {
-			return err
+			return m, err
 		}
 		if c.RTL, err = p.next(); err != nil {
-			return err
+			return m, err
 		}
 		m.Codes = append(m.Codes, c)
 	}
-	p.t.Names = append(p.t.Names, m)
-	return nil
+	return m, nil
 }
 
 func (p *parser) next() (string, error) {
@@ -878,6 +908,11 @@ func (p *parser) proc() (int, error) {
 		return 0, p.errf("bad process %s", s)
 	}
 	return n, nil
+}
+
+// ParseValue parses the text FormatValue gives a value of ty.
+func (t *Trace) ParseValue(ty *Type, s string) (Value, error) {
+	return parseValue(ty, t.ElemType(ty), s)
 }
 
 // parseValue parses the text FormatValue writes for a value of ty with
