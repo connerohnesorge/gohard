@@ -91,6 +91,11 @@ type Options struct {
 	// debugger's (#68). Only a DebugHook that halts the run changes
 	// it.
 	Hook sema.StmtHook
+	// Tap, when set, wraps the writer the kernel records to, and Cause
+	// is sim.Options.Cause: how the debugger sees every change as the
+	// run makes it. The tap must pass every call on.
+	Tap   func(trace.Writer) trace.Writer
+	Cause func(signal int, proc int32, site int64)
 }
 
 // Env is what a run sees of the world besides its options (#18). The

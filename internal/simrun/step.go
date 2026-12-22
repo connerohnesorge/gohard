@@ -25,10 +25,42 @@ type Running struct {
 	rec *trace.Recorder // nil when stream is set
 	// stream is Options.Stream.
 	stream *trace.StreamWriter
-	ov     *env.Overlay
-	cov    *coverage.Collector
-	real   bool
-	done   bool
+	// door is the file door of the design, files what this run has in
+	// it while another run owns the door (own).
+	door  *door
+	files *env.Overlay
+	cov   *coverage.Collector
+	real  bool
+	done  bool
+}
+
+// door is the overlay the interpreter's file door is, which the runs
+// resumed from checkpoints of one design share: it holds the files of
+// owner.
+type door struct {
+	ov    *env.Overlay
+	owner *Running
+}
+
+// own puts r's files into the door.
+func (r *Running) own() {
+	d := r.door
+	if d == nil || d.owner == r {
+		return
+	}
+	if o := d.owner; o != nil {
+		f := *d.ov
+		o.files = &f
+	}
+	*d.ov, d.owner, r.files = *r.files, r, nil
+}
+
+// overlay is what r's design wrote so far.
+func (r *Running) overlay() *env.Overlay {
+	if r.door.owner == r {
+		return r.door.ov
+	}
+	return r.files
 }
 
 // Start elaborates o.Testbench and prepares the kernel. When
@@ -39,9 +71,10 @@ func Start(o Options) *Running {
 	out := &r.out
 	// Every run gets an overlay of its own: a race re-run or a rebuilt
 	// editor run never sees, or returns, another run's writes.
-	r.ov = env.NewOverlay(o.Env.FS, o.Env.Root)
+	ov := env.NewOverlay(o.Env.FS, o.Env.Root)
+	r.door = &door{ov: ov, owner: r}
 	r.real = o.Env.Real
-	io := interpOptions(o, r.ov)
+	io := interpOptions(o, ov)
 	code := o.Code
 	if code == nil && DefaultCode != nil {
 		code = elab.Interpreter(io)
@@ -90,14 +123,17 @@ func Start(o Options) *Running {
 		r.rec = trace.NewRecorder(o.Sim.DumpScope)
 		w = r.rec
 	}
+	if o.Tap != nil {
+		w = o.Tap(w)
+	}
 	r.d = d
 	out.Model = d.Model
 	so := sim.Options{Seed: o.Seed,
 		Order: Order(o.Seed), TimeBudget: sim.Time(o.Sim.TimeBudget),
 		DeltaBudget: o.Sim.DeltaBudget, Budget: b,
 		StopLevel: StopLevel(o.Sim.StopLevel), Writer: w,
-		NonReproducible: r.real,
-		Uncached:        o.Coverage}
+		NonReproducible: r.real, Cause: o.Cause,
+		Uncached: o.Coverage}
 	if o.Coverage {
 		// Installed after elaboration: coverage counts what the run
 		// executes from the kernel's initialization on.
@@ -142,6 +178,7 @@ func (r *Running) Step(cycles int) bool {
 	if r.done {
 		return true
 	}
+	r.own()
 	if st := r.k.Run(cycles); st.Done() {
 		r.end()
 	}
@@ -154,6 +191,7 @@ func (r *Running) Cancel() {
 	if r.done {
 		return
 	}
+	r.own()
 	r.k.Cancel()
 	r.end()
 }
@@ -163,8 +201,12 @@ func (r *Running) end() {
 	r.out.Status = r.k.Status()
 	r.out.Diagnostics = append(r.out.Diagnostics, r.k.Diagnostics()...)
 	r.out.Asserts = r.k.Asserts()
-	r.out.Files, r.out.Dirs = r.ov.Files(), r.ov.Dirs()
-	r.out.Inputs, r.out.Listings = r.ov.Inputs(), r.ov.Listings()
+	ov := r.overlay()
+	r.out.Files, r.out.Dirs = ov.Files(), ov.Dirs()
+	r.out.Inputs, r.out.Listings = ov.Inputs(), ov.Listings()
+	if r.rec == nil && r.stream == nil {
+		return // resumed from a checkpoint: no trace
+	}
 	if r.stream != nil {
 		if _, err := r.stream.Root(); err == nil {
 			r.out.Recorded, r.out.End = true, r.stream.Header().End
@@ -214,35 +256,56 @@ func (r *Running) Outcome() Outcome { return r.out }
 // Design is the elaborated design; nil when elaboration failed.
 func (r *Running) Design() *elab.Design { return r.d }
 
-// Checkpoint is a frozen run in progress (#68): Resume continues it
-// from where it was frozen, as often as needed, and every resumed run
-// goes on exactly as the frozen one would have. The resumed runs
-// share the elaborated design (its statement hook included) and the
-// interpreter's file door, an env.Overlay that Resume resets to the
-// files of the checkpoint: step only the run resumed last.
-type Checkpoint struct {
-	r     *Running
-	files *env.Overlay
+// Kernel is the run's kernel, to read it between steps (sim.View,
+// elab.Inspect); nil when elaboration failed.
+func (r *Running) Kernel() *sim.Kernel { return r.k }
+
+// AppendState appends the state of the run in a canonical form: its
+// kernel (sim.Kernel.AppendState) and the files it wrote and read.
+func (r *Running) AppendState(b []byte) []byte {
+	return r.overlay().AppendState(r.k.AppendState(b))
 }
 
-// Checkpoint freezes r, which must not be stepped again; a run that
-// is done, records coverage or streams its trace cannot be frozen (nil).
+// Checkpoint is a run frozen in progress (#68, #74): Resume continues
+// it from where it was frozen, as often as needed, and every resumed
+// run goes on exactly as the run it was taken of. It holds a copy of
+// the kernel, the process variables, heap and protected objects
+// included, and of the files written so far, but not the trace. The
+// runs resumed from the checkpoints of one run, and that run itself,
+// share the elaborated design (its statement hook included); they may
+// be stepped in turns.
+type Checkpoint struct {
+	r *Running // never stepped; files is its overlay
+}
+
+// Checkpoint freezes a copy of r between two steps; r goes on. A run
+// that is done or records coverage cannot be frozen (nil).
 func (r *Running) Checkpoint() *Checkpoint {
-	if r.done || r.cov != nil || r.stream != nil {
+	if r.done || r.cov != nil {
 		return nil
 	}
-	return &Checkpoint{r: r, files: r.ov.Clone()}
+	return &Checkpoint{r: r.fork()}
 }
 
-// Resume returns a run that continues from c: a sim.Kernel.Clone of
-// its kernel writing to a trace.Recorder.Clone of its recorder, which
-// shares the trace recorded so far instead of copying it.
-func (c *Checkpoint) Resume() *Running {
-	r := *c.r
-	r.k = c.r.k.Clone()
-	r.rec = c.r.rec.Clone()
-	r.k.SetWriter(r.rec)
-	r.out.Diagnostics = slices.Clone(c.r.out.Diagnostics)
-	*r.ov = *c.files.Clone()
-	return &r
+// fork is an independent copy of r that records no trace.
+func (r *Running) fork() *Running {
+	c := *r
+	c.k = r.k.Clone()
+	c.rec, c.stream = nil, nil
+	c.out.Diagnostics = slices.Clone(r.out.Diagnostics)
+	c.files = r.overlay().Clone()
+	return &c
+}
+
+// Resume returns a run that continues from c. It records no trace: the
+// run c was taken of records it.
+func (c *Checkpoint) Resume() *Running { return c.r.fork() }
+
+// Frozen is the frozen run, to read only: it must not be stepped.
+func (c *Checkpoint) Frozen() *Running { return c.r }
+
+// Size estimates the bytes c holds, a function of the state alone
+// (sim.Kernel.CloneSize).
+func (c *Checkpoint) Size() int64 {
+	return c.r.k.CloneSize() + c.r.files.CloneSize()
 }
