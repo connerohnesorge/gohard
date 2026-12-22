@@ -19,12 +19,15 @@ TARGETS=(
 	"FuzzAnalyze ./internal/sema local"
 	"FuzzConfig ./internal/config root"
 	"FuzzElab ./internal/elab local"
+	"FuzzElaborate ./internal/synth local"
 	"FuzzFormat ./internal/format root"
 	"FuzzImport ./internal/importer local"
 	"FuzzIndex ./internal/span local"
 	"FuzzLSPReplay ./internal/server root"
 	"FuzzParse ./internal/parser root"
+	"FuzzRandom ./internal/synth local"
 	"FuzzSim ./internal/simrun local"
+	"FuzzStrip ./internal/synth local"
 )
 if [ "${GOHARD_FUZZ_SEEDED_CRASH:-}" = "1" ]; then
 	TARGETS+=("FuzzSeededCrash ./tools/fuzzselftest root")
