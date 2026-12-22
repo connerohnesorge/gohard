@@ -47,9 +47,10 @@ otherwise, and nextpnr always runs with one thread.
   `ghdl` for every other part. The record says which it was (`frontend`). A
   design that GoHard cannot synthesize ends with a `synth/` error at its
   place in the VHDL. **On these parts such a design now needs
-  `--frontend ghdl`**, which used to be the default. It is never given to
-  GHDL without being asked, as the same command would then build with
-  different tools from one edit to the next.
+  `--frontend ghdl`**, which used to be the default; a line after the
+  error says so. It is never given to GHDL without being asked, as the
+  same command would then build with different tools from one edit to the
+  next.
 * `--frontend ghdl-plugin`: `yosys -m ghdl`. The pinned plugin
   (yosys-ghdl 2025-05-23) stops on for-generate statements, on `inout`
   ports and on NEORV32, which is why it is not the default. For a design
@@ -140,9 +141,11 @@ the wrong input of one.
 
 The build is a full one, and `incremental.full` in the record says why,
 when there is no build before or it was for another part, front end or
-seed, when more than 30 % of the cells would move, or when nextpnr finds
-no way to place or route the rest. The result depends on the build before, so for equal bytes
-build in full. Do that for a release too.
+seed, when more than 30 % of the cells would move, when nextpnr finds
+no way to place or route the rest, or when a clock ends more than 5 %
+slower than in the last full build (`full_mhz` in the record). In the last
+case both runs of nextpnr take their time. The result depends on the
+build before, so for equal bytes build in full. Do that for a release too.
 
 `tools/implbench` measures it with 21 one-line edits of the designs in
 `testdata/fpga`, on a shared machine with 4 virtual CPUs and a load of 8
@@ -150,10 +153,10 @@ to 34 (nextpnr 0.11.1, one thread, seed 1):
 
 | | iCE40 HX8K, 55 % full, 12 edits, `--frontend ghdl` | the same with `gohard` | ECP5 25F, 42 % full, 4 edits |
 | --- | --- | --- | --- |
-| built from the build before | 7 | 11 | 2 |
-| nextpnr then | 8 to 20 s, 6.6 to 9.9 s of CPU time (full: 36 s, about 18 s of CPU time) | 7 to 23 s, 6.0 to 13 s of CPU time | 13 and 21 s, 11 and 12 s of CPU time (full: 108 s) |
-| `gohard impl` then | 19 to 47 s (full: 28 to 54 s) | 11 to 27 s (full: 25 to 56 s) | 40 and 50 s (full: 125 and 195 s) |
-| fmax lost against a full build | -1.2 to 4.4 % | -7.6 to 2.8 %, but 13 and 25 % for two edits | -1.7 and 0.5 % |
+| built from the build before | 7 | 8 | 2 |
+| nextpnr then | 8 to 20 s, 6.6 to 9.9 s of CPU time (full: 36 s, about 18 s of CPU time) | 9 to 23 s, 6.4 to 9.0 s of CPU time | 13 and 21 s, 11 and 12 s of CPU time (full: 108 s) |
+| `gohard impl` then | 19 to 47 s (full: 28 to 54 s) | 12 to 32 s (full: 23 to 89 s) | 40 and 50 s (full: 125 and 195 s) |
+| fmax lost against a full build | -1.2 to 4.4 % | -7.6 to 2.8 % | -1.7 and 0.5 % |
 
 * All 21 iCE40 bitstreams did what the simulator says for at least 5000
   cycles, and nextpnr gave the same bytes when run again.
@@ -161,10 +164,16 @@ to 34 (nextpnr 0.11.1, one thread, seed 1):
   decoder reads it; only the placed netlist, which does not show a wrong
   wire, was compared with that of a full build. `gohard impl` says so in
   its last line.
-* **With `--frontend gohard` two edits lost more than 5 % fmax**: other
-  seeds of the lanes, 76 to 57 MHz, and one more lane, 74 to 64 MHz. The
-  reason was not looked into; probably the kept cells leave no good place
-  for the new ones. Build in full when the clock rate matters.
+* **With `--frontend gohard` three of the 12 edits were built in full as
+  they came out slower**: other seeds of the lanes (57 MHz after 76), one
+  more lane (64) and a wider counter (71). The kept lanes leave only
+  scattered holes, so a new lane is spread over the whole device, and
+  registers of another type end up some eight rows from the carry chains
+  they feed. Such a build takes longer than a full one: 42 to 77 s instead
+  of 23 to 59 s. This column was measured again with that rule, at a load
+  of 14 to 51. The rule compares with the last full build of the design
+  before the edit, so a loss that the edit itself causes also leads to a
+  full build.
 * The other edits changed too much and were built in full. Subtracting in
   each lane, for one, renames 559 of 4737 cells, and with their neighbours
   that is more than 30 %.
@@ -194,7 +203,7 @@ it. The Go type is `impl.Record`.
 | `ports` | `name`, `direction`, `width` as the constraint file names them |
 | `cells` | `type` and `count` of the mapped cells |
 | `utilization` | `bel`, `used`, `available` per device resource |
-| `clocks` | `net`, `signal` (the VHDL name, or empty), `achieved_mhz`, `constraint_mhz` (nextpnr's 12 MHz when nothing sets it), `met` |
+| `clocks` | `net`, `signal` (the VHDL name, or empty), `achieved_mhz`, `constraint_mhz` (nextpnr's 12 MHz when nothing sets it), `met`; `full_mhz`, the rate in the last full build, if this one kept cells |
 | `critical_paths` | `from` and `to` (clock edges), `delay_ns`, `hops`; `clock`, `required_ns` and `slack_ns` when one constrained clock launches and captures the path; `start` and `end`, its registers |
 | `late_registers` | the registers that get their data too late, the worst first: a register, `clock`, `bits` (how many are late), `slack_ns` |
 | `instances` | `path`, `entity` and the `cells` in and below each instance; `partial` when cells of the netlist do not name their instance |

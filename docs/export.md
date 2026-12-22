@@ -151,9 +151,12 @@ developer-only; Yosys, its abc and z3):
 | `bram` | in `slice.txt` | induction over the contents of the memory |
 | system | signals that are always equal (`scorr`), around the memories | the same |
 
-They take for granted:
+Every register and memory must have the rising edge of the one clock: the
+proofs have no clocks any more, so that is checked first. A register with
+the other edge, and for `bram` a block RAM without a write clock, are
+faults that the proofs of the netlists must refute. They take for granted:
 
-* one clock, and that Yosys reads RTLIL, JSON and `cells_sim.v` rightly;
+* that Yosys reads RTLIL, JSON and `cells_sim.v` rightly;
 * for `macc` and `bram` that the registers start alike, which only
   simulation compares;
 * for the system an asynchronous reset that is sampled at the clock

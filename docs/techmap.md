@@ -112,24 +112,24 @@ change the order; they stay because they make the period right:
 | Netlist | Estimate | nextpnr, seeds 1 to 3 |
 | --- | --- | --- |
 | CPU, Yosys | 29.3 MHz | 29.8, 29.6, 29.4 |
-| CPU, GoHard | 28.0 MHz | 28.7, 29.7, 28.7 |
-| system, GoHard | 27.3 MHz | 29.8, 28.5, 27.1 |
+| CPU, GoHard | 27.7 MHz | 29.2, 28.2, 29.2 |
+| system, GoHard | 27.7 MHz | 27.9, 27.2, 27.7 |
 | system, Yosys | 25.6 MHz | 27.2, 26.7, 26.7 |
 
 ## Results
 
 Yosys 0.72 `synth_ice40` and GoHard on the same RTLIL. The CPU is
 `neorv32_cpu` with its defaults, between shift registers for nextpnr, as
-its ports have 814 bits; the system is `neorv32_top` with 8 KiB each of IMEM and
-DMEM, 4 GPIO and UART0 (#107). The clock rate of the CPU was measured
-before pass 6 left the sums alone; the counts are the same.
+its ports have 814 bits; the system is `neorv32_top` with 8 KiB each of
+IMEM and DMEM, 4 GPIO and UART0 (#107). The median is over the seeds 1 to
+5.
 
 | Design | | LUT4 | Registers | Carries | RAMs | Depth | MHz (median) | Time |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | CPU | Yosys | 1718 | 753 | 165 | 4 | 9 | 27.7 | 4.8 s |
-| | GoHard | 1671 | 753 | 163 | 4 | 9 | 28.4 | 0.5 s |
+| | GoHard | 1667 | 753 | 163 | 4 | 9 | 29.1 | 0.5 s |
 | system | Yosys | 1999 | 1085 | 198 | 22 | 10 | 26.7 | 6.4 s |
-| | GoHard | 2048 | 1085 | 196 | 22 | 8 | 28.0 | 1.9 s |
+| | GoHard | 2044 | 1085 | 196 | 22 | 8 | 27.7 | 1.9 s |
 
 Netlists of other tools do less well (measured before pass 8). GHDL's
 Verilog of the same designs, after `proc; opt -full; memory`, and Yosys on the same input:
@@ -156,8 +156,8 @@ of `testdata/fpga` has the numbers.
 | | HX1K | 14 / 20 | 27 / 27 | 300.1 / 286.9 | 1.05 |
 | `carry` | UP5K | 44 / 42 | 35 / 35 | 70.5 / 70.5 | 1.00 |
 | | HX1K | 44 / 42 | 35 / 35 | 185.3 / 189.5 | 0.98 |
-| `macc` | UP5K | 1 / 19 | 36 / 38 | 117.2 / 92.5 | 1.27 |
-| system | UP5K | 2048 / 1950 | 1085 / 1086 | 28.0 / 27.3 | 1.03 |
+| `macc` | UP5K | 1 / 19 | 36 / 38 | 125.2 / 92.5 | 1.35 |
+| system | UP5K | 2044 / 1950 | 1085 / 1086 | 27.7 / 27.3 | 1.01 |
 
 `testdata/fpga/lanes`, 27 multipliers written as conditional additions,
 on the HX8K: 4285 logic cells and 73.8 MHz with GoHard's front end, 4282
@@ -173,16 +173,17 @@ two. The `bram` of
 as many LUTs in its longest path as with Yosys, and on the HX1K 274 against
 294 MHz (median of 15 seeds; 0.93).
 
-The gates differ from the text of #107 in three points, which **wait for
-the owner's acceptance**:
+The gates differ from the text of #107 in three points, which the owner
+accepted on 2026-12-22:
 
-* It asks for as many registers as with GHDL and Yosys. The oracle asks
-  for no more, as Yosys adds some (above).
-* It asks for proofs with EQY, which is not among the tools here. They
-  are made with SymbiYosys, Yosys's equivalence passes, abc and z3
-  ([export.md](export.md#equivalence)).
-* It names one clock rate. One placement says little, so the medians
-  over the seeds are compared.
+* Registers: "as many as with GHDL and Yosys" may be "no more than". No
+  design above has more; the oracle fails if one does.
+* Proofs: SymbiYosys, Yosys's equivalence passes, abc and z3 may take the
+  place of EQY ([export.md](export.md#equivalence)).
+  **The gate for equivalence is not met yet**: the proofs of `macc`,
+  `bram` and the system had gaps. They are fixed and recorded again; what
+  is missing is a review of the fixes by someone who did not write them.
+* Clock rate: the median over the recorded seeds counts.
 
 `testdata/rtl/oracle/techmap.txt` has the small designs, each placed three
 times with equal bitstreams, with SymbiYosys proofs against
