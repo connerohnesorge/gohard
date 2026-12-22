@@ -89,6 +89,7 @@ type variants struct {
 	netlist, badList []byte // JSON
 	edgeList         []byte // with a register of the falling edge
 	stillList        []byte // with block RAMs that no clock writes
+	openList         []byte // with a LUT that needs an open pin at 0
 	d, mapped        *rtl.Design
 }
 
@@ -141,11 +142,44 @@ func newVariants(files map[string][]byte, top string,
 	if v.stillList, err = export.JSON(still, o); err != nil {
 		return nil, err
 	}
+	open, err := rtl.Decode(rtl.Encode(v.mapped))
+	if err != nil {
+		return nil, err
+	}
+	if openPin(open) {
+		if v.openList, err = export.JSON(open, o); err != nil {
+			return nil, err
+		}
+	}
 	if !fallingEdge(v.mapped) {
 		return nil, errors.New("the netlist has no register")
 	}
 	v.edgeList, err = export.JSON(v.mapped, o)
 	return v, err
+}
+
+// openPin opens a pin of a LUT that was 0, and inverts what the LUT gives
+// if it is 1. A pin that is open may be either.
+func openPin(d *rtl.Design) bool {
+	for _, c := range d.Module(d.Top).Cells {
+		if c.Inst == nil || c.Inst.Of != "SB_LUT4" {
+			continue
+		}
+		for i, p := range c.Inst.Conns {
+			if p.Port != "I0" || !p.Sig.Same(rtl.C("0")) {
+				continue
+			}
+			// The highest bit is the first, and I0 has the odd ones.
+			b := []byte(c.Inst.Params[0].Bits)
+			for k := 0; k < len(b); k += 2 {
+				b[k] ^= 1
+			}
+			c.Inst.Params[0].Bits = rtl.Const(b)
+			c.Inst.Conns[i].Sig = rtl.C("-")
+			return true
+		}
+	}
+	return false
 }
 
 // noWriteClock ties the write clock of every block RAM to 0.
@@ -211,6 +245,12 @@ func abc(dir string, tl *toolset, commands string) (string, error) {
 const readNetlist = `delete =A:blackbox
 read_verilog -defer -D NO_ICE40_DEFAULT_ASSIGNMENTS +/ice40/cells_sim.v
 `
+
+// freeUnknown gives each unknown or undriven bit any value. It has to
+// come before `opt -full`, which gives such a bit the value it likes: a
+// LUT with an open pin passed as if the pin were 0. What the passes leave
+// open after that gets any value too.
+const freeUnknown = "setundef -undriven -anyseq\n"
 
 // oneClock stops unless every register is one of the rising edge of
 // clk. What follows it drops the clocks, and so would hide another.
@@ -279,10 +319,9 @@ const maccMiter = `read_rtlil gohard.il
 hierarchy -top macc; proc; flatten; opt_clean; dffunmap; opt_clean
 ` + oneClock + `rename macc gold; design -stash gold
 read_json good.json
-` + readNetlist + `hierarchy -top macc; proc; flatten; opt -full
-dffunmap; opt_clean -purge
-` + oneClock + `setundef -undriven -anyseq
-rename macc gate; design -stash gate
+` + readNetlist + `hierarchy -top macc; proc; flatten
+` + freeUnknown + `opt -full; dffunmap; opt_clean -purge
+` + oneClock + freeUnknown + `rename macc gate; design -stash gate
 design -copy-from gold gold
 design -copy-from gate gate
 equiv_make gold gate equiv
@@ -337,6 +376,7 @@ func maccProofs(x *ctx) ([]unboundedProof, error) {
 		step("gohard>netlist", "PASS", v.netlist),
 		step("gohard>fault", "FAIL", v.badList),
 		step("gohard>edge", "FAIL", v.edgeList),
+		step("gohard>open", "FAIL", v.openList),
 	}, nil
 }
 
@@ -349,7 +389,10 @@ func proveEquivalence(dir string, tl *toolset) (string, error) {
 	if err != nil && strings.Contains(err.Error(), "unproven $equiv") {
 		return "FAIL", nil
 	}
-	return "PASS", err
+	if err != nil {
+		return "", err
+	}
+	return "PASS", nil
 }
 
 // proveMiter shows that the outputs of an AIGER file are always 0. The
@@ -382,7 +425,8 @@ select -assert-none t:$memwr_v2 r:CLK_ENABLE=1 r:CLK_POLARITY=1 %i %d
 memory_collect
 `
 
-// bramSMT writes the step of the IR and of the netlist.
+// bramSMT writes the step of the IR and of the netlist. The registers
+// hold keep their names, which the invariant uses.
 const bramSMT = `read_rtlil gohard.il
 hierarchy -top bram; proc; flatten; memory_collect; memory_nordff
 opt_clean; dffunmap; opt_clean
@@ -391,10 +435,10 @@ write_smt2 -wires gold.smt2
 design -reset
 read_json good.json
 ` + readNetlist + `hierarchy -top bram; proc; flatten
-memory_collect; memory_nordff
+setattr -set keep 1 w:mem$hold*
+` + freeUnknown + `memory_collect; memory_nordff
 opt -full; dffunmap; opt_clean -purge
-` + oneWriteClock + oneClock + `setundef -undriven -anyseq
-rename bram gate
+` + oneWriteClock + oneClock + freeUnknown + `rename bram gate
 write_smt2 -wires gate.smt2
 `
 
@@ -476,6 +520,7 @@ func bramProofs(x *ctx) ([]unboundedProof, error) {
 		proof("gohard>fault", "FAIL", v.badList),
 		proof("gohard>edge", "FAIL", v.edgeList),
 		proof("gohard>still", "FAIL", v.stillList),
+		proof("gohard>open", "FAIL", v.openList),
 	}, nil
 }
 
@@ -557,7 +602,11 @@ var systemMemories = func() []cutMemory {
 
 // systemRead is the part of the preparation that GHDL's netlist and the
 // IR share.
+//
+// Unknown bits are 0 before `opt -full` can give them another value; but
+// for the enable of a read without a clock, which memory_collect sets.
 const systemRead = `hierarchy -top soc; proc; flatten
+memory_collect; setundef -undriven -zero
 opt -full; memory -nomap; opt -full; opt_clean
 memory_map c:*fifo*; opt -full; async2sync; dffunmap; opt_clean
 ` + oneClock + `rename soc side
@@ -929,6 +978,9 @@ func cutCells(text []byte, pins []string, data string,
 	return out, cut, err
 }
 
+// cutMemories cuts the memories out. The top module compares memoryPins
+// alone, so nothing else may do anything, and Yosys would fit a pin of
+// another width without a word.
 func cutMemories(text []byte) ([]byte, map[string]yosysCell, error) {
 	out, cut, err := cutCells(text, memoryPins, "RD_DATA",
 		func(cell string, c yosysCell) (string, bool) {
@@ -946,7 +998,27 @@ func cutMemories(text []byte) ([]byte, map[string]yosysCell, error) {
 		err = fmt.Errorf("the system has the memories %q",
 			sortedKeys(cut))
 	}
+	for _, m := range systemMemories {
+		if c := cut[m.name]; err == nil {
+			err = m.onlyPins(c)
+		}
+	}
 	return out, cut, err
+}
+
+// onlyPins checks that c has the pins of m and no reset of a read port.
+func (m cutMemory) onlyPins(c yosysCell) error {
+	for _, p := range memoryPins {
+		if n := len(c.Connections[p]); n != m.pinWidth(p) {
+			return fmt.Errorf("%s: %s has %d bits", m.name, p, n)
+		}
+	}
+	for _, p := range []string{"RD_ARST", "RD_SRST"} {
+		if !c.off(p) {
+			return fmt.Errorf("%s: %s is in use", m.name, p)
+		}
+	}
+	return nil
 }
 
 var blockName = regexp.MustCompile(`\$block(?:\$(\d+))?$`)
@@ -1246,9 +1318,17 @@ func recordUnbounded(x *ctx, tl *toolset) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
+// highZ is a constant with a z in RTLIL or in the JSON of Yosys.
+var highZ = regexp.MustCompile(`\d's?[01x-]*z|"z"`)
+
 func (p unboundedProof) prove(tl *toolset) (string, error) {
 	files, order := map[string][]byte{}, []string(nil)
 	for _, f := range p.files {
+		// setundef leaves a z alone, and what reads it is then not free.
+		if e := path.Ext(f.name); (e == ".il" || e == ".json") &&
+			highZ.Match(f.data) {
+			return "", fmt.Errorf("%s has a z", f.name)
+		}
 		files[f.name], order = f.data, append(order, f.name)
 	}
 	w, err := newWorkDir(files, order)

@@ -152,8 +152,46 @@ func TestCutBlocks(t *testing.T) {
 		}))
 	wrong("no block", "the netlist has the blocks", edit(
 		func(cells map[string]any, id string) { delete(cells, id) }))
+	c := yosysCell{Connections: map[string][]any{"RD_ARST": {"0"},
+		"RD_SRST": {"0"}}}
+	for _, p := range memoryPins {
+		c.Connections[p] = make([]any, systemMemories[2].pinWidth(p))
+	}
+	if err := systemMemories[2].onlyPins(c); err != nil {
+		t.Error(err)
+	}
+	c.Connections["RD_SRST"][0] = 5
+	wrong("a read port with a reset", "dmem0: RD_SRST is in use",
+		systemMemories[2].onlyPins(c))
+	c.Connections["RD_SRST"][0] = "0"
+	c.Connections["RD_EN"] = []any{5, 6}
+	wrong("two read ports", "dmem0: RD_EN has 2 bits",
+		systemMemories[2].onlyPins(c))
 	_, _, err = cutMemories([]byte(`{"modules": {}}`))
 	wrong("no memories", "the system has the memories", err)
 	_, _, err = cutBlocks([]byte("{"))
 	wrong("no JSON", "unexpected end", err)
+}
+
+// TestHighZ: a netlist with a z is no input for the proofs.
+func TestHighZ(t *testing.T) {
+	for _, c := range []struct {
+		name, text string
+		z          bool
+	}{
+		{"gohard.il", "connect \\A 4'01zx", true},
+		{"gohard.il", "connect \\A 4'01xx\nwire \\z", false},
+		{"good.json", `{"I0": [ "z" ]}`, true},
+		{"good.json", `{"I0": [ "x" ]}`, false},
+		{"top.v", "4'bz", false},
+	} {
+		p := unboundedProof{equivRun{files: []namedFile{{c.name,
+			[]byte(c.text)}}}, func(string, *toolset) (string, error) {
+			return "PASS", nil
+		}}
+		if v, err := p.prove(nil); (err != nil) != c.z ||
+			(v == "PASS") == c.z {
+			t.Errorf("%s %s: %q %v", c.name, c.text, v, err)
+		}
+	}
 }
