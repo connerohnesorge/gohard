@@ -1,6 +1,7 @@
 package dap_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
+	"github.com/connerohnesorge/gohard/v2/internal/server"
 	"github.com/connerohnesorge/gohard/v2/internal/simdbg"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
@@ -549,5 +551,28 @@ func TestNeovimCommands(t *testing.T) {
 	}
 	if len(want) < 10 || !slices.Equal(got, want) {
 		t.Errorf("Neovim has %v, help lists %v", got, want)
+	}
+}
+
+// TestStopCursor: a stopped event has its place as the argument of the
+// language server's gohard.setWaveformCursor.
+func TestStopCursor(t *testing.T) {
+	c := newClient(t, obj{"stopOnEntry": true})
+	c.moves("configurationDone", obj{}, "entry", "at 0 fs")
+	body := c.moves("evaluate", obj{"expression": "at 15 ns 2",
+		"context": "repl"}, "goto", "at 15 ns, delta 2")
+	b, err := json.Marshal(body["gohardCursor"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := json.NewDecoder(bytes.NewReader(b))
+	d.DisallowUnknownFields()
+	var a server.WaveArgs
+	if err := d.Decode(&a); err != nil {
+		t.Fatal(err)
+	}
+	if a.Testbench != "tb" || a.Seed == nil || a.Time != "15 ns" ||
+		a.Delta == nil || *a.Delta != 2 || !a.Follow {
+		t.Errorf("the cursor is %s", b)
 	}
 }

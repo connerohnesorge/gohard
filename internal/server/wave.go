@@ -64,6 +64,10 @@ type WaveArgs struct {
 	// it the cursor is removed. Delta picks a delta cycle of Time.
 	Time  string  `json:"time,omitempty"`
 	Delta *uint32 `json:"delta,omitempty"`
+	// Follow is for a cursor that something else drives, the debugger's
+	// stops (#74): CmdCursor then never runs a testbench. Without a run
+	// on the current text it does nothing and answers with no testbench.
+	Follow bool `json:"follow,omitempty"`
 }
 
 // waveState is the core's side of the viewer.
@@ -168,6 +172,10 @@ func (s *State) waveCommand(cmd string, raw []json.RawMessage,
 	}
 	ident := func(v any) any { return v }
 	job := &simJob{tb: strings.ToLower(a.Testbench)}
+	follow := a.Follow && cmd == CmdCursor && a.Time != ""
+	if follow {
+		job = nil // it runs nothing
+	}
 	stop := func(msg string) (runner, *simJob, bool) {
 		return runTask(Done[any](failure{msg}), ident), nil, true
 	}
@@ -252,6 +260,9 @@ func (s *State) waveCommand(cmd string, raw []json.RawMessage,
 					p.tb, p.signals = tb, sigs
 					return Done[any](p)
 				}
+			}
+			if follow {
+				return Done[any](pick)
 			}
 			seed := snap.Config.Simulation.Seed
 			if a.Seed != nil {
@@ -648,6 +659,10 @@ func (s *State) setCursor(o *out, w work, p wavePick, run simRun,
 	if p.cursor == nil {
 		s.cursor = nil
 		s.refreshHints(o)
+		s.respond(o, w.reqID, result{Values: []WaveValue{}})
+		return
+	}
+	if p.tb == "" { // Follow, and no run to follow in
 		s.respond(o, w.reqID, result{Values: []WaveValue{}})
 		return
 	}

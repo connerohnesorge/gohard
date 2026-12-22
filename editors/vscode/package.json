@@ -201,6 +201,11 @@
           "default": "gohard",
           "markdownDescription": "The `gohard` binary the extension starts as `gohard lsp`: a command on `PATH` or an absolute path. A change restarts the server."
         },
+        "gohard.debug.moveWaveformCursor": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Each stop of the debugger moves the waveform cursor: the values in hovers and inlay hints, and Surfer's cursor. It needs a run of the testbench at the same seed in the editor. Read when a debug session starts."
+        },
         "gohard.trace.server": {
           "type": "string",
           "enum": [

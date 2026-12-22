@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import {
   copyReproCommand,
   copyText,
+  cursorCommand,
   debugCommand,
   debugConfiguration,
   debugType,
@@ -15,6 +16,7 @@ import {
   serverCommand,
   serverSettings,
   showOutputCommand,
+  WaveformFollower,
 } from '../../src/gohard';
 
 // out/test/unit -> editors/vscode
@@ -93,8 +95,14 @@ test('copyText copies only the repro command', () => {
 
 test('package.json forwards exactly the forwarded keys', () => {
   const props = Object.keys(manifest.contributes.configuration.properties);
+  // The settings of the extension itself.
+  const own = [
+    'gohard.path',
+    'gohard.trace.server',
+    'gohard.debug.moveWaveformCursor',
+  ];
   const forwarded = props
-    .filter((p) => p !== 'gohard.path' && p !== 'gohard.trace.server')
+    .filter((p) => !own.includes(p))
     .map((p) => p.replace(/^gohard\./, ''));
   assert.deepEqual(forwarded.sort(), [...forwardedKeys].sort());
   for (const key of forwardedKeys) {
@@ -148,4 +156,46 @@ test('package.json contributes the debugger', () => {
       assert.ok(['type', 'request', 'name'].includes(key) || launch[key], key);
     }
   }
+});
+
+function stop(arg: unknown) {
+  return { type: 'event', event: 'stopped', body: { gohardCursor: arg } };
+}
+
+test('a stop of the debugger moves the waveform cursor', async () => {
+  assert.equal(cursorCommand, 'gohard.setWaveformCursor');
+  const sent: unknown[] = [];
+  const f = new WaveformFollower(async (arg) => sent.push(arg));
+  await f.message({ type: 'event', event: 'output', body: {} });
+  await f.message({ type: 'event', event: 'stopped' });
+  await f.message({ type: 'response', body: { gohardCursor: 1 } });
+  await f.message(undefined);
+  await f.end();
+  assert.deepEqual(sent, []); // no stop, so no cursor to remove
+  await f.message(stop('a'));
+  await f.end();
+  assert.deepEqual(sent, ['a', {}]);
+});
+
+test('only the last of the stops during a command is sent', async () => {
+  const sent: unknown[] = [];
+  let release = () => {};
+  const f = new WaveformFollower((arg) => {
+    sent.push(arg);
+    return new Promise((_, reject) => {
+      release = () => reject(new Error('no viewer'));
+    });
+  });
+  const done = f.message(stop('a'));
+  await f.message(stop('b'));
+  await f.message(stop('c'));
+  assert.deepEqual(sent, ['a']);
+  release(); // an error does not end the following
+  await new Promise(setImmediate);
+  assert.deepEqual(sent, ['a', 'c']);
+  release();
+  await done;
+  void f.message(stop('d'));
+  assert.deepEqual(sent, ['a', 'c', 'd']);
+  release();
 });

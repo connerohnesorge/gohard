@@ -113,6 +113,64 @@ export function debugConfiguration<
   };
 }
 
+/** The server command that sets the time of the values in hovers and
+ * inlay hints, and Surfer's cursor (internal/server/wave.go). */
+export const cursorCommand = 'gohard.setWaveformCursor';
+
+/**
+ * WaveformFollower moves the waveform cursor to where a debug session
+ * stops (#74, #76). gohard dap puts the argument of cursorCommand in the
+ * body of its stopped events. One command runs at a time, and of the
+ * stops that come meanwhile only the last one counts, so a held step key
+ * queues nothing. The end of the session removes the cursor it set.
+ */
+export class WaveformFollower {
+  private next: { arg: unknown } | undefined;
+  private busy = false;
+  private moved = false;
+
+  /** send runs cursorCommand with an argument. */
+  constructor(private readonly send: (arg: unknown) => Promise<unknown>) {}
+
+  /** message takes a message of the debug adapter. */
+  message(m: unknown): Promise<void> {
+    const e = m as {
+      type?: string;
+      event?: string;
+      body?: { gohardCursor?: unknown };
+    };
+    const arg = e?.body?.gohardCursor;
+    if (e?.type !== 'event' || e.event !== 'stopped' || arg === undefined) {
+      return Promise.resolve();
+    }
+    this.moved = true;
+    return this.push(arg);
+  }
+
+  /** end ends the session. */
+  end(): Promise<void> {
+    return this.moved ? this.push({}) : Promise.resolve();
+  }
+
+  private async push(arg: unknown): Promise<void> {
+    this.next = { arg };
+    if (this.busy) {
+      return;
+    }
+    this.busy = true;
+    while (this.next !== undefined) {
+      const { arg } = this.next;
+      this.next = undefined;
+      try {
+        await this.send(arg);
+      } catch {
+        // The debugger works without a waveform.
+      }
+    }
+    this.busy = false;
+  }
+}
+
 /** copyText returns the text to copy to the clipboard for the result of
  * a server command, or undefined. */
 export function copyText(command: string, result: unknown): string | undefined {

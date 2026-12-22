@@ -11,6 +11,7 @@ import {
 import {
   constraintPattern,
   copyText,
+  cursorCommand,
   debugCommand,
   debugConfiguration,
   debugType,
@@ -20,6 +21,7 @@ import {
   serverCommand,
   serverSettings,
   showOutputCommand,
+  WaveformFollower,
 } from './gohard';
 
 let clients: Lifecycle<LanguageClient> | undefined;
@@ -55,7 +57,8 @@ function newClient(out: vscode.LogOutputChannel): LanguageClient {
 }
 
 /** registerDebugger starts `gohard dap` in the folder of the session,
- * whose project it debugs. */
+ * whose project it debugs, and lets its stops move the cursor of the
+ * waveforms. */
 function registerDebugger(): vscode.Disposable {
   return vscode.Disposable.from(
     vscode.debug.registerDebugConfigurationProvider(debugType, {
@@ -74,6 +77,29 @@ function registerDebugger(): vscode.Disposable {
           session.workspaceFolder ?? vscode.workspace.workspaceFolders?.[0];
         const cwd = session.configuration.cwd ?? folder?.uri.fsPath;
         return new vscode.DebugAdapterExecutable(command, args, { cwd });
+      },
+    }),
+    vscode.debug.registerDebugAdapterTrackerFactory(debugType, {
+      createDebugAdapterTracker: () => {
+        const on = vscode.workspace
+          .getConfiguration('gohard')
+          .get<boolean>('debug.moveWaveformCursor');
+        if (on === false) {
+          return undefined;
+        }
+        const follower = new WaveformFollower(async (arg) => {
+          const client = clients?.client();
+          if (client?.isRunning()) {
+            await client.sendRequest('workspace/executeCommand', {
+              command: cursorCommand,
+              arguments: [arg],
+            });
+          }
+        });
+        return {
+          onDidSendMessage: (m) => void follower.message(m),
+          onWillStopSession: () => void follower.end(),
+        };
       },
     }),
   );

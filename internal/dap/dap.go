@@ -646,6 +646,10 @@ func (s *Server) stopped(o *out, r simdbg.Result) {
 	body := map[string]any{"reason": r.Reason,
 		"description": stopText(r.Stop),
 		"threadId":    r.Stop.Process + 1, "allThreadsStopped": true}
+	// The place as the argument of the language server's command
+	// gohard.setWaveformCursor, which the editor sends it (#76).
+	body["gohardCursor"] = cursor{s.l.Testbench, s.l.Seed,
+		config.Time(r.Stop.Time).String(), r.Stop.Delta, true}
 	if r.Text != "" {
 		body["text"] = r.Text
 		body["description"] = r.Text + ", " + stopText(r.Stop)
@@ -662,6 +666,15 @@ func (s *Server) stopped(o *out, r simdbg.Result) {
 		body["hitBreakpointIds"] = ids
 	}
 	o.event("stopped", body)
+}
+
+// cursor is a server.WaveArgs.
+type cursor struct {
+	Testbench string `json:"testbench"`
+	Seed      uint64 `json:"seed"`
+	Time      string `json:"time"`
+	Delta     uint32 `json:"delta"`
+	Follow    bool   `json:"follow"`
 }
 
 // stopText describes where the run stopped: "at 30 ns, delta 0,

@@ -203,6 +203,7 @@ require('gohard.dap').setup({
   stopOnEntry = false, -- stop at the run's first statement
   stopAtEnd = false,   -- stop at the end of the run too
   granularity = 'statement', -- or 'process', 'delta', 'time'
+  waveform_cursor = true, -- a stop moves the waveform cursor
 })
 ```
 
@@ -257,9 +258,22 @@ arguments:
   lasts to the end of the fork.
 * An opened trace answers time, delta, `watch`, `why` and reverse moves
   from its records alone. The first step into code, or a breakpoint on
-  a statement, simulates the run again from the project; if the
-  sources no longer give that trace, the debugger says so and stays
-  with the records. Glitch and race breakpoints need that simulation.
+  a statement, simulates the whole run again from the project; if the
+  sources no longer give that trace, or the trace is cut short, the
+  debugger says so and stays with the records. Glitch and race breakpoints need that simulation.
+* A replayed run (`check --sim --replay`) opens by its `.replay.trace`
+  or `.replay.repro.json` like any other, forks included; `why` names
+  the replay as what set a replayed signal.
+* Each stop moves the waveform cursor of the language server to its
+  time and delta: hovers and inlay hints show the values there, and so
+  does [Surfer](#waveforms-in-surfer) when it is connected. That needs a
+  run of the testbench at the same seed in the editor, on the current
+  text ("▶ Run", or "Show in waveform"); a stop never starts one. The
+  waveform of a fork is that of the run it came from. Turn it off with
+  `waveform_cursor = false` in Neovim and
+  `gohard.debug.moveWaveformCursor` in VS Code. In another DAP client,
+  send the `gohardCursor` object of a stopped event as the argument of
+  `gohard.setWaveformCursor`.
 * A procedure of the bundled std/ieee libraries that you step into
   (`ieee.math_real`'s `uniform`, say) opens in a buffer of the bundled
   text, which the editor reads from the adapter.
@@ -678,7 +692,9 @@ Each takes one object. It names the signals by path
 `position`), which means that signal in every instance. `testbench`
 and `seed` pick the run. Without them the server uses the last run on
 the current text that has the signals, and simulates when there is
-none. `delta` with `time` picks a delta cycle of that time.
+none. `delta` with `time` picks a delta cycle of that time. With
+`"follow": true` the cursor command never simulates: without a run it
+does nothing.
 
 After a run, the code action "Show in waveform" is offered on the name
 of a signal. While Surfer is connected:

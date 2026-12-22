@@ -15,8 +15,13 @@
 --   :GoHardDebug watch q = '1'   a data breakpoint on the signal q
 --   :GoHardDebug why q           what set q, and when
 --   :GoHardDebug help            the rest
+-- Each stop moves the waveform cursor of the language server, which
+-- drives the values in hovers and inlay hints and Surfer's cursor
+-- (#76), when the server has a run of the testbench at the same seed.
 -- The adapter analyzes the project of the configuration's cwd
 -- (the folder Neovim was started in by default), like `gohard check`.
+
+local compat = require('gohard.compat')
 
 local M = {}
 
@@ -28,6 +33,7 @@ local M = {}
 ---@field stopAtEnd? boolean     stop at the end of the run (false)
 ---@field granularity? string    what a step goes by: statement (the
 ---default), process, delta or time
+---@field waveform_cursor? boolean  a stop moves the waveform cursor (true)
 
 M.defaults = {
   cmd = { 'gohard', 'dap' },
@@ -36,6 +42,7 @@ M.defaults = {
   stopOnEntry = false,
   stopAtEnd = false,
   granularity = 'statement',
+  waveform_cursor = true,
 }
 
 --- The debugger's commands, for completion; the adapter's `help`
@@ -75,6 +82,56 @@ function M.command(text, fn)
   end)
 end
 
+-- The cursor to send next, the id of the client that runs a command,
+-- and whether the session set a cursor.
+local cursor = { next = nil, busy = nil, moved = false }
+
+-- move sends the language server its gohard.setWaveformCursor with arg.
+-- One command runs at a time, and of the stops that come meanwhile only
+-- the last one counts, so a held step key queues nothing. Errors are
+-- dropped: the debugger works without a waveform.
+local function move(arg)
+  cursor.next = nil
+  local client = vim.lsp.get_clients({ name = 'gohard' })[1]
+  if not client then
+    return
+  end
+  if cursor.busy == client.id then
+    cursor.next = arg
+    return
+  end
+  cursor.busy = client.id
+  local sent = compat.request(client, 'workspace/executeCommand', {
+    command = 'gohard.setWaveformCursor',
+    arguments = { arg },
+  }, function()
+    cursor.busy = nil
+    if cursor.next then
+      move(cursor.next)
+    end
+  end)
+  if not sent then
+    cursor.busy = nil
+  end
+end
+
+local function follow(dap)
+  dap.listeners.after.event_stopped['gohard'] = function(session, body)
+    if session.config.type == 'gohard' and body and body.gohardCursor then
+      cursor.moved = true
+      move(body.gohardCursor)
+    end
+  end
+  local function finish(session)
+    if session.config.type == 'gohard' and cursor.moved then
+      cursor.moved = false
+      move(vim.empty_dict())
+    end
+  end
+  dap.listeners.after.event_terminated['gohard'] = finish
+  dap.listeners.after.disconnect['gohard'] = finish
+end
+
 ---@param opts? gohard.DapOptions
 function M.setup(opts)
   local ok, dap = pcall(require, 'dap')
@@ -95,6 +152,9 @@ function M.setup(opts)
         source_filetype = 'vhdl',
       },
     })
+  end
+  if o.waveform_cursor then
+    follow(dap)
   end
   local testbench = o.testbench
   if testbench == nil then
