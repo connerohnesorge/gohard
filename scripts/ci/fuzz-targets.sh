@@ -25,6 +25,7 @@ TARGETS=(
 	"FuzzIndex ./internal/span local"
 	"FuzzLSPReplay ./internal/server root"
 	"FuzzParse ./internal/parser root"
+	"FuzzReader ./internal/trace local"
 	"FuzzSim ./internal/simrun local"
 )
 if [ "${GOHARD_FUZZ_SEEDED_CRASH:-}" = "1" ]; then

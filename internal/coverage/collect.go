@@ -259,9 +259,18 @@ func (c *Collector) resolve(s *sema.SeqStmt) int32 {
 // require 0.
 func (c *Collector) Unmatched() int { return c.unmatched }
 
+// Cover counts one hit of the cover directive of the process path.
+func (c *Collector) Cover(path string) {
+	if i, ok := c.covers[path]; ok {
+		p := &c.points[i]
+		p.count = add(p.count, 1)
+	}
+}
+
 // Report returns the coverage of the run whose trace is t: the
 // statement and branch counts so far, and as the count of each cover
 // directive the cover-hit events in t of its processes (t nil: none).
+// A run without an in-memory trace counts them with Cover instead.
 func (c *Collector) Report(t *trace.Trace) Report {
 	counts := make([]int64, len(c.points))
 	for i, p := range c.points {

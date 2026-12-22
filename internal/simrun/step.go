@@ -19,14 +19,16 @@ import (
 // the same steps in a loop, so gohard check --sim, gohard lsp sim and
 // the editor's sliced runs share one code path (#35).
 type Running struct {
-	out  Outcome
-	d    *elab.Design
-	k    *sim.Kernel
-	rec  *trace.Recorder
-	ov   *env.Overlay
-	cov  *coverage.Collector
-	real bool
-	done bool
+	out Outcome
+	d   *elab.Design
+	k   *sim.Kernel
+	rec *trace.Recorder // nil when stream is set
+	// stream is Options.Stream.
+	stream *trace.StreamWriter
+	ov     *env.Overlay
+	cov    *coverage.Collector
+	real   bool
+	done   bool
 }
 
 // Start elaborates o.Testbench and prepares the kernel. When
@@ -81,19 +83,29 @@ func Start(o Options) *Running {
 		out.Diagnostics = append(out.Diagnostics, dg)
 		return r
 	}
-	r.rec = trace.NewRecorder(o.Sim.DumpScope)
+	var w trace.Writer
+	if r.stream = o.Stream; r.stream != nil {
+		w = r.stream
+	} else {
+		r.rec = trace.NewRecorder(o.Sim.DumpScope)
+		w = r.rec
+	}
 	r.d = d
 	out.Model = d.Model
 	so := sim.Options{Seed: o.Seed,
 		Order: Order(o.Seed), TimeBudget: sim.Time(o.Sim.TimeBudget),
 		DeltaBudget: o.Sim.DeltaBudget, Budget: b,
-		StopLevel: StopLevel(o.Sim.StopLevel), Writer: r.rec,
-		Uncached: o.Coverage}
+		StopLevel: StopLevel(o.Sim.StopLevel), Writer: w,
+		NonReproducible: r.real,
+		Uncached:        o.Coverage}
 	if o.Coverage {
 		// Installed after elaboration: coverage counts what the run
 		// executes from the kernel's initialization on.
 		r.cov = coverage.New(o.Result, d)
 		d.SetStmtHook(r.cov)
+		if r.stream != nil {
+			so.Writer = &coverTap{Writer: w, cov: r.cov}
+		}
 	} else if o.Hook != nil {
 		so.Uncached = true
 		d.SetStmtHook(o.Hook)
@@ -153,14 +165,39 @@ func (r *Running) end() {
 	r.out.Asserts = r.k.Asserts()
 	r.out.Files, r.out.Dirs = r.ov.Files(), r.ov.Dirs()
 	r.out.Inputs, r.out.Listings = r.ov.Inputs(), r.ov.Listings()
-	if t, err := r.rec.Trace(); err == nil {
-		t.Header.NonReproducible = r.real
-		r.out.Trace = t
+	if r.stream != nil {
+		if _, err := r.stream.Root(); err == nil {
+			r.out.Recorded, r.out.End = true, r.stream.Header().End
+			r.out.Chunks = r.stream.Chunks()
+		}
+	} else if t, err := r.rec.Trace(); err == nil {
+		r.out.Recorded, r.out.End, r.out.Trace = true, t.Header.End, t
 	}
 	if r.cov != nil {
 		rep := r.cov.Report(r.out.Trace)
 		r.out.Coverage, r.out.unmatched = &rep, r.cov.Unmatched()
 	}
+}
+
+// coverTap counts the cover hits of a run that keeps no events in
+// memory.
+type coverTap struct {
+	trace.Writer
+	procs []trace.Process
+	cov   *coverage.Collector
+}
+
+func (t *coverTap) Begin(h trace.Header, d trace.Design) error {
+	t.procs = d.Processes
+	return t.Writer.Begin(h, d)
+}
+
+func (t *coverTap) Event(e trace.Event) error {
+	err := t.Writer.Event(e)
+	if err == nil && e.Kind == trace.CoverHit && e.Process > 0 {
+		t.cov.Cover(t.procs[e.Process-1].Path)
+	}
+	return err
 }
 
 // Asserts are the assertion violations counted so far.
@@ -189,9 +226,9 @@ type Checkpoint struct {
 }
 
 // Checkpoint freezes r, which must not be stepped again; a run that
-// is done or records coverage cannot be frozen (nil).
+// is done, records coverage or streams its trace cannot be frozen (nil).
 func (r *Running) Checkpoint() *Checkpoint {
-	if r.done || r.cov != nil {
+	if r.done || r.cov != nil || r.stream != nil {
 		return nil
 	}
 	return &Checkpoint{r: r, files: r.ov.Clone()}

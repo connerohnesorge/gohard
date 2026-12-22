@@ -38,6 +38,9 @@ type Options struct {
 	StopLevel trace.Severity
 	// Writer receives the trace; nil records nothing.
 	Writer trace.Writer
+	// NonReproducible marks the trace of a run that saw the real clock
+	// and environment (trace.Header.NonReproducible).
+	NonReproducible bool
 	// Observe, when set, is told the processes that run in every
 	// cycle, in run order (race detection, race.go). It must not
 	// change the kernel.

@@ -1,0 +1,29 @@
+gohard-trace 2
+testbench soc
+end 240000000
+source hardware
+input capture run7.cap ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+stream 0 soc.clk 20000000 0 trigger 5
+stream 1 soc.uart.clk 80000000 3000000
+type count_t integer 0 255
+type std_logic logic
+type std_logic_vector array std_logic
+type word_array array count_t
+signal soc.addr std_logic_vector signal 3 downto 0
+signal soc.count count_t signal
+signal soc.irq std_logic signal
+signal soc.regs word_array signal 0 to 1
+signal soc.uart.rx std_logic in stream 1
+0 0 soc.addr ~ -
+0 0 soc.count 7 -
+0 0 soc.irq 0 -
+0 0 soc.regs ~ -
+3000000 0 soc.uart.rx 1 -
+83000000 0 soc.uart.rx 0 -
+100000000 0 soc.addr 0101 -
+100000000 0 soc.irq 1 -
+120000000 0 soc.regs [ 1 2 ] -
+140000000 0 soc.addr ~ -
+140000000 0 soc.count ~ -
+163000000 0 soc.uart.rx ~ -
+240000000 0 soc.addr 0101 -

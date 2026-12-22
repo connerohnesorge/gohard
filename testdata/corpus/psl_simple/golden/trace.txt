@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench psl_simple_tb
 end 100000000
 type integer integer 0 2147483647
@@ -14,16 +14,16 @@ signal psl_simple_tb.dut.b std_logic out
 signal psl_simple_tb.dut.bi std_logic signal
 signal psl_simple_tb.dut.clk std_logic in
 signal psl_simple_tb.dut.n integer signal
-process 1 psl_simple_tb._p0
-process 2 psl_simple_tb.dut._p0
-process 3 psl_simple_tb.dut._p1
-process 4 psl_simple_tb.dut._p2
-process 5 psl_simple_tb.dut._p3
-process 6 psl_simple_tb.dut.a_then_b
-process 7 psl_simple_tb.dut.b_twice
-process 8 psl_simple_tb.dut.count
-process 9 psl_simple_tb.dut.never_both
-process 10 psl_simple_tb.stopper
+process 1 psl_simple_tb._p0 src psl_simple_tb.vhd:15.3-15.29
+process 2 psl_simple_tb.dut._p0 src psl_simple.vhd:33.3-33.42
+process 3 psl_simple_tb.dut._p1 src psl_simple.vhd:34.3-34.42
+process 4 psl_simple_tb.dut._p2 src psl_simple.vhd:35.3-35.12
+process 5 psl_simple_tb.dut._p3 src psl_simple.vhd:36.3-36.12
+process 6 psl_simple_tb.dut.a_then_b src psl_simple.vhd:41.3-42.23
+process 7 psl_simple_tb.dut.b_twice src psl_simple.vhd:44.3-45.31
+process 8 psl_simple_tb.dut.count src psl_simple.vhd:26.3-31.21
+process 9 psl_simple_tb.dut.never_both src psl_simple.vhd:38.3-39.45
+process 10 psl_simple_tb.stopper src psl_simple_tb.vhd:20.3-24.23
 0 0 psl_simple_tb.a U -
 0 0 psl_simple_tb.b U -
 0 0 psl_simple_tb.clk 0 -

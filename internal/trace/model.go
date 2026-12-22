@@ -150,17 +150,23 @@ type Signal struct {
 	// (Left to Right) or (Left downto Right).
 	Left, Right int64
 	Downto      bool
+	// Stream indexes Header.Streams in a sampled trace.
+	Stream int
 }
 
 // Len returns the element count of an Array signal's range (0 for a
-// null range).
+// null range, math.MaxInt for one that does not fit).
 func (s *Signal) Len() int {
-	n := s.Right - s.Left
+	lo, hi := s.Left, s.Right
 	if s.Downto {
-		n = -n
+		lo, hi = hi, lo
 	}
-	if n < 0 {
+	if lo > hi {
 		return 0
+	}
+	n := uint64(hi) - uint64(lo) // exact also when hi-lo overflows
+	if n >= math.MaxInt {
+		return math.MaxInt
 	}
 	return int(n) + 1
 }
@@ -180,6 +186,10 @@ type Process struct {
 	// Modeled marks a process of a simulation.models stand-in (#14):
 	// every value it drives is modeled.
 	Modeled bool
+	// Src is where the process is in the source: file:line.col-line.col,
+	// several joined by '|' (ParseSrc). For a netlist trace it is the
+	// source of the cell. "" when unknown (v1 traces have none).
+	Src string
 }
 
 // Value is a signal value. Its meaning depends on the signal's type:
@@ -191,6 +201,14 @@ type Value struct {
 	Real  float64
 	Elems []Value
 }
+
+// NotObserved is the value of a signal that a capture did not probe at
+// that time. It is no std_ulogic value, so it is never taken for a
+// simulated X, and it is a valid value of no type but every signal.
+var NotObserved = Value{Int: -1, Real: -1}
+
+// Observed reports whether v is not NotObserved.
+func (v Value) Observed() bool { return v.Int != -1 || v.Real != -1 }
 
 // LogicValue returns the Logic value for one of the characters of
 // LogicChars; it panics on any other byte.
@@ -254,8 +272,12 @@ type Change struct {
 	Signal  int
 	Value   Value
 	Process int
-	// Modeled marks a value driven by a simulation.models stand-in.
+	// Modeled marks a value driven by a simulation.models stand-in or
+	// by a replayed trace (#100).
 	Modeled bool
+	// DontCare marks a value of a Formal trace that the property does
+	// not depend on. The value is still the engine's concrete one.
+	DontCare bool
 }
 
 // EventKind is the kind of an Event.
@@ -336,6 +358,17 @@ type Header struct {
 	// the same bytes, and the trace can never be a corpus answer key.
 	// It is encoded as the optional header line "reproducible no".
 	NonReproducible bool
+
+	// Source is what recorded the trace.
+	Source Source
+	// Inputs are the hashes the trace depends on, sorted by kind and
+	// name. A Sim trace names none: its repro file, next to it, does.
+	Inputs []Input
+	// Streams are the sample clocks of a sampled trace; an event-time
+	// trace has none (Sampled).
+	Streams []Stream
+	// Property is what a Formal trace refutes or covers.
+	Property *Property
 }
 
 // Trace is a complete native trace. Every slice is in canonical order:
@@ -349,6 +382,7 @@ type Trace struct {
 	Scopes    []Scope
 	Signals   []Signal
 	Processes []Process
+	Names     []NameMap // by signal path, then RTL path
 	Changes   []Change
 	Events    []Event
 

@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench delayed_attrs_tb
 end 50000000
 type std_logic logic
@@ -9,12 +9,12 @@ signal delayed_attrs_tb.r std_logic signal
 signal delayed_attrs_tb.r_dly std_logic signal
 signal delayed_attrs_tb.v std_logic_vector signal 3 downto 0
 signal delayed_attrs_tb.v_dly std_logic_vector signal 3 downto 0
-process 1 delayed_attrs_tb._p0
-process 2 delayed_attrs_tb._p1
-process 3 delayed_attrs_tb.check
-process 4 delayed_attrs_tb.drv_a
-process 5 delayed_attrs_tb.drv_b
-process 6 delayed_attrs_tb.stim_v
+process 1 delayed_attrs_tb._p0 src delayed_attrs_tb.vhd:23.3-23.28
+process 2 delayed_attrs_tb._p1 src delayed_attrs_tb.vhd:24.3-24.28
+process 3 delayed_attrs_tb.check src delayed_attrs_tb.vhd:61.3-90.21
+process 4 delayed_attrs_tb.drv_a src delayed_attrs_tb.vhd:41.3-49.21
+process 5 delayed_attrs_tb.drv_b src delayed_attrs_tb.vhd:51.3-59.21
+process 6 delayed_attrs_tb.stim_v src delayed_attrs_tb.vhd:26.3-39.22
 0 0 delayed_attrs_tb.r Z -
 0 0 delayed_attrs_tb.r_dly U -
 0 0 delayed_attrs_tb.v 0000 -

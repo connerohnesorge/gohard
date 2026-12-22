@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench vhdl93_only_tb
 end 50000000
 type integer integer 0 2147483647
@@ -16,11 +16,11 @@ signal vhdl93_only_tb.dut.protected std_logic signal
 signal vhdl93_only_tb.dut.release std_logic in
 signal vhdl93_only_tb.force std_logic signal
 signal vhdl93_only_tb.release std_logic signal
-process 1 vhdl93_only_tb.check
-process 2 vhdl93_only_tb.cnt.show
-process 3 vhdl93_only_tb.cnt.up
-process 4 vhdl93_only_tb.dut._p0
-process 5 vhdl93_only_tb.dut.hold
+process 1 vhdl93_only_tb.check src vhdl93_only_tb.vhd:24.3-43.21
+process 2 vhdl93_only_tb.cnt.show src vhdl93_only_count.vhd:29.3-34.20
+process 3 vhdl93_only_tb.cnt.up src vhdl93_only_count.vhd:22.3-27.18
+process 4 vhdl93_only_tb.dut._p0 src vhdl93_only.vhd:31.3-31.24
+process 5 vhdl93_only_tb.dut.hold src vhdl93_only.vhd:22.3-29.20
 0 0 vhdl93_only_tb.cnt.count 0 -
 0 0 vhdl93_only_tb.cnt.tick 0 -
 0 0 vhdl93_only_tb.context U -

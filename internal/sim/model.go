@@ -18,12 +18,14 @@ type SigID int32
 
 // SrcRef locates model elements in the source: the project-relative
 // file and a byte span, plus the one-based line and column (UTF-8
-// bytes) of the start for diagnostics. Content-derived node IDs are
-// never used as source references (#35).
+// bytes) of the start for diagnostics, and of the end for the trace.
+// Content-derived node IDs are never used as source references (#35).
 type SrcRef struct {
 	Path       string
 	Start, End int
 	Line, Col  int
+	// EndLine and EndCol are the exclusive end; 0 when not known.
+	EndLine, EndCol int
 	// Bundled is the bundle path ("ieee/numeric_std-body.vhdl") of a
 	// place in a bundled std/ieee file, whose Path is empty: trace
 	// events name it, diagnostics have no position (#59).
@@ -36,6 +38,15 @@ func (s SrcRef) TraceFile() string {
 		return s.Bundled
 	}
 	return s.Path
+}
+
+// traceSrc is s as the src of a trace process, "" when s has no end.
+func (s SrcRef) traceSrc() string {
+	if s.TraceFile() == "" || s.EndLine == 0 {
+		return ""
+	}
+	return trace.Src{File: s.TraceFile(), Line: s.Line, Col: s.Col,
+		EndLine: s.EndLine, EndCol: s.EndCol}.String()
 }
 
 // ImplicitKind is the kind of an implicit signal (LRM 16.2.3).

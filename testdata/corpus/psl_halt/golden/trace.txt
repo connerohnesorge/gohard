@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench psl_halt_tb
 end 65000000
 type integer integer 0 2147483647
@@ -14,15 +14,15 @@ signal psl_halt_tb.dut.n integer signal
 signal psl_halt_tb.dut.req std_logic out
 signal psl_halt_tb.dut.reqi std_logic signal
 signal psl_halt_tb.req std_logic signal
-process 1 psl_halt_tb._p0
-process 2 psl_halt_tb.dut._p0
-process 3 psl_halt_tb.dut._p1
-process 4 psl_halt_tb.dut._p2
-process 5 psl_halt_tb.dut._p3
-process 6 psl_halt_tb.dut.ack_next
-process 7 psl_halt_tb.dut.count
-process 8 psl_halt_tb.dut.req_ack
-process 9 psl_halt_tb.late
+process 1 psl_halt_tb._p0 src psl_halt_tb.vhd:16.3-16.29
+process 2 psl_halt_tb.dut._p0 src psl_halt.vhd:35.3-35.44
+process 3 psl_halt_tb.dut._p1 src psl_halt.vhd:36.3-36.44
+process 4 psl_halt_tb.dut._p2 src psl_halt.vhd:37.3-37.16
+process 5 psl_halt_tb.dut._p3 src psl_halt.vhd:38.3-38.16
+process 6 psl_halt_tb.dut.ack_next src psl_halt.vhd:40.3-41.37
+process 7 psl_halt_tb.dut.count src psl_halt.vhd:28.3-33.21
+process 8 psl_halt_tb.dut.req_ack src psl_halt.vhd:43.3-44.27
+process 9 psl_halt_tb.late src psl_halt_tb.vhd:21.3-28.20
 0 0 psl_halt_tb.ack U -
 0 0 psl_halt_tb.clk 0 -
 0 0 psl_halt_tb.dut.ack U -
