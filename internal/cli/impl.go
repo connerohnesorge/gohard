@@ -52,6 +52,8 @@ func runImpl(inv *Invocation) Result {
 		return Result{Report: r}
 	}
 	o.Root = l.Root
+	o.Config = []impl.File{{Path: config.FileName, Data: l.Source,
+		Role: impl.RoleConfig}}
 	if inv.IsSet("reports") {
 		implReports(inv, r, l, cwd, o)
 		return Result{Report: r}
@@ -390,6 +392,10 @@ func implSummary(rec *impl.Record) string {
 	default:
 		fmt.Fprintf(&b, "; kept %d of %d cells, %d of %d arcs",
 			i.CellsKept, i.Cells, i.ArcsKept, i.Arcs)
+		if rec.Part.Family == "ecp5" {
+			b.WriteString("; no tool checks what an incremental ECP5 " +
+				"bitstream does: build in full for a release")
+		}
 	}
 	return b.String()
 }

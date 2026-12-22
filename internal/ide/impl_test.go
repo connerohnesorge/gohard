@@ -3,6 +3,7 @@ package ide
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -509,5 +510,79 @@ func TestImplAfterSynthesis(t *testing.T) {
 	hs, _ := run(a.HardwareLenses(snap, snap, uri("slow.vhd")))
 	if len(ls) == 0 || len(hs) == 0 || ls[0].Span != hs[0].Span {
 		t.Errorf("the build has %v, the hardware %v", ls, hs)
+	}
+}
+
+// TestImplStaleProject: a build is also old when gohard.yaml changed, or
+// when a file that it was not made from is in the design now; a file
+// that has nothing to do with it changes nothing.
+func TestImplStaleProject(t *testing.T) {
+	yaml := []byte("standard: \"2008\"\n")
+	stale := func(yaml []byte, more project) bool {
+		t.Helper()
+		p := built(t, "slow", "up5k")
+		r := record(t, p, "up5k")
+		r.Inputs = append(r.Inputs, impl.NewInput(impl.File{
+			Path: "gohard.yaml", Role: impl.RoleConfig, Data: yaml}))
+		p[".gohard/impl/up5k/record.json"] = marshal(t, r)
+		p["gohard.yaml"] = []byte("standard: \"2008\"\n")
+		maps.Copy(p, more)
+		n := 0
+		ls := lensTitles(snapshotOf(t, p, nil), "slow.vhd")
+		for _, l := range ls {
+			if strings.HasSuffix(l, staleNote) {
+				n++
+			}
+		}
+		if len(ls) == 0 || n != 0 && n != len(ls) {
+			t.Fatalf("%d of %d lenses are stale", n, len(ls))
+		}
+		return n > 0
+	}
+	arch := func(entity string) project {
+		return project{"later.vhd": []byte("architecture later of " +
+			entity + " is\nbegin\nend architecture;\n")}
+	}
+	other := []byte("entity other is end entity;\n")
+	for _, c := range []struct {
+		name string
+		yaml []byte
+		more project
+		want bool
+	}{
+		{"as it was", yaml, nil, false},
+		{"another gohard.yaml", []byte("standard: \"2019\"\n"), nil, true},
+		{"gohard.yaml is new", nil, nil, true},
+		{"an unrelated file", yaml, project{"other.vhd": other}, false},
+		{"another architecture", yaml, arch("mixer"), true},
+	} {
+		if got := stale(c.yaml, c.more); got != c.want {
+			t.Errorf("%s: stale is %t", c.name, got)
+		}
+	}
+}
+
+// TestImplLateBound: only the worst late registers get a diagnostic.
+func TestImplLateBound(t *testing.T) {
+	p := built(t, "slow", "up5k")
+	r := record(t, p, "up5k")
+	if len(r.Late) == 0 {
+		t.Fatal("no late register")
+	}
+	one := r.Late[0]
+	for i := range 3 * maxLate {
+		one.Net = "n" + strconv.Itoa(i)
+		one.Signal = one.Net
+		r.Late = append(r.Late, one)
+	}
+	p[".gohard/impl/up5k/record.json"] = marshal(t, r)
+	n := 0
+	for _, d := range implDiags(snapshotOf(t, p, nil)) {
+		if strings.Contains(d, " impl/late-register ") {
+			n++
+		}
+	}
+	if n != maxLate {
+		t.Errorf("%d diagnostics of %d late registers", n, len(r.Late))
 	}
 }

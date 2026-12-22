@@ -753,8 +753,9 @@ tool, and it reads a new record when the client reports the file.
 `approximate` marks a place that was found by the name of a signal,
 which is all that the GHDL plugin of Yosys leaves.
 
-The record has the hash of every input. Once one differs, also in an
-unsaved buffer, everything says `stale (edited since impl)`, and what
+The record has the hash of every input, `gohard.yaml` included. Once one
+differs, also in an unsaved buffer, or a file that was added is part of
+the design, everything says `stale (edited since impl)`, and what
 points into the edited file is not shown at all. An input the server does
 not read, such as a constraint file outside the project, is named after
 `not compared:`.

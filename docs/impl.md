@@ -76,8 +76,11 @@ switch for Gowin.
 ## Results
 
 `.gohard/impl/<target>/` holds everything; `<target>` is the name of the
-target, or the part without one. A run first removes the earlier results, so a folder with a
-record belongs to the build the record describes.
+target, or the part without one. A run first removes the earlier
+results, so a folder with a record belongs to the build the record
+describes. A second run for the same target stops at once with exit code
+2 while the first one builds. A run that was killed leaves a file
+`.running-*`, which the next one asks you to remove.
 
 | File | Contents |
 | --- | --- |
@@ -103,11 +106,14 @@ chain or a shared tile goes back whole or not at all.
 
 nextpnr has no option for this. GoHard hands it two Python programs
 (`lock_place.py`, `lock_route.py`, `lock.txt`) with `--pre-place` and
-`--pre-route`. They choose places and wires only, nextpnr checks each,
-and the netlist is that of a full build.
+`--pre-route`. They choose places and wires only, and the netlist is that
+of a full build. nextpnr does not check a wire it is given, so the
+programs ask it for each step whether it is free, and GoHard looks
+through the routed design for a wire that goes through a used LUT or to
+the wrong input of one.
 
 The build is a full one, and `incremental.full` in the record says why,
-when there is no build before or it was for another part, when more than
+when there is no build before or it was for another part or seed, when more than
 30 % of the cells would move, or when nextpnr finds no way to place or
 route the rest. The result depends on the build before, so for equal bytes
 build in full. Do that for a release too.
@@ -125,7 +131,10 @@ to 34 (nextpnr 0.11.1, one thread, seed 1):
 
 * All 21 iCE40 bitstreams did what the simulator says for at least 5000
   cycles, and nextpnr gave the same bytes when run again.
-* No decoder checks the ECP5 bitstreams; only their netlists are compared.
+* **Nothing has checked that an incremental ECP5 bitstream works.** No
+  decoder reads it; only the placed netlist, which does not show a wrong
+  wire, was compared with that of a full build. `gohard impl` says so in
+  its last line.
 * The other edits changed too much and were built in full. Subtracting in
   each lane, for one, renames 559 of 4737 cells, and with their neighbours
   that is more than 30 %.
@@ -146,7 +155,7 @@ it. The Go type is `impl.Record`.
 | `target`, `top`, `generics` | name of the target in `gohard.yaml` (or of the folder), top entity, `NAME=VALUE` overrides |
 | `part` | `name`, `family` (`ice40`, `ecp5`, `gowin`), `device`, `package`, and `speed` and `chip` where they apply |
 | `frontend`, `seed`, `threads` | how it was built |
-| `inputs` | `path`, `role` (such as `vhdl`, `constraints`), `library`, `sha256` of each input; the record is stale when one differs |
+| `inputs` | `path`, `role` (such as `vhdl`, `constraints`, `config` for `gohard.yaml`), `library`, `sha256` of each input (of an empty file if there is no `gohard.yaml`); the record is stale when one differs |
 | `tools`, `commands` | name and reported version of each program; each command line |
 | `incremental` | with `--incremental` only: `base` (the `placed_sha256` of the build before), `cells_kept` of `cells`, `arcs_kept` of `arcs`, or `full`, why nothing was kept |
 | `bitstream` | `path` in this folder, `size`, `sha256` |

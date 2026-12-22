@@ -67,6 +67,10 @@ type Input struct {
 // RoleReport is the role of a report that a record was made from.
 const RoleReport = "report"
 
+// RoleConfig is the role of gohard.yaml, which has the hash of an empty
+// file when there is none.
+const RoleConfig = "config"
+
 // NewInput is the entry of f in the record.
 func NewInput(f File) Input {
 	return Input{Path: f.Path, Role: f.Role, Library: f.Library,

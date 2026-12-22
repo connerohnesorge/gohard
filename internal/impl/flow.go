@@ -43,6 +43,9 @@ type Options struct {
 	// Constraints are .pcf, .lpf, .cst or .sdc files, as the family
 	// wants them.
 	Constraints []File
+	// Config is gohard.yaml, for the record only: a build is stale when
+	// it changed.
+	Config []File
 	// AllowUnconstrained lets nextpnr choose pins (iCE40 and ECP5).
 	AllowUnconstrained bool
 	Seed               int
@@ -160,8 +163,8 @@ func (f *flow) run(ctx context.Context) (*Record, []diag.Diagnostic,
 		Top: f.Top, Generics: append([]string{}, plan.Generics...),
 		Part: Describe(f.Part), Frontend: f.Frontend.Name(), Seed: f.Seed,
 		Threads: f.Threads, Inputs: []Input{}}
-	for _, in := range append(slices.Clone(plan.Inputs),
-		f.Constraints...) {
+	for _, in := range slices.Concat(plan.Inputs, f.Constraints,
+		f.Config) {
 		rec.Inputs = append(rec.Inputs, NewInput(in))
 	}
 	if err := f.mappedTop(plan); err != nil {

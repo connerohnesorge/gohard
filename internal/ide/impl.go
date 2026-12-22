@@ -43,11 +43,14 @@ type build struct {
 	*impl.Record
 	// changed are the inputs with another text now, or none.
 	changed map[string]bool
+	// rewired reports that the design is of other files now: one that
+	// was added has a unit of it.
+	rewired bool
 	// unchecked are the inputs the server does not read.
 	unchecked []string
 }
 
-func (b build) stale() bool { return len(b.changed) > 0 }
+func (b build) stale() bool { return len(b.changed) > 0 || b.rewired }
 
 // note adds what a reader has to know about the age of b to s.
 func (b build) note(s string) string {
@@ -68,7 +71,8 @@ type records struct {
 }
 
 // builds returns the records of snap, by target.
-func (a *Analyzer) builds(snap *server.Snapshot) []build {
+func (a *Analyzer) builds(an *Analysis) []build {
+	snap := an.Snap
 	a.records.mu.Lock()
 	defer a.records.mu.Unlock()
 	byRel := map[string]*server.Document{}
@@ -96,6 +100,10 @@ func (a *Analyzer) builds(snap *server.Snapshot) []build {
 				continue // the record is what it said
 			}
 			d, ok := byRel[in.Path]
+			if in.Role == impl.RoleConfig {
+				d, _ = snap.ConfigDocument()
+				ok = d != nil
+			}
 			switch {
 			case ok && d.SHA256() != in.SHA256,
 				!ok && readable(in.Path):
@@ -104,6 +112,7 @@ func (a *Analyzer) builds(snap *server.Snapshot) []build {
 				b.unchecked = append(b.unchecked, in.Path)
 			}
 		}
+		b.rewired = an.otherFiles(r)
 		out = append(out, b)
 	}
 	a.records.byID = now
@@ -125,15 +134,15 @@ func (a *Analyzer) implDiagnostics(an *Analysis,
 	ds []server.FileDiagnostics,
 ) []server.FileDiagnostics {
 	var add []diag.Diagnostic
-	for _, b := range a.builds(an.Snap) {
+	for _, b := range a.builds(an) {
 		for _, p := range b.CriticalPaths {
 			if d, ok := b.failing(an, p); ok && p.Fails() {
 				add = append(add, d)
 			}
 		}
-		for i, l := range b.Late {
+		for _, l := range b.Late[:min(len(b.Late), maxLate)] {
 			sp, ok := b.first(l.Spans)
-			if i == maxLate || !ok {
+			if !ok {
 				continue
 			}
 			d := diag.New(diag.ImplLateRegister, name(l.Signal, l.Net),
@@ -328,6 +337,39 @@ func mhz(v float64) string { return strconv.FormatFloat(v, 'f', 2, 64) }
 type hierarchies struct {
 	mu    sync.Mutex
 	byTop map[string]map[string]*hier.Instance
+	// files are the paths of the files of each top.
+	files map[string]map[string]bool
+}
+
+// otherFiles reports that the top of r needs other VHDL files than r was
+// built from.
+func (an *Analysis) otherFiles(r *impl.Record) bool {
+	was := map[string]bool{}
+	for _, in := range r.Inputs {
+		if in.Role == "vhdl" {
+			was[in.Path] = true
+		}
+	}
+	top := strings.ToLower(r.Top)
+	in := an.instances(top)[top]
+	if in == nil || in.Entity.Unit == nil || len(was) == 0 {
+		return false // a netlist, or an input that is gone
+	}
+	h := an.tops
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	now, ok := h.files[top]
+	if !ok {
+		now = map[string]bool{}
+		for _, f := range impl.Files(an.Result, in.Entity.Unit) {
+			now[f.Path] = true
+		}
+		if h.files == nil {
+			h.files = map[string]map[string]bool{}
+		}
+		h.files[top] = now
+	}
+	return !maps.Equal(was, now)
 }
 
 func (an *Analysis) instances(top string) map[string]*hier.Instance {
@@ -373,7 +415,7 @@ func (a *Analyzer) CodeLens(snap *server.Snapshot, uri string,
 			return nil
 		}
 		var out []server.Lens
-		for _, b := range a.builds(an.Snap) {
+		for _, b := range a.builds(an) {
 			out = append(out, b.lenses(an, path)...)
 		}
 		slices.SortStableFunc(out, func(x, y server.Lens) int {
@@ -520,7 +562,7 @@ func (a *Analyzer) implHover(an *Analysis, q server.Query,
 	}
 	line, col := d.File.Lines.LineCol(d.Span.Start)
 	out := *h
-	for _, b := range a.builds(an.Snap) {
+	for _, b := range a.builds(an) {
 		if b.changed[d.File.Path] {
 			continue
 		}
@@ -558,7 +600,7 @@ func (a *Analyzer) CriticalPaths(snap *server.Snapshot, target string,
 ) server.Task[[]server.TimingPath] {
 	return Query(a, snap, func(an *Analysis) []server.TimingPath {
 		var out []server.TimingPath
-		for _, b := range a.builds(an.Snap) {
+		for _, b := range a.builds(an) {
 			if target != "" && target != b.Target {
 				continue
 			}
@@ -638,7 +680,7 @@ func (a *Analyzer) pathActions(an *Analysis, uri string, r server.Span,
 			max(s.Line, s.EndLine) >= from
 	}
 	var out []server.CodeAction
-	for _, b := range a.builds(an.Snap) {
+	for _, b := range a.builds(an) {
 		if b.changed[path] || !slices.ContainsFunc(b.CriticalPaths,
 			func(p impl.Path) bool {
 				return slices.ContainsFunc(p.Hops, func(h impl.Hop) bool {

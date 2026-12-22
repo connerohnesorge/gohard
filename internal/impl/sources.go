@@ -87,6 +87,9 @@ func hasPorts(ent *sema.Decl) bool {
 		func(d *sema.Decl) bool { return d.Kind == sema.DeclPort })
 }
 
+// Files are the files the design unit top needs, as in Design.
+func Files(r *sema.Result, top *sema.Unit) []File { return files(r, top) }
+
 // files is the transitive closure of the files top depends on, each
 // file after the files it depends on. A component stands for the entity
 // of its name, also in a generate alternative that the default generics
