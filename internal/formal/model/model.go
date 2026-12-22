@@ -16,7 +16,8 @@ type Reset uint8
 const (
 	// ResetFirst: active first, then free like every other input.
 	ResetFirst Reset = iota
-	// ResetOnce: active first, then never again.
+	// ResetOnce: active first, for as long as it has to be or longer,
+	// then never again.
 	ResetOnce
 	// ResetFree: free from the start; nothing is inferred.
 	ResetFree
@@ -260,6 +261,7 @@ type builder struct {
 	doms     []domain
 	domOf    map[domKey]int
 	frees    map[freeKey]ts.Node
+	released map[bit]ts.Node // ResetOnce: see reset
 	names    map[string]int
 	looped   map[int]bool // the inputs that are values of loops
 
@@ -292,7 +294,8 @@ func newBuilder(d *rtl.Design, o Options,
 		assign: make([][]rtl.SigBit, len(m.Nets)),
 		tris:   map[rtl.NetID][]triDriver{},
 		memOf:  map[rtl.CellID]int{}, domOf: map[domKey]int{},
-		frees: map[freeKey]ts.Node{}, names: map[string]int{},
+		frees: map[freeKey]ts.Node{}, released: map[bit]ts.Node{},
+		names:  map[string]int{},
 		looped: map[int]bool{},
 		in:     make([]ts.Node, len(m.Nets)),
 	}

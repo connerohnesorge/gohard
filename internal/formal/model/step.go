@@ -57,9 +57,8 @@ type plan struct {
 //     the state depends on the inputs only by which resets were active
 //     and which are now: a pulse and the value of the step. If one
 //     changes at the very moment of an edge, that is the same as before
-//     it (released) or after it (activated), unless the edge samples
-//     the input or an assumption without a clock ties it to others
-//     (seen): then the edge has its own value of it.
+//     it (released) or after it (activated), unless seen says that
+//     it matters: then the edge has its own value of it.
 //  6. No property reads the clock. So every value it has between two
 //     edges it has in a step with the inputs of that moment.
 //
@@ -137,19 +136,7 @@ func (b *builder) plan() plan {
 		}
 	}
 	need(!p.cycle || !b.races(f, p.clock, len(p.pulses) > 1))
-	at := b.operands(f, func(int) bool { return true })
-	for _, id := range b.props {
-		c := b.m.Cell(id)
-		if c.Kind == rtl.Assume && !b.watches(id) {
-			at = append(at, f.sig(c.S, id, "s"), f.sig(c.A, id, "a"))
-		}
-	}
-	seen := b.reads(at...)
-	for _, x := range p.still {
-		if seen[x.input] {
-			p.seen = append(p.seen, x)
-		}
-	}
+	p.seen = b.seen(f, p.still)
 	// 6.
 	p.edge = len(b.props) > 0
 	for _, id := range b.props {
@@ -177,6 +164,58 @@ func (b *builder) plan() plan {
 		}
 	}
 	return p
+}
+
+// seen returns those of the inputs, which are asynchronous resets, for
+// which a change at the very moment of a clock edge may do what no
+// change before or after it does. For all others
+//
+//   - a release at the edge is one before it: it changes no state, as
+//     the registers that the input resets have nothing else that sets
+//     them without a clock, and the edge does not sample the input;
+//   - an activation at the edge is one after it: all else samples what
+//     was before the edge in both, and the values that the registers
+//     have in between are seen by no clock, reset, latch or assumption.
+func (b *builder) seen(f *frame, still []bit) (out []bit) {
+	at := b.operands(f, func(int) bool { return true })
+	var quick []ts.Node // what notices a value in between
+	for i := range b.doms {
+		quick = append(quick, f.level(i))
+	}
+	for i := range b.latches {
+		quick = append(quick, f.latch(i))
+	}
+	for _, id := range b.props {
+		c := b.m.Cell(id)
+		if c.Kind == rtl.Assume && !b.watches(id) {
+			quick = append(quick, f.sig(c.S, id, "s"),
+				f.sig(c.A, id, "a"))
+		}
+	}
+	for i := range b.elems {
+		e := &b.elems[i]
+		if e.read >= 0 {
+			continue
+		}
+		r := b.m.Cell(e.cell).Reg
+		if r.Reset != rtl.ResetAsync && r.Reset != rtl.ResetLoad {
+			continue
+		}
+		rst := f.active(e.cell)
+		if _, _, direct := b.direct(rst); !direct {
+			quick = append(quick, rst)
+		}
+		if r.Reset == rtl.ResetLoad {
+			quick = append(quick, f.sig(r.Load, e.cell, "load"))
+		}
+	}
+	all, reads := b.soft(quick...), b.reads(append(at, quick...)...)
+	for _, x := range still {
+		if all || reads[x.input] {
+			out = append(out, x)
+		}
+	}
+	return out
 }
 
 // samplesOf returns the operands of the samples.
@@ -637,9 +676,15 @@ func (b *builder) reset(rs []reset, edges []ts.Node) (started ts.Node) {
 			Srcs: s.Inputs[r.input].Srcs,
 		})
 		if b.o.Reset == ResetOnce {
+			// It may be active for longer than it has to be.
+			off := b.state("$released."+
+				ts.BitName(name, r.bit.bit,
+					s.Width(s.Inputs[r.input].Node)), "0", nil, 0)
+			s.SetNext(off, s.Or(off, s.And(started, s.Not(on))))
+			b.released[r.bit] = off
 			s.Constraints = append(s.Constraints, ts.Named{
 				Name: name + " is released",
-				Node: s.Not(s.And(started, on)),
+				Node: s.Not(s.And(off, on)),
 				Srcs: s.Inputs[r.input].Srcs,
 			})
 		}
@@ -658,18 +703,28 @@ func (b *builder) cycle(p plan) (*Model, error) {
 	started := b.reset(p.resets, []ts.Node{s.Bool(true)})
 	low := b.set(b.in, clock, s.Bool(false))
 	b.legal()
-	// A reset that is never active again has no pulse either.
-	pulses := slices.DeleteFunc(slices.Clone(p.pulses), func(x bit) bool {
-		return b.o.Reset == ResetOnce && slices.ContainsFunc(p.resets,
-			func(r reset) bool { return r.bit == x })
-	})
 	in := low
 	pulse := map[bit]ts.Node{}
-	for _, x := range pulses {
+	for _, x := range p.pulses {
 		v := &s.Inputs[x.input]
 		pulse[x] = b.input(ts.BitName(v.Name, x.bit,
 			s.Width(v.Node))+".pulse", 1, ts.Pulse, v.Srcs, 0)
 		in = b.set(in, x, pulse[x])
+		if off, ok := b.released[x]; ok {
+			// Until its release it is active all the time.
+			r := p.resets[slices.IndexFunc(p.resets,
+				func(r reset) bool { return r.bit == x })]
+			on := pulse[x]
+			if r.low {
+				on = s.Not(on)
+			}
+			s.Constraints = append(s.Constraints, ts.Named{
+				Name: ts.BitName(v.Name, x.bit, s.Width(v.Node)) +
+					" has no pulse", Srcs: v.Srcs,
+				Node: s.And(s.Not(s.And(off, on)),
+					s.Or(on, s.Not(b.activeInput(r)))),
+			})
+		}
 	}
 	if p.start {
 		b.presample(b.origin(low, p, pulse))
@@ -677,7 +732,7 @@ func (b *builder) cycle(p plan) (*Model, error) {
 		b.presample(low)
 	}
 	f := b.start(low)
-	if len(pulses) > 0 {
+	if len(p.pulses) > 0 {
 		g, _ := b.settle(nil, 0, b.start(in))
 		f = b.after(g, low)
 	}
@@ -714,18 +769,25 @@ func (b *builder) change(p plan, started ts.Node) []ts.Node {
 		y := b.input(name, 1, ts.Pulse, v.Srcs, 0)
 		was := s.Slice(v.Node, x.bit, 1)
 		in = b.set(in, x, y)
-		if slices.ContainsFunc(p.resets, func(r reset) bool {
+		i := slices.IndexFunc(p.resets, func(r reset) bool {
 			return r.bit == x
-		}) {
-			// The reset sequence says what it is: see reset.
-			free := started
-			if b.o.Reset == ResetOnce {
-				free = s.Bool(false)
-			}
-			s.Constraints = append(s.Constraints, ts.Named{
-				Name: name, Srcs: v.Srcs, Node: s.Or(free, s.Eq(y, was)),
-			})
+		})
+		if i < 0 {
+			continue
 		}
+		// The reset sequence says what it is: see reset.
+		free := started
+		if off, ok := b.released[x]; ok {
+			on := y
+			if p.resets[i].low {
+				on = s.Not(y)
+			}
+			free = s.And(started, s.Not(on))
+			s.SetNext(off, s.Or(s.States[s.Expr(off).Lo].Next, free))
+		}
+		s.Constraints = append(s.Constraints, ts.Named{
+			Name: name, Srcs: v.Srcs, Node: s.Or(free, s.Eq(y, was)),
+		})
 	}
 	return in
 }

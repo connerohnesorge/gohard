@@ -29,8 +29,8 @@
 // see the inputs of time 0, those are free inputs of the first step too.
 //
 // An asynchronous reset may also change at the very moment of the edge.
-// If a register samples it there, or an assumption without a clock reads
-// it, its value at the edge is another free input. With Options.Still
+// If that can do what no change before or after the edge does, as when a
+// register samples it, its value at the edge is another free input. With Options.Still
 // both encodings leave such runs out.
 //
 // Within an instant, registers may clock or reset each other. Every
@@ -66,6 +66,6 @@
 // monitors (rtl.AttrMonitor) keep their power-up value: they begin when
 // the reset ends, and so do assumptions with a clock. A register has its
 // reset value only if this sequence brings it there. Afterwards the
-// resets are free inputs (Reset). A reset that an assumption reads is
+// resets are free inputs, or with ResetOnce over at some later time. A reset that an assumption reads is
 // left to that assumption.
 package model

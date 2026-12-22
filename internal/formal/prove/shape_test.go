@@ -143,6 +143,15 @@ var oddShapes = []struct {
   end process;
   m : assume always a = '0';
   p : assert {w = '0' or z = '0'};`, model.Options{}},
+	{"the only reset is longer than it has to be", `
+  process (clk, rst) begin
+    if rst = '1' then q <= '0'; elsif rising_edge(clk) then q <= '1'; end if;
+  end process;
+  process (clk) begin
+    if rising_edge(clk) then v1 <= v1(0) & not v1(1); end if;
+  end process;
+  p : assert always (q = '1' or v1 /= "01");`,
+		model.Options{Reset: model.ResetOnce, KeepInit: true}},
 }
 
 // TestShapes: what these designs do is not proved away.
@@ -185,6 +194,24 @@ end;
 					p.Reason, want)
 			}
 		}
+	}
+	// No register samples rst here. But its release alone changes w,
+	// which q then loads only at an edge at the same moment.
+	r := read(t, "top", text(shapeHead+`
+  process (clk, rst) begin
+    if rst = '1' then q <= '1'; elsif rising_edge(clk) then q <= not w;
+    end if;
+  end process;
+  process (clk, rst, q) begin
+    if rst = '1' then w <= '1'; elsif q = '1' then w <= '0';
+    elsif rising_edge(clk) then w <= '0'; end if;
+  end process;
+  p : assert always q = '1';
+end;
+`)).run(t, prove.Options{})
+	if p := &r.Props[0]; p.Status != prove.Unknown ||
+		!strings.Contains(p.Reason, "rst does not change at") {
+		t.Errorf("%v %q", p.Status, p.Reason)
 	}
 }
 

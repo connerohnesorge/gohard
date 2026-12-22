@@ -34,10 +34,12 @@ type states struct {
 	samples []int
 	raw     *cycle.Program
 	resets  []model.ResetInput
-	steps   int
-	props   []rtl.CellID // asserts and covers
-	assumes []rtl.CellID
-	alive   map[string]rtl.NetID
+	// undriven are the nets that got a port: nobody has to clock them.
+	undriven map[string]bool
+	steps    int
+	props    []rtl.CellID // asserts and covers
+	assumes  []rtl.CellID
+	alive    map[string]rtl.NetID
 
 	// bad has the properties that are violated or hit, x whether some
 	// property was unknown in some state. full: every state was seen.
@@ -71,7 +73,8 @@ func explore(t testing.TB, d *rtl.Design, m *model.Model,
 		outer[c.Name] = true
 	}
 	s := &states{d: flat, m: flat.Modules[0], o: o,
-		bad: map[string]string{}, alive: map[string]rtl.NetID{}}
+		bad: map[string]string{}, alive: map[string]rtl.NetID{},
+		undriven: map[string]bool{}}
 	// Every unknown constant of a net becomes a port, so that it takes
 	// both values.
 	for i := 1; i < len(s.m.Nets); i++ {
@@ -79,6 +82,7 @@ func explore(t testing.TB, d *rtl.Design, m *model.Model,
 		if len(n.Assign) == 1 && n.Assign[0].Net == 0 &&
 			strings.Trim(string(n.Assign[0].Const), "x-") == "" {
 			n.Assign = nil
+			s.undriven[n.Name] = true
 			s.m.Ports = append(s.m.Ports,
 				rtl.Port{Net: rtl.NetID(i), Dir: rtl.In})
 		}
@@ -233,6 +237,9 @@ func (s *states) cone(x rtl.Sig) map[rtl.NetID]bool {
 
 func (s *states) onlyInputs(x rtl.Sig) bool {
 	for n := range s.cone(x) {
+		if s.undriven[s.m.Net(n).Name] {
+			return false
+		}
 		for i := range s.m.Cells {
 			c := &s.m.Cells[i]
 			if c.Y == n && (c.Kind == rtl.Dff || c.Kind == rtl.Latch) {
@@ -300,8 +307,10 @@ func product(vs [][]rtl.Const, f func([]rtl.Const) error) error {
 // A place is a settled state: the values of the inputs, elements and
 // memory words, and how far the reset sequence is.
 type place struct {
-	vals  string
-	edges string // per free clock, the edges so far
+	vals string
+	// edges has the edges so far of every free clock, and for every
+	// reset 1 if it is over for good.
+	edges string
 	from  int
 	alive map[string]bool
 	ticks []int // the free clocks that ticked on the way here
@@ -380,12 +389,15 @@ func (s *states) search(limit int) error {
 	arrive := func(m *cycle.Machine, from int, edges string,
 		ticks []int,
 	) error {
-		for _, r := range s.resets {
+		for i, r := range s.resets {
 			n := s.m.FindNet(r.Net)
 			on := m.Get(n).Bit(r.Bit) == rtl.Zero == r.Low
-			if started := s.over(edges); !started && !on ||
-				started && on && s.o.Reset == model.ResetOnce {
+			at := len(s.clocks) + i
+			if !on && !s.over(edges) || on && edges[at] == '1' {
 				return nil
+			}
+			if !on && s.o.Reset == model.ResetOnce {
+				edges = edges[:at] + "1" + edges[at+1:]
 			}
 		}
 		started := s.over(edges)
@@ -462,7 +474,7 @@ func (s *states) search(limit int) error {
 			}
 		}
 	}
-	none := strings.Repeat("0", len(s.clocks))
+	none := strings.Repeat("0", len(s.clocks)+len(s.resets))
 	err := product(all, func(at []rtl.Const) error {
 		m := s.p.New()
 		load(m, at)
