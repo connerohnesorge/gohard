@@ -1,6 +1,6 @@
--- GoHard simulation debugger for nvim-dap (#68, prototype): registers
--- the `gohard` adapter, which runs `gohard dap` over stdio, and a
--- launch configuration for VHDL buffers. nvim-dap
+-- GoHard simulation debugger for nvim-dap (#68, #74): registers the
+-- `gohard` adapter, which runs `gohard dap` over stdio, and launch
+-- configurations for VHDL buffers. nvim-dap
 -- (https://github.com/mfussenegger/nvim-dap) must be installed; this
 -- module only configures it.
 --
@@ -10,7 +10,12 @@
 --
 -- Then :DapToggleBreakpoint on a statement and :DapContinue. Stepping
 -- back (:lua require('dap').step_back()) and reverse continue work
--- too. The adapter analyzes the project of the configuration's cwd
+-- too. :GoHardDebug sends the debugger's own commands, which nvim-dap's
+-- REPL takes as well:
+--   :GoHardDebug watch q = '1'   a data breakpoint on the signal q
+--   :GoHardDebug why q           what set q, and when
+--   :GoHardDebug help            the rest
+-- The adapter analyzes the project of the configuration's cwd
 -- (the folder Neovim was started in by default), like `gohard check`.
 
 local M = {}
@@ -20,13 +25,55 @@ local M = {}
 ---@field testbench? string      testbench to run; asked for when nil
 ---@field seed? integer          simulation seed (default 0)
 ---@field stopOnEntry? boolean   stop at the first statement (false)
+---@field stopAtEnd? boolean     stop at the end of the run (false)
+---@field granularity? string    what a step goes by: statement (the
+---default), process, delta or time
 
 M.defaults = {
   cmd = { 'gohard', 'dap' },
   testbench = nil,
   seed = 0,
   stopOnEntry = false,
+  stopAtEnd = false,
+  granularity = 'statement',
 }
+
+--- The debugger's commands, for completion; the adapter's `help`
+--- describes them.
+M.commands = {
+  'help', 'why', 'cone', 'watch', 'unwatch', 'granularity', 'step',
+  'back', 'goto', 'at', 'start', 'end', 'fork',
+}
+
+--- command runs a command of the debugger (or shows a signal or
+--- variable) in the current frame and passes its answer to fn, which
+--- by default shows it in a notification.
+---@param text string
+---@param fn? fun(answer?: string, err?: string)
+function M.command(text, fn)
+  fn = fn or function(answer, err)
+    vim.notify(err or answer or '',
+      err and vim.log.levels.ERROR or vim.log.levels.INFO)
+  end
+  local ok, dap = pcall(require, 'dap')
+  local session = ok and dap.session() or nil
+  if not session or session.config.type ~= 'gohard' then
+    fn(nil, 'gohard.dap: no GoHard debug session')
+    return
+  end
+  local frame = session.current_frame
+  session:request('evaluate', {
+    expression = text,
+    context = 'repl',
+    frameId = frame and frame.id or nil,
+  }, function(err, resp)
+    if err then
+      fn(nil, err.message or tostring(err))
+    else
+      fn(resp.result)
+    end
+  end)
+end
 
 ---@param opts? gohard.DapOptions
 function M.setup(opts)
@@ -65,6 +112,32 @@ function M.setup(opts)
     testbench = testbench,
     seed = o.seed,
     stopOnEntry = o.stopOnEntry,
+    stopAtEnd = o.stopAtEnd,
+    granularity = o.granularity,
+  })
+  table.insert(dap.configurations.vhdl, {
+    type = 'gohard',
+    request = 'launch',
+    name = 'GoHard: open a finished trace',
+    cwd = '${workspaceFolder}',
+    trace = function()
+      return vim.fn.input('Trace: ', '.gohard/traces/', 'file')
+    end,
+    granularity = o.granularity,
+  })
+  vim.api.nvim_create_user_command('GoHardDebug', function(a)
+    M.command(a.args)
+  end, {
+    nargs = '+',
+    desc = 'A command of the GoHard debugger (help lists them)',
+    complete = function(lead, line)
+      if line:match('^%s*%S+%s+%S*$') == nil then
+        return {}
+      end
+      return vim.tbl_filter(function(c)
+        return vim.startswith(c, lead)
+      end, M.commands)
+    end,
   })
 end
 

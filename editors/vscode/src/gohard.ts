@@ -75,6 +75,40 @@ export function serverCommand(path: string | undefined): {
   return { command: command === '' ? 'gohard' : command, args: ['lsp'] };
 }
 
+/** The debugger type the extension contributes (#74). */
+export const debugType = 'gohard';
+
+/** debugCommand returns the command line of the debug adapter for the
+ * gohard.path setting: `gohard dap`. */
+export function debugCommand(path: string | undefined): {
+  command: string;
+  args: string[];
+} {
+  return { command: serverCommand(path).command, args: ['dap'] };
+}
+
+/** debugConfiguration completes a configuration before a session
+ * starts. One with no type, request and name is VS Code's "Run and
+ * Debug" without a launch.json: in a VHDL file it debugs the project's
+ * only testbench, elsewhere undefined starts nothing. */
+export function debugConfiguration<
+  C extends { type?: string; request?: string; name?: string },
+>(config: C, language: string | undefined): C | undefined {
+  if (config.type || config.request || config.name) {
+    return config;
+  }
+  if (language !== 'vhdl') {
+    return undefined;
+  }
+  return {
+    ...config,
+    type: debugType,
+    request: 'launch',
+    name: 'GoHard: debug testbench',
+    stopOnEntry: true,
+  };
+}
+
 /** copyText returns the text to copy to the clipboard for the result of
  * a server command, or undefined. */
 export function copyText(command: string, result: unknown): string | undefined {

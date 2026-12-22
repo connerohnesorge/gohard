@@ -24,7 +24,7 @@ type editor struct {
 }
 
 // editors are nvim-dap, whose user types commands in the REPL
-// (:GohardWatch does the same), and VS Code, whose user picks "Break on
+// (:GoHardDebug does the same), and VS Code, whose user picks "Break on
 // Value Change" in the Variables view.
 var editors = []editor{
 	{"nvim-dap", map[string]any{"clientID": "neovim",

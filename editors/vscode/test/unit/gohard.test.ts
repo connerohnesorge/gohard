@@ -6,6 +6,9 @@ import { test } from 'node:test';
 import {
   copyReproCommand,
   copyText,
+  debugCommand,
+  debugConfiguration,
+  debugType,
   forwardedKeys,
   Inspected,
   restartServerCommand,
@@ -106,4 +109,43 @@ test('package.json contributes the commands the extension registers', () => {
     (c: { command: string }) => c.command,
   );
   assert.deepEqual(ids, [restartServerCommand, showOutputCommand]);
+});
+
+test('debugCommand runs gohard dap from gohard.path', () => {
+  assert.deepEqual(debugCommand(''), { command: 'gohard', args: ['dap'] });
+  assert.deepEqual(debugCommand('/opt/gohard'), {
+    command: '/opt/gohard',
+    args: ['dap'],
+  });
+});
+
+test('debugConfiguration fills in only an empty configuration', () => {
+  assert.deepEqual(debugConfiguration({}, 'vhdl'), {
+    type: debugType,
+    request: 'launch',
+    name: 'GoHard: debug testbench',
+    stopOnEntry: true,
+  });
+  assert.equal(debugConfiguration({}, 'c'), undefined);
+  assert.equal(debugConfiguration({}, undefined), undefined);
+  const own = { type: debugType, request: 'launch', name: 'x', trace: 't' };
+  assert.equal(debugConfiguration(own, 'c'), own);
+});
+
+test('package.json contributes the debugger', () => {
+  assert.deepEqual(manifest.contributes.breakpoints, [{ language: 'vhdl' }]);
+  const [d, ...rest] = manifest.contributes.debuggers;
+  assert.equal(rest.length, 0);
+  assert.equal(d.type, debugType);
+  assert.ok(manifest.activationEvents.includes('onDebugResolve:' + debugType));
+  const launch = d.configurationAttributes.launch.properties;
+  const configurations = [
+    ...d.initialConfigurations,
+    ...d.configurationSnippets.map((s: { body: unknown }) => s.body),
+  ];
+  for (const c of configurations) {
+    for (const key of Object.keys(c)) {
+      assert.ok(['type', 'request', 'name'].includes(key) || launch[key], key);
+    }
+  }
 });

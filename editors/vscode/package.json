@@ -1,7 +1,7 @@
 {
   "name": "gohard",
   "displayName": "GoHard",
-  "description": "VHDL language server: diagnostics, navigation, formatting, semantic tokens and testbench code lenses from gohard lsp.",
+  "description": "VHDL language server: diagnostics, navigation, formatting, semantic tokens and testbench code lenses from gohard lsp, and a time-travel testbench debugger.",
   "version": "2.0.0",
   "publisher": "connerohnesorge",
   "license": "MPL-2.0",
@@ -17,7 +17,8 @@
   "categories": [
     "Programming Languages",
     "Linters",
-    "Formatters"
+    "Formatters",
+    "Debuggers"
   ],
   "keywords": [
     "vhdl",
@@ -30,7 +31,9 @@
     "vscode": "^1.91.0"
   },
   "main": "./out/src/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onDebugResolve:gohard"
+  ],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
@@ -79,6 +82,102 @@
       {
         "id": "inactive",
         "description": "Code in an inactive conditional analysis branch."
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "vhdl"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "gohard",
+        "label": "GoHard",
+        "languages": [
+          "vhdl"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "testbench": {
+                "type": "string",
+                "description": "The testbench to run. Empty: the project's only testbench."
+              },
+              "seed": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The simulation seed, as --seed takes it. Default: simulation.seed."
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "default": false,
+                "description": "Stop at the first statement of the run."
+              },
+              "stopAtEnd": {
+                "type": "boolean",
+                "default": false,
+                "description": "Stop at the end of the run, to step back from there."
+              },
+              "granularity": {
+                "type": "string",
+                "enum": [
+                  "statement",
+                  "process",
+                  "delta",
+                  "time"
+                ],
+                "default": "statement",
+                "description": "What a step goes by. The debug console's granularity command changes it."
+              },
+              "trace": {
+                "type": "string",
+                "description": "Open this finished trace (.gohard/traces/NAME.trace) instead of running a testbench."
+              },
+              "repro": {
+                "type": "string",
+                "description": "Debug the run this repro file records, a fork included."
+              },
+              "cwd": {
+                "type": "string",
+                "description": "The project folder. Default: the workspace folder."
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "gohard",
+            "request": "launch",
+            "name": "GoHard: debug testbench",
+            "testbench": "",
+            "stopOnEntry": true
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "GoHard: debug testbench",
+            "description": "Run a testbench under the debugger",
+            "body": {
+              "type": "gohard",
+              "request": "launch",
+              "name": "GoHard: debug ${1:tb}",
+              "testbench": "${1:tb}",
+              "stopOnEntry": true
+            }
+          },
+          {
+            "label": "GoHard: open a finished trace",
+            "description": "Go back from the end of a run that is over",
+            "body": {
+              "type": "gohard",
+              "request": "launch",
+              "name": "GoHard: open trace",
+              "trace": ".gohard/traces/${1:tb-0}.trace"
+            }
+          }
+        ]
       }
     ],
     "commands": [
