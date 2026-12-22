@@ -62,7 +62,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
--- With 27 lanes more than half of an HX8K, with 64 of an LFE5U-25F, for
+-- With 27 lanes 55 % of an HX8K, with 40 42 % of an LFE5U-25F, for
 -- the incremental runs of gohard impl (#89).
 entity lanes is
   generic (N : positive := 27);

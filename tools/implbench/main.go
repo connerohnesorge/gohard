@@ -12,7 +12,7 @@
 //   - Quality: the incremental build loses at most 5 % fmax;
 //   - Determinism: the same incremental run again gives the same bytes.
 //
-// With -ecp5 it measures an LFE5U-25F that is 43 % full instead. There
+// With -ecp5 it measures an LFE5U-25F that is 42 % full instead. There
 // is no decoder for its bitstreams, so only the placed netlist is
 // compared. With -stress it takes random cells out of what a build
 // before says, which breaks carry chains and shared tiles anywhere, and
@@ -191,8 +191,11 @@ func (b *bench) edit(g group, base string, e edit, i int) (row, error) {
 		return r, err
 	}
 	r.kept = *inc.Incremental
-	r.fmax, r.fullFmax = inc.Clocks[0].AchievedMHz,
-		full.Clocks[0].AchievedMHz
+	// A design whose registers are all in a DSP block has no fmax.
+	if len(inc.Clocks) > 0 && len(full.Clocks) > 0 {
+		r.fmax, r.fullFmax = inc.Clocks[0].AchievedMHz,
+			full.Clocks[0].AchievedMHz
+	}
 
 	// nextpnr alone, again: its time, and the same bytes.
 	runs := 1
@@ -247,17 +250,20 @@ func (b *bench) edit(g group, base string, e edit, i int) (row, error) {
 }
 
 // impl runs gohard impl. A clock that misses its constraint is no
-// failure here.
+// failure here, but then there has to be a new record.
 func (b *bench) impl(dir string, g group, more ...string) (time.Duration,
 	error,
 ) {
 	if g.Generic != "" {
 		more = append(more, "--generic", g.Generic)
 	}
+	name := filepath.Join(dir, impl.Dir, g.Target, "record.json")
+	before, _ := os.ReadFile(name)
 	args := append([]string{"impl", "--target", g.Target}, more...)
 	d, _, err := command(dir, b.gohard, args...)
 	if err != nil {
-		if _, bad := record(dir, g.Target); bad == nil {
+		after, bad := os.ReadFile(name)
+		if bad == nil && !bytes.Equal(before, after) {
 			return d, nil
 		}
 	}
@@ -466,32 +472,31 @@ func logic(name string) (map[string]cell, error) {
 		return nil, fmt.Errorf("%s: %d modules", name, len(d.Modules))
 	}
 	out := map[string]cell{}
-	for _, m := range d.Modules {
-		driver := map[string]string{}
-		names := slices.Sorted(maps.Keys(m.Cells))
-		for _, n := range names {
-			c := m.Cells[n]
-			for _, p := range slices.Sorted(maps.Keys(c.Connections)) {
-				for _, x := range c.Connections[p] {
-					if c.Directions[p] == "output" {
-						driver[fmt.Sprint(x)] = n + "." + p
-					}
+	cells := d.Modules[slices.Sorted(maps.Keys(d.Modules))[0]].Cells
+	driver := map[string]string{}
+	names := slices.Sorted(maps.Keys(cells))
+	for _, n := range names {
+		c := cells[n]
+		for _, p := range slices.Sorted(maps.Keys(c.Connections)) {
+			for _, x := range c.Connections[p] {
+				if c.Directions[p] == "output" {
+					driver[fmt.Sprint(x)] = n + "." + p
 				}
 			}
 		}
-		for _, n := range names {
-			c := m.Cells[n]
-			c.drivers = map[string]string{}
-			for _, p := range slices.Sorted(maps.Keys(c.Connections)) {
-				for _, x := range c.Connections[p] {
-					if c.Directions[p] != "output" {
-						c.drivers[p] += " " + driver[fmt.Sprint(x)]
-					}
+	}
+	for _, n := range names {
+		c := cells[n]
+		c.drivers = map[string]string{}
+		for _, p := range slices.Sorted(maps.Keys(c.Connections)) {
+			for _, x := range c.Connections[p] {
+				if c.Directions[p] != "output" {
+					c.drivers[p] += " " + driver[fmt.Sprint(x)]
 				}
 			}
-			c.Connections = nil // the numbers depend on the order
-			out[n] = c
 		}
+		c.Connections = nil // the numbers depend on the order
+		out[n] = c
 	}
 	return out, nil
 }
@@ -586,6 +591,9 @@ func load() string {
 }
 
 func (r row) loss() float64 {
+	if r.fullFmax == 0 {
+		return 0
+	}
 	return 100 * (r.fullFmax - r.fmax) / r.fullFmax
 }
 
@@ -618,26 +626,33 @@ func (b *bench) summary() int {
 	wrong, full, slow := 0, 0, 0
 	for _, r := range b.rows {
 		n, m = max(n, r.n), max(m, r.m)
-		losses = append(losses, r.loss())
-		if r.loss() > 5 {
-			slow++
-		}
 		if len(r.bad) > 0 {
 			wrong++
 		}
+		// A full build loses nothing, which says nothing.
 		if r.kept.Full != "" {
 			full++
+		} else if r.fullFmax > 0 {
+			losses = append(losses, r.loss())
+		}
+		if r.loss() > 5 {
+			slow++
 		}
 	}
-	if len(losses) == 0 {
+	if len(b.rows) == 0 {
 		fmt.Fprintln(b.out, "no edits")
 		return 2
 	}
 	slices.Sort(losses)
 	fmt.Fprintf(b.out, "%d edits, %d wrong, %d built in full; N at most "+
-		"%s s, M at most %s s; fmax loss median %.1f %%, worst %.1f %%, "+
-		"%d above 5 %%\n", len(b.rows), wrong, full, seconds(n),
-		seconds(m), losses[len(losses)/2], losses[len(losses)-1], slow)
+		"%s s, M at most %s s", len(b.rows), wrong, full, seconds(n),
+		seconds(m))
+	if len(losses) > 0 {
+		fmt.Fprintf(b.out, "; fmax loss of the others median %.1f %%, "+
+			"worst %.1f %%, %d above 5 %%", losses[len(losses)/2],
+			losses[len(losses)-1], slow)
+	}
+	fmt.Fprintln(b.out)
 	if wrong > 0 {
 		return 1
 	}
