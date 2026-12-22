@@ -95,7 +95,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 1 | `internal/formal/sat` | the deterministic, budgeted, incremental CDCL solver of the formal engine | #85 |
 | 2 | `internal/formal/proof` | proof certificates and the checker that validates them without trusting the engine or the solver; imports `aig` and `sat` | #85 |
 | 3 | `internal/formal/mc` | the model checker: BMC, k-induction and IC3/PDR as a portfolio of pure jobs | #85 |
-| 6 | `internal/impl` | `gohard impl`: the open FPGA flow (GHDL, Yosys, nextpnr, the packers) through `env.Executor` behind the `impl.Frontend` interface (VHDL, RTLIL or an already mapped netlist), and the implementation record; `impl/replay` records and replays the tool runs for tests, `impl/reports` makes a record from the reports of Quartus or Gowin EDA (#90); see [impl.md](impl.md) | #84 |
+| 6 | `internal/impl` | `gohard impl`: the open FPGA flow (GHDL, Yosys, nextpnr, the packers) through `env.Executor` behind the `impl.Frontend` interface (VHDL, RTLIL or an already mapped netlist), and the implementation record; `impl/replay` records and replays the tool runs for tests, `impl/reports` makes a record from the reports of Quartus or Gowin EDA (#90), `incremental.go` keeps places and wires of the build before (#89); see [impl.md](impl.md) | #84 |
 | 7 | `internal/simdbg` | the simulation debugger: breakpoints, data breakpoints, stepping forward and back by replay from `simrun.Checkpoint`s, causes, forks and finished traces; see [Debugger](#debugger-68-74) | #68, #74 |
 | 7 | `internal/dap` | the Debug Adapter Protocol state machine of `gohard dap` over a `simdbg.Session` or `simdbg.Post`, and its console commands | #68, #74 |
 | 7 | `internal/ide` | LSP features as pure functions of a snapshot | #25 |
@@ -115,7 +115,7 @@ mapping (#34), which must also count those files before `check` reports
 `elab`, `sim`, `trace` and `repro` are not in #4's package list; they are
 the homes for #35, #36 and #29. Tools live under `tools/`: `tools/detlint`
 (#30) and the developer-only `tools/oracle` (#8, #88),
-`tools/constraintoracle` (#82), `tools/formalbench` (#85) and `tools/icesim` (#94, #107: does an
+`tools/constraintoracle` (#82), `tools/formalbench` (#85), `tools/implbench` (#89) and `tools/icesim` (#94, #107: does an
 iCE40 bitstream do what the simulator says), plus generators.
 
 ## The env doors (#29)
