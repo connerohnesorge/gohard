@@ -155,6 +155,7 @@ func TestCheck(t *testing.T) {
 `)
 	files := map[string]string{
 		"b/ok.pcf":   "set_io clk 35\nset_io led[0] 11\nset_io led[1] 37\n",
+		"b/i.pcf":    "set_io clk 35\n",
 		"b/bad.pcf":  "set_io clk 35\nset_io led[0] 99\n",
 		"b/t.sdc":    "create_clock -period 83.3 [get_ports clk]\n",
 		"b/junk.xz":  "junk",
@@ -174,6 +175,7 @@ func TestCheck(t *testing.T) {
   d: {top: blinky, board: nope}
   e: {top: other.blinky, part: GW1N-LV1QN48C6/I5, chipdb: b/junk.xz}
   f: {top: blinky, part: 5CSEBA6U23I7}
+  g: {top: blinky, board: icebreaker, constraints: [b/i.pcf, b/gone.pcf]}
 `)
 	ts, ds := Check(l, cfg, res)
 	var got []string
@@ -200,6 +202,9 @@ func TestCheck(t *testing.T) {
 			"project has no entity other.blinky",
 		"gohard.yaml:6:59 constraint/unreadable cannot read b/junk.xz: " +
 			parts.ErrChipDB.Error(),
+		// b/gone.pcf may place led, so g reports nothing else.
+		"gohard.yaml:8:62 constraint/unreadable cannot read " +
+			"b/gone.pcf: it does not exist",
 		"top.vhd:3:3 constraint/unconstrained-port led[1] has no pin " +
 			"in target b",
 	}
@@ -207,13 +212,13 @@ func TestCheck(t *testing.T) {
 		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"),
 			strings.Join(want, "\n"))
 	}
-	if len(ts) != 6 || ts[0].Board == nil || ts[0].Entity == nil ||
+	if len(ts) != 7 || ts[0].Board == nil || ts[0].Entity == nil ||
 		len(ts[0].Files) != 2 || ts[0].Part.Device != "up5k" ||
 		ts[1].Files[0].Path != "b/bad.pcf" {
 		t.Errorf("targets: %+v", ts)
 	}
 	// Without an analysis only syntax, pins and paths are checked.
-	if _, ds := Check(l, cfg, nil); len(ds) != 6 {
+	if _, ds := Check(l, cfg, nil); len(ds) != 7 {
 		t.Errorf("without VHDL: %v", ds)
 	}
 	if _, _, err := Resolve(config.Target{Part: "iCE40"}); !errors.Is(

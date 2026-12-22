@@ -56,16 +56,9 @@ func (a *Analyzer) targets(an *Analysis, cfg config.Config,
 		if a.opts.Files == nil {
 			ts[i].ChipDB = config.Folder{} // a replay has no disk
 		}
-		ts[i].Constraints = nil
 		for _, f := range t.Constraints {
-			d, ok := constraintDoc(snap, f.Path)
-			if ok {
+			if d, ok := constraintDoc(snap, f.Path); ok {
 				an.consURI[target.Clean(f.Path)] = d.URI
-			}
-			// The server does not read files outside the root.
-			if rel := rootRelative(snap.Root, f.Path); ok ||
-				rel != ".." && !strings.HasPrefix(rel, "../") {
-				ts[i].Constraints = append(ts[i].Constraints, f)
 			}
 		}
 	}
@@ -79,6 +72,11 @@ func (a *Analyzer) targets(an *Analysis, cfg config.Config,
 		if constraint.FormatOf(p) == constraint.FormatNone &&
 			a.opts.Files != nil {
 			return target.FSReader(a.opts.Files, snap.Root)(p)
+		}
+		// The server does not read files outside the root.
+		if rel := rootRelative(snap.Root, p); rel == ".." ||
+			strings.HasPrefix(rel, "../") {
+			return nil, target.ErrSkipped
 		}
 		return nil, fs.ErrNotExist
 	}
@@ -112,6 +110,11 @@ func (an *Analysis) site(uri string) (site, bool) {
 	return out, out.f != nil
 }
 
+// top is the top entity with the names of the file.
+func (s site) top() *constraint.Top {
+	return s.t.Top.For(s.f.Format, s.t.Part.Family)
+}
+
 // lookup returns the port that k names, and its declaration; the
 // declaration is nil when there is none.
 func (s site) lookup(k constraint.Constraint) (constraint.Match,
@@ -120,7 +123,7 @@ func (s site) lookup(k constraint.Constraint) (constraint.Match,
 	if s.t.Top == nil || k.Pattern || k.Port.Text == "" {
 		return constraint.Match{Port: -1}, nil
 	}
-	m := s.t.Top.Lookup(k.Port.Text)
+	m := s.top().Lookup(k.Port.Text)
 	if m.Port < 0 {
 		return m, nil
 	}
@@ -155,7 +158,7 @@ func (an *Analysis) constraintHover(q server.Query) *server.Hover {
 	if h == nil {
 		return nil
 	}
-	p := s.t.Top.Ports[m.Port]
+	p := s.top().Ports[m.Port]
 	if m.Status == constraint.Found && m.Bit >= 0 {
 		h.Markdown = "`" + p.Net(m.Bit) + "` is `" + p.Element(m.Bit) +
 			"`\n\n" + h.Markdown
@@ -375,7 +378,8 @@ func (an *Analysis) renamePort(q server.Query, newName string,
 	name := constraint.NetName(strings.TrimSpace(newName))
 	at := map[string][]server.Edit{}
 	for _, u := range an.usesOf(d) {
-		if strings.ContainsAny(name, " \t\"{}[]$;") ||
+		if strings.ContainsAny(name, " \t\"{}[]$;#") ||
+			strings.Contains(name, "//") ||
 			strings.HasPrefix(name, `\`) && u.f.Format.Tcl() {
 			return server.Renamed{Refused: "cannot rename " + d.Text +
 				": " + u.f.Path + " cannot name " + name}
@@ -421,7 +425,7 @@ func (s site) complete(off int) []server.CompletionItem {
 		if s.t.Top == nil {
 			return nil
 		}
-		for _, p := range s.t.Top.Ports {
+		for _, p := range s.top().Ports {
 			for bit, n := range p.Nets() {
 				c.add(n, compVariable, p.Mode+" "+p.Element(bit)+
 					placed(func(k constraint.Constraint) string {
@@ -477,17 +481,18 @@ func (an *Analysis) constraintFixes(s site, r server.Span,
 	if s.t.Top == nil {
 		return nil
 	}
+	top := s.top()
 	for _, k := range s.f.Constraints {
 		if k.Port.Start > r.End || r.Start > k.Port.End || k.Pattern ||
 			k.Net || k.Port.Text == "" {
 			continue
 		}
 		name := ""
-		switch m := s.t.Top.Lookup(k.Port.Text); m.Status {
+		switch m := top.Lookup(k.Port.Text); m.Status {
 		case constraint.NoPort:
-			name = s.t.Top.Suggest(k.Port.Text)
+			name = top.Suggest(k.Port.Text)
 		case constraint.WrongCase, constraint.NotVector:
-			name = s.t.Top.Ports[m.Port].Net(max(m.Bit, 0))
+			name = top.Ports[m.Port].Net(max(m.Bit, 0))
 		}
 		a := server.CodeAction{Title: "Change " + k.Port.Text + " to " +
 			name, Kind: server.ActionQuickFix, Preferred: true,

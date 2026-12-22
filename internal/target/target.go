@@ -24,6 +24,10 @@ import (
 // project root, or absolute.
 type Reader func(path string) ([]byte, error)
 
+// ErrSkipped is what a Reader returns for a constraint file it does not
+// read by design; there is no diagnostic for it.
+var ErrSkipped = errors.New("not read")
+
 // maxFile bounds a file FSReader reads; the largest chip database is
 // 5 MB compressed.
 const maxFile = 50_000_000
@@ -68,6 +72,8 @@ type Target struct {
 	Top    *constraint.Top
 
 	notClock func(port int) bool
+	// incomplete reports that a constraint file is missing from Files.
+	incomplete bool
 }
 
 // Resolve returns the part a target names, and its board if it names
@@ -119,6 +125,7 @@ func (l *Loader) Load(t config.Target) (*Target, []diag.Diagnostic) {
 				config.Reason(err))
 		}
 	}
+	read := 0
 	for _, f := range t.Constraints {
 		format := constraint.FormatOf(f.Path)
 		if format == constraint.FormatNone {
@@ -128,14 +135,19 @@ func (l *Loader) Load(t config.Target) (*Target, []diag.Diagnostic) {
 			continue
 		}
 		src, err := l.Read(f.Path)
+		if errors.Is(err, ErrSkipped) {
+			continue
+		}
 		if err != nil {
 			report(f.Pos, diag.ConstraintUnreadable, f.Path,
 				config.Reason(err))
 			continue
 		}
+		read++
 		out.Files = append(out.Files, constraint.Parse(Clean(f.Path),
 			format, src))
 	}
+	out.incomplete = read < len(t.Constraints)
 	return out, ds
 }
 
@@ -192,8 +204,8 @@ func (t *Target) Bind(res *sema.Result) []diag.Diagnostic {
 // Check compares the files with the ports and the part.
 func (t *Target) Check() []diag.Diagnostic {
 	return constraint.Check(constraint.Input{Target: t.Config.Name,
-		Files: t.Files, Top: t.Top, Part: t.Part,
-		NotClock: t.notClock})
+		Files: t.Files, Incomplete: t.incomplete, Top: t.Top,
+		Part: t.Part, NotClock: t.notClock})
 }
 
 // Check loads, binds and checks every target of cfg.

@@ -271,7 +271,8 @@ func TestConstraintRename(t *testing.T) {
 		"set_io Bt 10\n") {
 		t.Errorf("extended: %s %s", r.Refused, got)
 	}
-	for _, c := range [][2]string{{"btn", `\a b\`}, {"clk", `\a-b\`},
+	for _, c := range [][2]string{{"btn", `\a b\`}, {"btn", `\a#b\`},
+		{"clk", `\a//b\`}, {"clk", `\a-b\`},
 		{"btn", "led"}, {"btn", "1x"}} {
 		r, _ := run(a.Rename(find(t, an, "pins/ice.pcf", c[0], 0), c[1]))
 		if r.Refused == "" || len(r.Edits) > 0 {
@@ -344,5 +345,54 @@ func TestConstraintFixes(t *testing.T) {
 		if got != c[2] || len(as) > 1 {
 			t.Errorf("%s: %+v", c[1], as)
 		}
+	}
+}
+
+// TestConstraintOutside: the server does not read a constraint file
+// outside the root, so it cannot say which ports have no pin.
+func TestConstraintOutside(t *testing.T) {
+	p := constraintProject()
+	p["gohard.yaml"] = []byte("targets:\n  ice: {top: blinky, board: " +
+		"icebreaker, constraints: [pins/ice.pcf, ../more.pcf]}\n")
+	p["pins/ice.pcf"] = []byte("set_io clk 35\nset_io btm 10\n")
+	var got []string
+	for _, fd := range analyze(t, snapshotOf(t, p, nil)).Diagnostics {
+		for _, d := range fd.Diagnostics {
+			got = append(got, d.Path+" "+string(d.Code))
+		}
+	}
+	if want := []string{"pins/ice.pcf constraint/unknown-port"}; !slices.
+		Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+// TestConstraintVendorIndex: a .qsf names a bit by its VHDL index, a
+// .pcf by its position, and the editor follows each.
+func TestConstraintVendorIndex(t *testing.T) {
+	a := New(Options{ToolVersion: "test"})
+	p := constraintProject()
+	p["gohard.yaml"] = []byte("targets:\n  q: {top: blinky, part: " +
+		"5CSEBA6U23I7, constraints: [a.qsf]}\n")
+	p["a.qsf"] = []byte("set_location_assignment PIN_1 -to led[0]\n" +
+		"set_location_assignment PIN_2 -to \n")
+	an := analyze(t, snapshotOf(t, p, nil))
+	h, _ := run(a.Hover(find(t, an, "a.qsf", "led", 0)))
+	if h == nil || !strings.HasPrefix(h.Markdown,
+		"`led[0]` is `led(0)`") {
+		t.Errorf("hover: %+v", h)
+	}
+	q := find(t, an, "a.qsf", "-to ", 1)
+	q.Offset += len("-to ")
+	items, _ := run(a.Completion(q))
+	found := false
+	for _, it := range items {
+		if it.Label == "led[0]" {
+			found = strings.Contains(it.Detail, "led(0)") &&
+				strings.Contains(it.Detail, "at pin 1")
+		}
+	}
+	if !found {
+		t.Errorf("completion: %+v", items)
 	}
 }
