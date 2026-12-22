@@ -278,5 +278,8 @@ func (t proofTask) result(rep *check.Report) server.ProofResult {
 	}
 	out.Report = server.NewProofReport(t.top, out.Properties, out.Run)
 	out.Report.InitialValues = rep.Initial
+	if rep.Ends {
+		out.Report.Assumptions = check.MayEnd
+	}
 	return out
 }

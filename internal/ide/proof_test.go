@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/check"
 	"github.com/connerohnesorge/gohard/v2/internal/server"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 	"github.com/connerohnesorge/gohard/v2/internal/wcp/wcptest"
@@ -305,5 +306,37 @@ func TestProveOnSave(t *testing.T) {
 		if len(c.since(0, "window/logMessage")) != logs {
 			t.Error("the same text is proved again")
 		}
+	}
+}
+
+// TestProofAssumptions: the log says when it is not known whether the
+// assumptions let a run go on for ever.
+func TestProofAssumptions(t *testing.T) {
+	const text = `library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+entity top is
+  port (clk, a : in std_logic; y : out std_logic);
+end;
+architecture rtl of top is
+  signal n : unsigned(31 downto 0) := x"00000000";
+  default clock is rising_edge(clk);
+begin
+  process (clk) begin if rising_edge(clk) then n <= n + 1; end if;
+  end process;
+  y <= n(31) and a;
+  m : assume always n /= x"ffffffff" or a = '1';
+  p : assert always y = '0' or a = '1';
+end;
+`
+	p := project{"top.vhd": []byte(text), "gohard.yaml": []byte(
+		"formal:\n  on_save: true\n  on_save_depth: 3\n")}
+	c := newEditor(t, clientEnv(p, simenv.Options{}))
+	c.open(topURI, text)
+	c.deliver(`{"jsonrpc":"2.0","method":"textDocument/didSave",` +
+		`"params":{"textDocument":{"uri":"` + topURI + `"}}}`)
+	logs := strings.Join(c.since(0, "window/logMessage"), "\n")
+	if !strings.Contains(logs, check.MayEnd) {
+		t.Error(logs)
 	}
 }

@@ -334,7 +334,9 @@ func (c *checker) alive() (string, error) {
 	return "", nil
 }
 
-const endlessBudget = 20_000_000
+// endlessBudget does not follow the options: a small budget must not
+// hide a contradiction. The editor answers nothing meanwhile.
+const endlessBudget = 4_000_000
 
 // endless decides whether some run goes on for ever under the
 // assumptions, with every clock running. Only what they read counts.

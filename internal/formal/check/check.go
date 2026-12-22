@@ -177,6 +177,10 @@ type Finding struct {
 	Diagnostic *diag.Diagnostic
 }
 
+// MayEnd says what Report.Ends means for the proofs.
+const MayEnd = "the assumptions may contradict each other after some " +
+	"steps; a proof covers the steps before"
+
 // Report is the result of a check.
 type Report struct {
 	Findings []Finding // in the order of the design

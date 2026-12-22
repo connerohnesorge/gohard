@@ -51,6 +51,9 @@ type ProofReport struct {
 	// InitialValues says whether the proofs relied on declared initial
 	// values and why; "" without a proof.
 	InitialValues string `json:"initialValues,omitempty"`
+	// Assumptions warns that they may contradict each other after some
+	// steps, "" if it is known that they do not.
+	Assumptions string `json:"assumptions,omitempty"`
 }
 
 // ProofState is one property of a ProofReport.
@@ -249,9 +252,13 @@ func (s *State) proofDone(o *out, w work, d proofDone) {
 		if s.root != "" && len(d.res.Files) > 0 {
 			o.do(WriteProof{Root: s.root, Files: s.proofFiles(d.res.Files)})
 		}
-		s.log(o, LogInfo, "proved "+d.top.Name+": "+
-			countStatuses(d.res.Report.Properties)+
-			"; declared initial values are "+d.res.Report.InitialValues)
+		text := "proved " + d.top.Name + ": " +
+			countStatuses(d.res.Report.Properties) +
+			"; declared initial values are " + d.res.Report.InitialValues
+		if d.res.Report.Assumptions != "" {
+			text += "; " + d.res.Report.Assumptions
+		}
+		s.log(o, LogInfo, text)
 		s.publishAll(o)
 		s.refreshLenses(o)
 	}
