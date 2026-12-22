@@ -102,10 +102,14 @@ const (
 	Event
 	// End: one trace ends before the other.
 	End
+	// Width: a signal has another number of elements in the other trace,
+	// so none of its values agree (every mode but Exact, where each
+	// change is a difference).
+	Width
 )
 
 var kindNames = [...]string{Value: "value", Driver: "driver",
-	Event: "event", End: "end"}
+	Event: "event", End: "end", Width: "width"}
 
 func (k Kind) String() string { return kindNames[k] }
 
@@ -177,6 +181,11 @@ type differ struct {
 	ofA, ofB [][]int
 	touched  []int
 	mark     []bool
+	// openA and openB are the elements of each signal that no slice of a
+	// name map covers, for a signal that has pairs.
+	openA, openB [][]int
+	// wide are the signals with the same name that differ in width.
+	wide [][2]int
 }
 
 // pair is two signals to compare. conv takes the value of b to a's type,
@@ -217,7 +226,9 @@ func Run(a, b *trace.Reader, o Options) (*Report, error) {
 	case o.Clock != "":
 		err = d.sampled()
 	default:
-		err = d.settled()
+		if err = d.widths(nil, nil); err == nil {
+			err = d.settled()
+		}
 	}
 	if err != nil && !errors.Is(err, errStop) {
 		return nil, err
@@ -259,6 +270,32 @@ func (d *differ) ends() error {
 	}
 	return d.report(Divergence{Kind: End, Time: min(a, b),
 		A: Side{Time: a}, B: Side{Time: b}})
+}
+
+// widths reports the signals that differ in width: of the streams of the
+// samplers x and y, if they are given.
+func (d *differ) widths(x, y *sampler) error {
+	for _, w := range d.wide {
+		a, b := &d.a.t.Signals[w[0]], &d.b.t.Signals[w[1]]
+		if x != nil && x.sig < 0 && a.Stream != x.stream ||
+			y != nil && y.sig < 0 && b.Stream != y.stream {
+			continue
+		}
+		text := func(t *trace.Trace, s *trace.Signal, i int) Side {
+			n := 1
+			if t.SignalType(i).Kind == trace.Array {
+				n = s.Len()
+			}
+			return Side{Signal: s.Path,
+				Value: fmt.Sprintf("%d elements", n)}
+		}
+		if err := d.report(Divergence{Kind: Width,
+			A: text(d.a.t, a, w[0]),
+			B: text(d.b.t, b, w[1])}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // touch marks the pairs of a signal of a (or b) for comparison.
@@ -324,7 +361,7 @@ func (d *differ) equal(p *pair, va, vb trace.Value) bool {
 	}
 	v, ok := p.conv.Value(from)
 	if !ok {
-		return fromX && p.conv.Unknown(from)
+		return fromX && p.conv.Matches(from, to)
 	}
 	m := p.conv.TargetBits()
 	if d.o.Mode < Gold || m == "" || !v.Observed() {

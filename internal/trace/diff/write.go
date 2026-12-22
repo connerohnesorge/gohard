@@ -80,6 +80,15 @@ func (r *Report) text(s *strings.Builder, d *Divergence) {
 			when(d.A.Time), when(d.B.Time))
 		return
 	}
+	if d.Kind == Width {
+		what := d.A.Signal
+		if d.B.Signal != what {
+			what += " and " + d.B.Signal
+		}
+		fmt.Fprintf(s, "%s: the widths differ (a %s, b %s)\n", what,
+			d.A.Value, d.B.Value)
+		return
+	}
 	if r.Mode == Exact {
 		at += fmt.Sprintf(" delta %d", d.Delta)
 	}

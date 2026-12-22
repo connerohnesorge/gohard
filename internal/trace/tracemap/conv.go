@@ -19,8 +19,13 @@ type Conv struct {
 	lo, n    int // the elements of the target, all of them by default
 	sliced   bool
 	codes    map[string]trace.Value
-	fb, tb   string // BitsOf the types
+	pairs    [][2]trace.Value // the codes, in order
+	fb, tb   string           // BitsOf the types
 }
+
+// ErrWidth is in the error of NewConv for two signals that differ in the
+// number of their elements only.
+var ErrWidth = errors.New("the widths differ")
 
 // Slice returns the first element of signal s that m covers and their
 // number; ok is false when m's slice is not in the range of s.
@@ -89,7 +94,7 @@ func NewConv(from *trace.Trace, i int, to *trace.Trace, k int,
 	switch {
 	case c.fb != "" && c.tb != "":
 		if nf != c.n {
-			return nil, bad
+			return nil, fmt.Errorf("%w: %w", ErrWidth, bad)
 		}
 		return c, nil
 	case c.fb != "" || c.tb != "":
@@ -102,8 +107,7 @@ func NewConv(from *trace.Trace, i int, to *trace.Trace, k int,
 			return nil, bad
 		}
 		return c, nil
-	case (c.ft.Kind == trace.Array) != (c.tt.Kind == trace.Array) ||
-		nf != c.n:
+	case (c.ft.Kind == trace.Array) != (c.tt.Kind == trace.Array):
 		return nil, bad
 	}
 	a, b := c.ft, c.tt
@@ -112,6 +116,9 @@ func NewConv(from *trace.Trace, i int, to *trace.Trace, k int,
 	}
 	if a.Kind != b.Kind || a.Kind == trace.Enum && !shares(a, b) {
 		return nil, bad
+	}
+	if nf != c.n {
+		return nil, fmt.Errorf("%w: %w", ErrWidth, bad)
 	}
 	return c, nil
 }
@@ -145,6 +152,7 @@ func (c *Conv) addCodes(m *trace.NameMap, nf int) error {
 				x.RTL, c.tt.Name)
 		}
 		c.codes[x.Value] = v
+		c.pairs = append(c.pairs, [2]trace.Value{u, v})
 	}
 	return nil
 }
@@ -157,11 +165,30 @@ func fits(t *trace.Type, v trace.Value, n int) bool {
 // TargetBits is BitsOf the type of the target.
 func (c *Conv) TargetBits() string { return c.tb }
 
-// Unknown reports whether v, a value of the source, has a bit that is U,
-// X, W or -.
-func (c *Conv) Unknown(v trace.Value) bool {
-	return c.fb != "" && v.Observed() &&
-		slices.ContainsFunc(Bits(c.fb, v), IsUnknown)
+// Matches reports whether from, a value of the source, is to, a value of
+// the target, when an unknown bit of from (IsUnknown) matches any value.
+// It is for a value that Value cannot convert because of such a bit: the
+// others must still agree.
+func (c *Conv) Matches(from, to trace.Value) bool {
+	if c.fb == "" || !from.Observed() || !to.Observed() {
+		return false
+	}
+	have := Bits(c.fb, from)
+	agree := func(want []byte) bool {
+		return slices.EqualFunc(have, want, func(x, y byte) bool {
+			return IsUnknown(x) || Strong(x) == Strong(y)
+		})
+	}
+	switch {
+	case c.pairs != nil:
+		return slices.ContainsFunc(c.pairs, func(p [2]trace.Value) bool {
+			return p[1].Equal(to) && agree(Bits(c.fb, p[0]))
+		})
+	case c.tb != "":
+		return agree(Bits(c.tb, to))
+	}
+	want, ok := position(c.tt, to, len(have))
+	return ok && agree(want)
 }
 
 // IsUnknown reports whether the std_ulogic character c is a value that
@@ -215,6 +242,9 @@ func (c *Conv) Part(v trace.Value) trace.Value {
 	}
 	return trace.Value{Elems: v.Elems[c.lo : c.lo+c.n]}
 }
+
+// Sliced reports whether the conversion covers a slice of the target.
+func (c *Conv) Sliced() bool { return c.sliced }
 
 // Range returns the first element of the target the conversion covers
 // and their number.

@@ -157,6 +157,9 @@ func (d *differ) sampled() error {
 	if err := d.sameClock(x, y); err != nil {
 		return err
 	}
+	if err := d.widths(x, y); err != nil {
+		return err
+	}
 	for {
 		at, okA, err := x.next()
 		if err != nil {

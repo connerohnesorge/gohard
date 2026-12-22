@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 	"github.com/connerohnesorge/gohard/v2/internal/trace/tracemap"
@@ -44,6 +45,15 @@ func (d *differ) match() error {
 		c, err := tracemap.NewConv(from, i, to, k, n)
 		if err != nil && explicit {
 			return fmt.Errorf("%s and %s: %w", n.Signal, n.RTL, err)
+		}
+		if err != nil && errors.Is(err, tracemap.ErrWidth) && !n.Approx &&
+			!n.Sliced && d.o.Mode != Exact {
+			w := [2]int{k, i}
+			if rev {
+				w = [2]int{i, k}
+			}
+			d.wide = append(d.wide, w)
+			return nil
 		}
 		if err != nil {
 			skip(err.Error())
@@ -176,20 +186,90 @@ func (d *differ) index() error {
 		d.ofB[p.b] = append(d.ofB[p.b], i)
 	}
 	d.rep.Signals = len(d.pairs)
-	only := func(t *trace.Trace, of [][]int) []string {
+	d.openA = make([][]int, len(d.ofA))
+	d.openB = make([][]int, len(d.ofB))
+	wideA, wideB := map[int]bool{}, map[int]bool{} // lookup only
+	for _, w := range d.wide {
+		wideA[w[0]], wideB[w[1]] = true, true
+	}
+	only := func(t *trace.Trace, of, open [][]int, wide map[int]bool,
+		rtl func(*pair) bool,
+	) []string {
 		var out []string
 		for i := range of {
+			s := &t.Signals[i]
 			if of[i] == nil {
-				out = append(out, t.Signals[i].Path)
+				if !wide[i] {
+					out = append(out, s.Path)
+				}
+				continue
 			}
+			open[i] = d.uncovered(s, of[i], rtl)
+			out = append(out, ranges(s, open[i])...)
 		}
 		return out
 	}
-	d.rep.OnlyA, d.rep.OnlyB = only(d.a.t, d.ofA), only(d.b.t, d.ofB)
-	if len(d.pairs) == 0 && d.o.Mode != Exact &&
+	d.rep.OnlyA = only(d.a.t, d.ofA, d.openA, wideA,
+		func(p *pair) bool { return !p.rev })
+	d.rep.OnlyB = only(d.b.t, d.ofB, d.openB, wideB,
+		func(p *pair) bool { return p.rev })
+	if len(d.pairs)+len(d.wide) == 0 && d.o.Mode != Exact &&
 		len(d.ofA)+len(d.ofB) > 0 {
 		return errors.New("the traces have no signal in common; relate " +
 			"their names with a map file")
 	}
 	return nil
+}
+
+// uncovered returns the elements of s that none of its pairs compares;
+// rtl reports whether s is the side of a pair that may be sliced.
+func (d *differ) uncovered(s *trace.Signal, pairs []int,
+	rtl func(*pair) bool,
+) []int {
+	var has []bool
+	for _, k := range pairs {
+		p := &d.pairs[k]
+		if !rtl(p) || !p.conv.Sliced() {
+			return nil
+		}
+		if has == nil {
+			has = make([]bool, s.Len())
+		}
+		lo, n := p.conv.Range()
+		for i := lo; i < lo+n; i++ {
+			has[i] = true
+		}
+	}
+	var out []int
+	for i, ok := range has {
+		if !ok {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// ranges names the elements of s, which are in ascending order, as
+// slices.
+func ranges(s *trace.Signal, elems []int) []string {
+	at := func(i int) string {
+		if s.Downto {
+			return strconv.FormatInt(s.Left-int64(i), 10)
+		}
+		return strconv.FormatInt(s.Left+int64(i), 10)
+	}
+	to := " to "
+	if s.Downto {
+		to = " downto "
+	}
+	var out []string
+	for i := 0; i < len(elems); {
+		k := i
+		for k+1 < len(elems) && elems[k+1] == elems[k]+1 {
+			k++
+		}
+		out = append(out, s.Path+"("+at(elems[i])+to+at(elems[k])+")")
+		i = k + 1
+	}
+	return out
 }

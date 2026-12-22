@@ -260,7 +260,7 @@ func TestEmbeddedNames(t *testing.T) {
 			t.Fatal(err)
 		}
 		if !r.Same() || r.Signals != 2 ||
-			len(r.OnlyA)+len(r.OnlyB) != 3 {
+			len(r.OnlyA)+len(r.OnlyB) != 4 { // q(1 downto 1) too
 			t.Errorf("%+v", r)
 		}
 	}
@@ -488,6 +488,123 @@ func TestChunks(t *testing.T) {
 		r, err = Run(a, c, o)
 		if err != nil || r.Same() || r.Divergences[0].Time < steps-1 {
 			t.Fatalf("%s: %+v, %v", o.Mode, r, err)
+		}
+	}
+}
+
+// TestUnknownTypes: an unknown bit matches any value of that bit only,
+// also when the other trace gives the signal a type without an X.
+func TestUnknownTypes(t *testing.T) {
+	one := func(decl, v string) *trace.Trace {
+		return decode(t, "gohard-trace 1\ntestbench tb\nend 40\n"+decl+
+			"\n0 0 tb.q "+v+" -\n")
+	}
+	const (
+		slv = "type std_logic logic\ntype vec array std_logic\n" +
+			"signal tb.q vec signal 2 downto 0"
+		bits = "type bit enum '0' '1'\ntype bv array bit\n" +
+			"signal tb.q bv signal 2 downto 0"
+		num   = "type n integer 0 7\nsignal tb.q n signal"
+		state = "type st enum idle run done bad e\nsignal tb.q st signal"
+	)
+	codes, err := tracemap.Parse([]byte("gohard-map 1\nname top.q tb.q " +
+		"code 001 idle code 010 run code 100 done\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		x, decl, y string
+		m          *tracemap.Map
+		same       bool
+	}{
+		{"X01", bits, "[ '1' '0' '1' ]", nil, true},
+		{"X01", bits, "[ '1' '0' '0' ]", nil, false},
+		{"X01", num, "5", nil, true},
+		{"X01", num, "6", nil, false},
+		{"0X1", state, "bad", nil, true},
+		{"1X0", state, "run", nil, false},
+		{"0X0", state, "run", codes, true},
+		{"X00", state, "run", codes, false},
+		{"0Z1", bits, "[ '0' '1' '1' ]", nil, false},
+	} {
+		a, b := one(slv, c.x), one(c.decl, c.y)
+		if c.m != nil {
+			a = decode(t, strings.ReplaceAll(string(trace.Encode(a)),
+				"tb.q", "top.q"))
+		}
+		for _, p := range []struct {
+			a, b *trace.Trace
+			m    Mode
+			same bool
+		}{{a, b, Gold, c.same}, {b, a, Gate, c.same},
+			{a, b, Gate, false}, {b, a, Gold, false}} {
+			r, err := Traces(p.a, p.b, Options{Mode: p.m, Map: c.m})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r.Same() != p.same {
+				t.Errorf("%s and %s, %s: same is %v", c.x, c.y, p.m,
+					r.Same())
+			}
+		}
+	}
+}
+
+// TestWidths: a signal whose width differs is a difference, not a signal
+// that is left out.
+func TestWidths(t *testing.T) {
+	a := clocked("0 0 tb.q 00 -\n10 0 tb.clk 1 p1\n")
+	b := strings.Replace(strings.Replace(a, "1 downto 0", "2 downto 0",
+		1), "q 00", "q 000", 1)
+	x, y := decode(t, a), decode(t, b)
+	for _, o := range []Options{{Mode: Exact}, {Mode: Settled},
+		{Mode: Gold}, {Mode: Gate}, {Mode: Sampled, Clock: "tb.clk"}} {
+		for _, p := range [][2]*trace.Trace{{x, y}, {y, x}} {
+			r, err := Traces(p[0], p[1], o)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r.Same() {
+				t.Errorf("%s: %+v", o.Mode, r)
+			}
+			if o.Mode == Exact {
+				continue
+			}
+			if r.Divergences[0].Kind != Width || !strings.Contains(
+				r.Text("x", "y"), "tb.q: the widths differ (a ") {
+				t.Errorf("%s: %s", o.Mode, r.Text("x", "y"))
+			}
+		}
+	}
+}
+
+// TestSliceRest: the elements that no slice of a map covers are listed,
+// and in exact mode a change of one is a difference.
+func TestSliceRest(t *testing.T) {
+	m, err := tracemap.Parse([]byte("gohard-map 1\nscope top tb\n" +
+		"name top.q_0 tb.q slice 0 downto 0\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	x := decode(t, clocked("0 0 tb.q 00 -\n10 0 tb.q 10 -\n"))
+	y := decode(t, strings.NewReplacer("tb.q std_logic_vector signal 1 "+
+		"downto 0", "top.q_0 std_logic signal", "tb.", "top.").Replace(
+		head)+"0 0 top.q_0 0 -\n")
+	for _, p := range [][2]*trace.Trace{{x, y}, {y, x}} {
+		r, err := Traces(p[0], p[1], Options{Mode: Settled, Map: m})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if only := fmt.Sprint(r.OnlyA, r.OnlyB); !r.Same() ||
+			!strings.Contains(only, "tb.q(1 downto 1)") {
+			t.Errorf("%+v", r)
+		}
+		r, err = Traces(p[0], p[1], Options{Mode: Exact, Map: m, Max: -1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := show(r); !strings.Contains(got, "value 10/0") {
+			t.Errorf("the change of tb.q(1) is lost:\n%s", got)
 		}
 	}
 }

@@ -67,12 +67,14 @@ func (d *differ) changes(at trace.Time, delta uint32, a, b *cycle) error {
 	for _, x := range []struct {
 		s    *side
 		of   [][]int
+		open [][]int
 		c    *cycle
 		swap bool
-	}{{d.a, d.ofA, a, false}, {d.b, d.ofB, b, true}} {
+	}{{d.a, d.ofA, d.openA, a, false}, {d.b, d.ofB, d.openB, b, true}} {
 		for _, i := range x.c.changed {
 			d.touch(x.of[i])
-			if x.of[i] != nil {
+			if x.of[i] != nil && !moved(x.c.old[i], x.s.cur[i],
+				x.open[i]) {
 				continue
 			}
 			c := &x.s.cur[i].Change
@@ -92,15 +94,15 @@ func (d *differ) changes(at trace.Time, delta uint32, a, b *cycle) error {
 		p := &d.pairs[i]
 		ca, cb := &d.a.cur[p.a], &d.b.cur[p.b]
 		// A change outside the slice is none of p's.
-		moved := func(c *cycle, sig int, now *current, rtl bool) bool {
+		inPair := func(c *cycle, sig int, now *current, rtl bool) bool {
 			old, ok := c.old[sig]
 			if !ok || !old.set || !rtl {
 				return ok
 			}
 			return !p.conv.Part(old.Value).Equal(p.conv.Part(now.Value))
 		}
-		inA := moved(a, p.a, ca, !p.rev)
-		inB := moved(b, p.b, cb, p.rev)
+		inA := inPair(a, p.a, ca, !p.rev)
+		inB := inPair(b, p.b, cb, p.rev)
 		if !inA && !inB {
 			continue
 		}
@@ -145,6 +147,19 @@ func (d *differ) changes(at trace.Time, delta uint32, a, b *cycle) error {
 		}
 	}
 	return nil
+}
+
+// moved reports whether one of the elements elems of an array changed.
+func moved(old, now current, elems []int) bool {
+	if len(elems) == 0 {
+		return false
+	}
+	if !old.set || !old.Value.Observed() || !now.Value.Observed() {
+		return true
+	}
+	return slices.ContainsFunc(elems, func(i int) bool {
+		return !old.Value.Elems[i].Equal(now.Value.Elems[i])
+	})
 }
 
 // sameProcess compares process paths of a and b, after the scopes of the

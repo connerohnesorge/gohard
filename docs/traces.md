@@ -23,8 +23,10 @@ be compared. `--format json` gives the report for programs.
 `sim`, with A as the simulation; they also read `L` as `0` and `H` as
 `1`. `--falling` samples at falling edges. A value that a capture did
 not observe is not compared, and one capture may cover fewer edges than
-the other trace has. Signals that only one trace has are listed; in
-`exact` they are differences.
+the other trace has. Signals that only one trace has are listed, and
+so are the elements that the slices of a map leave out; look at the list
+before you trust a `same`. In `exact` they are differences. A signal with
+another width in the other trace is a difference in every mode.
 
 `-o OUT.fst` writes both traces to one FST file, below the scopes `a` and
 `b`, to look at them together in a waveform viewer.
