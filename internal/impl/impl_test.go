@@ -113,6 +113,17 @@ func FuzzImplResults(f *testing.F) {
 		[]byte(`{"fmax":{"n[0]":{"achieved":1}},"utilization":{"a":{}},`+
 			`"critical_paths":[{"path":[{"type":"clk-to-q"},{"type":`+
 			`"routing","net":"n[1]","to":{"loc":[1]}}]}]}`))
+	f.Add([]byte(`{"modules":{"t":{"ports":{"q":{"bits":[2]}},"cells":`+
+		`{"r":{"type":"SB_DFF","port_directions":{"Q":"output","D":`+
+		`"input"},"connections":{"Q":[2],"D":[2]},"attributes":{`+
+		`"gohard.path":"u.p","src":"a:1.2"}}},"netnames":{"n":{"bits":`+
+		`[2]}}}}}`), []byte(`{"fmax":{"c":{"constraint":1e9}},`+
+		`"utilization":{"a":{}},"critical_paths":[{"from":"posedge c",`+
+		`"to":"posedge c","path":[{"type":"clk-to-q"},{"type":"routing"`+
+		`,"net":"n"},{"type":"setup","delay":1,"to":{"cell":"r_LC",`+
+		`"port":"I0"}}]}],"detailed_net_timings":[{"net":"n","event":`+
+		`"posedge c","endpoints":[{"cell":"r_LC","port":"I0","event":`+
+		`"posedge c","delay":[1,2]}]}]}`))
 	f.Fuzz(func(t *testing.T, netlist, rep []byte) {
 		n, err := parseNetlist(netlist)
 		if err != nil {
@@ -126,8 +137,12 @@ func FuzzImplResults(f *testing.F) {
 			return
 		}
 		l := newLocator(n, []Input{{Path: "a"}}, []Signal{{Name: "n"}})
+		paths := r.paths(l)
+		late, signals := r.registers(l, paths)
 		if _, err := Marshal(&Record{Clocks: r.clocks(l),
-			CriticalPaths: r.paths(l)}); err != nil {
+			CriticalPaths: paths, Late: late, Signals: signals,
+			Instances: n.instances("t", []Instance{{"t", "w.t"},
+				{"t.u", "w.u"}})}); err != nil {
 			t.Fatal(err)
 		}
 	})

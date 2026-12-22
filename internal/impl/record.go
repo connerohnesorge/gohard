@@ -44,6 +44,11 @@ type Record struct {
 	Utilization   []Utilization `json:"utilization"`
 	Clocks        []Clock       `json:"clocks"`
 	CriticalPaths []Path        `json:"critical_paths"`
+	// Late, Instances and Signals are the build seen from the VHDL
+	// (feedback.go, #87).
+	Late      []LateRegister `json:"late_registers"`
+	Instances []InstanceUse  `json:"instances"`
+	Signals   []SignalUse    `json:"signals"`
 }
 
 // Input is one input file. A record is stale when an input no longer
@@ -107,7 +112,72 @@ type Path struct {
 	From    string  `json:"from"`
 	To      string  `json:"to"`
 	DelayNS float64 `json:"delay_ns"`
-	Hops    []Hop   `json:"hops"`
+	// Clock is the net of the clock that captures the path, "" if none
+	// does. RequiredNS is the time the path has and SlackNS what is
+	// left of it, less than zero when the path fails; both are left out
+	// unless one constrained clock launches and captures the path.
+	Clock      string   `json:"clock,omitempty"`
+	RequiredNS *float64 `json:"required_ns,omitempty"`
+	SlackNS    *float64 `json:"slack_ns,omitempty"`
+	// Start and End are the registers at the ends of the path, left out
+	// for an end that is a pin of the device.
+	Start *Register `json:"start,omitempty"`
+	End   *Register `json:"end,omitempty"`
+	Hops  []Hop     `json:"hops"`
+}
+
+// Fails reports whether p is slower than its clock allows.
+func (p Path) Fails() bool { return p.SlackNS != nil && *p.SlackNS < 0 }
+
+// Register is one bit of a register of the mapped netlist.
+type Register struct {
+	Cell string `json:"cell"`
+	// Net is the netlist's name of the output, with the bit.
+	Net string `json:"net"`
+	// Signal is the hierarchical path below the top of the VHDL signal
+	// it is a bit of, or "".
+	Signal string `json:"signal"`
+	// Spans are the VHDL places it comes from; see Hop.Spans.
+	Spans       []Span `json:"spans"`
+	Approximate bool   `json:"approximate,omitempty"`
+}
+
+// LateRegister is a register some bit of which gets its data too late.
+type LateRegister struct {
+	Register
+	Clock string `json:"clock"`
+	// Bits counts the late bits, SlackNS is the worst of them. The
+	// time the register itself needs is not in it, so the real slack is
+	// a little worse.
+	Bits    int     `json:"bits"`
+	SlackNS float64 `json:"slack_ns"`
+}
+
+// InstanceUse is what one instance and everything below it uses.
+type InstanceUse struct {
+	// Path is the instance path from the top entity,
+	// "top.lanes_g(1).u_lane"; Entity is "library.name".
+	Path   string `json:"path"`
+	Entity string `json:"entity"`
+	// Cells are its mapped cells. Partial says that some cells of the
+	// netlist do not say which instance they belong to, so that there
+	// may be more; it is never set for the top.
+	Cells   []CellCount `json:"cells"`
+	Partial bool        `json:"partial,omitempty"`
+}
+
+// SignalUse is a signal that is still a net of the mapped netlist.
+type SignalUse struct {
+	// Signal is its hierarchical path below the top, Span its
+	// declaration.
+	Signal string `json:"signal"`
+	Span   Span   `json:"span"`
+	// Fanout is the number of cell pins and output ports that the bit
+	// with the most of them drives.
+	Fanout int `json:"fanout"`
+	// SlackNS, for a register, is the least slack at its data inputs,
+	// without the time the register itself needs (LateRegister).
+	SlackNS *float64 `json:"slack_ns,omitempty"`
 }
 
 // Hop is one step of a critical path. Type is nextpnr's: "clk-to-q",
@@ -119,6 +189,9 @@ type Hop struct {
 	To      Pin     `json:"to"`
 	// Net is the routed net of a routing hop.
 	Net string `json:"net,omitempty"`
+	// Signal is the path below the top of the VHDL signal that the net
+	// of the hop, or its cell if it has none, is named after, or "".
+	Signal string `json:"signal,omitempty"`
 	// Spans are the VHDL places the hop comes from: those of the net,
 	// else those of the driving cell. Approximate is set when they were
 	// found by matching the net's name to a signal, not from the

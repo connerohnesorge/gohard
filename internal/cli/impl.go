@@ -317,7 +317,7 @@ func implDesign(inv *Invocation, r *diag.Report, cfg config.Config,
 		r.Diagnostics = append(r.Diagnostics, newUsage(err.Error()))
 		return
 	}
-	o.Top, o.Signals = d.Top, d.Signals
+	o.Top, o.Signals, o.Instances = d.Top, d.Signals, d.Instances
 	o.Frontend = impl.VHDL{Files: d.Files, Standard: cfg.Standard,
 		Top: d.Top, Generics: inv.Strings("generic"),
 		Plugin: inv.String("frontend") == "ghdl-plugin"}

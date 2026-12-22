@@ -58,6 +58,8 @@ type Options struct {
 	Top string
 	// Signals place netlist names that carry no source location.
 	Signals []Signal
+	// Instances are the instances the cells are counted for.
+	Instances []Instance
 	// Log, when set, is told what runs.
 	Log func(format string, args ...any)
 }
@@ -590,6 +592,8 @@ func (f *flow) finish(rec *Record, netlist string) ([]diag.Diagnostic,
 	rec.Utilization = rep.utilization()
 	rec.Clocks = rep.clocks(loc)
 	rec.CriticalPaths = rep.paths(loc)
+	rec.Instances = nl.instances(rec.Top, f.Instances)
+	rec.Late, rec.Signals = rep.registers(loc, rec.CriticalPaths)
 	data, err := Marshal(rec)
 	if err != nil {
 		return nil, err

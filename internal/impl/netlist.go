@@ -206,7 +206,7 @@ func (n *netlist) clockName(net string) string {
 
 // packedSuffixes are what nextpnr adds to the name of a cell it packed
 // into a logic cell.
-var packedSuffixes = []string{"_DFFLC", "_LC", "$COMB",
+var packedSuffixes = []string{"_DFFLC", "_LC", "$CARRY", "$COMB",
 	"$CCU2_COMB0", "$CCU2_COMB1"}
 
 // cellSrc is the src attribute of a placed cell: its own, or that of
