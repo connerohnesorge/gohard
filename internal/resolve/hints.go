@@ -146,7 +146,8 @@ func width(ev *sema.Evaluator, d *sema.Decl) (off, bits int) {
 		return 0, 0
 	}
 	t, err := ev.Layout(d.Type)
-	if err != nil || t.Kind != eval.KindInteger || t.Range.Low() > t.Range.High() {
+	if err != nil || t.Kind != eval.KindInteger ||
+		t.Range.Low() > t.Range.High() {
 		return 0, 0
 	}
 	return st.Span().End, rtl.IntWidth(t.Range.Low(), t.Range.High())
