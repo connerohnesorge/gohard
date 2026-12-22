@@ -11,6 +11,9 @@ import (
 // maxLoopNames bounds the signals a loop's message names.
 const maxLoopNames = 8
 
+// maxLoopSteps bounds the places a loop's message lists, in order.
+const maxLoopSteps = 32
+
 // loops reports the combinational loops of the design, through the
 // hierarchy: an error each, at the first statement of the loop.
 func (d *design) loops(top string) {
@@ -49,11 +52,10 @@ func (d *design) loops(top string) {
 		at := func(s rtl.Span) (span2, int) {
 			return span2{Start: s.Start, End: s.End}, int(s.File)
 		}
-		for _, s := range srcs[1:min(len(srcs), maxLoopNames)] {
+		for _, s := range srcs[1:min(len(srcs), maxLoopSteps)] {
 			r, f := at(s)
-			ln, c := d.byID[f].Lines.LineCol(r.Start)
-			g = g.WithRelated(diag.Related{Path: d.byID[f].Path,
-				Line: ln, Col: c, Message: "the loop goes through here"})
+			g = g.WithRelated(related(d.byID[f], r,
+				"the loop goes through here"))
 		}
 		r, f := at(srcs[0])
 		d.reportSpan(g, d.byID[f], r)

@@ -1,0 +1,2 @@
+# a memory: its size, ports and what a read sees of a write (#97).
+gohard lsp hover --at top.vhd:44:10

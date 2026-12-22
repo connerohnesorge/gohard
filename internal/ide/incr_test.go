@@ -23,6 +23,7 @@ var incrSnippets = []string{"x ", "signal zz9 : bit;\n",
 // (sema, the elaboration checks and lint), hovers, definitions and
 // symbols, in as many slices; on every corpus design and NEORV32.
 func TestIncrementalAnalyzer(t *testing.T) {
+	t.Parallel()
 	ps := corpus(t)
 	if !testing.Short() {
 		ps["neorv32"] = neorv(t)

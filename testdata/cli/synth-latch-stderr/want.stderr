@@ -1,2 +1,3 @@
 gohard: top.vhd:18:7: warning[synth/latch]: latch for q: it is not assigned on every path
+  top.vhd:17:8: note: not assigned if no condition holds
 summary: 0 errors, 1 warning, 0 hints, 1 file

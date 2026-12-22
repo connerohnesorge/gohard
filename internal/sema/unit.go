@@ -33,6 +33,8 @@ type analyzer struct {
 	inPSL int
 	// choosing counts the overload resolutions running (Probe).
 	choosing int
+	// reasons are the texts of Candidate.Reason, each once.
+	reasons map[string]string
 	// instSubst maps the generic types of the instance whose maps are
 	// being analyzed to their actual subtypes (typerules.go).
 	instSubst map[*Type]*Type

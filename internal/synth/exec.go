@@ -56,6 +56,42 @@ type state struct {
 	// objs is the number of objects when the state was forked: later
 	// ones are local to it.
 	objs int
+	// arm is the branch that the state belongs to, for a message.
+	arm arm
+}
+
+// An arm is a branch of the control flow: the condition or choice that
+// leads to it.
+type arm struct {
+	at   site
+	what string
+}
+
+const (
+	inBranch = "not assigned in this branch"
+	noElse   = "not assigned if no condition holds"
+	// elseBranch: an else that has no condition to point at.
+	elseBranch = "not assigned if this is false"
+	inAlt      = "not assigned for this choice"
+	others     = "not assigned for the other values"
+	skipped    = "not assigned if this is skipped"
+)
+
+// arm names the running branch by node n.
+func (p *proc) arm(n cst.Node, what string) {
+	p.st.arm = arm{p.here(n), what}
+}
+
+// here is node n, or the calling statement if n is in a library.
+func (p *proc) here(n cst.Node) site {
+	s := site{p.top().file, n}
+	if s.file == nil || s.file.Bundled || n.IsZero() {
+		if len(p.at) == 0 {
+			return site{}
+		}
+		return p.at[len(p.at)-1]
+	}
+	return s
 }
 
 func (s *state) get(k slot) (eval.Value, bool) {
@@ -117,8 +153,11 @@ type proc struct {
 	at     []site // the statements being executed, innermost last
 	// wrote are the first assignments of each object.
 	wrote map[slot]write
-	n     int
-	nest  int // the forks we are in
+	// open are the branches that leave an object unassigned that a
+	// branch next to them assigns, without a clock edge.
+	open map[int][]arm
+	n    int
+	nest int // the forks we are in
 }
 
 type write struct {
@@ -158,7 +197,7 @@ func (m *lowering) newProc(in *hier.Instance, path string,
 	file *sema.File,
 ) *proc {
 	p := &proc{values: m.vs, m: m, in: in, b: m.d.budget, path: path,
-		st: &state{}, wrote: map[slot]write{}}
+		st: &state{}, wrote: map[slot]write{}, open: map[int][]arm{}}
 	p.frames = []*frame{{file: file, ret: -1, done: -1,
 		vars: map[*sema.Decl]binding{}}}
 	p.ev = in.Evaluator().WithDynamic(p)
@@ -329,6 +368,10 @@ func (p *proc) join(conds []bit, ss []*state, def *state) error {
 			if !ok {
 				old = p.m.objs[k.obj].unassigned()
 			}
+			if o := p.m.objs[k.obj]; k.dom == 0 && !o.local &&
+				(!ok || p.held(old)) {
+				p.leaves(k, all, def == nil)
+			}
 			pick := func(s *state) eval.Value {
 				if s != nil {
 					if v, ok := s.vals[k]; ok {
@@ -365,6 +408,23 @@ func (p *proc) join(conds []bit, ss []*state, def *state) error {
 		}
 	}
 	return nil
+}
+
+// leaves records the branches of a join that do not assign k.
+func (p *proc) leaves(k slot, all []*state, skip bool) {
+	add := func(a arm) {
+		if a.at.file != nil && !slices.Contains(p.open[k.obj], a) {
+			p.open[k.obj] = append(p.open[k.obj], a)
+		}
+	}
+	for _, s := range all {
+		if _, ok := s.vals[k]; !ok {
+			add(s.arm)
+		}
+	}
+	if skip && len(p.at) > 0 {
+		add(arm{p.at[len(p.at)-1], skipped})
+	}
 }
 
 // when runs f in the case that c holds.
@@ -618,6 +678,9 @@ func (p *proc) conditional(cs []*sema.Expr, body func(int) error) error {
 
 func (p *proc) chain(cs []*sema.Expr, i int, body func(int) error) error {
 	if i >= len(cs) {
+		if i > 0 && cs[0] != nil {
+			p.arm(cs[0].Node, noElse)
+		}
 		return nil
 	}
 	if cs[i] != nil {
@@ -642,11 +705,21 @@ func (p *proc) chain(cs []*sema.Expr, i int, body func(int) error) error {
 		}
 		return p.clocked(c, func() error { return body(i) })
 	}
-	a, err := p.fork(func() error { return body(i) })
+	a, err := p.fork(func() error {
+		if cs[i] != nil {
+			p.arm(cs[i].Node, inBranch)
+		}
+		return body(i)
+	})
 	if err != nil {
 		return err
 	}
-	b, err := p.fork(func() error { return p.chain(cs, i+1, body) })
+	b, err := p.fork(func() error {
+		if cs[i] != nil {
+			p.arm(cs[i].Node, elseBranch)
+		}
+		return p.chain(cs, i+1, body)
+	})
 	if err != nil {
 		return err
 	}
@@ -717,7 +790,14 @@ func (p *proc) selected(sel *sema.Expr, alts []choices, matching bool,
 		if i != def && conds[i] == b0 {
 			continue
 		}
-		s, err := p.fork(func() error { return body(i) })
+		s, err := p.fork(func() error {
+			if cs := alts[i].list; len(cs) > 0 {
+				p.arm(cs[0].Node, inAlt)
+			} else {
+				p.arm(sel.Node, others)
+			}
+			return body(i)
+		})
 		if err != nil {
 			return err
 		}

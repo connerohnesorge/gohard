@@ -13,4 +13,7 @@ port out q
 assign q count
 cell add $add$reg a=count b=4'0001 y=$add$reg_y scope=reg @1:363-382
 cell dff $dff$count clk=clk d=$add$reg_y init=4'0101 from=declaration y=count scope=reg @1:363-368
+note counter count @1:363-368
+  attr step "+1"
+  attr width "4"
 end

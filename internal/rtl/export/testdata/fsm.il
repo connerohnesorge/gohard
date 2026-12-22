@@ -34,7 +34,7 @@ module \fsm
   attribute \gohard.type "ieee.std_logic_1164.std_logic"
   attribute \src "rtl/fsm.vhd:7.5-7.8"
   wire input 2 \rst
-  attribute \fsm_encoding "user"
+  attribute \fsm_encoding "none"
   attribute \gohard.path "tb.dut.state"
   attribute \gohard.type "work.fsm(rtl).state_t"
   attribute \init 2'00

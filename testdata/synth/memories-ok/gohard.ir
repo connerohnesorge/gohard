@@ -206,7 +206,7 @@ cell mem _p0.m depth=16 width=8 from=declaration scope=_p0 @1:1672-1673
   word 15 8'11000011
 cell mem a depth=16 width=8 from=declaration @1:1398-1399
   read addr=ra data=a$rd @1:1889-1926
-  read addr=ra_q data=a$rd$2 @1:2086-2117
+  read addr=ra data=a$rd$2 clk=clk init=8'00000000 rdw=new @1:2086-2117|1:1993-1997
   write addr=wa data=d en={we,we,we,we,we,we,we,we} clk=clk @1:1768-1801
   word 0 8'00000000
   word 1 8'00001101

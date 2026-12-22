@@ -17,6 +17,9 @@ nextpnr-ice40 --up5k --package sg48 --json soc.json --asc soc.asc
 counts, the estimate and the memories that got no block are on standard
 error.
 
+The language server shows the counts as estimates in its lenses
+([editors.md](editors.md#synthesis)); it maps in steps (`Start`, `Step`).
+
 ## Passes
 
 1. **Pads.** A tri-state port gets an `SB_IO` per bit, and so does an
@@ -25,6 +28,8 @@ error.
 2. **Memories** become `SB_RAM40_4K` with contents. A memory with at most
    64 bits per block it needs, or a ROM of at most 1024 bits, becomes
    registers or LUTs, as with `synth_ice40`; `Report.Memories` says why.
+   There a read port that shows new words keeps its address instead of
+   its data if that has fewer bits, unless another port reads that word.
    A larger one that cannot use a block (mostly because a read port has
    no register) does too, with the warning `synth/memory-as-logic`; with
    more bits than the device has registers it is an error.
@@ -37,7 +42,8 @@ error.
    for up to 16 by 16 bits, several for more, while there are blocks. A
    register that adds up the products goes into the block, with its enable
    and clear, unless it has an initial value: nothing says what the
-   register of a block holds at power-up.
+   register of a block holds at power-up. Without a block, a
+   multiply-add is the multiplier and an adder.
 4. **Logic** becomes a graph of and gates and carries. Adders of three
    bits or more use `SB_CARRY`.
 5. **Registers** get enables and synchronous resets where the logic in

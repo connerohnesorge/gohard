@@ -3,16 +3,18 @@ package resolve
 import (
 	"cmp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 )
 
 // Inlay hints (#56). Each kind has its own inlay_hints.* setting; later
-// kinds (inferred widths #97, waveform-cursor values #76) add a field
+// kinds (waveform-cursor values #76) add a field
 // to HintKinds and a pass to Hints.
 
 // HintKinds selects the kinds of inlay hints (the inlay_hints.* keys).
@@ -25,6 +27,8 @@ type HintKinds struct {
 	Types bool
 	// Values: the static value of a constant or a generic default.
 	Values bool
+	// Widths: the bits of a signal or port of an integer type (#97).
+	Widths bool
 }
 
 // HintKind is what a hint shows.
@@ -35,6 +39,7 @@ const (
 	HintParameter HintKind = iota + 1
 	HintType
 	HintValue
+	HintWidth
 )
 
 // Hint is one inlay hint: Label shown at the byte offset Off, which is
@@ -70,7 +75,7 @@ func Hints(r *sema.Result, path string, start, end int,
 	k HintKinds,
 ) []Hint {
 	f, ok := r.File(path)
-	if !ok || !k.ParameterNames && !k.Types && !k.Values {
+	if !ok || k == (HintKinds{}) {
 		return nil
 	}
 	var out []Hint
@@ -102,11 +107,57 @@ func Hints(r *sema.Result, path string, start, end int,
 	if k.Values {
 		valueHints(r, f, end, add)
 	}
+	if k.Widths {
+		ev := sema.NewEvaluator(r, valueSteps)
+		for _, u := range f.Units {
+			for _, d := range u.Decls {
+				if u.Opaque || d.File != f || d.Implicit {
+					continue
+				}
+				if off, n := width(ev, d); n > 0 {
+					add(off, strconv.Itoa(n)+" bit"+plural(n),
+						HintWidth)
+				}
+			}
+		}
+	}
 	slices.SortFunc(out, func(a, b Hint) int {
 		return cmp.Or(cmp.Compare(a.Off, b.Off),
 			cmp.Compare(a.Kind, b.Kind), strings.Compare(a.Label, b.Label))
 	})
 	return slices.Compact(out)
+}
+
+// width returns the bits of the signal or port d of an integer type
+// with a static range, and the end of its subtype indication.
+func width(ev *sema.Evaluator, d *sema.Decl) (off, bits int) {
+	var st cst.SubtypeIndication
+	switch d.Kind {
+	case sema.DeclSignal:
+		if n, ok := cst.As[cst.SignalDecl](d.Node); ok {
+			st = n.Subtype()
+		}
+	case sema.DeclPort:
+		if n, ok := cst.As[cst.InterfaceObjectDecl](d.Node); ok {
+			st = n.Subtype()
+		}
+	}
+	if st.IsZero() || d.Type.Unknown() || !d.Type.IsScalar() {
+		return 0, 0
+	}
+	t, err := ev.Layout(d.Type)
+	if err != nil || t.Kind != eval.KindInteger ||
+		t.Range.Low() > t.Range.High() {
+		return 0, 0
+	}
+	return st.Span().End, rtl.IntWidth(t.Range.Low(), t.Range.High())
+}
+
+func plural(n int) string {
+	if n == 1 {
+		return ""
+	}
+	return "s"
 }
 
 // parameterHints adds the formal name before each positional actual

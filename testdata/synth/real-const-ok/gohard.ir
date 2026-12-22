@@ -16,4 +16,7 @@ port out q
 assign q count
 cell add $add$reg a=count b=7'0000001 y=$add$reg_y scope=reg @1:650-669
 cell dff $dff$count clk=clk d=$add$reg_y srst=rst value=7'0000000 y=count scope=reg @1:605-610
+note counter count @1:605-610
+  attr step "+1"
+  attr width "7"
 end

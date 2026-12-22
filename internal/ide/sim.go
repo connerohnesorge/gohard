@@ -22,6 +22,8 @@ import (
 // check --sim and gohard lsp sim use.
 var _ server.Simulator = (*Analyzer)(nil)
 
+var _ server.Synthesizer = (*Analyzer)(nil)
+
 // Testbenches implements server.Simulator: simrun.Candidates of the
 // snapshot's analysis, located at their entity names, sorted by name.
 func (a *Analyzer) Testbenches(snap *server.Snapshot,

@@ -1,0 +1,2 @@
+# a record element that is the state register: its clock, reset and power-up value, and the state machine (#97).
+gohard lsp hover --at top.vhd:48:15
