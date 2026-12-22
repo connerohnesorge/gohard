@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -321,7 +322,7 @@ func EQY(d *rtl.Design, e Equiv) ([]byte, error) {
 // registers that a note calls state machines.
 func fsmNets(m *rtl.Module) []string {
 	var out []string
-	for n := range stateNets(m) {
+	for _, n := range slices.Sorted(maps.Keys(stateNets(m))) {
 		out = append(out, plain(ID(n)))
 	}
 	slices.Sort(out)
