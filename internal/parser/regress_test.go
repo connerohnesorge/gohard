@@ -556,6 +556,8 @@ var anyStds = []token.Standard{token.Std2008, token.Std2019,
 // cleanAnyStd reports whether src parses without errors under one of
 // anyStds, and otherwise the errors under the first.
 func cleanAnyStd(t *testing.T, file string, src []byte) []diag.Diagnostic {
+	t.Helper()
+
 	var first []diag.Diagnostic
 	for i, std := range anyStds {
 		errs := syntaxErrors(t, file, src, Options{Standard: std})

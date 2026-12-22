@@ -2,8 +2,6 @@ package format
 
 import (
 	"sort"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/parser"
@@ -483,39 +481,4 @@ func (d *doc) blankLines() {
 			break
 		}
 	}
-}
-
-// Helpers for the layout passes.
-
-// width returns the width of line li as written, in characters (runes),
-// indentation included; a multi-line atom counts up to its first line
-// break, and the line ends there.
-func (d *doc) width(li int) int {
-	ln := d.lines[li]
-	w := 0
-	if !d.atoms[ln.first].isChunk() {
-		w = max(ln.level, 0) * d.opts.Indent
-	}
-	for i := ln.first; i < ln.last; i++ {
-		if i > ln.first {
-			w += utf8.RuneCountInString(d.gap[i])
-		}
-		text := d.atoms[i].text
-		if k := strings.IndexAny(text, "\r\n"); k >= 0 {
-			return w + utf8.RuneCountInString(text[:k])
-		}
-		w += utf8.RuneCountInString(text)
-	}
-	return w
-}
-
-// commentOnly reports whether line li holds only comments.
-func (d *doc) commentOnly(li int) bool {
-	ln := d.lines[li]
-	for i := ln.first; i < ln.last; i++ {
-		if !d.atoms[i].isComment() {
-			return false
-		}
-	}
-	return true
 }

@@ -399,7 +399,7 @@ func checkFmax(x *ctx, d fpgaDesign, golden string) []string {
 			continue
 		}
 		n := func(s string) (v float64) {
-			fmt.Sscan(s, &v)
+			_, _ = fmt.Sscan(s, &v) // 0 fails the check
 			return v
 		}
 		if n(own[10]) < 0.85*n(base[10]) || n(own[10]) < 12 {
@@ -600,8 +600,9 @@ func checkSlice(x *ctx, d fpgaDesign, golden goldenFile) []string {
 		var all, seen int
 		at := strings.Index(text, "\n"+b.Name+" seed 1 faults ")
 		if at >= 0 {
-			fmt.Sscanf(text[at+1:], b.Name+" seed 1 faults %d noticed %d",
-				&all, &seen)
+			// Numbers that are not there stay 0, which fails below.
+			_, _ = fmt.Sscanf(text[at+1:],
+				b.Name+" seed 1 faults %d noticed %d", &all, &seen)
 		}
 		if d.Faults > 0 && (seen == 0 || seen < all && !d.Slow) {
 			probs = append(probs, fmt.Sprintf("%s: %d of %d faults "+

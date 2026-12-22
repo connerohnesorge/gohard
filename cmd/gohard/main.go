@@ -78,7 +78,7 @@ func binaryIdentity(path string) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-func interrupt(s os.Signal) env.Interrupt {
+func interrupt(s os.Signal) env.InterruptError {
 	if s == syscall.SIGTERM {
 		return env.SIGTERM
 	}

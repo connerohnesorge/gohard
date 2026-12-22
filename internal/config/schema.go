@@ -263,7 +263,7 @@ func writeString(b *bytes.Buffer, s string) {
 	var sb bytes.Buffer
 	enc := json.NewEncoder(&sb)
 	enc.SetEscapeHTML(false)
-	enc.Encode(s)
+	_ = enc.Encode(s) // a string always encodes
 	b.Write(bytes.TrimSuffix(sb.Bytes(), []byte("\n")))
 }
 

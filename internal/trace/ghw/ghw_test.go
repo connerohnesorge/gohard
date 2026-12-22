@@ -305,8 +305,12 @@ func TestGolden(t *testing.T) {
 	}
 	sum := fmt.Sprintf("%x\n", sha256.Sum256(data))
 	if *update {
-		os.WriteFile("testdata/sample.ghw", data, 0o644)
-		os.WriteFile("testdata/sample.ghw.sha256", []byte(sum), 0o644)
+		if err := os.WriteFile("testdata/sample.ghw", data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile("testdata/sample.ghw.sha256", []byte(sum), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		return
 	}
 	want, err := os.ReadFile("testdata/sample.ghw")
@@ -340,8 +344,8 @@ func TestStable(t *testing.T) {
 func TestEmpty(t *testing.T) {
 	for _, end := range []trace.Time{0, 5} {
 		r := trace.NewRecorder(nil)
-		r.Begin(trace.Header{Testbench: "tb"}, trace.Design{})
-		r.End(end)
+		_ = r.Begin(trace.Header{Testbench: "tb"}, trace.Design{})
+		_ = r.End(end)
 		tr, err := r.Trace()
 		if err != nil {
 			t.Fatal(err)
@@ -358,12 +362,12 @@ func TestEmpty(t *testing.T) {
 	}
 	// A signal without any change shows its first value throughout.
 	r := trace.NewRecorder(nil)
-	r.Begin(trace.Header{Testbench: "tb"}, trace.Design{
+	_ = r.Begin(trace.Header{Testbench: "tb"}, trace.Design{
 		Types: []trace.Type{{Name: "n", Kind: trace.Integer, Low: 2,
 			High: 9}},
 		Signals: []trace.Signal{{Path: "tb.a", Type: "n", Dir: 1}},
 	})
-	r.End(5)
+	_ = r.End(5)
 	tr, _ := r.Trace()
 	if f, _ := check(t, tr); f.snap[1].i != 2 || len(f.cycles) != 1 {
 		t.Errorf("no changes: snapshot %v, %d cycles", f.snap[1],
@@ -401,7 +405,7 @@ func TestUnwritable(t *testing.T) {
 		if err := r.Begin(trace.Header{Testbench: "tb"}, c.d); err != nil {
 			t.Fatal(err)
 		}
-		r.End(0)
+		_ = r.End(0)
 		tr, err := r.Trace()
 		if err != nil {
 			t.Fatal(err)

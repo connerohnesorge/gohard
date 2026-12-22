@@ -81,6 +81,8 @@ func at(s []string, i int) string {
 // vhdlFiles lists the test inputs: the parse rule files and the oracle
 // corpus, or every .vhd file under testdata with -format.all.
 func vhdlFiles(t *testing.T) []string {
+	t.Helper()
+
 	roots := []string{"../../testdata/parse", "../../testdata/corpus"}
 	if *allFiles {
 		roots = []string{"../../testdata"}

@@ -33,7 +33,7 @@ type setup struct {
 	// interrupt is the signal delivered (the context is cancelled with
 	// it as the cause) when a file whose slash path ends in intrOn is
 	// read; nil means none.
-	interrupt *env.Interrupt
+	interrupt *env.InterruptError
 	intrOn    string
 	// tamper lists bundled std/ieee files (stdlib.File paths) whose
 	// integrity check fails, through the stdlib.WithTamper test hook.
@@ -262,7 +262,7 @@ func applySetup(t tb, dir, work string) setup {
 		case f[0] == "panic-on-read" && len(f) == 2:
 			st.panicOn = append(st.panicOn, f[1])
 		case f[0] == "interrupt" && len(f) == 4 && f[2] == "on-read":
-			sig := map[string]env.Interrupt{"SIGINT": env.SIGINT,
+			sig := map[string]env.InterruptError{"SIGINT": env.SIGINT,
 				"SIGTERM": env.SIGTERM}
 			i, ok := sig[f[1]]
 			if !ok {

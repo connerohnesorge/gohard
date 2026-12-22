@@ -17,7 +17,6 @@ import (
 type Plan struct {
 	src    *Source
 	header trace.Header
-	sigs   []trace.Signal
 	drives []drive
 	bySig  [][]int // signal of the trace -> drives
 	clocks []clock

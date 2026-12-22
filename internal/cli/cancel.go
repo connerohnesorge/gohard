@@ -16,7 +16,7 @@ import (
 // written through the unwrapped FS.
 type cancelFS struct {
 	env.FS
-	ctx context.Context
+	ctx context.Context //nolint:containedctx // env.FS takes none
 }
 
 // err is what every call returns after cancellation.

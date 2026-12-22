@@ -112,6 +112,8 @@ func TestRoundTripGenerated(t *testing.T) {
 }
 
 func corpusFiles(t testing.TB) []string {
+	t.Helper()
+
 	files, _ := filepath.Glob("../../testdata/corpus/*/*.vhd")
 	if len(files) == 0 {
 		t.Fatal("no corpus files under testdata/corpus")

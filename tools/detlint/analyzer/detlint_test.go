@@ -287,6 +287,8 @@ var bannedImports = []struct {
 // every listed package; the core copy carries a want comment for each
 // banned use and each banned import.
 func genFiles(t *testing.T) (map[string]string, int) {
+	t.Helper()
+
 	var uses []use
 	for _, p := range stdPkgs {
 		for _, name := range pkgScope(t, p) {

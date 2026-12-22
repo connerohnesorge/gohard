@@ -65,14 +65,6 @@ func gDesign(t *testing.T, files []gSource, top string, env EnvOptions,
 		Interpreter(InterpOptions{Env: env}), b)
 }
 
-// gDesignCode is gDesign with the process code hook code.
-func gDesignCode(t *testing.T, files []gSource, top string,
-	code func(*Design, *Proc) (sim.Code, error), b *eval.Budget,
-) *Design {
-	t.Helper()
-	return gElab(t, gAnalyze(t, files, ""), top, code, b)
-}
-
 // gElab elaborates top of r.
 func gElab(t *testing.T, r *sema.Result, top string,
 	code func(*Design, *Proc) (sim.Code, error), b *eval.Budget,

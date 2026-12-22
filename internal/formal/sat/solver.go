@@ -103,8 +103,6 @@ const (
 	lbdPos      = 8
 )
 
-const noLevel = math.MaxInt32
-
 // Solver is an incremental SAT solver. The zero Solver is ready to use.
 type Solver struct {
 	// Budget is the limit on Stats; the zero value permits nothing, so

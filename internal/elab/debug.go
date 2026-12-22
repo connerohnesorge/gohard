@@ -278,7 +278,7 @@ func Reads(d *Design, k *sim.Kernel, p int) []sim.SigID {
 		return nil
 	}
 	var out []sim.SigID
-	for _, t := range c.m.w.prog.reads(d.Procs[i], c.m.prog.body, nil) {
+	for _, t := range c.m.w.prog.reads(d.Procs[i], c.m.prog.body) {
 		s := t.Sig
 		for d.Model.Signals[s].Implicit != sim.ImplicitNone {
 			s = d.Model.Signals[s].Prefix

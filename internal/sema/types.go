@@ -24,7 +24,7 @@ import (
 type pendKind uint8
 
 const (
-	pendNone pendKind = iota
+	_ pendKind = iota // a settled operand
 	// pendChar is a character literal; cands are its enumeration
 	// literals.
 	pendChar
@@ -291,10 +291,10 @@ func (a *analyzer) valueOperand(nm named, n cst.Node, want *Type) *Expr {
 	return unknownExpr(n)
 }
 
-// value is valueOperand settled against want.
-func (a *analyzer) value(nm named, n cst.Node, want *Type) *Expr {
-	e := a.valueOperand(nm, n, want)
-	a.settle(e, want)
+// value is valueOperand settled without a wanted type.
+func (a *analyzer) value(nm named, n cst.Node) *Expr {
+	e := a.valueOperand(nm, n, nil)
+	a.settle(e, nil)
 	return e
 }
 
@@ -436,14 +436,9 @@ func commonType(ds []*Decl) *Type {
 	return t
 }
 
-// valueFits reports whether the enumeration literal or parameterless
-// function d can be a value of type t.
-func valueFits(d *Decl, t *Type) bool {
-	return valueFitsSub(d, t, nil)
-}
-
-// valueFitsSub is valueFits for a method whose generic types the
-// object binds as sub gives (methodsubst.go).
+// valueFitsSub reports whether the enumeration literal or parameterless
+// function d can be a value of type t. For a method, sub gives the
+// types that the object binds its generic types to (methodsubst.go).
 func valueFitsSub(d *Decl, t *Type, sub typeSubst) bool {
 	x := d.Denotes()
 	if x.Type == nil {

@@ -114,7 +114,9 @@ func TestFx2MethodProfileProp(t *testing.T) {
 		var lines []int
 		for _, e := range es {
 			var n int
-			fmt.Sscanf(e, "%d:", &n)
+			if _, err := fmt.Sscanf(e, "%d:", &n); err != nil {
+				t.Fatal(err)
+			}
 			lines = append(lines, n)
 		}
 		same := act.name == use.name

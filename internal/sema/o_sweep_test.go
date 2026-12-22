@@ -19,11 +19,9 @@ import (
 // and the assertions of the pure functions a process calls are
 // reported.
 
-// oDyn is a Dynamic that owns nothing; with report set it is also a
-// Reporter recording each report as "assertion severity: msg".
+// oDyn is a Dynamic that owns nothing.
 type oDyn struct {
-	report  bool
-	reports []string
+	reports []string // of an oReporter
 }
 
 func (*oDyn) Ref(*Decl) (eval.Ref, bool) { return nil, false }
@@ -44,7 +42,8 @@ func (*oDyn) Call(eval.Func, []eval.Value, *eval.Budget) (eval.Value,
 	return eval.Value{}, false, nil
 }
 
-// oReporter is an oDyn that reports.
+// oReporter is an oDyn that is also a Reporter, recording each report
+// as "assertion severity: msg".
 type oReporter struct{ oDyn }
 
 func (d *oReporter) Report(_ *SeqStmt, assertion bool, sev int64,

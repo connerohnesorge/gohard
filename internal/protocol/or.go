@@ -14,8 +14,6 @@ const (
 	kString
 	kArray
 	kObject
-
-	kAny = kNull | kBool | kNumber | kString | kArray | kObject
 )
 
 // alt is one alternative of an or type.

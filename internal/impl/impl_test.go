@@ -131,7 +131,7 @@ func FuzzImplResults(f *testing.F) {
 		}
 		n.ports()
 		n.cells()
-		placementDigest(netlist)
+		_, _ = placementDigest(netlist) // must not panic
 		r, err := parseReport(rep)
 		if err != nil {
 			return

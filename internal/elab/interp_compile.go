@@ -493,7 +493,7 @@ func (w *world) program(p *Proc) (*program, error) {
 		prog.port, prog.portType = p.Target, p.Type
 		prog.body = []*node{{s: &sema.SeqStmt{Kind: sema.SeqVarAssign,
 			Node: p.Actual.Node, Value: p.Actual}}}
-		prog.sens = pc.reads(p, prog.body, nil)
+		prog.sens = pc.reads(p, prog.body)
 	case s.Kind == sema.StmtProcess:
 		prog.region = s.Region
 		body, err := pc.seq(p.File, s.Seq)
@@ -506,7 +506,7 @@ func (w *world) program(p *Proc) (*program, error) {
 		case ps.IsZero():
 		case !ps.All().IsZero():
 			prog.sensitive = true
-			prog.sens = pc.reads(p, body, nil)
+			prog.sens = pc.reads(p, body)
 		default:
 			prog.sensitive = true
 			for nm := range ps.Names() {
@@ -543,7 +543,7 @@ func (w *world) program(p *Proc) (*program, error) {
 		}
 		prog.body = []*node{n}
 		prog.sensitive = true
-		prog.sens = pc.reads(p, prog.body, nil)
+		prog.sens = pc.reads(p, prog.body)
 		if n.sig != nil && n.sig.target != nil {
 			// The driver exists from initialization (LRM 14.7.2).
 			for _, t := range targetsOf(n.sig.target) {
@@ -680,7 +680,7 @@ func (pc *progCache) implicitOf(p *Proc, e *sema.Expr) (sim.SigID, bool,
 	}
 	t, _, terr := pc.d.Target(p.Inst, e.Prefix, p.Ev)
 	if terr != nil {
-		return 0, false, nil
+		return 0, false, nil //nolint:nilerr // no signal
 	}
 	if t.First != 0 || t.N != leaves(pc.d.Model.Signals[t.Sig].Init) {
 		return 0, false, sema.NewUnsupported("the attribute '"+
@@ -716,8 +716,8 @@ func (pc *progCache) implicitOf(p *Proc, e *sema.Expr) (sim.SigID, bool,
 // reads returns the signals read by the statements ns (LRM 10.2, the
 // sensitivity set of process(all) and of concurrent statements): the
 // longest static prefix of every signal name read.
-func (pc *progCache) reads(p *Proc, ns []*node, out []sim.Target,
-) []sim.Target {
+func (pc *progCache) reads(p *Proc, ns []*node) []sim.Target {
+	var out []sim.Target
 	walkReads(ns, func(e *sema.Expr) bool {
 		if e.Kind == sema.ExprAttr {
 			id, ok, err := pc.implicitOf(p, e)

@@ -42,7 +42,9 @@ const devVersion = "0.0.0-dev"
 
 // Invocation is what a command's Run receives.
 type Invocation struct {
-	Ctx     context.Context
+	// Ctx is the context of the run, which every command's one
+	// argument carries.
+	Ctx     context.Context //nolint:containedctx // lives as long as Run
 	Env     env.Env
 	Command *Command
 	// Args are the positional arguments after the command name.
@@ -170,14 +172,14 @@ func Run(ctx context.Context, e env.Env, args []string) int {
 	// quietly with the run's code, but any other failure means stdout
 	// can't be trusted, so it is exit 2 (#20).
 	if stderr.Len() > 0 {
-		e.Transport.Stderr.Write(stderr.Bytes())
+		_, _ = e.Transport.Stderr.Write(stderr.Bytes())
 	}
 	if len(out) > 0 {
 		_, err := e.Transport.Stdout.Write(out)
 		if err != nil && !errors.Is(err, env.ErrBrokenPipe) {
 			var b bytes.Buffer
 			outputFailed(&b, "standard output", err)
-			e.Transport.Stderr.Write(b.Bytes())
+			_, _ = e.Transport.Stderr.Write(b.Bytes())
 			exit = diag.ExitTool
 		}
 	}
@@ -259,7 +261,7 @@ func run(ctx context.Context, e env.Env, args []string,
 		inv.Jobs = inv.Int("jobs")
 		res = safeRun(inv)
 	}
-	if intr, ok := errors.AsType[env.Interrupt](context.Cause(ctx)); ok {
+	if intr, ok := errors.AsType[env.InterruptError](context.Cause(ctx)); ok {
 		return interrupted(inv, res, intr), intr.Exit, target
 	}
 	if res.Report == nil {
@@ -288,7 +290,7 @@ func checkSubs(inv *Invocation) *usageError {
 // interrupted renders the outcome of an interrupted run: the report so
 // far with status interrupted, or nothing for raw output (any exit other
 // than 0 or 1 means stdout can't be trusted).
-func interrupted(inv *Invocation, res Result, intr env.Interrupt) []byte {
+func interrupted(inv *Invocation, res Result, intr env.InterruptError) []byte {
 	if res.Report == nil {
 		return nil
 	}

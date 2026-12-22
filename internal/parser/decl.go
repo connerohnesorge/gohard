@@ -153,10 +153,10 @@ func (r DeclRegion) allows(c declClass) bool {
 	return regionAllows[r].has(c)
 }
 
-// kwAt returns the keyword the nth visible token spells (see atKw), or
-// its kind when it spells none.
-func (p *Parser) kwAt(n int) token.Kind {
-	r := p.peek(n)
+// kwHere returns the keyword the next visible token spells (see atKw),
+// or its kind when it spells none.
+func (p *Parser) kwHere() token.Kind {
+	r := p.peek(0)
 	if r == nil {
 		return token.EOF
 	}
@@ -170,7 +170,7 @@ func (p *Parser) kwAt(n int) token.Kind {
 // token; false if none starts here. Subprogram bodies are classified as
 // declarations until their `is` is seen.
 func (p *Parser) declClassAt() (declClass, bool) {
-	switch p.kwAt(0) {
+	switch p.kwHere() {
 	case token.KwType, token.KwSubtype:
 		return dcType, true
 	case token.KwConstant:
@@ -419,7 +419,7 @@ func (p *Parser) parseSubtypeDecl() {
 // parseObjectDecl parses a constant, signal, [shared] variable or file
 // declaration.
 func (p *Parser) parseObjectDecl() {
-	switch p.kwAt(0) {
+	switch p.kwHere() {
 	case token.KwConstant:
 		p.open(cst.KindConstantDecl)
 	case token.KwSignal:
@@ -530,7 +530,7 @@ var entityClasses = token.NewSet(token.KwEntity, token.KwArchitecture,
 
 // entityClass consumes an entity class keyword or reports it missing.
 func (p *Parser) entityClass() {
-	if k := p.kwAt(0); entityClasses.Has(k) {
+	if k := p.kwHere(); entityClasses.Has(k) {
 		p.bumpKw(k)
 		return
 	}

@@ -65,6 +65,8 @@ var delta = "" +
 	"Zr4RmysAAADAz2yYchjDxAABY/QKAAAA0L88n7HEZ/sCAAAAAARZWg=="
 
 func sample(t testing.TB, s string) []byte {
+	t.Helper()
+
 	b, err := base64.StdEncoding.DecodeString(s)
 	if err != nil {
 		t.Fatal(err)

@@ -34,7 +34,7 @@ func b2l(b bool) lit {
 type nodeKind uint8
 
 const (
-	kConst nodeKind = iota
+	_ nodeKind = iota // the constant
 	// kIn is a bit that something else drives: a port, a register or a
 	// block.
 	kIn

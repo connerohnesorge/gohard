@@ -53,7 +53,7 @@ func (x *model) mac() {
 	if x.flag("PIPELINE_16x16_MULT_REG1") {
 		if byBytes {
 			// Their registers never load in this mode.
-			x.fail("PIPELINE_16x16_MULT_REG1 in 8x8 mode has no model")
+			x.failf("PIPELINE_16x16_MULT_REG1 in 8x8 mode has no model")
 		}
 		j = reg(true, j, "IRSTTOP", nil)
 		k = reg(true, k, "IRSTBOT", nil)
@@ -67,7 +67,7 @@ func (x *model) mac() {
 		b.Add(shl(j, 8, bs), rtl.Cat(f, zero(16))))
 	if x.flag("PIPELINE_16x16_MULT_REG2") {
 		if byBytes {
-			x.fail("PIPELINE_16x16_MULT_REG2 in 8x8 mode has no model")
+			x.failf("PIPELINE_16x16_MULT_REG2 in 8x8 mode has no model")
 		}
 		l = reg(true, l, "IRSTBOT", nil)
 	}

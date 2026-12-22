@@ -548,14 +548,6 @@ func (p *Parser) parsePSLUnitItem() bool {
 	return p.parseConcurrentStatement()
 }
 
-// parsePSLProperty parses a PSL property into a node of the PSLProp
-// group; parsePSLSequence a sequence into a node of the PSLSere group.
-// Both return false, consuming nothing, when none starts here. The
-// caller owns the lexer mode.
-func (p *Parser) parsePSLProperty() bool { return p.pslAt(0).prop(0) }
-
-func (p *Parser) parsePSLSequence() bool { return p.pslAt(0).sere(sbFusion) }
-
 // pslExprStop reports whether the expression grammar must stop before
 // the current binary operator because it belongs to the PSL grammar: an
 // `and` or `or` inside PSL whose right operand is a PSL-only property

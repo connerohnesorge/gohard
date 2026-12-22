@@ -266,7 +266,7 @@ func goldFirstDiff(want, got string) string {
 	return "(trailing newline)"
 }
 
-func goldPending(t *testing.T, format string, args ...any) {
+func goldPendingf(t *testing.T, format string, args ...any) {
 	t.Helper()
 	if !*goldAllowPending {
 		t.Errorf("pending: "+format, args...)
@@ -284,6 +284,8 @@ func TestParseGoldens(t *testing.T) {
 }
 
 func goldCheckRule(t *testing.T, rule string) {
+	t.Helper()
+
 	dir := filepath.Join(goldDir, rule)
 	read := func(name string) ([]byte, goldHeader) {
 		src, err := os.ReadFile(filepath.Join(dir, name))
@@ -309,11 +311,11 @@ func goldCheckRule(t *testing.T, rule string) {
 			t.Fatalf("valid.vhd no longer parses cleanly:\n%s",
 				strings.Join(why, "\n"))
 		}
-		goldPending(t, "valid.vhd does not parse cleanly yet: %s", why[0])
+		goldPendingf(t, "valid.vhd does not parse cleanly yet: %s", why[0])
 		return
 	}
 	if !goldCompare(t, treePath, cst.Dump(vr.Tree())) {
-		goldPending(t, "no valid.tree; run with -update and review it")
+		goldPendingf(t, "no valid.tree; run with -update and review it")
 	}
 
 	errs := 0
@@ -322,7 +324,7 @@ func goldCheckRule(t *testing.T, rule string) {
 			errs++
 		}
 		if strings.Contains(d.Message, "not parsed yet") {
-			goldPending(t, "invalid.vhd hits a stub: %s", d.Message)
+			goldPendingf(t, "invalid.vhd hits a stub: %s", d.Message)
 			return
 		}
 	}
@@ -332,7 +334,7 @@ func goldCheckRule(t *testing.T, rule string) {
 		return
 	}
 	if !goldCompare(t, errPath, goldDiags(ir, "invalid.vhd")) {
-		goldPending(t, "no invalid.err; run with -update and review it")
+		goldPendingf(t, "no invalid.err; run with -update and review it")
 	}
 }
 
@@ -499,7 +501,7 @@ func TestModeViewsGolden(t *testing.T) {
 		if _, err := os.Stat(path); err == nil {
 			t.Fatalf("no longer parses cleanly: %v", why)
 		}
-		goldPending(t, "mode_views_pkg.vhd does not parse cleanly yet: %s",
+		goldPendingf(t, "mode_views_pkg.vhd does not parse cleanly yet: %s",
 			why[0])
 		return
 	}
@@ -509,7 +511,7 @@ func TestModeViewsGolden(t *testing.T) {
 		}
 	}
 	if !goldCompare(t, path, dump) {
-		goldPending(t, "no %s; run with -update and review it", path)
+		goldPendingf(t, "no %s; run with -update and review it", path)
 	}
 }
 

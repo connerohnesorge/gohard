@@ -369,9 +369,7 @@ func kindWord(n *mnode) string {
 }
 
 // reflectProc executes a std.reflection procedure: there is none.
-func (m *machine) reflectProc(x *sema.Decl, obj int64, args []arg,
-) error {
-	_, _ = obj, args
+func (*machine) reflectProc(x *sema.Decl) error {
 	return unsupported(x)
 }
 

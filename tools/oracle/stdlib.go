@@ -47,7 +47,7 @@ var stdlibSection = &section{
 		return ts, nil
 	},
 	record: func(x *ctx, tl *toolset, t target) ([]goldenFile, error) {
-		s, _ := refSet(t.Ref.Name)
+		s := refSet(t.Ref.Name)
 		tool, err := tl.get(s.Tool)
 		if err != nil {
 			return nil, err
@@ -67,19 +67,20 @@ var stdlibSection = &section{
 		return []goldenFile{{Name: s.File(), Data: b}}, nil
 	},
 	check: func(_ *ctx, t target, golden []goldenFile) []string {
-		s, _ := refSet(t.Ref.Name)
+		s := refSet(t.Ref.Name)
 		return checkRefSet(s, golden[0].Data)
 	},
 }
 
-func refSet(name string) (stdlib.RefSet, bool) {
+// refSet returns the recorded set name, or an empty one.
+func refSet(name string) stdlib.RefSet {
 	i := slices.IndexFunc(stdlib.RefSets, func(s stdlib.RefSet) bool {
 		return s.Name() == name
 	})
 	if i < 0 {
-		return stdlib.RefSet{}, false
+		return stdlib.RefSet{}
 	}
-	return stdlib.RefSets[i], true
+	return stdlib.RefSets[i]
 }
 
 // checkRefSet checks a recorded set: provenance, header and the exact

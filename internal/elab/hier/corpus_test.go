@@ -91,6 +91,8 @@ func analyzeDesign(t *testing.T, dir string, d corpusDesign,
 func corpusCases(t *testing.T) (names []string, dirs []string,
 	cases []corpusDesign,
 ) {
+	t.Helper()
+
 	for _, d := range loadCorpus(t) {
 		dir := filepath.Join(corpusDir, d.Name)
 		names, dirs, cases = append(names, d.Name), append(dirs, dir),

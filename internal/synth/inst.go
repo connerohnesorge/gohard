@@ -178,7 +178,7 @@ func (p *proc) output(f formal, a *sema.Expr, parts []sema.Association,
 		}
 		o := m.objs[pl.obj]
 		if o.mem != nil {
-			return 0, claim{}, wholeMem{pl.obj}
+			return 0, claim{}, wholeMemError{pl.obj}
 		}
 		if !o.signal {
 			return 0, claim{}, p.located(errTarget, e.Node)

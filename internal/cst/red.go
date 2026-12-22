@@ -273,7 +273,7 @@ func (n Node) TokensIn(s token.Set) iter.Seq[Token] {
 // that accepts some node kinds.
 type View interface {
 	~struct{ Node }
-	Accepts(Kind) bool
+	Accepts(k Kind) bool
 }
 
 // As returns n as the typed wrapper T if T accepts n's kind.

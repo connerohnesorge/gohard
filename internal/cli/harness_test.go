@@ -49,6 +49,8 @@ func (f *fakeTB) Skip(args ...any) {
 
 // harness runs runFixture on dir with run and returns what it reported.
 func harness(t *testing.T, dir string, run runner) []string {
+	t.Helper()
+
 	f := &fakeTB{T: t}
 	func() {
 		defer func() {
@@ -65,6 +67,8 @@ func harness(t *testing.T, dir string, run runner) []string {
 
 // fixture writes a fixture directory from name -> content.
 func fixture(t *testing.T, files map[string]string) string {
+	t.Helper()
+
 	dir := t.TempDir()
 	for name, body := range files {
 		p := filepath.Join(dir, filepath.FromSlash(name))

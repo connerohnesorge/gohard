@@ -124,6 +124,8 @@ func TestCloneSize(t *testing.T) {
 	r.Step(30)
 	size := r.Checkpoint().Size()
 	res := testing.Benchmark(func(b *testing.B) {
+		b.Helper()
+
 		b.ReportAllocs()
 		for b.Loop() {
 			r.Checkpoint()

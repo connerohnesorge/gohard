@@ -97,6 +97,8 @@ func (f noCacheFS) MkdirAll(name string, perm fs.FileMode) error {
 func checkExample(t *testing.T, dir, name string,
 	blocks map[string]string, used map[string]bool,
 ) {
+	t.Helper()
+
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		t.Fatal(err)

@@ -187,6 +187,8 @@ func TestGCSoakMillion(t *testing.T) {
 }
 
 func gcSoak(t *testing.T, rounds int) {
+	t.Helper()
+
 	r := kSim(t, soakSrc(rounds), "soak", kOpts{})
 	if len(r.diags) > 0 {
 		t.Fatalf("diagnostics: %v", r.diags)

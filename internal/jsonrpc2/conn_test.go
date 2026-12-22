@@ -226,8 +226,8 @@ func TestNextEvents(t *testing.T) {
 	frame := AppendFrame(nil, []byte(`{"jsonrpc":"2.0","method":"x"}`))
 	frame = append(frame, "Content-Length: 1\r\n\r\n{"...)
 	go func() {
-		inW.Write(frame)
-		inW.Close()
+		_, _ = inW.Write(frame)
+		_ = inW.Close()
 	}()
 	ev := c.Next(nil, nil)
 	if ev.Kind != EventMessage || ev.In.Msg.(*Notification).Method != "x" ||

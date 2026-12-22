@@ -682,6 +682,8 @@ func TestNumericStdAgainstBig(t *testing.T) { againstBig(t, false) }
 func TestNumericStdNativeAgainstBig(t *testing.T) { againstBig(t, true) }
 
 func againstBig(t *testing.T, native bool) {
+	t.Helper()
+
 	e := load(t, native)
 	iters := 60
 	if testing.Short() {

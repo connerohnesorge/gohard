@@ -50,7 +50,7 @@ func TestSignatureHelpEncodings(t *testing.T) {
 		h.start(c.caps)
 		h.open(uri, "x")
 		h.drain()
-		h.client(`{"jsonrpc":"2.0","id":1,"method":`+
+		h.clientf(`{"jsonrpc":"2.0","id":1,"method":`+
 			`"textDocument/signatureHelp","params":{"textDocument":`+
 			`{"uri":%q},"position":{"line":0,"character":0}}}`, uri)
 		h.drain()
@@ -92,7 +92,7 @@ func TestInlayHintRefresh(t *testing.T) {
 		return n
 	}
 	set := func(h *harness, settings string) {
-		h.client(`{"jsonrpc":"2.0","method":`+
+		h.clientf(`{"jsonrpc":"2.0","method":`+
 			`"workspace/didChangeConfiguration","params":`+
 			`{"settings":{"gohard":%s}}}`, settings)
 		h.drain()
@@ -148,7 +148,7 @@ func TestInlayHintsNeverStale(t *testing.T) {
 		for range 50 {
 			switch r.n(4) {
 			case 0:
-				h.client(`{"jsonrpc":"2.0","id":%d,"method":`+
+				h.clientf(`{"jsonrpc":"2.0","id":%d,"method":`+
 					`"textDocument/inlayHint","params":{"textDocument":`+
 					`{"uri":%q},"range":{"start":{"line":0,`+
 					`"character":0},"end":{"line":9,"character":0}}}}`,

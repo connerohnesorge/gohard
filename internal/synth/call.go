@@ -6,7 +6,6 @@ import (
 
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 )
 
@@ -208,7 +207,7 @@ func (p *proc) lowerAttr(e *sema.Expr) (eval.Expr, bool, error) {
 	case "active", "last_event", "last_active", "last_value", "driving",
 		"driving_value", "stable", "quiet", "transaction", "delayed":
 		if _, err := p.placeOf(e.Prefix); err != nil {
-			return nil, false, nil
+			return nil, false, nil //nolint:nilerr // no signal
 		}
 		return nil, true, errors.New("the signal attribute '" +
 			string(e.Attr))
@@ -588,5 +587,3 @@ type sigKey struct {
 	in *hier.Instance
 	d  *sema.Decl
 }
-
-func intWidth(n int) int { return rtl.IntWidth(0, int64(max(n-1, 0))) }

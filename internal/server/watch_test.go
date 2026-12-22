@@ -60,6 +60,8 @@ func TestServeRecordsDiskChanges(t *testing.T) {
 func testDiskChange(t *testing.T, files map[string][]byte, path string,
 	fixed []byte, cleared, code string,
 ) {
+	t.Helper()
+
 	msgs := []string{
 		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":` +
 			`{"rootUri":"file:///work","capabilities":{}}}`,

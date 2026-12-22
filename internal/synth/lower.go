@@ -76,7 +76,7 @@ func (m *lowering) fatal(err error) bool {
 // report records the error of a statement: a memory that is none makes
 // the module start over, anything else is a diagnostic.
 func (m *lowering) report(err error, at site) {
-	if w, ok := errors.AsType[wholeMem](err); ok {
+	if w, ok := errors.AsType[wholeMemError](err); ok {
 		m.registers[m.objs[w.obj].name] = true
 		m.wanted = true
 		return

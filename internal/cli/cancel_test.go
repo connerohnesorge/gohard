@@ -59,7 +59,7 @@ func (c countFS) Lstat(name string) (fs.FileInfo, error) {
 // its only diagnostic (the abandoned work's partial findings are not
 // reported).
 func TestInterruptStopsWork(t *testing.T) {
-	for _, intr := range []env.Interrupt{env.SIGINT, env.SIGTERM} {
+	for _, intr := range []env.InterruptError{env.SIGINT, env.SIGTERM} {
 		for _, p := range []string{"1"} {
 			e, out, _ := newEnv(t)
 			dir, _ := e.FS.Getwd()

@@ -117,7 +117,6 @@ type hintsSession struct {
 	t    *testing.T
 	d    *server.Driver
 	sent []sentMsg
-	next int
 }
 
 type sentMsg struct {
@@ -126,6 +125,8 @@ type sentMsg struct {
 }
 
 func newHintsSession(t *testing.T, p project) *hintsSession {
+	t.Helper()
+
 	files := map[string][]byte{}
 	for k, v := range p {
 		files["/work/"+k] = v

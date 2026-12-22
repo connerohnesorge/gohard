@@ -363,7 +363,7 @@ func (m *Module) bitLoops(r *Resolver, cells []CellID) []Loop {
 		}
 	}
 	inner := func() int32 {
-		edges = append(edges, nil)
+		edges = append(edges, nil) //nolint:makezero // a node after the bits
 		return int32(len(edges) - 1)
 	}
 	for _, id := range cells {

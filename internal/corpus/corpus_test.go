@@ -180,6 +180,8 @@ func pending(t *testing.T, r Run, res *Result) {
 }
 
 func runDesign(t *testing.T, r Run, read ReadFunc) {
+	t.Helper()
+
 	src, err := r.Sources(read)
 	if err != nil {
 		t.Fatal(err)

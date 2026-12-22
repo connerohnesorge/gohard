@@ -19,6 +19,8 @@ import (
 )
 
 func newEnv(t *testing.T) (env.Env, *bytes.Buffer, *bytes.Buffer) {
+	t.Helper()
+
 	var out, errb bytes.Buffer
 	return realenv.New(realenv.Options{
 		Dir: t.TempDir(), Stdout: &out, Stderr: &errb,
@@ -323,7 +325,7 @@ func TestStdoutWriteError(t *testing.T) {
 }
 
 func TestInterrupt(t *testing.T) {
-	for _, intr := range []env.Interrupt{env.SIGINT, env.SIGTERM} {
+	for _, intr := range []env.InterruptError{env.SIGINT, env.SIGTERM} {
 		ctx, cancel := context.WithCancelCause(context.Background())
 		cancel(intr)
 		e, out, _ := newEnv(t)

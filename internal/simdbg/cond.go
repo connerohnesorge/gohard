@@ -403,6 +403,7 @@ func (p *condParser) operand() (operand, error) {
 	sig, elem, err := p.names(name)
 	if err != nil {
 		// Perhaps an enumeration literal of the other side.
+		//nolint:nilerr // the comparison checks the literal
 		return operand{sig: -1, kind: 'a', lit: t}, nil
 	}
 	p.read(sig)

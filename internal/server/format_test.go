@@ -186,6 +186,8 @@ func byteEdits(t *testing.T, x *span.Index, enc span.Encoding,
 
 // corpusFiles are the parse rule files and the oracle corpus.
 func corpusFiles(t *testing.T) []string {
+	t.Helper()
+
 	var out []string
 	for _, root := range []string{"../../testdata/parse",
 		"../../testdata/corpus"} {

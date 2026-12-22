@@ -490,7 +490,9 @@ func memoized[T any](u *Unit, what string, f func() T) T {
 	k := treeKey{what, off}
 	m := u.File.Parse.Memo()
 	if v, ok := m.Load(k); ok {
-		return v.(T)
+		if v, ok := v.(T); ok {
+			return v
+		}
 	}
 	v := f()
 	m.Store(k, v)

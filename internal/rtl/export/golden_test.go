@@ -357,6 +357,8 @@ func FuzzNames(f *testing.F) {
 }
 
 func check(t *testing.T, names ...string) {
+	t.Helper()
+
 	seen := map[string]string{}
 	for _, s := range names {
 		id := export.ID(s)
@@ -377,6 +379,8 @@ func check(t *testing.T, names ...string) {
 }
 
 func seeds(f *testing.F, ext string) {
+	f.Helper()
+
 	files, err := filepath.Glob("testdata/*." + ext)
 	if err != nil || len(files) == 0 {
 		f.Fatal(err, "no seeds")
@@ -393,6 +397,8 @@ func seeds(f *testing.F, ext string) {
 // fuzzRead: a reader never panics, and what becomes a design is valid
 // and can be written.
 func fuzzRead(f *testing.F, read func([]byte) (*export.Netlist, error)) {
+	f.Helper()
+
 	f.Fuzz(func(t *testing.T, src []byte) {
 		n, err := read(src)
 		if err != nil {

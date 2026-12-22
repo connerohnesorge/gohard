@@ -635,7 +635,7 @@ func (a *analyzer) nonObjectActual(v cst.Node, f *Decl) bool {
 			r.decls[0].Overloadable()) {
 			// The actual of an unknown formal: its errors would only
 			// follow from the formal's.
-			a.u.Exprs = append(a.u.Exprs, a.value(r, v, nil))
+			a.u.Exprs = append(a.u.Exprs, a.value(r, v))
 		}
 		a.quiet = saved
 		return true
@@ -723,7 +723,7 @@ func (a *analyzer) targetExpr(t cst.Target) *Expr {
 	n := t.Target().Node
 	if (cst.Name{}).Accepts(n.Kind()) {
 		nm := a.resolveName(n, RefWrite, nil)
-		e := a.value(nm, n, nil)
+		e := a.value(nm, n)
 		if !a.typeMarkValue(e, n) {
 			a.targetClass(e, n, t.Node.Parent())
 			a.derefRead(e)     // objrules.go

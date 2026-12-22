@@ -178,7 +178,8 @@ func command(name string, args ...any) Command {
 		if err := e.Encode(args[i+1]); err != nil {
 			panic(err) // plain data always encodes
 		}
-		c.args += `,"` + args[i].(string) + `":` +
+		name, _ := args[i].(string)
+		c.args += `,"` + name + `":` +
 			string(bytes.TrimSuffix(b.Bytes(), []byte("\n")))
 	}
 	return c

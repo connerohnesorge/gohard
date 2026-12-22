@@ -56,7 +56,7 @@ func workload(e env.Env, script uint64, steps int) string {
 			if err == nil {
 				var b []byte
 				b, err = io.ReadAll(r)
-				r.Close()
+				_ = r.Close()
 				note("stream %q", b)
 			}
 			note("open %v", err)
@@ -64,7 +64,7 @@ func workload(e env.Env, script uint64, steps int) string {
 			w, err := e.FS.Append(pick())
 			if err == nil {
 				_, err = w.Write([]byte("+"))
-				w.Close()
+				_ = w.Close()
 			}
 			note("append %v", err)
 		case 8:
@@ -81,7 +81,10 @@ func workload(e env.Env, script uint64, steps int) string {
 			e.Jobs.Run(4, 6, func(j int) { got = append(got, j) })
 			note("jobs %v", got)
 		case 11:
-			e.Clock.Sleep(context.Background(), time.Duration(i)*time.Second)
+			_ = e.Clock.Sleep(
+				context.Background(),
+				time.Duration(i)*time.Second,
+			)
 			note("now %v", e.Clock.Now())
 		}
 	}
@@ -233,7 +236,7 @@ func workloadFS(e env.Env, script uint64, kind func(error) string) string {
 			w, err := e.FS.Append(pick())
 			if err == nil {
 				_, err = w.Write([]byte("+"))
-				w.Close()
+				_ = w.Close()
 			}
 			line = "append " + kind(err)
 		case 8:
@@ -455,8 +458,12 @@ func TestLoad(t *testing.T) {
 
 	// A real directory, through os.DirFS.
 	dir := t.TempDir()
-	os.MkdirAll(filepath.Join(dir, "x"), 0o755)
-	os.WriteFile(filepath.Join(dir, "x", "y.vhd"), []byte("real"), 0o644)
+	if err := os.MkdirAll(filepath.Join(dir, "x"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "x", "y.vhd"), []byte("real"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if err := f.Load("/real", os.DirFS(dir)); err != nil {
 		t.Fatal(err)
 	}

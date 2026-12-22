@@ -220,17 +220,6 @@ func (c *cover) count() int {
 	return int(a / flowUnit)
 }
 
-// luts returns the number of LUTs of the cover.
-func (c *cover) luts() int {
-	n := 0
-	for i := range c.g.n {
-		if c.ref[i] > 0 && c.g.n[i].kind == kAnd {
-			n++
-		}
-	}
-	return n
-}
-
 // latest returns the arrival of the last root.
 func (c *cover) latest() int32 {
 	t := int32(0)
@@ -325,9 +314,8 @@ func (c *cover) exact() {
 }
 
 // solve chooses the cuts: the shortest paths first, then as few LUTs as
-// fit in the longest one plus slack percent. It returns the number of
-// LUTs and the latest arrival.
-func (c *cover) solve(slack, rounds int) (luts int, last int32) {
+// fit in the longest one plus slack percent.
+func (c *cover) solve(slack, rounds int) {
 	c.forward(true)
 	c.count()
 	t := c.latest()
@@ -349,7 +337,6 @@ func (c *cover) solve(slack, rounds int) (luts int, last int32) {
 	copy(c.best, saved)
 	c.count()
 	c.arrive()
-	return best, c.latest()
 }
 
 // arrive computes the arrivals of the chosen cover.

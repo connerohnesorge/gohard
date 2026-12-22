@@ -83,7 +83,7 @@ func (a *analyzer) predefined(t *Type, d *Decl) {
 	}
 }
 
-func (a *analyzer) declareOp(o opSpec, d *Decl, t *Type) *Decl {
+func (a *analyzer) declareOp(o opSpec, d *Decl, t *Type) {
 	kind := DeclFunction
 	if o.ret == nil {
 		kind = DeclProcedure
@@ -130,7 +130,6 @@ func (a *analyzer) declareOp(o opSpec, d *Decl, t *Type) *Decl {
 	if !t.Universal { // the universal types are shared values
 		t.Ops = append(t.Ops, f)
 	}
-	return f
 }
 
 // deferredOps is a std.standard type whose operations wait for

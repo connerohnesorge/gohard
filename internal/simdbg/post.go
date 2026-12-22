@@ -59,7 +59,7 @@ func Open(r *trace.Reader, live func() (*Session, error)) (*Post,
 		return nil, errors.New("the trace has no change and no report")
 	}
 	for i, x := range p.hist.design.Processes {
-		src, _ := srcOf(x.Src)
+		src := srcOf(x.Src)
 		p.procs = append(p.procs, Thread{Process: i, Path: x.Path,
 			Frames: []elab.Frame{{Name: x.Path[strings.LastIndexByte(
 				x.Path, '.')+1:], Src: src}}})
@@ -72,15 +72,15 @@ func Open(r *trace.Reader, live func() (*Session, error)) (*Post,
 	return p, nil
 }
 
-// srcOf is the first place of a trace's src field.
-func srcOf(s string) (sim.SrcRef, bool) {
+// srcOf is the first place of a trace's src field, if it has one.
+func srcOf(s string) sim.SrcRef {
 	ps, err := trace.ParseSrc(s)
 	if err != nil || len(ps) == 0 {
-		return sim.SrcRef{}, false
+		return sim.SrcRef{}
 	}
 	x := ps[0]
 	return sim.SrcRef{Path: x.File, Line: x.Line, Col: x.Col,
-		EndLine: x.EndLine, EndCol: x.EndCol}, true
+		EndLine: x.EndLine, EndCol: x.EndCol}
 }
 
 // Live is the session the post-mortem went on in, nil before a step
@@ -191,7 +191,7 @@ func (p *Post) Why(r SignalRef) (Cause, bool) {
 	if ok && out.Process >= 0 {
 		x := &p.hist.design.Processes[out.Process]
 		out.Path, out.Modeled = x.Path, out.Modeled || x.Modeled
-		out.Src, _ = srcOf(x.Src)
+		out.Src = srcOf(x.Src)
 	}
 	return out, ok
 }

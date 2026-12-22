@@ -82,6 +82,8 @@ func BenchmarkParse(b *testing.B) {
 // benchCorpusFiles lists every .vhd file under root, at any depth, in
 // lexical order.
 func benchCorpusFiles(b *testing.B, root string) []string {
+	b.Helper()
+
 	var files []string
 	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() && strings.HasSuffix(p, ".vhd") {
@@ -102,11 +104,11 @@ func largestVHDL(root string) string {
 	best, most := "", -1
 	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".vhd") {
-			return nil
+			return nil //nolint:nilerr // skip it
 		}
 		src, err := os.ReadFile(p)
 		if err != nil {
-			return nil
+			return nil //nolint:nilerr // skip it
 		}
 		if n := bytes.Count(src, []byte("\n")); n > most {
 			best, most = p, n

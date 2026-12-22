@@ -381,7 +381,7 @@ func (w *StreamWriter) End(at Time) error {
 
 // head is the canonical text of the trace up to its entries.
 func (w *StreamWriter) head() []byte {
-	return w.t.appendDecls(nil, w.version())
+	return w.t.decls(w.version())
 }
 
 func (w *StreamWriter) version() int {

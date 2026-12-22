@@ -168,7 +168,7 @@ func (p *Parser) selectedNameList() {
 // where suffix is an identifier, character literal, operator symbol or
 // `all`. It builds SimpleName and SelectedName nodes and never consumes
 // parentheses, so callers can parse `entity e(arch)` themselves.
-func (p *Parser) parseSelectedName() bool {
+func (p *Parser) parseSelectedName() {
 	m := p.mark()
 	p.open(cst.KindSimpleName)
 	p.ident()
@@ -189,7 +189,6 @@ func (p *Parser) parseSelectedName() bool {
 		}
 		p.close()
 	}
-	return true
 }
 
 // parseLibraryUnit parses one library unit.

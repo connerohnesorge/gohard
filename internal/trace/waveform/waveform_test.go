@@ -121,7 +121,9 @@ func TestOpenErrors(t *testing.T) {
 		"/work/missing.trace"); err == nil {
 		t.Error("missing trace opened")
 	}
-	e.FS.WriteFile("/work/bad.trace", []byte("nope\n"), 0o644)
+	if err := e.FS.WriteFile("/work/bad.trace", []byte("nope\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := waveform.Open(e.FS, e.Executor,
 		"/work/bad.trace"); err == nil {
 		t.Error("invalid trace opened")

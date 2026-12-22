@@ -82,7 +82,7 @@ type LaunchArgs struct {
 type Debuggee interface {
 	Entry() simdbg.Result
 	Last() simdbg.Result
-	Step(simdbg.Move, simdbg.Granularity) simdbg.Result
+	Step(m simdbg.Move, g simdbg.Granularity) simdbg.Result
 	Goto(statement int64) simdbg.Result
 	GotoTime(at sim.Time, delta uint32) simdbg.Result
 	Outcome() (simrun.Outcome, bool)
@@ -91,10 +91,10 @@ type Debuggee interface {
 	Signal(name string, scopes []string) (simdbg.SignalRef, error)
 	NewWatch(id int, signal, condition string, scopes []string) (
 		*simdbg.Watch, error)
-	SetWatches([]*simdbg.Watch)
-	SetAlarms(simdbg.Alarms)
-	Why(simdbg.SignalRef) (simdbg.Cause, bool)
-	Cone(simdbg.SignalRef, int) (simdbg.Cause, bool)
+	SetWatches(ws []*simdbg.Watch)
+	SetAlarms(a simdbg.Alarms)
+	Why(sig simdbg.SignalRef) (simdbg.Cause, bool)
+	Cone(sig simdbg.SignalRef, depth int) (simdbg.Cause, bool)
 	Force(signal, value string, scopes []string) (simrun.Force, error)
 }
 

@@ -53,7 +53,7 @@ func (t *Trace) version() int {
 // Encode returns the canonical text form of t (see the package
 // documentation for the grammar). t must be valid.
 func Encode(t *Trace) []byte {
-	b := t.appendDecls(nil, t.version())
+	b := t.decls(t.version())
 	for e := range t.entries() {
 		if e.IsEvent {
 			b = appendEvent(b, &e.Event)
@@ -110,8 +110,9 @@ func eventFirst(e *Event, c *Change) bool {
 	return e.Delta < c.Delta
 }
 
-// appendDecls appends the text of t up to its first entry.
-func (t *Trace) appendDecls(b []byte, version int) []byte {
+// decls returns the text of t up to its first entry.
+func (t *Trace) decls(version int) []byte {
+	var b []byte
 	h := &t.Header
 	if version == 1 {
 		b = line(b, Magic)

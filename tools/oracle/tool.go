@@ -149,4 +149,4 @@ func (w *workDir) addInputs(x *ctx, d design) error {
 	return nil
 }
 
-func (w *workDir) close() { os.RemoveAll(w.dir) }
+func (w *workDir) close() { _ = os.RemoveAll(w.dir) }

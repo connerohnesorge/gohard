@@ -232,7 +232,7 @@ func (a *analyzer) selectedName(sel cst.SelectedName, kind RefKind,
 		p.decls[0].Overloadable() && a.enclosing(p.decls) == nil:
 		// o.f.x with f a parameterless method of the protected
 		// object o returning a record: f is called (LRM 8.3, 4.5.2).
-		v := a.value(p, sel.Prefix().Node, nil)
+		v := a.value(p, sel.Prefix().Node)
 		return a.selectInValue(v, suffix, sk, kind)
 	case p.expr != nil:
 		return a.selectInValue(p.expr, suffix, sk, kind)
@@ -261,7 +261,7 @@ func (a *analyzer) selectedName(sel cst.SelectedName, kind RefKind,
 		return a.denote(ds, suffix, kind)
 	case len(p.decls) > 0 && p.decls[0].Overloadable():
 		// f.x with f a parameterless function returning a record.
-		v := a.value(p, sel.Prefix().Node, nil)
+		v := a.value(p, sel.Prefix().Node)
 		return a.selectInValue(v, suffix, sk, kind)
 	case len(p.decls) == 1:
 		x := p.decls[0].Denotes()
@@ -961,7 +961,7 @@ func (a *analyzer) sliceName(s cst.SliceName, kind RefKind) named {
 			a.discreteRange(sliceRange(s), nil)
 			return unknownNamed()
 		}
-		v = a.value(p, s.Prefix().Node, nil)
+		v = a.value(p, s.Prefix().Node)
 	case p.typ != nil:
 		// T(range), parsed as a slice when the range uses TO or
 		// DOWNTO: the index-constrained subtype, as the
@@ -1087,7 +1087,7 @@ func (a *analyzer) attributeName(an cst.AttributeName, _ *Type,
 		pt = pv.Type
 	case len(p.decls) > 0 && p.decls[0].Overloadable() &&
 		class != attrName:
-		pv = a.value(p, pn, nil)
+		pv = a.value(p, pn)
 		pt = pv.Type
 	}
 	if pv != nil && !pt.Unknown() && pt.Base().Class == TypeAccess &&

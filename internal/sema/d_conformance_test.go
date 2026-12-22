@@ -52,6 +52,8 @@ func TestDConformanceBypass(t *testing.T) {
 }
 
 func dRunCase(t *testing.T, root, feat, name string) {
+	t.Helper()
+
 	src, err := os.ReadFile(filepath.Join(root, feat, name+".vhd"))
 	if err != nil {
 		t.Fatal(err)

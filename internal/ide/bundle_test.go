@@ -142,6 +142,8 @@ func locations(t *testing.T, raw json.RawMessage) []wireLocation {
 func checkBundleSession(t *testing.T, e env.Env, root string,
 	stat func(string) (fs.FileInfo, []byte, error),
 ) {
+	t.Helper()
+
 	topURI := server.PathToURI(filepath.Join(root, "top.vhd"))
 	c := newClient(t, e, root)
 	c.open(topURI, []byte(bundleTop))

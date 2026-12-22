@@ -260,7 +260,7 @@ func (f *flow) mappedTop(plan Plan) error {
 	}
 	n, err := parseNetlist(plan.Mapped)
 	if err != nil || n.name == f.Top {
-		return nil
+		return nil //nolint:nilerr // nextpnr's to reject
 	}
 	return fail(diag.CLIUsage, fmt.Sprintf(
 		"the top module of the netlist is %q, not %q", n.name, f.Top))

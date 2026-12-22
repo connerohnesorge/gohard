@@ -186,7 +186,7 @@ func (m *machine) safePoint() {
 type marker struct {
 	w      *world
 	marked map[int64]bool // lookup only
-	// todo are the reached values not walked yet.
+	// The reached values that are not walked yet.
 	todo []eval.Value
 }
 

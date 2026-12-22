@@ -218,7 +218,7 @@ type subject struct {
 	text string
 	d    *rtl.Design
 	c    synthtest.Counts
-	f    *synthtest.Failure
+	f    *synthtest.MismatchError
 	tally
 }
 
@@ -287,11 +287,11 @@ func each(jobs, n int, f func(i int)) {
 
 // check is synthtest.Check where a panic is a failure too.
 func check(text string, seed uint64) (d *rtl.Design, c synthtest.Counts,
-	f *synthtest.Failure,
+	f *synthtest.MismatchError,
 ) {
 	defer func() {
 		if r := recover(); r != nil {
-			d, f = nil, &synthtest.Failure{Stage: "panic",
+			d, f = nil, &synthtest.MismatchError{Stage: "panic",
 				Err: fmt.Errorf("%v", r)}
 		}
 	}()

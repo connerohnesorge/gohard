@@ -158,7 +158,7 @@ func NewReader(data []byte, get func(hash string) ([]byte, error),
 		return nil, err
 	}
 	if version < t.declVersion() ||
-		!bytes.Equal(t.appendDecls(nil, version), head) {
+		!bytes.Equal(t.decls(version), head) {
 		return nil, errors.New("declarations not in canonical form")
 	}
 	if merkle(head, chunks) != root {
@@ -543,7 +543,7 @@ func (r *Reader) Trace() (*Trace, error) {
 // Lines yields the lines of the canonical text, without their "\n".
 func (r *Reader) Lines() iter.Seq2[string, error] {
 	return func(yield func(string, error) bool) {
-		head := r.t.appendDecls(nil, r.text)
+		head := r.t.decls(r.text)
 		for l := range strings.Lines(string(head)) {
 			if !yield(strings.TrimSuffix(l, "\n"), nil) {
 				return

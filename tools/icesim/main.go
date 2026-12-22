@@ -138,7 +138,7 @@ func job(part, pcf, top, vectors, keep string, args []string) (
 		if j.Dir, err = os.MkdirTemp("", "icesim-"); err != nil {
 			return none, nil, err
 		}
-		done = func() { os.RemoveAll(j.Dir) }
+		done = func() { _ = os.RemoveAll(j.Dir) }
 	} else if err := os.MkdirAll(keep, 0o755); err != nil {
 		return none, nil, err
 	}

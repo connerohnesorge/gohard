@@ -238,7 +238,6 @@ var (
 	segLine  = regexp.MustCompile(`^// \((\d+), (\d+), '([^']+)'\)$`)
 	dspInput = regexp.MustCompile(`(?m) assign dsp\d_(\d+)_(\d+)_` +
 		`(clk|sr|in_\d_\d) = ([^;]+);$`)
-	lutInput = regexp.MustCompile(`^lutff_(\d)/in_(\d)$`)
 )
 
 // segments maps the segments in icebox_vlog's comments to net names.

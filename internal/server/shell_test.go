@@ -39,7 +39,7 @@ func TestServeRealPipe(t *testing.T) {
 	if _, err := inW.Write(frames); err != nil {
 		t.Fatal(err)
 	}
-	inW.Close()
+	_ = inW.Close()
 	sim := simenv.New(simenv.Options{Dir: workDir, Files: f.files})
 	e := sim.Env()
 	e.Transport.Stdin, e.Transport.Stdout = inR, outW
@@ -52,12 +52,12 @@ func TestServeRealPipe(t *testing.T) {
 			}
 			return nil
 		})
-	outW.Close()
+	_ = outW.Close()
 	live, err := io.ReadAll(outR)
 	if err != nil {
 		t.Fatal(err)
 	}
-	inR.Close()
+	_ = inR.Close()
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}

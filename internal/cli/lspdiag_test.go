@@ -79,6 +79,8 @@ type session struct {
 }
 
 func newSession(t *testing.T, sim *simenv.Sim, jobs int) *session {
+	t.Helper()
+
 	s := &session{t: t, pubs: map[string][]lspDiag{},
 		texts: map[string][]byte{}}
 	an := server.WithFormatting(ide.New(ide.Options{
@@ -277,6 +279,8 @@ var compared int
 func quiescence(t *testing.T, files map[string][]byte, vhd []string,
 	seed uint64,
 ) {
+	t.Helper()
+
 	sim := simenv.New(simenv.Options{Files: files, Dir: "/work"})
 	s := newSession(t, sim, 1+int(seed%4))
 	compareQuiet(t, s, sim, "initial")

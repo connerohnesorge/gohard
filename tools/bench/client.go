@@ -110,7 +110,7 @@ func start(dir string) *client {
 	c.stop = cancel
 	go func() {
 		server.Serve(ctx, e, opts, 0, nil)
-		s2cW.Close()
+		_ = s2cW.Close()
 	}()
 	go c.readLoop(bufio.NewReaderSize(s2cR, 1<<20))
 	return c
