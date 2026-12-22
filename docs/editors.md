@@ -438,9 +438,10 @@ Restarts, by the command or by a change of `gohard.path`, run one at a
 time, and each waits until the server before it has answered
 `initialize`; a server that never answers holds them until the window
 reloads.
-The lenses run through the server's commands. The one thing the
-extension does with a command's result is "Copy repro": it copies the
-command the server returns to the clipboard.
+The lenses run through the server's commands. The extension
+does something with the result of two commands: it copies what "Copy
+repro" returns to the clipboard, and starts the debugger with what
+"Debug this run" returns.
 
 The extension declares the token types `signal`, based on `variable`,
 and `port`, based on `parameter`, and the modifier `inactive`. A theme
@@ -737,10 +738,22 @@ the next command connects again.
 
 A design with assertions or cover directives has the code lens "Prove
 properties of", and after a run each property has one with the outcome,
-which opens a counterexample as a waveform. The commands are
-`gohard.proveProperties` and `gohard.openCounterexample`, with one object
-of `unit` and `property`, or `uri` and `position`. See
-[formal.md](formal.md).
+which opens a counterexample as a waveform, and one that debugs it. The
+commands are `gohard.proveProperties`, `gohard.openCounterexample` and
+`gohard.debugCounterexample`, with one object of `unit` and `property`,
+or `uri` and `position`.
+
+* Opening goes over the connection of [Surfer](#waveforms-in-surfer): it
+  shows the signals of the unit, with the cursor at the violation or
+  hit. Without a Surfer to connect to, the file opens as with "Open
+  waveform", without a cursor.
+* The debugging command returns a launch configuration that opens the
+  trace of the run at its end. VS Code starts it, and so does Neovim
+  after `require('gohard.dap').setup()`; in another client, pass it to
+  the DAP client. The repro file next to the trace lets the debugger step
+  into the code.
+
+See [formal.md](formal.md).
 
 ## Platform notes
 

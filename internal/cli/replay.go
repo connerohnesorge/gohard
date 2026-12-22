@@ -116,7 +116,7 @@ func loadReplay(inv *Invocation, in simInput) (replayInput,
 			}
 		}
 	}
-	src := &replay.Source{Name: rec.Trace.Path}
+	src := &replay.Source{Name: rec.Trace.Path, ToEnd: rec.ToEnd}
 	var ok bool
 	if src.Gaps, ok = replay.ParseGap(rec.Gaps); !ok {
 		return usage("no gap policy " + strconv.Quote(rec.Gaps))

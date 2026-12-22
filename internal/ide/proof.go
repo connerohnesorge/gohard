@@ -12,6 +12,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/check"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/prove"
+	"github.com/connerohnesorge/gohard/v2/internal/repro"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/server"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
@@ -50,7 +51,7 @@ func (an *Analysis) Provable() []server.Testbench {
 		an.tops.tops = synth.Tops(an.Result, cfg.Simulation.Testbenches)
 	})
 	keys, err := json.Marshal([]any{cfg.Formal, cfg.Synth,
-		cfg.Simulation})
+		cfg.Simulation, cfg.Targets})
 	if err != nil {
 		panic(err) // plain data always encodes
 	}
@@ -197,6 +198,17 @@ func (t proofTask) fail(err error) server.Slice[server.ProofResult] {
 			[]diag.Diagnostic{x})}}
 }
 
+// topSignals are the signals that the unit of a run declares itself.
+func topSignals(t *trace.Trace) []string {
+	var out []string
+	for _, s := range t.Signals {
+		if strings.Count(s.Path, ".") == 1 {
+			out = append(out, s.Path)
+		}
+	}
+	return out
+}
+
 func (t proofTask) result(rep *check.Report) server.ProofResult {
 	out := server.ProofResult{Ran: true}
 	for _, f := range rep.Files {
@@ -218,7 +230,15 @@ func (t proofTask) result(rep *check.Report) server.ProofResult {
 				p.Replay = strings.TrimSuffix(f.Trace, ".trace") +
 					".replay.trace"
 				out.Files = append(out.Files,
-					server.ProofFile{Name: p.Replay, Trace: &files})
+					server.ProofFile{Name: p.Replay, Trace: &files},
+					server.ProofFile{Name: strings.TrimSuffix(p.Replay,
+						".trace") + ".repro.json", Repro: &server.ProofRun{
+						Testbench: f.Replayed.Header.Testbench,
+						Trace: repro.File{Path: f.Trace,
+							SHA256: repro.Hash(trace.Encode(
+								f.Witness.Trace))}}})
+				p.At = f.When
+				p.Signals = topSignals(f.Replayed)
 			}
 		}
 		d := f.Diagnostic
@@ -257,5 +277,6 @@ func (t proofTask) result(rep *check.Report) server.ProofResult {
 		out.Properties = append(out.Properties, p)
 	}
 	out.Report = server.NewProofReport(t.top, out.Properties, out.Run)
+	out.Report.InitialValues = rep.Initial
 	return out
 }

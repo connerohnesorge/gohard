@@ -124,9 +124,18 @@ nobody drives.
   | `InitFrom` | Simulator, synthesis | Proof |
   | --- | --- | --- |
   | `reset` | the value | the value |
-  | `declaration` | the value | free by default (`cycle.Options.FreeInit`); the value if the target loads it, as iCE40 bitstreams do for 0 |
+  | `declaration` | the value | free (`cycle.Options.FreeInit`) unless the target loads it, as below |
   | none | `U`, unknown | free |
 
+* **Whether the target loads a declared value** is what the project's
+  `targets` say: those whose `top` is the unit, or else all. If every
+  one is an iCE40 part the value counts: registers start at 0 there, the
+  mapper inverts one that starts at 1, and block RAM has contents. The
+  value of a latch is lost (`synth/init-ignored`,
+  [techmap.md](techmap.md)) and stays free. For any other part, and
+  without a target, it is free. `formal.initial_values: free` or
+  `declared` overrides this, and every report names the rule that
+  applied (`TestInitialValues`).
 * A latch holds its power-up value until its enable is known.
 * A register without reset and init is free in the first state and stays
   so until it is loaded.
@@ -294,7 +303,8 @@ or 1 never changes a defined output, which is Q1's rule.
 ## What was decided
 
 1. The table, with `Z` as a defined value (Q2, last row).
-2. `declaration` power-up values free by default in proofs (Q3).
+2. `declaration` power-up values free by default in proofs, unless the
+   target loads them (Q3).
 3. An inferred reset sequence that `assume` can replace (Q3).
 4. Clock edges at rest without delta cycles (Q4), so that `q4_delta` is
    a mismatch, not an accepted difference.

@@ -75,7 +75,7 @@ that loads an invalid configuration exits 2.
 | [`synth.blackboxes`](#synthblackboxes) | list of `lib.unit` | `[]` |
 | [`synth.step_budget`](#synthstep_budget) | int >= 1 | `20000000` |
 | [`formal.depth`](#formaldepth) | int >= 0 | `0` |
-| [`formal.initial_values`](#formalinitial_values) | "declared"\|"free" | `"free"` |
+| [`formal.initial_values`](#formalinitial_values) | "declared"\|"free"\|"target" | `"target"` |
 | [`formal.on_save`](#formalon_save) | bool | `false` |
 | [`formal.on_save_depth`](#formalon_save_depth) | int >= 1 | `10` |
 | [`formal.reset`](#formalreset) | "first"\|"free"\|"once" | `"first"` |
@@ -330,10 +330,10 @@ Steps (clock cycles) that the bounded search of `check --formal` looks at; 0 is 
 
 ### `formal.initial_values`
 
-The first values of registers without a reset: any value, or the one in the declaration, for a target that loads it.
+The first values of registers without a reset: the ones in the declarations (`declared`), any value (`free`), or as the `targets` of the design do: iCE40 parts load the declared values, but for those of latches; for other parts, and without a target, any value.
 
-* Type: "declared"|"free"
-* Default: `"free"`
+* Type: "declared"|"free"|"target"
+* Default: `"target"`
 
 ### `formal.on_save`
 

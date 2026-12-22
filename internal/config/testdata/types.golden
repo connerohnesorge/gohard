@@ -2320,28 +2320,28 @@ summary: 1 error, 0 warnings, 0 hints, 1 file
 | formal:
 |   initial_values: nope
 exit 2
-gohard.yaml:2:19: error[config/enum]: formal.initial_values must be one of "declared" or "free", not nope
+gohard.yaml:2:19: error[config/enum]: formal.initial_values must be one of "declared", "free" or "target", not nope
 summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == formal.initial_values: "NOPE"
 | formal:
 |   initial_values: "NOPE"
 exit 2
-gohard.yaml:2:19: error[config/enum]: formal.initial_values must be one of "declared" or "free", not "NOPE"
+gohard.yaml:2:19: error[config/enum]: formal.initial_values must be one of "declared", "free" or "target", not "NOPE"
 summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == formal.initial_values: 2008
 | formal:
 |   initial_values: 2008
 exit 2
-gohard.yaml:2:19: error[config/enum]: formal.initial_values must be one of "declared" or "free", not 2008
+gohard.yaml:2:19: error[config/enum]: formal.initial_values must be one of "declared", "free" or "target", not 2008
 summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == formal.initial_values: yes
 | formal:
 |   initial_values: yes
 exit 2
-gohard.yaml:2:19: error[config/enum]: formal.initial_values must be one of "declared" or "free", not yes
+gohard.yaml:2:19: error[config/enum]: formal.initial_values must be one of "declared", "free" or "target", not yes
 summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == formal.on_save: {a: 1}

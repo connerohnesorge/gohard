@@ -1,1 +1,2 @@
+gohard: formal work.arb: declared initial values are free (no target is configured)
 gohard: wrote tests/arb-first.trace: gohard check --sim --tb arb --replay tests/arb-first.trace

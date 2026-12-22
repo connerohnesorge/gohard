@@ -18,6 +18,8 @@ type Confirmation struct {
 	// step Step of the model or, if the property has no end, at the end.
 	OK   bool
 	Step int
+	// At is the time of that, or of the end of the simulation.
+	At trace.Time
 	// Why says what happened instead. Excused: the simulation could not
 	// be given all of the run, so this is no contradiction.
 	Why     string
@@ -35,9 +37,7 @@ func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
 		return nil, fmt.Errorf("the witness is no trace: %w", err)
 	}
 	o.Testbench = w.Trace.Header.Testbench
-	o.Replay = &replay.Source{Trace: rd, Name: p.Name}
-	// Another assertion may fail on the way.
-	o.Sim.StopLevel = "failure"
+	o.Replay = &replay.Source{Trace: rd, Name: p.Name, ToEnd: true}
 	c := &Confirmation{Outcome: simrun.Run(o)}
 	c.Excused = len(w.Hidden) > 0
 	last := w.Steps - 1
@@ -57,11 +57,13 @@ func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
 			})
 		return c, nil
 	}
+	c.At = c.Outcome.Trace.Header.End
 	if p.Bus != "" {
 		c.bus(w, w.Trace.Header.Testbench+"."+strings.ToLower(p.Bus))
 		return c, nil
 	}
 	var steps []int
+	var times []trace.Time
 	for _, e := range c.Outcome.Trace.Events {
 		hit := e.Kind == trace.CoverHit
 		if e.File != at.Path || e.Line != at.Line || hit != p.Cover ||
@@ -72,21 +74,21 @@ func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
 		if !ok {
 			continue
 		}
-		steps = append(steps, w.StepOf(k))
+		steps, times = append(steps, w.StepOf(k)), append(times, e.Time)
 	}
-	for _, k := range steps {
+	for i, k := range steps {
 		// The settled state after the edge of a step is the one that the
 		// next step begins with.
 		if k == last || k == last-1 && !p.Edge || p.Loop >= 0 && k >= last {
-			c.OK, c.Step = true, k
+			c.OK, c.Step, c.At = true, k, times[i]
 			return c, nil
 		}
 	}
 	// A directive reports its first violation only, and that may be one
 	// during the reset, which the model does not count.
-	for _, k := range steps {
+	for i, k := range steps {
 		if k <= r.Model.ResetSteps {
-			c.OK, c.Step = true, k
+			c.OK, c.Step, c.At = true, k, times[i]
 			return c, nil
 		}
 	}
@@ -131,6 +133,9 @@ func (c *Confirmation) bus(w *Witness, path string) {
 			c.OK = unknown
 		case at == last:
 			c.OK = c.OK || unknown
+		}
+		if unknown && w.StepOf(k) <= last {
+			c.At = x.Time
 		}
 	}
 	c.Step = last

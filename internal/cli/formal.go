@@ -135,7 +135,9 @@ func (f formal) export(r *diag.Report, top string) []byte {
 	if d == nil || blocked(r.Diagnostics) {
 		return nil
 	}
-	m, err := model.Build(d, d.Top, check.Model(f.in.cfg.Formal))
+	o, rule := check.Model(f.in.cfg, top)
+	f.initial(top, rule)
+	m, err := model.Build(d, d.Top, o)
 	var out []byte
 	name := f.inv.String("format")
 	if err == nil {
@@ -153,6 +155,11 @@ func (f formal) export(r *diag.Report, top string) []byte {
 		f.unchecked(r, d, n)
 	}
 	return out
+}
+
+// initial logs what a model takes declared initial values for.
+func (f formal) initial(top, rule string) {
+	f.inv.Logf("formal %s: declared initial values are %s", top, rule)
 }
 
 // unchecked reports the properties of the source that a model leaves
@@ -279,6 +286,8 @@ func (f formal) decide(r *diag.Report, top string) *check.Report {
 	if err != nil {
 		r.Diagnostics = append(r.Diagnostics,
 			diag.New(diag.FormalInternal, top, err.Error()))
+	} else if len(out.Findings) > 0 {
+		f.initial(top, out.Initial)
 	}
 	return out
 }

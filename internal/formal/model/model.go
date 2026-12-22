@@ -40,8 +40,10 @@ type Options struct {
 	// cycle.Options. The outputs of one without a model are free.
 	Models func(*rtl.Instance) (*rtl.Module, error)
 	// KeepInit starts registers and memories at their declared values:
-	// the target loads them.
-	KeepInit bool
+	// the target loads them. FreeLatches leaves those of latches free
+	// all the same, for a target whose latches cannot be loaded.
+	KeepInit, FreeLatches bool
+
 	Reset    Reset
 	Clocking Clocking
 	// Watch are nets that become outputs of the system: their values in
@@ -387,6 +389,14 @@ func (b *builder) power(c rtl.Const, from rtl.InitFrom, w int) rtl.Const {
 	return known(c)
 }
 
+// powerLatch is power for the latch behind r.
+func (b *builder) powerLatch(r *rtl.Reg, w int) rtl.Const {
+	if r.InitFrom == rtl.InitDecl && b.o.FreeLatches {
+		return rtl.Fill(w, rtl.X)
+	}
+	return b.power(r.Init, r.InitFrom, w)
+}
+
 // known returns c with z and - as x.
 func known(c rtl.Const) rtl.Const {
 	out := []byte(c)
@@ -482,7 +492,7 @@ func (b *builder) variables() {
 	for _, id := range b.latches {
 		r, n := m.Cell(id).Reg, m.Net(m.Cell(id).Y)
 		b.hold = append(b.hold, b.state(n.Name,
-			b.power(r.Init, r.InitFrom, n.Width), n.Srcs, m.Cell(id).Y))
+			b.powerLatch(r, n.Width), n.Srcs, m.Cell(id).Y))
 	}
 	left := b.o.MemBits
 	for _, id := range b.mems {

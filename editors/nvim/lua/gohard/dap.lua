@@ -183,6 +183,26 @@ function M.setup(opts)
     })
   end
   follow(dap, o.waveform_cursor)
+  -- The lens "Debug this run" of a property: the server answers with the
+  -- configuration to start.
+  vim.lsp.commands['gohard.debugCounterexample'] = function(cmd, ctx)
+    local client = vim.lsp.get_client_by_id(ctx.client_id)
+    if not client then
+      return
+    end
+    compat.request(client, 'workspace/executeCommand', {
+      command = cmd.command,
+      arguments = cmd.arguments,
+    }, function(err, result)
+      if err then
+        vim.notify('gohard: ' .. (err.message or tostring(err)),
+          vim.log.levels.ERROR)
+      elseif type(result) == 'table' then
+        dap.run(vim.tbl_extend('keep', result,
+          { granularity = o.granularity }))
+      end
+    end)
+  end
   local testbench = o.testbench
   if testbench == nil then
     testbench = function()

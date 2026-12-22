@@ -10,6 +10,8 @@ import (
 
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/jsonrpc2"
+	"github.com/connerohnesorge/gohard/v2/internal/replay"
+	"github.com/connerohnesorge/gohard/v2/internal/repro"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
 
@@ -46,6 +48,9 @@ type ProofReport struct {
 	Unit        string       `json:"unit"`
 	Properties  []ProofState `json:"properties"`
 	Diagnostics []SimDiag    `json:"diagnostics"`
+	// InitialValues says whether the proofs relied on declared initial
+	// values and why; "" without a proof.
+	InitialValues string `json:"initialValues,omitempty"`
 }
 
 // ProofState is one property of a ProofReport.
@@ -63,15 +68,27 @@ type ProvedProperty struct {
 	Span Span
 	// Lens says what is known.
 	Lens string
-	// Replay is the trace of the simulation of the run, "" for none.
-	Replay string
+	// Replay is the trace of the simulation of the run, "" for none, At
+	// the time of the violation or hit in it, and Signals the paths that
+	// the waveform viewer shows first.
+	Replay  string
+	At      trace.Time
+	Signals []string
 }
 
-// ProofFile is a file to write below the root: its text, or a trace.
+// ProofFile is a file to write below the root: its text, a trace, or
+// the repro file of a run.
 type ProofFile struct {
 	Name  string
 	Data  []byte
 	Trace *trace.Files
+	Repro *ProofRun
+}
+
+// ProofRun is the simulation that replayed Trace at seed 0.
+type ProofRun struct {
+	Testbench string
+	Trace     repro.File
 }
 
 // NewProofReport builds a report. ds are not normalized yet.
@@ -90,10 +107,17 @@ func NewProofReport(top string, ps []ProvedProperty,
 const (
 	CmdProve          = "gohard.proveProperties"
 	CmdCounterexample = "gohard.openCounterexample"
+	// CmdDebug answers with the launch configuration (DebugLaunch) of
+	// the debugger (`gohard dap`) for the run of a property. The editor
+	// starts it.
+	CmdDebug = "gohard.debugCounterexample"
 )
 
 // ProofCommands are the proof commands, sorted.
-var ProofCommands = []string{CmdCounterexample, CmdProve}
+var ProofCommands = []string{CmdDebug, CmdCounterexample, CmdProve}
+
+// titleDebug is the lens title of CmdDebug.
+const titleDebug = "▶ Debug this run"
 
 // ProveTitle is the lens title of a top that is to be proved.
 func ProveTitle(top string) string {
@@ -111,24 +135,36 @@ type ProofArgs struct {
 	Position *Position `json:"position,omitempty"`
 }
 
+// DebugLaunch is a launch configuration of the debugger that opens a
+// finished trace at its end, the violation or hit.
+type DebugLaunch struct {
+	Type    string `json:"type"`
+	Request string `json:"request"`
+	Name    string `json:"name"`
+	// Cwd is the project folder and Trace relative to it.
+	Cwd   string `json:"cwd"`
+	Trace string `json:"trace"`
+}
+
 // proofRun is the last proof of a top.
 type proofRun struct {
 	deps  string
 	uri   string
 	diags []diag.Diagnostic
 	props []ProvedProperty
+	n     uint64 // as simRun.n
 }
 
 type (
 	proofDone struct {
 		top   Testbench
 		res   ProofResult
-		open  *ProofArgs // CmdCounterexample
+		open  *proofOpen // CmdCounterexample and CmdDebug
 		quick bool
 	}
 	proofOpen struct {
-		top string
-		a   ProofArgs
+		cmd, top string
+		a        ProofArgs
 	}
 	proofPlan struct{ tops []Testbench }
 	// WriteProof asks the shell to write files below Root and to push
@@ -169,12 +205,12 @@ func (s *State) proofCommand(cmd string, args []json.RawMessage) (
 			}
 			return Done[any](failure{"no design with properties " + what})
 		}
-		var open *ProofArgs
-		if cmd == CmdCounterexample {
+		var open *proofOpen
+		if cmd != CmdProve {
+			open = &proofOpen{cmd, top.Name, a}
 			if r, ok := proofs[top.Name]; ok && r.deps == top.Deps {
-				return Done[any](proofOpen{top.Name, a})
+				return Done[any](*open)
 			}
-			open = &a
 		}
 		return proveTask(pr, snap, top, open, false)
 	})
@@ -182,7 +218,7 @@ func (s *State) proofCommand(cmd string, args []json.RawMessage) (
 		&simJob{proof: true}, true
 }
 
-func proveTask(p Prover, snap *Snapshot, top Testbench, open *ProofArgs,
+func proveTask(p Prover, snap *Snapshot, top Testbench, open *proofOpen,
 	quick bool,
 ) Task[any] {
 	return mapTask(p.Prove(snap, top.Name, quick),
@@ -195,7 +231,7 @@ func (s *State) proofFinished(o *out, w work, res any) bool {
 	case proofDone:
 		s.proofDone(o, w, r)
 	case proofOpen:
-		s.openCounterexample(o, w, r.top, r.a)
+		s.openCounterexample(o, w, r)
 	case proofPlan:
 		s.autoProve(r.tops)
 	default:
@@ -206,14 +242,16 @@ func (s *State) proofFinished(o *out, w work, res any) bool {
 
 func (s *State) proofDone(o *out, w work, d proofDone) {
 	if d.res.Ran {
+		s.runCount++
 		s.proofs = cloneSet(s.proofs, d.top.Name, proofRun{
 			deps: d.top.Deps, uri: d.top.URI, diags: d.res.Run,
-			props: d.res.Properties})
+			props: d.res.Properties, n: s.runCount})
 		if s.root != "" && len(d.res.Files) > 0 {
-			o.do(WriteProof{Root: s.root, Files: d.res.Files})
+			o.do(WriteProof{Root: s.root, Files: s.proofFiles(d.res.Files)})
 		}
 		s.log(o, LogInfo, "proved "+d.top.Name+": "+
-			countStatuses(d.res.Report.Properties))
+			countStatuses(d.res.Report.Properties)+
+			"; declared initial values are "+d.res.Report.InitialValues)
 		s.publishAll(o)
 		s.refreshLenses(o)
 	}
@@ -225,7 +263,7 @@ func (s *State) proofDone(o *out, w work, d proofDone) {
 		s.fail(o, w.reqID, jsonrpc2.CodeRequestFailed,
 			d.top.Name+" cannot be proved: the design has errors")
 	default:
-		s.openCounterexample(o, w, d.top.Name, *d.open)
+		s.openCounterexample(o, w, *d.open)
 	}
 }
 
@@ -241,22 +279,58 @@ func countStatuses(ps []ProofState) string {
 	return strings.Join(out, ", ")
 }
 
-// openCounterexample opens the run of a property as a waveform.
-func (s *State) openCounterexample(o *out, w work, top string,
-	a ProofArgs,
-) {
-	p, ok := s.property(s.proofs[top].props, a)
+// proofFiles fills in the repro files, for which the text and the
+// configuration that were proved are needed.
+func (s *State) proofFiles(fs []ProofFile) []ProofFile {
+	out := slices.Clone(fs)
+	for i, f := range out {
+		if f.Repro == nil {
+			continue
+		}
+		h := s.reproHeader(strings.ToLower(f.Repro.Testbench), 0)
+		h.Replay = &repro.Replay{Trace: f.Repro.Trace,
+			Gaps: replay.GapNames()[0], Generics: []string{}, ToEnd: true}
+		b, err := repro.Marshal(h)
+		if err != nil {
+			panic(err) // plain data always encodes
+		}
+		out[i] = ProofFile{Name: f.Name, Data: b}
+	}
+	return out
+}
+
+// openCounterexample opens the run of a property in the waveform viewer
+// or hands it to the debugger.
+func (s *State) openCounterexample(o *out, w work, a proofOpen) {
+	r := s.proofs[a.top]
+	p, ok := s.property(r.props, a.a)
 	switch {
 	case !ok:
 		s.fail(o, w.reqID, jsonrpc2.CodeRequestFailed,
-			top+" has no such property")
+			a.top+" has no such property")
 	case p.Replay == "" || s.root == "":
 		s.fail(o, w.reqID, jsonrpc2.CodeRequestFailed,
 			p.Name+" has no run to open: "+p.Lens)
+	case a.cmd == CmdDebug:
+		s.respond(o, w.reqID, DebugLaunch{Type: "gohard",
+			Request: "launch", Name: "GoHard: " + p.Name + " of " + a.top,
+			Cwd: s.root, Trace: p.Replay})
 	default:
-		o.do(OpenWaveform{ID: w.reqID, Root: s.root,
-			Trace: filepath.Join(s.root, filepath.FromSlash(p.Replay))})
+		s.showProof(o, w, a.top, r, p)
 	}
+}
+
+// showProof shows the run of p in the viewer, with its cursor at the
+// violation or hit. A viewer that takes no commands gets the file only.
+func (s *State) showProof(o *out, w work, top string, r proofRun,
+	p ProvedProperty,
+) {
+	path := filepath.Join(s.root, filepath.FromSlash(p.Replay))
+	show := p.Signals[:min(len(p.Signals), maxShown)]
+	s.waitForWave(w, waveWait{tb: top, shown: show, trace: path})
+	// No testbench has a dot in its name.
+	o.do(ExportWave{Tag: w.id, TB: top + "." + p.Name, Run: r.n,
+		Show: show, Trace: path, Cursor: &p.At})
 }
 
 func (s *State) property(ps []ProvedProperty, a ProofArgs) (
@@ -355,6 +429,9 @@ func proofLenses(c conv, uri string, t Testbench, r proofRun,
 			x.Arguments = []ProofArgs{{Unit: t.Name, Property: p.Name}}
 		}
 		add(p.Span, x)
+		if p.Replay != "" {
+			add(p.Span, command{titleDebug, CmdDebug, x.Arguments})
+		}
 	}
 	return out
 }

@@ -46,8 +46,7 @@ func (b *builder) legal() {
 	}
 	for i, id := range b.latches {
 		c := b.m.Cell(id)
-		first(c.Y, b.hold[i], b.power(c.Reg.Init, c.Reg.InitFrom,
-			s.Width(b.hold[i])))
+		first(c.Y, b.hold[i], b.powerLatch(c.Reg, s.Width(b.hold[i])))
 	}
 }
 

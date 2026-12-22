@@ -130,6 +130,9 @@ func Start(o Options) *Running {
 		}
 		out.Replay = plan
 		source, inputs = trace.Replay, o.Replay.Inputs()
+		if o.Replay.ToEnd {
+			o.Sim.StopLevel = "failure"
+		}
 	}
 	var w trace.Writer
 	if r.stream = o.Stream; r.stream != nil {

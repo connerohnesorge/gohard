@@ -64,8 +64,20 @@ The rules are in [semantics.md](semantics.md). In short:
   it sets. Where it clears single bits only it looks like any other
   gate and is not found; the run of a refuted assertion then starts in a
   state that the reset would have left.
-* A register without a reset starts with any value of its type, also if
-  its declaration has one: `formal.initial_values: declared` trusts that.
+* A register without a reset or a declared value starts with any value
+  of its type. A declared value counts only if the hardware loads it. By
+  default the `targets` of the project say so: those whose `top` is the
+  unit, or else all of them. If all are iCE40 parts, registers and
+  memories start as declared, and latches, which cannot be loaded, with
+  any value. For other parts, and without a target, declared values are
+  free. `formal.initial_values: free` or `declared` decides it for every
+  target. Each run says which rule applied and why:
+  `declared initial values are free (no target is configured)`.
+  This is about `gohard synth --map ice40`; another synthesizer may drop
+  a value that only the type gives, as GHDL does for an enumeration.
+* A trace cannot hold the first contents of a memory. If a violation
+  needs them it is reported with the note that a simulation does not
+  show it.
 * An unknown value is any 0 or 1.
 * Memories over 65536 bits are not modelled: what a design reads from
   them is any value, so a counterexample may not be real and is reported
@@ -92,8 +104,10 @@ the traces of all covers that can be hit, to be committed and run with
 A design top with something to prove has the lens "Prove properties of".
 Then each property has one: "proved", "refuted: open counterexample",
 "covered: open witness", "unreachable (proved)", or how many steps are
-known to be safe. Opening runs the counterexample in the simulator and
-hands all signals to the waveform viewer. The outcomes are diagnostics
+known to be safe. Opening shows the simulation of the counterexample in
+the waveform viewer, in Surfer with the cursor at the violation, and
+"Debug this run" opens it in the debugger, to step back from there
+([editors.md](editors.md#proofs)). The outcomes are diagnostics
 with the source `gohard-formal`, a proof as a hint. The editor allows a
 twentieth of the default step budget for each property.
 

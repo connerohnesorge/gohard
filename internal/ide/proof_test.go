@@ -9,6 +9,8 @@ import (
 
 	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
 	"github.com/connerohnesorge/gohard/v2/internal/server"
+	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v2/internal/wcp/wcptest"
 )
 
 const proofText = `library ieee;
@@ -131,22 +133,27 @@ func TestProofLenses(t *testing.T) {
 		&rep); e != "" {
 		t.Fatal(e)
 	}
+	if rep.InitialValues != "free (no target is configured)" {
+		t.Errorf("initial values %q", rep.InitialValues)
+	}
 	if rep.Unit != "top" || len(rep.Properties) != 5 {
 		t.Errorf("report %+v", rep)
 	}
 	const open = " [gohard.openCounterexample]"
+	const debug = " ▶ Debug this run [gohard.debugCounterexample]"
 	same(t, "after", c.lenses(topURI), append(before,
 		"19 ✓ proved []",
-		"23 ✗ refuted: open counterexample"+open,
-		"24 ✗ refuted: open counterexample"+open,
-		"25 ✓ covered: open witness"+open,
+		"23 ✗ refuted: open counterexample"+open, "23"+debug,
+		"24 ✗ refuted: open counterexample"+open, "24"+debug,
+		"25 ✓ covered: open witness"+open, "25"+debug,
 		"26 unreachable (proved) []"))
 	same(t, "diagnostics", c.formal(), []string{"19 formal/proved 4",
 		"23 formal/refuted 1", "24 formal/refuted 1",
 		"26 formal/cover-unreachable 2"})
 	for _, f := range []string{"proofs/top-low.proof",
 		"proofs/top-none.proof", "traces/top-two.trace",
-		"traces/top-two.replay.trace", "traces/top-hit.trace"} {
+		"traces/top-two.replay.trace", "traces/top-hit.trace",
+		"traces/top-two.replay.repro.json"} {
 		if _, err := sim.FS.ReadFile("/work/.gohard/" + f); err != nil {
 			t.Error(err)
 		}
@@ -187,6 +194,73 @@ func TestProofLenses(t *testing.T) {
 		if strings.Contains(l, "rove") {
 			t.Errorf("a broken text has the lens %s", l)
 		}
+	}
+}
+
+// TestCounterexampleCursor: a Surfer that takes commands shows the run
+// with its cursor at the violation or hit.
+func TestCounterexampleCursor(t *testing.T) {
+	sf := &wcptest.Surfer{}
+	sim := clientEnv(project{"top.vhd": []byte(proofText)},
+		simenv.Options{Listeners: surferOn(sf)})
+	c := newEditor(t, sim)
+	for _, p := range []string{"two", "late", "hit", "two"} {
+		var got struct {
+			Testbench, FST string
+			Signals        []string
+		}
+		if e := c.prove(server.CmdCounterexample, server.ProofArgs{
+			Unit: "top", Property: p}, &got); e != "" {
+			t.Fatal(e)
+		}
+		file := ".gohard/traces/top-" + p + ".replay"
+		if got.Testbench != "top" || got.FST != file+".fst" ||
+			!strings.HasSuffix(sf.File, file+".fst") {
+			t.Errorf("%s: %+v, the viewer has %s", p, got, sf.File)
+		}
+		want := []string{"top.a", "top.clk", "top.n", "top.q", "top.rst"}
+		slices.Sort(got.Signals)
+		same(t, "signals", got.Signals, want)
+		r, err := trace.Open(sim.Env().FS, "/work/"+file+".trace")
+		if err != nil {
+			t.Fatal(err)
+		}
+		at := int64(-1)
+		tr, err := r.Trace()
+		if err != nil {
+			t.Fatal(err)
+		}
+		line := strings.Count(proofText[:strings.Index(proofText,
+			"  "+p)], "\n") + 1
+		for _, e := range tr.Events {
+			if e.Line == line {
+				at = int64(e.Time)
+			}
+		}
+		if at <= 0 || sf.Cursor != at {
+			t.Errorf("%s: the cursor is at %d, not %d", p, sf.Cursor, at)
+		}
+	}
+}
+
+// TestDebugCounterexample: the editor gets a launch configuration of
+// the debugger for the run.
+func TestDebugCounterexample(t *testing.T) {
+	c := newEditor(t, clientEnv(project{"top.vhd": []byte(proofText)},
+		simenv.Options{}))
+	var got server.DebugLaunch
+	if e := c.prove(server.CmdDebug, server.ProofArgs{Unit: "top",
+		Property: "late"}, &got); e != "" {
+		t.Fatal(e)
+	}
+	if want := (server.DebugLaunch{Type: "gohard", Request: "launch",
+		Name: "GoHard: late of top", Cwd: "/work",
+		Trace: ".gohard/traces/top-late.replay.trace"}); got != want {
+		t.Errorf("got %+v", got)
+	}
+	if e := c.prove(server.CmdDebug, server.ProofArgs{Unit: "top",
+		Property: "low"}, nil); !strings.Contains(e, "no run to open") {
+		t.Errorf("a proved property: %q", e)
 	}
 }
 

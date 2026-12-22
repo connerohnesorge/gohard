@@ -18,9 +18,11 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/proof"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/prove"
+	"github.com/connerohnesorge/gohard/v2/internal/parts"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
 	"github.com/connerohnesorge/gohard/v2/internal/span"
+	"github.com/connerohnesorge/gohard/v2/internal/target"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
 
@@ -72,16 +74,80 @@ func Texts(d *rtl.Design, text func(path string) []byte) rtl.Texts {
 	}
 }
 
-// Model returns the options of a model under a configuration.
-func Model(c config.Formal) model.Options {
-	o := model.Options{KeepInit: c.InitialValues == "declared"}
-	switch c.Reset {
+// Model returns the options of a model of the unit top under a
+// configuration, and what they say of declared initial values.
+func Model(cfg config.Config, top string) (o model.Options,
+	rule string,
+) {
+	o.KeepInit, o.FreeLatches, rule = initialValues(cfg, top)
+	switch cfg.Formal.Reset {
 	case "once":
 		o.Reset = model.ResetOnce
 	case "free":
 		o.Reset = model.ResetFree
 	}
-	return o
+	return o, rule
+}
+
+// initialValues decides whether a proof may rely on the initial values
+// that the declarations of top give (docs/semantics.md, Q3): what
+// formal.initial_values says or, by default, whether the targets load
+// them. Those with this top count, or else all: the unit may be a part
+// of any. Only iCE40 parts are known to do it. Their registers power up
+// at 0 and the mapper inverts one that starts at 1; a latch is a LUT and
+// cannot be loaded (docs/techmap.md, synth/init-ignored).
+func initialValues(cfg config.Config, top string) (keep, latches bool,
+	rule string,
+) {
+	const key = " (formal.initial_values)"
+	switch cfg.Formal.InitialValues {
+	case "declared":
+		return true, false, "used" + key
+	case "free":
+		return false, false, "free" + key
+	}
+	ts := slices.DeleteFunc(slices.Clone(cfg.Targets),
+		func(t config.Target) bool { return !sameUnit(t.Top, top) })
+	if len(ts) == 0 {
+		ts = cfg.Targets
+	}
+	if len(ts) == 0 {
+		return false, false, "free (no target is configured)"
+	}
+	var names []string
+	for _, t := range ts {
+		p, _, err := target.Resolve(t)
+		if err != nil {
+			return false, false, "free (the part of target " + t.Name +
+				" is not known)"
+		}
+		if p.Family != parts.ICE40 {
+			return false, false, "free (target " + t.Name +
+				" is not known to load them)"
+		}
+		names = append(names, t.Name)
+	}
+	what := "target "
+	if len(names) > 1 {
+		what = "targets "
+	}
+	return true, true, "used, but for latches (iCE40 " + what +
+		strings.Join(names, ", ") + ")"
+}
+
+// sameUnit compares two unit names, of which either may lack the
+// library.
+func sameUnit(a, b string) bool {
+	la, na, oka := strings.Cut(a, ".")
+	lb, nb, okb := strings.Cut(b, ".")
+	if !oka {
+		la, na = "", la
+	}
+	if !okb {
+		lb, nb = "", lb
+	}
+	return strings.EqualFold(na, nb) &&
+		(la == "" || lb == "" || strings.EqualFold(la, lb))
 }
 
 // File is a file to be kept. The name is a slash path below the root.
@@ -100,8 +166,10 @@ type Finding struct {
 	Trace     string
 	Witness   *prove.Witness
 	Confirmed bool
-	// Replayed is the trace of that simulation, nil if there is none.
+	// Replayed is the trace of that simulation, nil if there is none,
+	// and When the time of the violation or hit in it.
 	Replayed *trace.Trace
+	When     trace.Time
 	// Diagnostic is nil for a property that is as it should be.
 	Diagnostic *diag.Diagnostic
 }
@@ -112,6 +180,9 @@ type Report struct {
 	Files    []File
 	// Summary counts the outcomes: "1 proved, 2 refuted".
 	Summary string
+	// Initial says whether the proofs relied on declared initial values
+	// and why: "free (no target is configured)".
+	Initial string
 }
 
 // Diagnostics returns the diagnostics in the order of the source.
@@ -162,12 +233,14 @@ type Running struct {
 	*prove.Running
 	o     Options
 	texts rtl.Texts
+	rule  string // Report.Initial
 }
 
 // Start begins a check. Then come the steps of prove.Running and Report.
 func Start(o Options) (*Running, error) {
 	c := o.Config.Formal
-	po := prove.Options{Model: Model(c), Depth: int(c.Depth),
+	mo, rule := Model(o.Config, o.Top)
+	po := prove.Options{Model: mo, Depth: int(c.Depth),
 		Budget: c.StepBudget, Stop: o.Stop}
 	if o.Depth > 0 {
 		po.Depth = o.Depth
@@ -190,14 +263,14 @@ func Start(o Options) (*Running, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Running{r, o, texts}, nil
+	return &Running{r, o, texts, rule}, nil
 }
 
 // Report repeats the runs that were found in the simulator and returns
 // what there is to say.
 func (r *Running) Report() (*Report, error) {
 	res := r.Result()
-	out := &Report{}
+	out := &Report{Initial: r.rule}
 	count := map[prove.Status]int{}
 	for i := range res.Props {
 		p := &res.Props[i]
@@ -273,6 +346,7 @@ func (r *Running) finding(res *prove.Result, f *Finding,
 		return err
 	}
 	f.Witness, f.Confirmed, f.Replayed = w, c.OK, c.Outcome.Trace
+	f.When = c.At
 	f.Trace = keep(WitnessDir, p.Name, ".trace", trace.Encode(w.Trace))
 	if !c.OK && !c.Excused {
 		say(diag.FormalReplayMismatch, p.Name, f.Trace, c.Why)

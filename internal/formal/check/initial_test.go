@@ -1,0 +1,178 @@
+package check_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/connerohnesorge/gohard/v2/internal/config"
+	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/check"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/prove"
+	"github.com/connerohnesorge/gohard/v2/internal/sema"
+	"github.com/connerohnesorge/gohard/v2/internal/techmap"
+)
+
+// Each state starts at 1 or at a literal and never changes.
+const powerUp = `library ieee;
+use ieee.std_logic_1164.all;
+entity power is
+  port (clk, en, a : in std_logic; i, j : in integer range 0 to 3;
+        q : out std_logic);
+end entity;
+architecture rtl of power is
+  type state_t is (idle, run, stop);
+  type mem_t is array (0 to 3) of std_logic_vector(1 downto 0);
+  signal ff, latch : std_logic := '1';
+  signal bare : std_logic;
+  signal state : state_t := run;
+  signal mem : mem_t := (others => "11");
+  signal word : std_logic_vector(1 downto 0);
+begin
+  process (clk) begin
+    if rising_edge(clk) then
+      if en = '1' then
+        ff <= '1';
+        bare <= '1';
+        state <= run;
+      end if;
+      if a = '1' then
+        mem(i) <= "11";
+      end if;
+    end if;
+  end process;
+  process (en, a) begin
+    if en = '1' then
+      latch <= a or not a;
+    end if;
+  end process;
+  word <= mem(j);
+  q <= ff and latch and bare and word(0) and word(1);
+  -- psl default clock is rising_edge(clk);
+  -- psl p_ff : assert always ff = '1';
+  -- psl p_latch : assert always latch = '1';
+  -- psl p_bare : assert always bare = '1';
+  -- psl p_state : assert always state = run;
+  -- psl p_mem : assert always word = "11";
+end architecture;
+`
+
+func powerOptions(t *testing.T, f func(*config.Config)) check.Options {
+	t.Helper()
+	cfg := config.Defaults()
+	cfg.PSL.Comments = true
+	f(&cfg)
+	text := []byte(powerUp)
+	return lower(t, sema.Input{Config: cfg, Jobs: env.Sequential{},
+		Files: []sema.Source{{Path: "power.vhd", Text: text}}}, "power",
+		map[string][]byte{"power.vhd": text})
+}
+
+// TestInitialValues: a proof relies on a declared initial value only
+// where the configuration says so or the target loads it, and the report
+// has the rule.
+func TestInitialValues(t *testing.T) {
+	ice := config.Target{Name: "ice", Top: "work.Power",
+		Part: "ice40-up5k-sg48"}
+	board := config.Target{Name: "board", Top: "power",
+		Board: "icebreaker"}
+	ecp := config.Target{Name: "ecp", Top: "power",
+		Part: "LFE5U-25F-6BG256C"}
+	xilinx := config.Target{Name: "x", Top: "power", Part: "xc7a35t"}
+	bad := config.Target{Name: "bad", Top: "power", Part: "ice40-no"}
+	other := func(x config.Target) config.Target {
+		x.Top = "soc"
+		return x
+	}
+	const (
+		free = ""
+		most = "p_ff p_mem p_state"
+		all  = "p_ff p_latch p_mem p_state"
+	)
+	for _, c := range []struct {
+		name, set string
+		targets   []config.Target
+		proved    string
+		rule      string
+	}{
+		{"no target", "", nil, free, "free (no target is configured)"},
+		{"ice40", "", []config.Target{ice}, most,
+			"used, but for latches (iCE40 target ice)"},
+		{"boards", "", []config.Target{board, ice}, most,
+			"used, but for latches (iCE40 targets board, ice)"},
+		{"ecp5", "", []config.Target{ecp}, free,
+			"free (target ecp is not known to load them)"},
+		{"another family", "", []config.Target{xilinx}, free,
+			"free (target x is not known to load them)"},
+		{"no such part", "", []config.Target{bad}, free,
+			"free (the part of target bad is not known)"},
+		{"one of two", "", []config.Target{ice, ecp}, free,
+			"free (target ecp is not known to load them)"},
+		{"its own target", "", []config.Target{other(ecp), ice}, most,
+			"used, but for latches (iCE40 target ice)"},
+		{"part of another", "", []config.Target{other(ice)}, most,
+			"used, but for latches (iCE40 target ice)"},
+		{"part of two", "", []config.Target{other(ice), other(ecp)},
+			free, "free (target ecp is not known to load them)"},
+		{"free wins", "free", []config.Target{ice}, free,
+			"free (formal.initial_values)"},
+		{"declared wins", "declared", []config.Target{ecp}, all,
+			"used (formal.initial_values)"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			o := powerOptions(t, func(cfg *config.Config) {
+				cfg.Targets = c.targets
+				if c.set != "" {
+					cfg.Formal.InitialValues = c.set
+				}
+			})
+			r, err := check.Run(o)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var proved []string
+			for _, n := range []string{"p_bare", "p_ff", "p_latch",
+				"p_mem", "p_state"} {
+				for _, f := range r.Findings {
+					if f.Name != n {
+						continue
+					}
+					switch f.Status {
+					case prove.Proved:
+						proved = append(proved, n)
+					case prove.Refuted:
+						// No trace has the contents of a memory.
+						if m := f.Diagnostic.Message; !f.Confirmed &&
+							(n != "p_mem" || !strings.Contains(m,
+								"cannot set the first value of mem(0)")) {
+							t.Errorf("%s: no simulation shows it: %s", n, m)
+						}
+					default:
+						t.Errorf("%s is %s", n, f.Status)
+					}
+				}
+			}
+			if len(r.Findings) != 5 {
+				t.Errorf("%d findings", len(r.Findings))
+			}
+			if got := strings.Join(proved, " "); got != c.proved {
+				t.Errorf("proved %q, not %q", got, c.proved)
+			}
+			if r.Initial != c.rule {
+				t.Errorf("rule %q, not %q", r.Initial, c.rule)
+			}
+		})
+	}
+}
+
+// TestInitialValuesOfMapper: what an iCE40 proof leaves free is what
+// the mapper reports as lost.
+func TestInitialValuesOfMapper(t *testing.T) {
+	o := powerOptions(t, func(*config.Config) {})
+	_, r, err := techmap.Map(o.D, techmap.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.InitLost) != 1 || r.InitLost[0].Name != "latch" {
+		t.Errorf("lost: %v", r.InitLost)
+	}
+}

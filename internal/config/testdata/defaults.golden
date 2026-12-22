@@ -268,11 +268,11 @@ set formal.depth = 0
 
 == formal.initial_values
 | formal:
-|   initial_values: "free"
+|   initial_values: "target"
 exit 0
-gohard.yaml:2:19: warning[config/redundant-default]: formal.initial_values is set to its default value "free"
+gohard.yaml:2:19: warning[config/redundant-default]: formal.initial_values is set to its default value "target"
 summary: 0 errors, 1 warning, 0 hints, 1 file
-set formal.initial_values = "free"
+set formal.initial_values = "target"
 
 == formal.on_save
 | formal:

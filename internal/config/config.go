@@ -130,7 +130,7 @@ type Formal struct {
 	StepBudget int64
 	// Reset is "first", "once" or "free".
 	Reset string
-	// InitialValues is "free" or "declared".
+	// InitialValues is "target", "free" or "declared".
 	InitialValues string
 	// OnSave proves in the editor on save, OnSaveDepth steps deep.
 	OnSave      bool
@@ -240,7 +240,7 @@ func Defaults() Config {
 		Debug: Debug{CheckpointBytes: 1 << 30},
 		Synth: Synth{StepBudget: 20000000},
 		Formal: Formal{StepBudget: 200000000, Reset: "first",
-			InitialValues: "free", OnSaveDepth: 10},
+			InitialValues: "target", OnSaveDepth: 10},
 	}
 }
 

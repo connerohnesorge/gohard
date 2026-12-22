@@ -533,10 +533,13 @@ var keys = []Key{
 			"prove may find a later violation, and a proof covers "+
 			"all steps.",
 		func(c *Config) *int64 { return &c.Formal.Depth }),
-	enumKey("formal.initial_values", []string{"declared", "free"},
-		`"free"`,
-		"The first values of registers without a reset: any value, or "+
-			"the one in the declaration, for a target that loads it.",
+	enumKey("formal.initial_values", []string{"declared", "free",
+		"target"}, `"target"`,
+		"The first values of registers without a reset: the ones in the "+
+			"declarations (`declared`), any value (`free`), or as the "+
+			"`targets` of the design do: iCE40 parts load the declared "+
+			"values, but for those of latches; for other parts, and "+
+			"without a target, any value.",
 		func(c *Config) *string { return &c.Formal.InitialValues }),
 	boolKey("formal.on_save", "false",
 		"When on, the editor proves the properties of the design tops "+

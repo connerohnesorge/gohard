@@ -529,6 +529,43 @@ func TestDAPReplayedRun(t *testing.T) {
 	done()
 }
 
+// TestDAPCounterexample: the runs that a proof in the editor found open
+// at the violation or hit, and step back into the code (#96): the repro
+// file next to the trace gives the same run.
+func TestDAPCounterexample(t *testing.T) {
+	bin := buildGohard(t)
+	dir := t.TempDir()
+	src, err := os.ReadFile("../../testdata/lsp/counterexample/refuted/" +
+		"in/arb.vhd")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// fair fails in the run of late too, before it.
+	text := strings.Replace(string(src), "end architecture rtl;",
+		"  late : assert always (req = \"11\" -> next[3] (g = \"00\"));\n"+
+			"end architecture rtl;", 1)
+	if err := os.WriteFile(filepath.Join(dir, "arb.vhd"), []byte(text),
+		0o644); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(bin, "lsp", "prove", "--at", "arb.vhd:5:1")
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("prove: %v\n%s", err, out)
+	}
+	for i, p := range []string{"fair", "late", "soon", "first"} {
+		d, done := editors[i%2].open(t, bin, dir, map[string]any{
+			"trace": ".gohard/traces/arb-" + p + ".replay.trace"})
+		st := d.at(d.stopped("goto"), "end of the trace")
+		st = d.move("stepBack", st, "step", "statement")
+		if f := d.frames(st.ThreadID)[0]; filepath.Base(
+			f.Source.Path) != "arb.vhd" || f.Line == 0 {
+			t.Errorf("%s: in code: %+v", p, f)
+		}
+		done()
+	}
+}
+
 // TestDAPTraceCursor: a stop in a finished trace names the seed of its
 // repro file or of the launch for the editor's waveform cursor (#76),
 // and a trace whose run is not known has none.
