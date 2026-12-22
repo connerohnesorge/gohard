@@ -95,8 +95,12 @@ type Prop struct {
 // ResetInput is a reset that was found.
 type ResetInput struct {
 	Net string // the port
-	Bit int
-	Low bool // active low
+	// Name is the bit in the source, such as "ctl.rst", and Named says
+	// that it is called a reset.
+	Name  string
+	Named bool
+	Bit   int
+	Low   bool // active low
 }
 
 // Model is a design as a transition system.

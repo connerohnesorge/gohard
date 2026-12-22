@@ -519,7 +519,7 @@ func (b *builder) resets(f *frame, clock int) (out, clears []reset) {
 				}
 				// What goes through a register may be any data, so
 				// that way it neither is a reset nor makes one longer.
-				named := NamesReset(b.s.Inputs[in.input].Name)
+				_, named := b.called(in)
 				sure[in] = sure[in] || async && depth == 0 || named
 				depth := depth
 				if !named {
@@ -610,8 +610,18 @@ func (b *builder) resets(f *frame, clock int) (out, clears []reset) {
 	return b.confirmed(f, out), clears
 }
 
-// NamesReset reports whether a name says that a signal is a reset.
-func NamesReset(name string) bool { return rtl.NamesReset(name) }
+// called returns the name of an input bit in the source and whether it
+// says that the bit is a reset. In a record the field says it, and not the
+// port, all of which would be resets else.
+func (b *builder) called(x bit) (name string, reset bool) {
+	v := &b.s.Inputs[x.input]
+	n := b.m.Net(b.out.InputNet[x.input])
+	path, field, ok := b.d.BitName(n, x.bit)
+	if path == n.Name {
+		path = ts.BitName(v.Name, x.bit, b.s.Width(v.Node))
+	}
+	return path, ok && rtl.NamesReset(field)
+}
 
 // folded returns the inputs called a reset, other than the clock, that
 // reset registers although no register may say so, and those that do it
@@ -624,10 +634,13 @@ func (b *builder) folded(clock int) (out []reset, both []bit) {
 			continue
 		}
 		i := b.s.Expr(n).Lo
-		if i == clock || !NamesReset(b.s.Inputs[i].Name) {
+		if i == clock || b.s.Inputs[i].Kind != ts.Port {
 			continue
 		}
 		for k := range b.s.Width(n) {
+			if _, ok := b.called(bit{i, k}); !ok {
+				continue
+			}
 			x := rtl.SigBit{Net: rtl.NetID(id), Bit: k}
 			bits, at[x] = append(bits, x), bit{input: i, bit: k}
 		}
@@ -716,8 +729,9 @@ func (b *builder) activeInput(r reset) ts.Node {
 
 func (b *builder) resetInputs(rs []reset) (out []ResetInput) {
 	for _, r := range rs {
+		name, named := b.called(r.bit)
 		out = append(out, ResetInput{Net: b.s.Inputs[r.input].Name,
-			Bit: r.bit.bit, Low: r.low})
+			Bit: r.bit.bit, Low: r.low, Name: name, Named: named})
 	}
 	return out
 }

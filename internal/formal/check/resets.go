@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/ts"
 )
 
 // resets says which inputs m holds active first, as resets, and warns
@@ -22,8 +21,8 @@ func resets(m *model.Model, rule string) string {
 	}
 	var all, doubt, not []string
 	for _, r := range m.Resets {
-		n := resetName(m, r)
-		if !model.NamesReset(r.Net) {
+		n := r.Name
+		if !r.Named {
 			doubt = append(doubt, n)
 		}
 		if r.Low {
@@ -32,7 +31,7 @@ func resets(m *model.Model, rule string) string {
 		all = append(all, n)
 	}
 	for _, r := range m.Clears {
-		not = append(not, resetName(m, r))
+		not = append(not, r.Name)
 	}
 	slices.Sort(all)
 	slices.Sort(doubt)
@@ -55,20 +54,11 @@ func resets(m *model.Model, rule string) string {
 	return out
 }
 
-func resetName(m *model.Model, r model.ResetInput) string {
-	for _, v := range m.Inputs {
-		if v.Name == r.Net {
-			return ts.BitName(r.Net, r.Bit, m.Width(v.Node))
-		}
-	}
-	return r.Net
-}
-
 // after names the resets that every run of m starts with, "" for none.
 func after(m *model.Model, rule string) string {
 	var all []string
 	for _, r := range m.Resets {
-		n := resetName(m, r)
+		n := r.Name
 		if r.Low {
 			n += " (low)"
 		}
