@@ -1,6 +1,6 @@
-Content-Length: 154
+Content-Length: 1229
 
-{"seq":1,"type":"response","request_seq":1,"success":true,"command":"initialize","body":{"supportsConfigurationDoneRequest":true,"supportsStepBack":true}}Content-Length: 141
+{"seq":1,"type":"response","request_seq":1,"success":true,"command":"initialize","body":{"exceptionBreakpointFilters":[{"default":false,"description":"Stops at every assertion violation and report.","filter":"note","label":"Reports: note and above"},{"default":false,"description":"Stops at an assertion violation or report of severity warning or above.","filter":"warning","label":"Reports: warning and above"},{"default":false,"description":"Stops at an assertion violation or report of severity error or above.","filter":"error","label":"Reports: error and above"},{"default":false,"description":"Stops at an assertion violation or report of severity failure.","filter":"failure","label":"Reports: failure"},{"default":false,"description":"Stops at every sim/glitch: a signal that changed and changed back within one time.","filter":"glitch","label":"Glitches"},{"default":false,"description":"Stops where a run at another seed first differs (sim/race); runs the testbench twice to find it.","filter":"race","label":"Races"}],"supportsConfigurationDoneRequest":true,"supportsDataBreakpoints":true,"supportsEvaluateForHovers":true,"supportsExceptionInfoRequest":true,"supportsStepBack":true,"supportsSteppingGranularity":true}}Content-Length: 141
 
 {"seq":2,"type":"response","request_seq":2,"success":false,"command":"launch","message":"no testbench named nope; candidates: wait_forms_tb"}Content-Length: 77
 
@@ -8,9 +8,9 @@ Content-Length: 154
 
 {"seq":4,"type":"event","event":"output","body":{"category":"console","output":"gohard: debugging wait_forms_tb (seed 0)\n"}}Content-Length: 46
 
-{"seq":5,"type":"event","event":"initialized"}Content-Length: 364
+{"seq":5,"type":"event","event":"initialized"}Content-Length: 378
 
-{"seq":6,"type":"response","request_seq":4,"success":true,"command":"setBreakpoints","body":{"breakpoints":[{"verified":true,"line":125,"source":{"name":"wait_forms_tb.vhd","path":"wait_forms_tb.vhd"}},{"verified":false,"line":1,"source":{"name":"wait_forms_tb.vhd","path":"wait_forms_tb.vhd"},"message":"no statement the debugger stops at starts on this line"}]}}Content-Length: 120
+{"seq":6,"type":"response","request_seq":4,"success":true,"command":"setBreakpoints","body":{"breakpoints":[{"id":1,"verified":true,"line":125,"source":{"name":"wait_forms_tb.vhd","path":"wait_forms_tb.vhd"}},{"id":2,"verified":false,"line":1,"source":{"name":"wait_forms_tb.vhd","path":"wait_forms_tb.vhd"},"message":"no statement the debugger stops at starts on this line"}]}}Content-Length: 120
 
 {"seq":7,"type":"response","request_seq":5,"success":true,"command":"setExceptionBreakpoints","body":{"breakpoints":[]}}Content-Length: 88
 
@@ -24,9 +24,9 @@ Content-Length: 154
 
 {"seq":12,"type":"response","request_seq":9,"success":true,"command":"variables","body":{"variables":[{"name":"x","value":"'0'","type":"std_logic","variablesReference":0},{"name":"y_inert","value":"'U'","type":"std_logic","variablesReference":0},{"name":"y_trans","value":"'U'","type":"std_logic","variablesReference":0},{"name":"y_rej","value":"'U'","type":"std_logic","variablesReference":0}]}}Content-Length: 117
 
-{"seq":13,"type":"response","request_seq":10,"success":true,"command":"continue","body":{"allThreadsContinued":true}}Content-Length: 160
+{"seq":13,"type":"response","request_seq":10,"success":true,"command":"continue","body":{"allThreadsContinued":true}}Content-Length: 183
 
-{"seq":14,"type":"event","event":"stopped","body":{"allThreadsStopped":true,"description":"at 10 ns, delta 0, statement 62","reason":"breakpoint","threadId":6}}Content-Length: 106
+{"seq":14,"type":"event","event":"stopped","body":{"allThreadsStopped":true,"description":"at 10 ns, delta 0, statement 62","hitBreakpointIds":[1],"reason":"breakpoint","threadId":6}}Content-Length: 106
 
 {"seq":15,"type":"response","request_seq":11,"success":true,"command":"variables","body":{"variables":[]}}Content-Length: 77
 
@@ -38,13 +38,13 @@ Content-Length: 154
 
 {"seq":19,"type":"event","event":"stopped","body":{"allThreadsStopped":true,"description":"at 10 ns, delta 0, statement 62","reason":"step","threadId":6}}Content-Length: 117
 
-{"seq":20,"type":"response","request_seq":14,"success":true,"command":"continue","body":{"allThreadsContinued":true}}Content-Length: 161
+{"seq":20,"type":"response","request_seq":14,"success":true,"command":"continue","body":{"allThreadsContinued":true}}Content-Length: 184
 
-{"seq":21,"type":"event","event":"stopped","body":{"allThreadsStopped":true,"description":"at 30 ns, delta 0, statement 112","reason":"breakpoint","threadId":6}}Content-Length: 117
+{"seq":21,"type":"event","event":"stopped","body":{"allThreadsStopped":true,"description":"at 30 ns, delta 0, statement 112","hitBreakpointIds":[1],"reason":"breakpoint","threadId":6}}Content-Length: 117
 
-{"seq":22,"type":"response","request_seq":15,"success":true,"command":"continue","body":{"allThreadsContinued":true}}Content-Length: 161
+{"seq":22,"type":"response","request_seq":15,"success":true,"command":"continue","body":{"allThreadsContinued":true}}Content-Length: 184
 
-{"seq":23,"type":"event","event":"stopped","body":{"allThreadsStopped":true,"description":"at 60 ns, delta 0, statement 151","reason":"breakpoint","threadId":6}}Content-Length: 117
+{"seq":23,"type":"event","event":"stopped","body":{"allThreadsStopped":true,"description":"at 60 ns, delta 0, statement 151","hitBreakpointIds":[1],"reason":"breakpoint","threadId":6}}Content-Length: 117
 
 {"seq":24,"type":"response","request_seq":16,"success":true,"command":"continue","body":{"allThreadsContinued":true}}Content-Length: 145
 

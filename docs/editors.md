@@ -233,8 +233,8 @@ arguments:
   VS Code's Variables view (an edited condition such as `= 5` or
   `n > 3 and rst = '0'` must hold after the event), `watch` in the
   console.
-* Exception breakpoints stop at reports by severity (error and failure
-  at first), zero-width glitches and races.
+* Exception breakpoints, all off at first, stop at reports by severity,
+  zero-width glitches and races.
 * The debug console (nvim-dap's REPL, or `:GoHardDebug COMMAND`) shows
   a variable or signal by name and takes:
 
