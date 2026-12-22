@@ -31,7 +31,8 @@ func (d Device) String() string {
 // of the device database. What the wires take is only known after
 // routing: Wire is a guess from the number of loads, and Routed is
 // always false. Every path gets a whole period, also one between the
-// two edges of a clock or between two clocks.
+// two edges of a clock or between two clocks. A path ends at a latch,
+// and none starts there.
 type Timing struct {
 	// Depth is the largest number of LUTs on a path, those of a carry
 	// chain not counted.
@@ -260,6 +261,7 @@ func (t *timer) arcs(x load, f func(in load, ps int32)) int32 {
 		}
 	}
 	switch {
+	case n.Of == "SB_LUT4" && t.latch(n):
 	case n.Of == "SB_LUT4":
 		each(func(p string) int32 {
 			return t.delay("LogicCell40", "in"+p[1:], "lcout")
@@ -294,6 +296,14 @@ func (t *timer) arcs(x load, f func(in load, ps int32)) int32 {
 		})
 	}
 	return -1
+}
+
+// latch reports whether a LUT holds its own output.
+func (t *timer) latch(n *rtl.Instance) bool {
+	out := t.res.Sig(conn(n, "O"))
+	return slices.ContainsFunc(n.Conns, func(c rtl.Conn) bool {
+		return c.Dir == rtl.In && t.res.Sig(c.Sig).Same(out)
+	})
 }
 
 // end returns the setup time at an input of a clocked cell.
@@ -360,9 +370,6 @@ func (t *timer) run() (*Timing, error) {
 			}
 			start := t.arcs(t.drive[i], func(in load, ps int32) {
 				s := t.net(t.inst(in).Conns[in.conn].Sig.Bits()[in.bit])
-				if s == i {
-					return // a latch: the way through it is closed
-				}
 				if state[s] != 2 {
 					loop = loop || state[s] == 1
 					ready = false
