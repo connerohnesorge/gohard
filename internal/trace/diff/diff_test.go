@@ -608,3 +608,56 @@ func TestSliceRest(t *testing.T) {
 		}
 	}
 }
+
+// TestNothingCompared: traces of which no value was compared are an
+// error, never the same.
+func TestNothingCompared(t *testing.T) {
+	const none = "gohard-trace 1\ntestbench tb\nend 40\n"
+	x, clk := decode(t, none), decode(t, clocked(""))
+	unset := decode(t, strings.Replace(head, "0 0 tb.clk 0 -\n", "", 1))
+	for _, m := range []Mode{Exact, Settled, Gold, Gate} {
+		for _, p := range [][2]*trace.Trace{{x, x}, {unset, unset},
+			{unset, clk}} {
+			for _, strict := range []bool{false, true} {
+				r, err := Traces(p[0], p[1], Options{Mode: m,
+					Strict: strict})
+				if err == nil && r.Same() {
+					t.Errorf("%s: same: %+v", m, r)
+				}
+			}
+		}
+		if r, err := Traces(clk, clk, Options{Mode: m}); err != nil ||
+			!r.Same() {
+			t.Errorf("%s of one trace: %+v, %v", m, r, err)
+		}
+	}
+}
+
+// TestStrict: a signal that one trace lacks is a difference, whichever
+// trace that is.
+func TestStrict(t *testing.T) {
+	x := decode(t, clocked(""))
+	y := decode(t, strings.Replace(head, "process 1",
+		"signal tb.r std_logic signal\nprocess 1", 1))
+	for _, m := range []Options{{Mode: Exact}, {Mode: Settled},
+		{Mode: Gate}, {Mode: Gold}} {
+		if r, err := Traces(x, y, m); err != nil || !r.Same() {
+			t.Fatalf("%s: %+v, %v", m.Mode, r, err)
+		}
+		m.Strict, m.Max = true, -1
+		for want, p := range map[string][2]*trace.Trace{
+			"only in b: tb.r\n": {x, y}, "only in a: tb.r\n": {y, x},
+		} {
+			r, err := Traces(p[0], p[1], m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r.Same() || !strings.Contains(r.Text("x", "y"), want) {
+				t.Errorf("%s: %s", m.Mode, r.Text("x", "y"))
+			}
+		}
+		if r, err := Traces(y, y, m); err != nil || !r.Same() {
+			t.Errorf("%s of one trace: %+v, %v", m.Mode, r, err)
+		}
+	}
+}

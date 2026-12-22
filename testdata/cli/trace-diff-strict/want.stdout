@@ -1,0 +1,6 @@
+differs (settled): 1 differences
+only in b: tb.r
+a is a.trace
+b is c.trace
+only in c.trace (1):
+  tb.r

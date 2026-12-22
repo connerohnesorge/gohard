@@ -1,0 +1,2 @@
+gohard: error[trace/incomparable]: cannot compare e.trace and f.trace: the traces have no signal in common; relate their names with a map file
+summary: 1 error, 0 warnings, 0 hints, 0 files

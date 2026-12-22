@@ -80,6 +80,14 @@ func (r *Report) text(s *strings.Builder, d *Divergence) {
 			when(d.A.Time), when(d.B.Time))
 		return
 	}
+	if d.Kind == Only {
+		if x := d.A.Signal; x != "" {
+			fmt.Fprintf(s, "only in a: %s\n", x)
+		} else {
+			fmt.Fprintf(s, "only in b: %s\n", d.B.Signal)
+		}
+		return
+	}
 	if d.Kind == Width {
 		what := d.A.Signal
 		if d.B.Signal != what {
