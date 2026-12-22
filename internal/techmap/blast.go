@@ -138,6 +138,7 @@ type blaster struct {
 	by    []rtl.CellID // the cell that drives each net
 	state []uint8      // per cell: 1 in progress, 2 done
 	held  map[rtl.CellID]word
+	seen  map[keepKey]bool
 }
 
 // blast turns a flat module whose memories and wide multipliers are
@@ -152,6 +153,7 @@ func blast(d *rtl.Design, limit, chain int) (*netlist, error) {
 		by:    make([]rtl.CellID, len(m.Nets)),
 		state: make([]uint8, len(m.Cells)),
 		held:  map[rtl.CellID]word{},
+		seen:  map[keepKey]bool{},
 	}
 	b.o = ops{g: b.g, chain: chain}
 	inputs := func(id rtl.NetID) {
@@ -344,6 +346,17 @@ func (b *blaster) state1(id rtl.CellID) {
 				r.rst, r.kind = lit0, rtl.ResetNone
 			}
 		}
+		if !base.latch && b.keeps(r.q, x.D.Bits()[i], 0) {
+			k := keeper{b: b, q: r.q, hold: lit0}
+			d := k.value(x.D.Bits()[i], lit1)
+			if r.gated {
+				r.rst, r.gated = b.g.and(r.rst, r.en), false
+			}
+			if r.en = b.g.and(r.en, k.hold.not()); isX(d) {
+				d = r.q
+			}
+			r.d = d
+		}
 		if load != nil && x.Reset == rtl.ResetLoad {
 			r.load = load[i]
 		}
@@ -353,6 +366,77 @@ func (b *blaster) state1(id rtl.CellID) {
 		}
 		b.regs = append(b.regs, r)
 	}
+}
+
+// muxDepth bounds how many multiplexers a register's data passes that
+// the search for its enable looks through.
+const muxDepth = 24
+
+// keeps reports whether multiplexers can lead the output q of a register
+// back to its data x.
+func (b *blaster) keeps(q lit, x rtl.SigBit, depth int) bool {
+	x = b.res.Bit(x)
+	if x.Net == 0 || depth == muxDepth {
+		return false
+	}
+	c := &b.m.Cells[b.by[x.Net]]
+	switch {
+	case b.by[x.Net] == 0:
+		return b.val[x.Net] != nil && b.val[x.Net][x.Bit] == q
+	case b.held[b.by[x.Net]] != nil:
+		return false
+	case c.Kind != rtl.Mux && c.Kind != rtl.Pmux:
+		return false
+	}
+	k := keepKey{x, q}
+	if v, ok := b.seen[k]; ok {
+		return v
+	}
+	v := b.keeps(q, c.A.Bits()[x.Bit], depth+1)
+	w := c.A.Width()
+	for i := 0; !v && i < c.S.Width(); i++ {
+		v = b.keeps(q, c.B.Slice(i*w+x.Bit, 1).Bits()[0], depth+1)
+	}
+	b.seen[k] = v
+	return v
+}
+
+type keepKey struct {
+	x rtl.SigBit
+	q lit
+}
+
+// A keeper takes the ways on which a register loads itself out of its
+// data: they become unknown, and hold says when they are open.
+type keeper struct {
+	b    *blaster
+	q    lit
+	hold lit
+}
+
+func (k *keeper) value(x rtl.SigBit, cond lit) lit {
+	b := k.b
+	x = b.res.Bit(x)
+	if !b.keeps(k.q, x, 0) {
+		return b.sig(rtl.FromBits([]rtl.SigBit{x}))[0]
+	}
+	if b.by[x.Net] == 0 {
+		k.hold = b.g.or(k.hold, cond)
+		return litX
+	}
+	c := &b.m.Cells[b.by[x.Net]]
+	b.g.org = int32(b.by[x.Net])
+	sel := b.o.known(b.sig(c.S))
+	w := c.A.Width()
+	// With two selects at 1 a pmux is x, so that each case may assume
+	// that it is the only one.
+	def := k.value(c.A.Bits()[x.Bit], b.g.and(cond, b.o.any(sel).not()))
+	cases := make(word, len(sel))
+	for i, s := range sel {
+		cases[i] = k.value(c.B.Slice(i*w+x.Bit, 1).Bits()[0],
+			b.g.and(cond, s))
+	}
+	return b.o.pmux(word{def}, sel, cases)[0]
 }
 
 func (b *blaster) block(id rtl.CellID) {
