@@ -18,6 +18,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/repro"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
+	"github.com/connerohnesorge/gohard/v2/internal/sim"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 	"github.com/connerohnesorge/gohard/v2/internal/workspace"
@@ -253,9 +254,11 @@ func simulate(inv *Invocation, r *diag.Report, in simInput) {
 			Sim: in.cfg.Simulation, Testbench: tb, Seed: seed, Env: w,
 			Cancelled: func() bool { return inv.Ctx.Err() != nil },
 			Coverage:  cover, Replay: in.replay.src,
-			Generics: in.replay.generics}
+			Generics: in.replay.generics, Forces: forces(h)}
 		name := traceName(&h)
-		if p := in.replay.rec; p != nil && p.Trace.Path == name {
+		if p := in.replay.rec; p != nil && sameFile(inv,
+			filepath.Join(in.root, filepath.FromSlash(p.Trace.Path)),
+			filepath.Join(in.root, filepath.FromSlash(name))) {
 			r.Diagnostics = append(r.Diagnostics, diag.New(
 				diag.SimReplayInvalid, name, "the trace of the new run "+
 					"would replace it; copy it to another name"))
@@ -402,7 +405,8 @@ func writeRun(inv *Invocation, in simInput, out simrun.Outcome,
 		}
 	}
 	if out.Coverage != nil {
-		name := coverage.FileName(out.Testbench, out.Seed)
+		name := repro.ForkName(coverage.FileName(out.Testbench,
+			out.Seed), h.Fork)
 		abs := filepath.Join(in.root, filepath.FromSlash(name))
 		if err := trace.WriteFile(fsys, abs,
 			coverage.Encode(*out.Coverage)); err != nil {
@@ -491,6 +495,9 @@ func header(inv *Invocation, in simInput, tb string, seed uint64,
 		// They stay in it, so it can be replayed again.
 		h.Env = r.Env
 	}
+	if r := in.repro.header; r != nil {
+		h.Fork, h.Forces = r.Fork, r.Forces
+	}
 	h.Budgets.Time, h.Budgets.Delta, h.Budgets.Step = simrun.Budgets(s)
 	for _, d := range in.cfg.Defines {
 		h.Defines[d.Name] = d.Value
@@ -516,6 +523,18 @@ func header(inv *Invocation, in simInput, tb string, seed uint64,
 	}
 	h.Config, err = repro.HashConfig(inv.Env.FS, in.root)
 	return h, err
+}
+
+// forces are the forces of the run h records, for simrun. Validate
+// has checked their times.
+func forces(h repro.Header) []simrun.Force {
+	var out []simrun.Force
+	for _, f := range h.Forces {
+		at, _ := config.ParseTime(f.Time)
+		out = append(out, simrun.Force{At: sim.Time(at), Delta: f.Delta,
+			Signal: f.Signal, Value: f.Value})
+	}
+	return out
 }
 
 // diffTraces logs how the new trace differs from the recorded one in

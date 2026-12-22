@@ -855,3 +855,49 @@ func TestShowBusy(t *testing.T) {
 	}
 	t.Error("no answer")
 }
+
+// TestCursorFollow: a stop of the debugger moves the cursor in the run
+// the editor has, and never runs the testbench.
+func TestCursorFollow(t *testing.T) {
+	sf := &wcptest.Surfer{}
+	c := newEditor(t, clientEnv(project{"tb.vhd": []byte(waveSrc)},
+		simenv.Options{Listeners: surferOn(sf)}))
+	type result struct{ Testbench, Time string }
+	stop := func(seed uint64, at string) (r result) {
+		t.Helper()
+		delta := uint32(0)
+		if e := c.command(server.CmdCursor, server.WaveArgs{
+			SimArgs: server.SimArgs{Testbench: "tb", Seed: &seed},
+			Time:    at, Delta: &delta, Follow: true}, &r); e != "" {
+			t.Fatal(e)
+		}
+		return r
+	}
+	if r := stop(0, "1 ns"); r != (result{}) {
+		t.Errorf("without a run: %+v", r)
+	}
+	// Neither does one that removes the cursor and names a signal.
+	if e := c.command(server.CmdCursor, server.WaveArgs{Signal: "tb.b",
+		Follow: true}, nil); e != "" {
+		t.Error(e)
+	}
+	if _, err := c.sim.Env().FS.Stat(".gohard/traces"); err == nil {
+		t.Error("the cursor ran the testbench")
+	}
+	if e := c.command(server.CmdShow, server.WaveArgs{Signal: "tb.b"},
+		nil); e != "" {
+		t.Fatal(e)
+	}
+	if r := stop(0, "1 ns"); r != (result{"tb", "1 ns + 0 delta"}) ||
+		sf.Cursor != 1000000 {
+		t.Errorf("a stop at 1 ns: %+v, the viewer at %d", r, sf.Cursor)
+	}
+	if r := stop(5, "2 ns"); r != (result{}) || sf.Cursor != 1000000 {
+		t.Errorf("another seed: %+v, the viewer at %d", r, sf.Cursor)
+	}
+	if e := c.command(server.CmdCursor, server.WaveArgs{SimArgs: server.
+		SimArgs{Testbench: "nope"}, Time: "1 ns", Follow: true},
+		nil); !strings.Contains(e, "no testbench nope") {
+		t.Errorf("an unknown testbench: %q", e)
+	}
+}

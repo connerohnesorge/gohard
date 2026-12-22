@@ -25,8 +25,11 @@ be compared. `--format json` gives the report for programs.
 not observe is not compared, and one capture may cover fewer edges than
 the other trace has. Signals that only one trace has are listed, and
 so are the elements that the slices of a map leave out; look at the list
-before you trust a `same`. In `exact` they are differences. A signal with
-another width in the other trace is a difference in every mode.
+before you trust a `same`, or give `--strict`, which makes each of them a
+difference. In `exact` every change of one is a difference already. A
+signal with another width in the other trace is a difference in every
+mode. When no signal has a value in both traces, nothing was compared:
+that is an error, never `same`.
 
 `-o OUT.fst` writes both traces to one FST file, below the scopes `a` and
 `b`, to look at them together in a waveform viewer.

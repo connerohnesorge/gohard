@@ -75,3 +75,26 @@ func StreamRaces(o Options, out Outcome) []diag.Diagnostic {
 	}
 	return Races(o, []uint64{0, out.Seed})
 }
+
+// FindRace runs o at two seeds and returns where their traces first
+// differ and the sim/race warning for it, for the debugger (#74); ok is
+// false when they agree or a run gave no trace.
+func FindRace(o Options, seeds [2]uint64) (diag.Diagnostic, sim.Race,
+	bool,
+) {
+	var runs [2]sim.RaceRun
+	var m *sim.Model
+	o.Stream, o.Coverage = nil, false
+	for i, s := range seeds {
+		o.Seed, o.Orders = s, &sim.OrderLog{}
+		out := Run(o)
+		if out.Trace == nil || out.Model == nil {
+			return diag.Diagnostic{}, sim.Race{}, false
+		}
+		m = out.Model
+		runs[i] = sim.RaceRun{Seed: s, Trace: out.Trace,
+			Orders: o.Orders.Orders}
+	}
+	r, ok := sim.FindRace(m, runs[0], runs[1])
+	return r.Diagnostic(m.Src), r, ok
+}

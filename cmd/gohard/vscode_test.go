@@ -109,7 +109,9 @@ func TestVSCodeManifest(t *testing.T) {
 
 	var forwarded []string
 	for name, p := range c.Configuration.Properties {
-		if name == "gohard.path" || name == "gohard.trace.server" {
+		switch name {
+		case "gohard.path", "gohard.trace.server",
+			"gohard.debug.moveWaveformCursor": // the extension's own
 			continue
 		}
 		key, ok := strings.CutPrefix(name, "gohard.")

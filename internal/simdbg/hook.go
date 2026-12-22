@@ -3,61 +3,59 @@ package simdbg
 import (
 	"github.com/connerohnesorge/gohard/v2/internal/elab"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
+	"github.com/connerohnesorge/gohard/v2/internal/sim"
 )
 
-// event is one statement a replay starts.
+// event is one statement a run starts.
 type event struct {
 	n     int64 // its statement count
 	proc  int
 	depth int
+	first bool // the first its process starts in this cycle
 	bp    bool // on a breakpoint line
+	src   sim.SrcRef
 }
 
-// mode is what a replay looks for.
-type mode uint8
+// pred reports whether a move stops at a statement, and why.
+type pred func(event) (string, bool)
 
-const (
-	// modeCount only counts.
-	modeCount mode = iota
-	// modeForward halts at the first statement after count from that
-	// pred accepts.
-	modeForward
-	// modeGoto halts at count to.
-	modeGoto
-	// modeScan remembers the last statement between counts from and
-	// to (both excluded) that pred accepts, and halts at to.
-	modeScan
-)
-
-// hook is the session's elab.DebugHook: it counts the statements a
-// replay starts and halts it where the mode says, keeping the state
-// there. A replay starts at a checkpoint, so count starts at the
-// checkpoint's count.
+// hook is the session's elab.DebugHook: it counts the statements of
+// the cycle being run and looks for the one a move stops at. While the
+// run itself advances it only looks; it halts replays, which are
+// thrown away.
 type hook struct {
-	s        *Session
-	count    int64
-	mode     mode
+	s *Session
+	// cyc is the cycle being run, count the statements started so far,
+	// the last by process proc in cycle ran.
+	cyc, count, ran int64
+	proc            int
+
+	// from and to bound the counts accept is asked about (both
+	// excluded); nil accepts nothing.
 	from, to int64
-	pred     func(event) (string, bool)
-	// halted is set once the hook halted the replay; stop and reason
-	// are where and why (modeForward, modeGoto).
-	halted bool
-	stop   *Stop
+	accept   pred
+	last     bool // find the last one, not the first
+	halt     bool // halt at the first one, or at to
+	keep     bool // keep the state of the statement found first
+	halted   bool
+
+	found  int64 // 0: none
 	reason string
-	// last and lastReason are what a scan found (0: nothing).
-	last       int64
-	lastReason string
+	stop   *Stop
 }
 
 var _ elab.DebugHook = (*hook)(nil)
 
-// set prepares the hook for a replay from a checkpoint after count
-// statements.
-func (h *hook) set(count int64, m mode, from, to int64,
-	pred func(event) (string, bool),
-) {
-	*h = hook{s: h.s, count: count, mode: m, from: from, to: to,
-		pred: pred}
+// begin prepares the hook for cycle cyc, before which count statements
+// have started: it only counts until find is called.
+func (h *hook) begin(cyc, count int64) {
+	*h = hook{s: h.s, cyc: cyc, count: count, proc: -1}
+}
+
+// find makes the hook look for the first statement after from that p
+// accepts.
+func (h *hook) find(from int64, p pred, halt bool) {
+	h.from, h.to, h.accept, h.halt = from, boundary, p, halt
 }
 
 // Stmt implements sema.StmtHook: the statements of the pure functions
@@ -75,55 +73,71 @@ func (h *hook) ProcStmt(st *sema.SeqStmt, at *elab.At) bool {
 		return true
 	}
 	h.count++
-	n := h.count
-	switch h.mode {
-	case modeGoto:
-		if n < h.to {
-			return false
-		}
-	case modeForward:
-		if n <= h.from {
-			return false
-		}
-		reason, ok := h.pred(h.event(n, st, at))
-		if !ok {
-			return false
-		}
-		h.reason = reason
-	case modeScan:
-		if n >= h.to {
-			h.halted = true
-			return true
-		}
-		if n > h.from {
-			if reason, ok := h.pred(h.event(n, st, at)); ok {
-				h.last, h.lastReason = n, reason
-			}
-		}
-		return false
-	default:
+	at.SetSite(h.count)
+	p := at.Process()
+	first := h.ran != h.cyc || h.proc != p
+	h.ran, h.proc = h.cyc, p
+	if h.accept == nil || h.count <= h.from ||
+		h.found > 0 && !h.last {
 		return false
 	}
-	h.halted = true
-	h.stop = h.capture(at)
-	return true
+	if h.count >= h.to {
+		h.halted = h.halt
+		return h.halted
+	}
+	src := at.Src()
+	reason, ok := h.accept(event{n: h.count, proc: p,
+		depth: at.Depth(), first: first, bp: h.s.isBP(st, src),
+		src: src})
+	if !ok {
+		return false
+	}
+	h.found, h.reason = h.count, reason
+	if h.last {
+		return false
+	}
+	if h.keep {
+		h.stop = h.s.capture(at)
+		h.stop.Event, h.stop.Cycle = h.count, h.cyc
+	}
+	h.halted = h.halt
+	return h.halted
 }
 
-func (h *hook) event(n int64, st *sema.SeqStmt, at *elab.At) event {
-	return event{n: n, proc: at.Process(), depth: at.Depth(),
-		bp: h.s.isBP(st, at.Src())}
-}
-
-// capture is the state at the statement at.
-func (h *hook) capture(at *elab.At) *Stop {
-	st := &Stop{Event: h.count, Time: at.Now(), Delta: at.Delta(),
+// capture is the state at the statement at, or between two cycles
+// (elab.Inspect).
+func (s *Session) capture(at *elab.At) *Stop {
+	st := &Stop{Time: at.Now(), Delta: at.Delta(),
 		Process: at.Process(), Src: at.Src(), Depth: at.Depth(),
 		Signals: at.Signals()}
-	for i, p := range h.s.model.Processes {
+	for i, p := range s.model.Processes {
 		if fr, ok := at.Frames(i); ok {
 			st.Threads = append(st.Threads, Thread{Process: i,
 				Path: p.Path, Frames: fr})
 		}
 	}
+	if s.encode {
+		st.state = s.running.AppendState(nil)
+	}
 	return st
+}
+
+// srcLine is a line of a project file.
+type srcLine struct {
+	path string
+	line int
+}
+
+// isBP reports whether the statement st at src is on a breakpoint
+// line.
+func (s *Session) isBP(st *sema.SeqStmt, src sim.SrcRef) bool {
+	if len(s.bps) == 0 {
+		return false
+	}
+	bp, ok := s.bpOf[st]
+	if !ok {
+		bp = s.bps[srcLine{src.Path, src.Line}]
+		s.bpOf[st] = bp
+	}
+	return bp
 }
