@@ -86,3 +86,24 @@ run shows is repeated in the simulator before it is an error.
   without a body. That the value does not reach an output says nothing
   about assertions inside the design.
 
+## Findings on NEORV32
+
+Counted on `testdata/neorv32` with the top `neorv32_top` in the
+configurations `up5k` and `full` of `internal/synth/neorv32_test.go`, and in
+one with the serial shifter of the `Zbb` extension
+(`--generic RISCV_ISA_Zbb=true --generic CPU_FAST_SHIFT_EN=false`), by
+`gohard check --synth`. Each finding was compared with the source.
+
+| Check | `up5k` | `full` | serial shifter | False |
+|---|---|---|---|---|
+| Drivers | 0 | 0 | 0 | 0 |
+| Sensitivity list | 0 | 0 | 1 | 0 |
+| Loops | 0 | 0 | 0 | 0 |
+| Widths | 0 | 0 | 0 | 0 |
+| State machines | 0 | 0 | 0 | 0 |
+| Initial values | 0 | 0 | 0 | 0 |
+
+The one finding is right: `serial_shifter_ctrl`
+(`neorv32_cpu_alu_bitmanip.vhd:336`) reads `shifter_cnt_max`, which its
+list omits.
+
