@@ -59,16 +59,10 @@ func unusedSignals(res *sema.Result, m *meter, sev diag.Severity,
 			if root.IsZero() {
 				root = r.File.Root()
 			}
-			switch r.Kind {
-			case sema.RefWrite:
+			switch {
+			case writes(root, r):
 				x.written = true
-			case sema.RefSelect: // the prefix of a selected name
-				if targeted(root, r.Span) {
-					x.written = true
-					continue
-				}
-				fallthrough
-			case sema.RefRead:
+			case r.Kind == sema.RefSelect, r.Kind == sema.RefRead:
 				x.read = true
 				if associated(root, r.Span) {
 					x.written = true
@@ -177,6 +171,15 @@ func associated(root cst.Node, rg cst.Range) bool {
 		}
 	}
 	return false
+}
+
+// writes reports whether r names what an assignment writes. The prefix
+// of a selected name and the names in an aggregate target have
+// references of their own kinds: their place decides.
+func writes(root cst.Node, r sema.Ref) bool {
+	return r.Kind == sema.RefWrite ||
+		(r.Kind == sema.RefSelect || r.Kind == sema.RefRead) &&
+			targeted(root, r.Span)
 }
 
 // targeted reports whether the name at rg begins an assignment

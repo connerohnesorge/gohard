@@ -260,8 +260,7 @@ func (l *latch) assigned(s *sema.SeqStmt) map[*sema.Decl]bool {
 		if !isSignal(d) {
 			continue
 		}
-		write := r.Kind == sema.RefWrite ||
-			r.Kind == sema.RefSelect && targeted(l.root, r.Span)
+		write := writes(l.root, r)
 		if s.Kind == sema.SeqCall {
 			write = associated(l.root, r.Span)
 		}
