@@ -322,8 +322,14 @@ func (m *lowering) listCheck(ep *elab.Proc, p *proc, by int) bool {
 	old := g.Srcs
 	defer func() { g.Srcs = old }()
 	g.Srcs = srcs
-	c := &copier{g: g, cells: cells, words: words, to: map[rtl.SigBit]rtl.SigBit{},
-		done: map[rtl.CellID]rtl.CellID{}, free: free}
+	c := &copier{
+		g:     g,
+		cells: cells,
+		words: words,
+		to:    map[rtl.SigBit]rtl.SigBit{},
+		done:  map[rtl.CellID]rtl.CellID{},
+		free:  free,
+	}
 	other := make([]bit, len(all))
 	for i, b := range all {
 		x := c.bit(g.sig([]bit{b}).Bits()[0])

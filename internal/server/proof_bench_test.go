@@ -65,8 +65,10 @@ func BenchmarkProofOnSave(b *testing.B) {
 			case "neorv32_cpu_control.vhd":
 				props = controlProps
 			}
-			files["rtl/"+filepath.Base(n)] = []byte(strings.Replace(string(text),
-				"\nbegin\n", "\nbegin\n"+props, 1))
+			files["rtl/"+filepath.Base(n)] = []byte(
+				strings.Replace(string(text),
+					"\nbegin\n", "\nbegin\n"+props, 1),
+			)
 		}
 		proofOnSave(b, files, "rtl/neorv32_cpu_control.vhd")
 	})
