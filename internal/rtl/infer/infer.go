@@ -104,12 +104,15 @@ type index struct {
 	r      *rtl.Resolver
 	driver []rtl.CellID // of each net: the cell whose output it is
 	uses   []int        // of each net: the operands that read it
+	// readers are the nets assigned from each net, once per chunk.
+	readers map[rtl.NetID][]rtl.NetID
 }
 
 func newIndex(m *rtl.Module) *index {
 	x := &index{m: m, r: rtl.NewResolver(m),
-		driver: make([]rtl.CellID, len(m.Nets)),
-		uses:   make([]int, len(m.Nets))}
+		driver:  make([]rtl.CellID, len(m.Nets)),
+		uses:    make([]int, len(m.Nets)),
+		readers: map[rtl.NetID][]rtl.NetID{}}
 	use := func(s rtl.Sig) {
 		for _, c := range s {
 			x.uses[c.Net]++
@@ -117,6 +120,11 @@ func newIndex(m *rtl.Module) *index {
 	}
 	for i := 1; i < len(m.Nets); i++ {
 		use(m.Nets[i].Assign)
+		for _, c := range m.Nets[i].Assign {
+			if c.Net != 0 {
+				x.readers[c.Net] = append(x.readers[c.Net], rtl.NetID(i))
+			}
+		}
 	}
 	for _, p := range m.Ports {
 		x.uses[p.Net]++
@@ -155,15 +163,11 @@ func (x *index) users(n rtl.NetID) int {
 	for work := []rtl.NetID{n}; len(work) > 0; {
 		n, work = work[len(work)-1], work[:len(work)-1]
 		total += x.uses[n]
-		for i := 1; i < len(x.m.Nets); i++ {
-			for _, c := range x.m.Nets[i].Assign {
-				if c.Net == n && n != 0 {
-					total--
-					if !seen[rtl.NetID(i)] {
-						seen[rtl.NetID(i)] = true
-						work = append(work, rtl.NetID(i))
-					}
-				}
+		for _, to := range x.readers[n] {
+			total--
+			if !seen[to] {
+				seen[to] = true
+				work = append(work, to)
 			}
 		}
 	}

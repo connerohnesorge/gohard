@@ -25,6 +25,7 @@ TARGETS=(
 	"FuzzIndex ./internal/span local"
 	"FuzzLSPReplay ./internal/server root"
 	"FuzzParse ./internal/parser root"
+	"FuzzPreserve ./internal/rtl/infer local"
 	"FuzzRandom ./internal/synth local"
 	"FuzzSim ./internal/simrun local"
 	"FuzzStrip ./internal/synth local"

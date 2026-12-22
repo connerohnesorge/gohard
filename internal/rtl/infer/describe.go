@@ -55,6 +55,12 @@ func (z *Describer) Bit(b rtl.SigBit) string {
 			return "not " + s
 		}
 	}
+	switch c.Kind {
+	case rtl.And, rtl.Or, rtl.Xor, rtl.Not, rtl.Mux, rtl.Pmux,
+		rtl.ReduceAnd, rtl.ReduceOr, rtl.ReduceXor:
+		// Folded from several conditions: its origin is one of them.
+		return "logic"
+	}
 	return z.logic(c.Srcs)
 }
 
@@ -86,6 +92,16 @@ func (z *Describer) Cond(c Cond) string {
 		return strings.TrimPrefix(s, "not ")
 	}
 	return "not (" + s + ")"
+}
+
+// enum reports whether b is one bit of a code.
+func (z *Describer) enum(b rtl.SigBit) bool {
+	for _, f := range z.t.fields(z.x.m, b.Net) {
+		if b.Bit >= f.lo && b.Bit < f.lo+f.w {
+			return f.typ != nil && f.typ.Kind == rtl.EnumType
+		}
+	}
+	return false
 }
 
 func plural(n int, what string) string {
@@ -160,7 +176,15 @@ func (z *Describer) control(r *rtl.Reg, f field, at int) []string {
 		out = append(out, "asynchronous load "+level(r.Rst, r.RstLow))
 	}
 	if len(r.En) > 0 {
-		out = append(out, "enable "+z.Bit(r.En.Bits()[0]))
+		b := z.x.r.Bit(r.En.Bits()[0])
+		switch n := z.Bit(b); {
+		case b.Net == 0 && b.Const != rtl.One:
+			out = append(out, "never loaded")
+		case n == "logic", b.Net != 0 && z.enum(b):
+			out = append(out, "enable")
+		default:
+			out = append(out, "enable "+n)
+		}
 	}
 	if r.InitFrom == rtl.InitDecl {
 		if v := r.Init.Slice(at, f.w); !unknown(v) {

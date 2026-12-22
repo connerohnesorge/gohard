@@ -1,0 +1,11 @@
+work.link(rtl): 4 registers (37 bits), 1 memory, 1 state machine, 1 multiplier, 2 counters
+9 bits of registers without a use
+fifo: RAM 32x8, 1 write port, 1 read port read-first (link.vhd:22:10)
+head: counter, 5 bits, steps +1 (link.vhd:33:9)
+head: register, 5 bits, rising_edge(clk), synchronous reset rst to "00000", enable push (link.vhd:33:9)
+state: state machine, 4 states, one-hot, starts in idle, unreachable: spare (link.vhd:38:9)
+state: register, 4 bits (3 used), rising_edge(clk), synchronous reset rst to idle, enable (link.vhd:38:9)
+tail: counter, 5 bits, steps +1 (link.vhd:40:9)
+tail: register, 5 bits, rising_edge(clk), synchronous reset rst to "00000", enable (link.vhd:40:9)
+total: register, 24 bits, rising_edge(clk), synchronous reset rst to x"000000", enable (link.vhd:41:9)
+total <= total + word * gain;: multiply-accumulate 8x8, unsigned, a*b+c, accumulates, registers at p (link.vhd:52:13)

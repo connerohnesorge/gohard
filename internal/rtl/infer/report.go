@@ -47,6 +47,12 @@ func Collect(d *rtl.Design, text func(rtl.Span) string) (*Report,
 	used := live(z.x)
 	out := &Report{Top: d.Top}
 	add := func(kind, path, text string, bits int, srcs []rtl.Span) {
+		// Logic is named by its source text.
+		if i := strings.Index(path, "$"); i >= 0 {
+			if s := z.logic(srcs); s != "logic" {
+				path = path[:i] + strings.TrimSuffix(s, ";")
+			}
+		}
 		out.Items = append(out.Items, Item{kind, path, text, bits, srcs})
 	}
 	for i := 1; i < len(m.Cells); i++ {

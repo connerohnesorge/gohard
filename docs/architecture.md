@@ -75,6 +75,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 6 | `internal/rtl` | the RTL IR of the synthesis and formal tools: types, builder, validator, canonical text, flattening, topological order and loops, Yosys `src` conversion; the std_ulogic table and the agreement law. Specs (proposed, awaiting approval): [rtl-ir.md](rtl-ir.md), [semantics.md](semantics.md) | #72, #78 |
 | 6 | `internal/rtl/cycle` | the cycle-level evaluator of the IR over 0, 1, x and z: registers, resets, latches, memories, several clocks | #72, #78 |
 | 6 | `internal/rtl/rtltest` | for tests: random valid designs, and `Replay` of a simulator trace on the IR under the agreement law | #72, #78 |
+| 6 | `internal/rtl/infer` | passes that find registers, memories, state machines, multipliers, counters and shift registers in the IR, and the inference report; see [inference.md](inference.md) | #77, #97 |
 | 6 | `internal/synth` | lowers an analyzed design to the RTL IR; see [Synthesis](#synthesis-75) | #75, #77 |
 | 6 | `internal/sim` | single-threaded discrete-event kernel ordered by (time, delta, process sequence) | #35 |
 | 6 | `internal/trace` | lossless native trace, `Writer`/`Recorder` fed by the kernel, canonical text form (grammar in `doc.go`), value lookup; exports in `trace/vcd`, `trace/fst` and `trace/ghw` (pure Go, fixed bytes); `trace/waveform` is "Open waveform" | #36, #60 |
@@ -138,7 +139,7 @@ wording is locked when v1.0 ships. Codes are `area/kebab-name`:
 | `unsupported/` | #20 | `unsupported/construct` ("please report") |
 | `format/` | #32 | `format/would-change` |
 | `sim/` | #35, #29 | `sim/budget-exceeded`, `sim/assert-error`, `sim/race` |
-| `synth/` | #75, #97 | `synth/unsupported`, `synth/latch`, `synth/comb-loop`, `synth/multi-driver`, `synth/delay-ignored`, `synth/budget-exceeded`; `synth/init-ignored` is reserved |
+| `synth/` | #75, #77, #97 | `synth/unsupported`, `synth/latch`, `synth/comb-loop`, `synth/multi-driver`, `synth/delay-ignored`, `synth/budget-exceeded`, and the hints `synth/unreachable-state`, `synth/dead-end-state`, `synth/bad-encoding` and `synth/reset-mismatch`; `synth/init-ignored` is reserved |
 | `import/` | #2, #64 | `import/ignored`, `import/missing-file`, `import/standard`, `import/unresolved-dependency` |
 | `coverage/` | #62 | `coverage/invalid` |
 | `repro/`, `trace/`, `lsp/`, `libs/`, `internal/` | #29, #36, #26, #1, #20 | `repro/source-changed`, `internal/crash` |
@@ -229,7 +230,7 @@ literal ones), and a directive whose instances expand to more than
 | `gohard config check\|schema` | config diagnostics; JSON schema | #28 |
 | `gohard lsp` | stdio LSP 3.17 server; `--record DIR` | #25 |
 | `gohard lsp <action> --at PATH:LINE:COL` | one LSP action on the server's code path; `lsp sim` (with `--env`, `--real-env`), `lsp replay FILE` | #26, #18 |
-| `gohard synth [PATH...]` | write the netlist of a design top: `--top`, `--generic NAME=VALUE`, `--format ir`, `-o OUT`; see [Synthesis](#synthesis-75) | #75 |
+| `gohard synth [PATH...]` | write the netlist of a design top: `--top`, `--generic NAME=VALUE`, `--format ir\|report`, `-o OUT`; see [Synthesis](#synthesis-75) | #75 |
 | `gohard trace export --format vcd\|fst\|ghw` | export a native trace; see [Trace exports](#trace-exports) | #36, #60 |
 | `gohard coverage merge FILE... [-o OUT]` | sum lcov coverage files; see [Coverage](#coverage) | #62 |
 | `gohard dap` | the simulation debugger over the Debug Adapter Protocol on stdio (prototype); see [Debugger](#debugger-68) | #68 |
@@ -362,11 +363,9 @@ is a symbol runs both arms and joins them with multiplexers.
   clock domains and never used as a whole is one memory cell. A signal
   is read as before the edge, a variable or shared variable as after
   the writes that ran.
-* **Inference.** Passes over the IR of a module name shapes (`infer.go`):
-  a constant arm at the data input of a register is a synchronous
-  reset, and a register that alone reads a memory is the output of a
-  synchronous read port. FSMs, DSPs and shift registers are not
-  inferred yet (#77).
+* **Inference.** `internal/rtl/infer` finds synchronous resets, clocked
+  memory reads, state machines, multipliers with their adders, counters
+  and shift registers ([inference.md](inference.md)).
 * **Modules.** One module per entity, architecture and generic values
   (and port shapes); instances share it. Encrypted units, components
   without an entity and `synth.blackboxes` are black boxes; the

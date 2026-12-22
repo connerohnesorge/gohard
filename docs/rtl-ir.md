@@ -113,7 +113,7 @@ front end must know:
   those bits of the operand.
 * An FSM is a note (`note fsm NET`) on the state net and an enum type,
   not a cell. `$fsm` would hide the logic from every tool that works on
-  bits.
+  bits. [inference.md](inference.md) lists the kinds of notes.
 * `x` as the default of a `pmux` says "cannot happen": synthesis may use
   it, formal treats it as free.
 

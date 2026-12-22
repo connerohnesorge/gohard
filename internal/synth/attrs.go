@@ -135,6 +135,11 @@ func (d *design) enumCodes(st *sema.Type, name string) {
 // reports what they show.
 func (d *design) infer() {
 	for _, f := range infer.Run(d.out, infer.Options{Codes: d.codes}) {
+		if f.Problem != infer.BadEncoding && len(f.Module.Generics) > 0 {
+			// Another value of a generic may need the state. The report
+			// still lists it.
+			continue
+		}
 		var g diag.Diagnostic
 		switch f.Problem {
 		case infer.Unreachable:

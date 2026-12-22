@@ -97,7 +97,9 @@ go go1.27.2
 * `gohard check --synth` also checks that the design is synthesizable:
   every design top, or `--top NAME` with `--generic NAME=VALUE`.
   `gohard synth --top NAME -o FILE` writes the netlist of one top
-  ([docs/rtl-ir.md](docs/rtl-ir.md) is the format). The `synth/`
+  ([docs/rtl-ir.md](docs/rtl-ir.md) is the format), and with `--format
+  report` lists its registers, memories, state machines and multipliers
+  ([docs/inference.md](docs/inference.md)). The `synth/`
   diagnostics follow [docs/synth-subset.md](docs/synth-subset.md).
 * `gohard trace export --format vcd|fst|ghw TRACE` converts a run's
   trace from `.gohard/traces/` for a waveform viewer.
