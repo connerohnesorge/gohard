@@ -23,8 +23,8 @@ import (
 // must fail. The IR comes from `gohard synth`.
 
 // sliceProofs are the designs of testdata/fpga that the solver can do.
-// It ends neither of the proofs of macc in 15 minutes, for its
-// multiplier, nor tries the system.
+// Those of macc, with its multiplier, did not end in 8 and 15 minutes,
+// and the system was not tried.
 var sliceProofs = []struct {
 	name   string
 	device techmap.Device

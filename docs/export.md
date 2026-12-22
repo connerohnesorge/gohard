@@ -138,9 +138,9 @@ assumption, one on a wrong clock, and the other way round. There `fsm` fails, ri
 reset value at power-up and GHDL leaves it x. `ice40.txt` has the proofs
 of the netlists `synth_ice40` makes. `slice.txt` has those for designs of
 the iCE40 slice (#107), from `yosys -m ghdl` to the IR and from the IR to
-the mapped netlist. The solver does not end in 15 minutes for the mapped
-`bram` and for the multiplier of `macc`, and nobody tried the system; for
-those only simulation compares.
+the mapped netlist. The solver did not end in 15 minutes for the
+mapped netlists of `bram` and `macc`, nor in 8 for `macc` against GHDL, and
+the system was not tried; there only simulation compares.
 
 `EQY` writes the same check for EQY, with `nomatch` rules for state
 registers and `bind` for outputs that are also read inside (#94). It is
