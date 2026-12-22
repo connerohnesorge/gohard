@@ -369,6 +369,9 @@ func (a *analyzer) assocMap(l cst.AssociationList, region *Region,
 		var want *Type
 		if f != nil {
 			want = a.substGeneric(formalType(item.Formal().Node, f))
+			if t := nestedFormal(part); t != nil {
+				want = t
+			}
 		}
 		if convType != nil && !a.conversionSyntax(item.Actual().Node) {
 			want = convType // T(formal) => actual: the actual is a T
@@ -665,6 +668,19 @@ func formalType(fn cst.Node, f *Decl) *Type {
 		}
 	}
 	return nil
+}
+
+// nestedFormal is the type of the formal part e if it is inside an element
+// of a record or an array, as in r.d(3 downto 0); else nil.
+func nestedFormal(e *Expr) *Type {
+	switch {
+	case e == nil || e.Prefix == nil || e.Kind != ExprSelect &&
+		e.Prefix.Kind == ExprName:
+		return nil
+	case e.Kind == ExprSlice:
+		return runTime(e.Type) // the slice's own length
+	}
+	return e.Type
 }
 
 func isGenericKind(k DeclKind) bool {

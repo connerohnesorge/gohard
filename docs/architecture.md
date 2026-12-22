@@ -250,8 +250,8 @@ value of its sources (LRM 14.7.5.2); a driver starts with the default of
 the signal or port that its process names. It is no event and no
 transaction. A conversion in a port map (`Process.Converts`: a type
 conversion or a function call of one signal) runs in this step, and any
-other expression, or an `inertial` actual, only in the first delta
-cycle. Later in the run a conversion takes a delta cycle that the
+other expression that is not static, or an `inertial` actual, only in
+the first delta cycle. Later in the run a conversion takes a delta cycle that the
 standard does not have.
 
 ### PSL verification units (#66)

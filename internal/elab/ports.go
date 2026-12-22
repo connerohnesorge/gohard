@@ -56,11 +56,11 @@ func dirOf(m sema.Mode) trace.Dir {
 // that a binding's port map stands between (hier.Instance.Local), the
 // signals of which are not shown. With stub, in is a component without
 // an entity, which has only the ports that are sources. A port whose
-// actual is a signal name (or an indexed, sliced or selected name of one, with
-// static indices) is collapsed onto the actual's elements; an open or
-// unassociated port, a port of the top, or a port with an expression
-// actual is a signal of its own, initialized from its default or from
-// the actual's value.
+// actual is a signal name (or an indexed, sliced or selected name of
+// one, with static indices) is collapsed onto the actual's elements; an
+// open or unassociated port, a port of the top, or a port with an
+// expression actual is a signal of its own, initialized from its default
+// or from the actual's value.
 func (d *Design) ports(in *hier.Instance, stub bool) {
 	if in.Local != nil {
 		d.parent[in.Local] = d.parent[in]
@@ -398,12 +398,26 @@ func (d *Design) partialPort(in, parent *hier.Instance, x *sema.Decl,
 					"not a signal name")
 				return
 			}
-			// An expression drives a signal of its own.
+			// An expression drives a signal of its own, a static one is
+			// its initial value.
+			ev := parent.Evaluator()
+			v, err := ev.ValueAs(a.Actual, sub.T)
+			if d.charge(ev.Used(), src) {
+				return
+			}
+			if err == nil {
+				v, err = eval.Check(v, sub.T)
+			}
+			if err == nil {
+				sub = v
+			}
 			id := d.Model.AddSignal(sim.Signal{Path: portPath(in, x) +
 				"$" + strconv.Itoa(first), Type: sub.T,
 				Init: sub, Dir: trace.In, Src: src,
 				Hidden: in.Kind == hier.KindComponent})
-			d.drivePort(in, parent, id, a)
+			if err != nil {
+				d.drivePort(in, parent, id, a)
+			}
 			tgt = sim.Target{Sig: id, N: leaves(sub)}
 		}
 		if tgt.N != leaves(sub) {

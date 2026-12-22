@@ -112,6 +112,35 @@ begin
   r <= far(10 + i);
 end architecture;
 `,
+
+	// A part of a port with a static actual has it from power-up on, as
+	// the first clock edge sees.
+	"parts of a port": `
+  port (clk : in std_logic; d : in std_logic;
+    q : out std_logic_vector(9 downto 0));
+end entity;
+architecture rtl of top is
+  type rec is record
+    v : std_logic;
+    d : std_logic_vector(2 downto 0);
+  end record;
+  type recs is array (natural range <>) of rec;
+begin
+  u : block is
+    port (i : in recs(0 to 1);
+      q : out std_logic_vector(9 downto 0) := "1100110011");
+    port map (i(0).v => '1', i(0).d => "101", i(1).v => d,
+      i(1).d(2) => not d, i(1).d(1 downto 0) => (others => '1'),
+      q => q);
+  begin
+    process (clk) begin
+      if rising_edge(clk) then
+        q <= i(0).d & i(1).d & q(2 downto 0) & (i(0).v xor i(1).v);
+      end if;
+    end process;
+  end block;
+end architecture;
+`,
 }
 
 func init() {
