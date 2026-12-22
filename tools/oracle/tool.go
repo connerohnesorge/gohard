@@ -96,8 +96,7 @@ func (t *tool) run(dir string, args ...string) (string, int, error) {
 	cmd.Stdout = &out
 	cmd.Stderr = &out
 	err := cmd.Run()
-	var ee *exec.ExitError
-	if errors.As(err, &ee) {
+	if ee, ok := errors.AsType[*exec.ExitError](err); ok {
 		return out.String(), ee.ExitCode(), nil
 	}
 	if err != nil {

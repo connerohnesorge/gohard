@@ -107,7 +107,7 @@ func recordTree(x *ctx, tl *toolset, t target) ([]goldenFile, error) {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s\ntool ghdl %s\nsources %s\n", treeMagic,
 		tt.version, src)
-	for _, l := range strings.Split(out, "\n") {
+	for l := range strings.SplitSeq(out, "\n") {
 		if strings.HasSuffix(strings.TrimSpace(l), "]") &&
 			!strings.Contains(l, "(report") &&
 			!strings.Contains(l, "(assertion") {

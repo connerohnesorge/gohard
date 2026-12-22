@@ -357,7 +357,7 @@ func TestCrash(t *testing.T) {
 		if code != 2 {
 			t.Fatalf("exit %d", code)
 		}
-		line := strings.SplitN(out.String(), "\n", 2)[0]
+		line, _, _ := strings.Cut(out.String(), "\n")
 		const prefix = "gohard: error[internal/crash]: internal " +
 			"error: kaboom; crash report written to "
 		if !strings.HasPrefix(line, prefix) ||

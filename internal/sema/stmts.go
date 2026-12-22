@@ -2,6 +2,7 @@ package sema
 
 import (
 	"math"
+	"slices"
 	"strconv"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
@@ -1408,10 +1409,8 @@ func (a *analyzer) inLoop(st cst.Node, tok cst.Token, lbl *Decl) {
 	if lbl == nil {
 		return
 	}
-	for _, l := range a.loops {
-		if l == lbl {
-			return
-		}
+	if slices.Contains(a.loops, lbl) {
+		return
 	}
 	a.semaError(tok.Span(), tok.Text()+" is not the label of an "+
 		"enclosing loop")

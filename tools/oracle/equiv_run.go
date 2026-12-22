@@ -574,7 +574,7 @@ func (e *equivDesign) synthesize(dir string, tools map[string]*tool) (
 	string, bool, error,
 ) {
 	args := append([]string{"--std=08"}, strings.Fields(e.ghdl)...)
-	for _, g := range strings.Fields(e.generics) {
+	for g := range strings.FieldsSeq(e.generics) {
 		args = append(args, "-g"+g)
 	}
 	for _, f := range e.files[:e.vhdl] {

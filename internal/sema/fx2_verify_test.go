@@ -12,6 +12,7 @@ package sema
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -138,12 +139,7 @@ func TestFx2MethodProfileProp(t *testing.T) {
 }
 
 func containsLine(ls []int, n int) bool {
-	for _, l := range ls {
-		if l == n {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(ls, n)
 }
 
 // compatibleLiteral reports whether the literal or aggregate v of

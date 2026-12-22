@@ -302,9 +302,9 @@ func (w *watcher) after(h *history, c int64, p point) (hit, bool) {
 // before returns the last hit of cycle c before p.
 func (w *watcher) before(h *history, c int64, p point) (hit, bool) {
 	xs := w.in(h, c)
-	for i := len(xs) - 1; i >= 0; i-- {
-		if xs[i].at.compare(p) < 0 {
-			return xs[i], true
+	for _, x := range slices.Backward(xs) {
+		if x.at.compare(p) < 0 {
+			return x, true
 		}
 	}
 	return hit{}, false

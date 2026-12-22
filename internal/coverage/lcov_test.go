@@ -3,6 +3,7 @@ package coverage
 import (
 	"bytes"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 
@@ -75,8 +76,8 @@ func TestMergeOrder(t *testing.T) {
 			for _, i := range perm {
 				r := rs[i]
 				rev := Report{}
-				for j := len(r.Files) - 1; j >= 0; j-- {
-					rev.Files = append(rev.Files, r.Files[j])
+				for _, v := range slices.Backward(r.Files) {
+					rev.Files = append(rev.Files, v)
 				}
 				in = append(in, rev)
 			}

@@ -97,7 +97,7 @@ func fixRegs(v []byte) ([]byte, error) {
 	body = regDecl.ReplaceAllFunc(body, func(line []byte) []byte {
 		decls := string(regDecl.FindSubmatch(line)[1])
 		var out []string
-		for _, d := range strings.Split(decls, ", ") {
+		for d := range strings.SplitSeq(decls, ", ") {
 			name, _, _ := strings.Cut(d, " ")
 			// Every name in the port list is followed by a space, a
 			// comma or its end.

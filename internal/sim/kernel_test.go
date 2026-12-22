@@ -106,7 +106,7 @@ func TestDeltaChain(t *testing.T) {
 func TestProject(t *testing.T) {
 	mk := func(spec string) []txn {
 		var out []txn
-		for _, f := range strings.Fields(spec) {
+		for f := range strings.FieldsSeq(spec) {
 			at, v, _ := strings.Cut(f, ":")
 			var a, x int64
 			for _, ch := range at {

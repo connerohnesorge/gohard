@@ -19,7 +19,7 @@ func out(name string, w int) port { return port{name, rtl.Out, w} }
 
 func ones(names string, dir rtl.Dir) []port {
 	var ps []port
-	for _, n := range strings.Fields(names) {
+	for n := range strings.FieldsSeq(names) {
 		ps = append(ps, port{n, dir, 1})
 	}
 	return ps

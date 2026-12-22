@@ -9,6 +9,7 @@ package elab
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
@@ -576,10 +577,8 @@ func targetsOf(e *sema.Expr) []*sema.Expr {
 }
 
 func appendTarget(ts []sim.Target, t sim.Target) []sim.Target {
-	for _, x := range ts {
-		if x == t {
-			return ts
-		}
+	if slices.Contains(ts, t) {
+		return ts
 	}
 	return append(ts, t)
 }

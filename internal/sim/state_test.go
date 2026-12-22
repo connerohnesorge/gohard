@@ -81,18 +81,18 @@ func TestSizes(t *testing.T) {
 		real uintptr
 		size int64
 	}{
-		{"net", reflect.TypeOf(net{}).Size(), sizeNet},
-		{"driver", reflect.TypeOf(driver{}).Size(), sizeDriver},
-		{"txn", reflect.TypeOf(txn{}).Size(), sizeTxn},
-		{"waiter", reflect.TypeOf(waiter{}).Size(), sizeWaiter},
-		{"sigState", reflect.TypeOf(sigState{}).Size(), sizeSig},
-		{"procState", reflect.TypeOf(procState{}).Size(), sizeProc},
-		{"qitem", reflect.TypeOf(qitem{}).Size(), sizeItem},
-		{"netForce", reflect.TypeOf(netForce{}).Size(), sizeForce},
-		{"forceOp", reflect.TypeOf(forceOp{}).Size(), sizeForceOp},
-		{"Diagnostic", reflect.TypeOf(diag.Diagnostic{}).Size(), sizeDiag},
-		{"traceSig", reflect.TypeOf(traceSig{}).Size(), sizeTrace},
-		{"Value", reflect.TypeOf(eval.Value{}).Size(), SizeValue},
+		{"net", reflect.TypeFor[net]().Size(), sizeNet},
+		{"driver", reflect.TypeFor[driver]().Size(), sizeDriver},
+		{"txn", reflect.TypeFor[txn]().Size(), sizeTxn},
+		{"waiter", reflect.TypeFor[waiter]().Size(), sizeWaiter},
+		{"sigState", reflect.TypeFor[sigState]().Size(), sizeSig},
+		{"procState", reflect.TypeFor[procState]().Size(), sizeProc},
+		{"qitem", reflect.TypeFor[qitem]().Size(), sizeItem},
+		{"netForce", reflect.TypeFor[netForce]().Size(), sizeForce},
+		{"forceOp", reflect.TypeFor[forceOp]().Size(), sizeForceOp},
+		{"Diagnostic", reflect.TypeFor[diag.Diagnostic]().Size(), sizeDiag},
+		{"traceSig", reflect.TypeFor[traceSig]().Size(), sizeTrace},
+		{"Value", reflect.TypeFor[eval.Value]().Size(), SizeValue},
 	} {
 		if int64(c.real) != c.size {
 			t.Errorf("a %s has %d bytes, CloneSize counts %d", c.name,

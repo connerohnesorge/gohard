@@ -344,8 +344,8 @@ func (a *Analyzer) cached(key string) *Analysis {
 func (a *Analyzer) latest() *sema.Result {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	for i := len(a.results) - 1; i >= 0; i-- {
-		if r := a.results[i].Result; r != nil {
+	for _, v := range slices.Backward(a.results) {
+		if r := v.Result; r != nil {
 			return r
 		}
 	}

@@ -1297,8 +1297,7 @@ func (ev *Evaluator) simErr(err error) error {
 	default:
 		return err
 	}
-	var ue *UnsupportedError
-	if errors.As(err, &ue) {
+	if _, ok := errors.AsType[*UnsupportedError](err); ok {
 		return err
 	}
 	var ee *eval.Error

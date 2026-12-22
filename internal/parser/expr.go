@@ -666,7 +666,7 @@ func (p *Parser) exAttribute(m cst.Checkpoint, arg bool) cst.Kind {
 // is bounded; past the bound it is taken as an argument.
 func (p *Parser) exIndexAhead() bool {
 	depth := 0
-	for i := 0; i < 64; i++ {
+	for i := range 64 {
 		switch p.nth(i) {
 		case token.LParen:
 			depth++

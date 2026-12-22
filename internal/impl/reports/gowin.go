@@ -190,8 +190,8 @@ func (gowin) event(s string) string {
 }
 
 func gowinPin(node string) pin {
-	if i := strings.LastIndexByte(node, '/'); i >= 0 {
-		return pin{node[:i], node[i+1:]}
+	if before, after, ok := strings.CutLast(node, "/"); ok {
+		return pin{before, after}
 	}
 	return pin{cell: node}
 }

@@ -357,12 +357,12 @@ func TestLSPDiagnosticsFixturesEqualCheck(t *testing.T) {
 				t.Fatal(err)
 			}
 			var at string
-			for _, l := range strings.Split(string(cmd), "\n") {
+			for l := range strings.SplitSeq(string(cmd), "\n") {
 				if f := strings.Fields(l); len(f) == 5 && f[0] == "gohard" {
 					at = f[4]
 				}
 			}
-			rel := strings.Split(at, ":")[0]
+			rel, _, _ := strings.Cut(at, ":")
 			sim := simenv.New(simenv.Options{Files: files, Dir: "/work"})
 			want := checkDiags(t, sim)[rel]
 			s := newSession(t, sim, 1)

@@ -20,6 +20,7 @@ import (
 	"path"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -258,8 +259,7 @@ func run(ctx context.Context, e env.Env, args []string,
 		inv.Jobs = inv.Int("jobs")
 		res = safeRun(inv)
 	}
-	var intr env.Interrupt
-	if errors.As(context.Cause(ctx), &intr) {
+	if intr, ok := errors.AsType[env.Interrupt](context.Cause(ctx)); ok {
 		return interrupted(inv, res, intr), intr.Exit, target
 	}
 	if res.Report == nil {
@@ -278,10 +278,8 @@ func checkSubs(inv *Invocation) *usageError {
 		return &usageError{"gohard " + inv.Command.Name +
 			" needs a subcommand: " + want}
 	}
-	for _, s := range subs {
-		if inv.Args[0] == s {
-			return nil
-		}
+	if slices.Contains(subs, inv.Args[0]) {
+		return nil
 	}
 	return &usageError{"unknown subcommand gohard " + inv.Command.Name +
 		" " + strconv.Quote(inv.Args[0]) + "; expected " + want}

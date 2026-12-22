@@ -434,7 +434,7 @@ func TestDiscoverProperties(t *testing.T) {
 				t.Fatalf("seed %d: bad file %+v", seed, f)
 			}
 			real[f.Name] = true
-			for _, part := range strings.Split(path.Dir(f.Path),
+			for part := range strings.SplitSeq(path.Dir(f.Path),
 				"/") {
 				if strings.HasPrefix(part, ".") && part != "." {
 					t.Fatalf("seed %d: walked a dot dir: %s",

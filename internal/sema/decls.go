@@ -940,9 +940,9 @@ func (a *analyzer) labelDecl(l cst.Label, st cst.Node) *Decl {
 
 // labelOf returns the label declaration of statement st, if any.
 func (a *analyzer) labelOf(st cst.Node) *Decl {
-	for i := len(a.labels) - 1; i >= 0; i-- {
-		if a.labels[i].Node.Equal(st) {
-			return a.labels[i]
+	for _, v := range slices.Backward(a.labels) {
+		if v.Node.Equal(st) {
+			return v
 		}
 	}
 	return nil

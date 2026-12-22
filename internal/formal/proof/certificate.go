@@ -186,8 +186,8 @@ func Parse(data []byte, g *aig.Graph) (*Certificate, error) {
 				if key, err = strconv.QuotedPrefix(after); err != nil {
 					return fail("bad latch name")
 				}
-			} else if i := strings.IndexByte(after, ' '); i >= 0 {
-				key = after[:i]
+			} else if before, _, ok := strings.Cut(after, " "); ok {
+				key = before
 			}
 			rest = after[len(key):]
 			i, ok := index[key]

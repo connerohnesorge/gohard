@@ -149,7 +149,7 @@ func readGaps(x *ctx) map[string]bool {
 	out := map[string]bool{}
 	b, err := readRepo(x.root, path.Join(semerrDir, semGapsName))
 	if err == nil {
-		for _, l := range strings.Split(string(b), "\n") {
+		for l := range strings.SplitSeq(string(b), "\n") {
 			if l != "" && !strings.HasPrefix(l, "#") {
 				out[l] = true
 			}

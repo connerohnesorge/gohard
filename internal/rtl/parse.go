@@ -242,7 +242,7 @@ func (p *parser) srcs() []Span {
 		return nil
 	}
 	var out []Span
-	for _, s := range strings.Split(p.t[len(p.t)-1][1:], "|") {
+	for s := range strings.SplitSeq(p.t[len(p.t)-1][1:], "|") {
 		id, r, _ := strings.Cut(s, ":")
 		a, b, _ := strings.Cut(r, "-")
 		x := Span{Start: p.integer(a), End: p.integer(b)}
@@ -629,7 +629,7 @@ func (p *parser) readPort(r *ReadPort) {
 		case "init":
 			r.Init = p.konst(v)
 		case "rdw":
-			for _, s := range strings.Split(v, ",") {
+			for s := range strings.SplitSeq(v, ",") {
 				r.Collide = append(r.Collide,
 					enum[Collision](p, collisionNames[:], s))
 			}

@@ -52,7 +52,7 @@ func TestIncrementalAnalyzer(t *testing.T) {
 			f := vhd[pick(len(vhd))]
 			text := p[f]
 			var starts []int
-			for i := range len(text) {
+			for i := range text {
 				if i == 0 || text[i-1] == '\n' {
 					starts = append(starts, i)
 				}

@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"maps"
 	"strconv"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
@@ -300,9 +301,7 @@ func (a *analyzer) packageActual(d *Decl) {
 	if a.instSubst == nil {
 		a.instSubst = map[*Type]*Type{}
 	}
-	for k, v := range d.instTypes {
-		a.instSubst[k] = v
-	}
+	maps.Copy(a.instSubst, d.instTypes)
 }
 
 // typeConvFormal reads the formal part T(x) as a type conversion of

@@ -861,7 +861,7 @@ func (x *gen) createTestbench(r server.Span) []server.CodeAction {
 // folders below it.
 func analyzed(cfg config.Config, p string) bool {
 	hidden := func(rel string) bool {
-		for _, part := range strings.Split(path.Dir(rel), "/") {
+		for part := range strings.SplitSeq(path.Dir(rel), "/") {
 			if strings.HasPrefix(part, ".") && part != "." {
 				return true
 			}

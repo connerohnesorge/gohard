@@ -724,8 +724,7 @@ func (f *flow) write(name string, data []byte) error {
 
 // reason is an error without the absolute path it names.
 func reason(err error) string {
-	var pe *fs.PathError
-	if errors.As(err, &pe) {
+	if pe, ok := errors.AsType[*fs.PathError](err); ok {
 		return pe.Err.Error()
 	}
 	return clip(err.Error())

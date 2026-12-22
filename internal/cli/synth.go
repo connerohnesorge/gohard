@@ -143,9 +143,8 @@ func (s synthesis) mapSynth(r *diag.Report, d *rtl.Design,
 	}
 	out, m, err := techmap.Map(d, o)
 	if err != nil {
-		var at *techmap.SourceError
 		var srcs []rtl.Span
-		if errors.As(err, &at) {
+		if at, ok := errors.AsType[*techmap.SourceError](err); ok {
 			srcs = at.Srcs
 		}
 		report(srcs, diag.New(diag.SynthUnsupported, err.Error()))

@@ -187,7 +187,7 @@ func MatchKey(d Decl) string {
 	}
 	sig := strings.TrimSuffix(strings.TrimPrefix(d.Signature, "["), "]")
 	var parts []string
-	for _, w := range strings.Fields(strings.ReplaceAll(sig, ",", " ")) {
+	for w := range strings.FieldsSeq(strings.ReplaceAll(sig, ",", " ")) {
 		if w == "RETURN" || w == "return" {
 			parts = append(parts, "return")
 			continue

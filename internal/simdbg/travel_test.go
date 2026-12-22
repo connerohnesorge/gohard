@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env"
@@ -199,12 +200,12 @@ func TestStepsUndo(t *testing.T) {
 						where(path[len(path)-1]))
 				}
 			}
-			for i := len(path) - 1; i >= 0; i-- {
+			for _, p := range slices.Backward(path) {
 				r := s.Step(simdbg.StepBack, g)
-				if where(r.Stop) != where(path[i]) ||
-					!bytes.Equal(r.Stop.State(), path[i].State()) {
+				if where(r.Stop) != where(p) ||
+					!bytes.Equal(r.Stop.State(), p.State()) {
 					t.Fatalf("%s: back by %s to %s, want %s", name, g,
-						where(r.Stop), where(path[i]))
+						where(r.Stop), where(p))
 				}
 			}
 		}

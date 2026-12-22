@@ -6,6 +6,7 @@ package elab
 
 import (
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
@@ -139,8 +140,8 @@ func (m *machine) Ref(d *sema.Decl) (eval.Ref, bool) {
 // GenericLayout implements sema.GenericDynamic: the actual subtype of
 // the generic type d of the innermost running instance binding it.
 func (m *machine) GenericLayout(d *sema.Decl) (*eval.Type, bool) {
-	for i := len(m.frames) - 1; i >= 0; i-- {
-		if s, ok := m.frames[i].vars[d]; ok {
+	for _, v := range slices.Backward(m.frames) {
+		if s, ok := v.vars[d]; ok {
 			return s.t, s.t != nil
 		}
 	}

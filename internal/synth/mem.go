@@ -120,8 +120,8 @@ func (p *proc) readMem(id int, off word) (eval.Value, error) {
 		// A variable has its new value at once.
 		var ws []memWrite
 		for s := p.st; s != nil; s = s.up {
-			for i := len(s.writes) - 1; i >= 0; i-- {
-				if w := s.writes[i]; w.obj == id {
+			for _, w := range slices.Backward(s.writes) {
+				if w.obj == id {
 					if w.dom != p.dom {
 						return eval.Value{}, wholeMem{id}
 					}

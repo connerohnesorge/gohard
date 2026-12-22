@@ -269,7 +269,7 @@ func (f *finder) path(l lit, cond, off []lit) (
 	for _, s := range [2][2]lit{{n.a, n.b}, {n.b, n.a}} {
 		x, y := s[0], s[1]
 		if !l.neg() {
-			r, h, ok := f.path(x, append(cond[:len(cond):len(cond)], y),
+			r, h, ok := f.path(x, append(slices.Clip(cond), y),
 				off)
 			if ok {
 				return f.g.and(r, y), h, true
@@ -277,7 +277,7 @@ func (f *finder) path(l lit, cond, off []lit) (
 			continue
 		}
 		r, h, ok := f.path(x.not(), cond,
-			append(off[:len(off):len(off)], y.not()))
+			append(slices.Clip(off), y.not()))
 		if !ok {
 			continue
 		}
@@ -474,6 +474,7 @@ func (n *netlist) resets(few int) {
 // legalize rewrites the registers into what the cells can do.
 func (n *netlist) legalize() {
 	flip := map[uint32]lit{}
+	//nolint:intrange // asyncLoad adds registers
 	for i := 0; i < len(n.regs); i++ {
 		r := &n.regs[i]
 		if r.dead {

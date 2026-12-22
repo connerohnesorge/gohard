@@ -218,7 +218,7 @@ type Transcript struct {
 func NewTranscript(text string, replace ...string) *Transcript {
 	t := &Transcript{}
 	text = strings.NewReplacer(replace...).Replace(text)
-	for _, l := range strings.Split(text, "\n") {
+	for l := range strings.SplitSeq(text, "\n") {
 		if strings.HasPrefix(l, "> ") || strings.HasPrefix(l, "< ") {
 			t.Lines = append(t.Lines, l)
 		}

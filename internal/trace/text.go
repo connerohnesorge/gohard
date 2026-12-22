@@ -1044,12 +1044,12 @@ func (p *parser) event(at Time, delta uint32) error {
 	if err != nil {
 		return err
 	}
-	c := strings.LastIndexByte(loc, ':')
-	if c < 0 {
+	before, after, ok := strings.CutLast(loc, ":")
+	if !ok {
 		return p.errf("want FILE:LINE, not %s", loc)
 	}
-	e.File = loc[:c]
-	if e.Line, err = strconv.Atoi(loc[c+1:]); err != nil {
+	e.File = before
+	if e.Line, err = strconv.Atoi(after); err != nil {
 		return p.errf("bad line in %s", loc)
 	}
 	if e.Process, err = p.proc(); err != nil {

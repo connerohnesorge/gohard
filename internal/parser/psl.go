@@ -1062,7 +1062,7 @@ func (x pslParser) atInstance() bool {
 		// A call of a property or sequence declared in this file.
 		return x.kindAt(x.visibleAt(i+1)) == token.LParen
 	}
-	for n := 0; n < pslScanLimit; n++ {
+	for range pslScanLimit {
 		j := x.visibleAt(i + 1)
 		switch x.kindAt(j) {
 		case token.Dot:

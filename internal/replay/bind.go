@@ -98,8 +98,7 @@ func (s *Source) Bind(m *sim.Model) (*Plan, []diag.Diagnostic) {
 		err = b.p.prepare()
 	}
 	if err != nil {
-		var g *gapError
-		if errors.As(err, &g) {
+		if g, ok := errors.AsType[*gapError](err); ok {
 			return nil, []diag.Diagnostic{diag.New(diag.SimReplayGap,
 				s.Name, g.what, g.path, timeText(g.at))}
 		}

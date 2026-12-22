@@ -252,7 +252,7 @@ func isVarName(s string) bool {
 // '_', '-' and '.', starting with a letter or digit, so the name can
 // also be a folder name.
 func IsTargetName(s string) bool {
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		c := s[i]
 		if !isLetter(c) && (c < '0' || c > '9') &&
 			(i == 0 || c != '_' && c != '-' && c != '.') {

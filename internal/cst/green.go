@@ -202,9 +202,9 @@ func firstNonEmpty(g *Green) *Green {
 }
 
 func lastNonEmpty(g *Green) *Green {
-	for i := len(g.kids) - 1; i >= 0; i-- {
-		if g.kids[i].width > 0 {
-			return g.kids[i]
+	for _, v := range slices.Backward(g.kids) {
+		if v.width > 0 {
+			return v
 		}
 	}
 	return nil
@@ -258,7 +258,7 @@ const (
 )
 
 func hashString(h uint64, s string) uint64 {
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		h ^= uint64(s[i])
 		h *= fnvPrime
 	}

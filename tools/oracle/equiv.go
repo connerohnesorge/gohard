@@ -192,7 +192,7 @@ func loadEquiv(x *ctx, c equivCase) (*equivDesign, error) {
 			return nil, fmt.Errorf("%w: git submodule update --init %s",
 				err, neorv32Dir)
 		}
-		for _, f := range strings.Fields(string(list)) {
+		for f := range strings.FieldsSeq(string(list)) {
 			f = strings.TrimPrefix(f, "$NEORV32_HOME/")
 			if err := add(f, neorv32Dir+"/"+f); err != nil {
 				return nil, err
@@ -268,7 +268,7 @@ func (e *equivDesign) lower(x *ctx) error {
 			Dir: filepath.Join(x.root, "testdata", "synth", e.dir),
 		}).FS}
 	}
-	for _, g := range strings.Fields(e.generics) {
+	for g := range strings.FieldsSeq(e.generics) {
 		n, v, _ := strings.Cut(g, "=")
 		o.Generics = append(o.Generics, hier.Override{Name: n, Value: v})
 	}
@@ -340,7 +340,7 @@ func (e *equivDesign) inject() error {
 	}
 	best := -1
 	for _, f := range equivFaults {
-		for skip := 0; skip < 3; skip++ {
+		for skip := range 3 {
 			d, err := rtl.Decode(text)
 			if err != nil {
 				return err

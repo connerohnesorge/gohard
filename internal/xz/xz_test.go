@@ -107,7 +107,7 @@ func TestDecodeErrors(t *testing.T) {
 		ErrUnsupported) {
 		t.Errorf("delta filter: %v", err)
 	}
-	for n := range len(a) {
+	for n := range a {
 		if _, err := Decode(a[:n], 1<<20); err == nil {
 			t.Errorf("cut to %d bytes: no error", n)
 		}

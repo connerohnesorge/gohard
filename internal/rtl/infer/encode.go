@@ -123,7 +123,7 @@ func encoding(d *rtl.Design, m *rtl.Module, f *FSM, o Options,
 // length.
 func parseCodes(s string, n int) ([]rtl.Const, error) {
 	var out []rtl.Const
-	for _, w := range strings.Fields(s) {
+	for w := range strings.FieldsSeq(s) {
 		c := rtl.Const(w)
 		switch {
 		case !c.Defined():

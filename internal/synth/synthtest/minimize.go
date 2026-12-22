@@ -88,7 +88,7 @@ func shrinkLines(text string, try func(string) bool) bool {
 			}
 		}
 	}
-	for i := len(lines) - 1; i >= 0; i-- {
+	for i := range slices.Backward(lines) {
 		if i >= len(lines) {
 			continue
 		}

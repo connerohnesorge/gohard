@@ -73,7 +73,7 @@ func TestAssignWidths(t *testing.T) {
 // leaves the prefix's range, in every form.
 func TestAssignIndices(t *testing.T) {
 	for form := range assignForms {
-		for i := 0; i <= 6; i++ {
+		for i := range 7 {
 			val := fmt.Sprintf("(0 => y(%d))", i)
 			r := analyze(t, map[string]string{
 				"a.vhd": assignSrc(form, 1, val)}, nil)

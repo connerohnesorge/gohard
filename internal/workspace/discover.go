@@ -355,8 +355,7 @@ func Unreadable(p string, err error) diag.Diagnostic {
 // Reason returns the message of err without the path that fs.PathError
 // and similar wrappers add.
 func Reason(err error) string {
-	var pe *fs.PathError
-	if errors.As(err, &pe) {
+	if pe, ok := errors.AsType[*fs.PathError](err); ok {
 		return pe.Err.Error()
 	}
 	return err.Error()

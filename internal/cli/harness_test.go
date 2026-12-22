@@ -3,6 +3,7 @@ package cli_test
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -95,9 +96,7 @@ func TestHarness(t *testing.T) {
 	}
 	with := func(k, v string) map[string]string {
 		m := map[string]string{}
-		for key, val := range good {
-			m[key] = val
-		}
+		maps.Copy(m, good)
 		m[k] = v
 		return m
 	}

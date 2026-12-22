@@ -1,5 +1,7 @@
 package rtl
 
+import "slices"
+
 // NetID indexes Module.Nets. 0 is no net.
 type NetID int32
 
@@ -35,8 +37,8 @@ func C(c Const) Sig {
 // Cat concatenates, most significant part first, like VHDL's &.
 func Cat(parts ...Sig) Sig {
 	var out Sig
-	for i := len(parts) - 1; i >= 0; i-- {
-		for _, c := range parts[i] {
+	for _, part := range slices.Backward(parts) {
+		for _, c := range part {
 			out = out.push(c)
 		}
 	}

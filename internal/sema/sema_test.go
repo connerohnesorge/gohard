@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -566,7 +567,7 @@ end;
 // GoHard leaves unimplemented.
 func TestOpaque(t *testing.T) {
 	saved := constructs
-	constructs = append(constructs[:len(constructs):len(constructs)],
+	constructs = append(slices.Clip(constructs),
 		construct{kind: cst.KindGroupTemplateDecl,
 			name: "group templates"})
 	defer func() { constructs = saved }()

@@ -481,7 +481,7 @@ func checkFormat(x *ctx, t target, golden []goldenFile) []string {
 	for _, g := range golden {
 		var have []string
 		result := ""
-		for _, l := range strings.Split(string(g.Data), "\n") {
+		for l := range strings.SplitSeq(string(g.Data), "\n") {
 			if isPlanLine(l) {
 				have = append(have, l)
 			}

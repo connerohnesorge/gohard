@@ -125,10 +125,8 @@ func NewConv(from *trace.Trace, i int, to *trace.Trace, k int,
 
 func shares(a, b *trace.Type) bool {
 	for _, l := range a.Literals {
-		for _, k := range b.Literals {
-			if l == k {
-				return true
-			}
+		if slices.Contains(b.Literals, l) {
+			return true
 		}
 	}
 	return false

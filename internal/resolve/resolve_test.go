@@ -2,6 +2,7 @@ package resolve
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -176,11 +177,8 @@ func TestRename(t *testing.T) {
 
 func apply(src map[string]string, edits []Edit) map[string]string {
 	out := map[string]string{}
-	for p, s := range src {
-		out[p] = s
-	}
-	for i := len(edits) - 1; i >= 0; i-- {
-		e := edits[i]
+	maps.Copy(out, src)
+	for _, e := range slices.Backward(edits) {
 		s := out[e.Path]
 		out[e.Path] = s[:e.Span.Start] + e.NewText + s[e.Span.End:]
 	}

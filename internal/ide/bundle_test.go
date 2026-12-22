@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -242,9 +243,7 @@ func simBundleFaults(vars map[string]string, files map[string][]byte,
 	faults simenv.Faults,
 ) *simenv.Sim {
 	all := map[string][]byte{"/work/top.vhd": []byte(bundleTop)}
-	for k, v := range files {
-		all[k] = v
-	}
+	maps.Copy(all, files)
 	return simenv.New(simenv.Options{Dir: "/work", Files: all, Vars: vars,
 		Faults: faults})
 }

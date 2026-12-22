@@ -143,8 +143,8 @@ func (e *encoder) sig(s Sig) string {
 	}
 	var b strings.Builder
 	b.WriteByte('{')
-	for i := len(s) - 1; i >= 0; i-- {
-		b.WriteString(part(s[i]))
+	for i, v := range slices.Backward(s) {
+		b.WriteString(part(v))
 		if i > 0 {
 			b.WriteByte(',')
 		}

@@ -523,7 +523,7 @@ func (p *Parser) assertIsPSL(n int) bool {
 		return true // assert p(a, b) or (p) of a declared property
 	}
 	depth := 0
-	for steps := 0; steps < maxAssertScan; steps++ {
+	for range maxAssertScan {
 		r := p.rawAt(i)
 		if r.Kind == token.EOF || (p.sub != 0 && r.Region != p.sub) {
 			return false

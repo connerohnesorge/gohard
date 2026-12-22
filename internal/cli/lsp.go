@@ -360,11 +360,11 @@ func parseAt(s string) (path string, line, col int, ok bool) {
 }
 
 func cutLast(s string) (string, string, bool) {
-	i := strings.LastIndexByte(s, ':')
-	if i < 0 {
+	before, after, ok := strings.CutLast(s, ":")
+	if !ok {
 		return "", "", false
 	}
-	return s[:i], s[i+1:], true
+	return before, after, true
 }
 
 func compactJSON(b []byte) []byte {

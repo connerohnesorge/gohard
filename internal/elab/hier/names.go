@@ -1,6 +1,7 @@
 package hier
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -324,8 +325,8 @@ func (n Namer) Region(r *sema.Region) (Names, error) {
 		if err != nil {
 			return Names{}, err
 		}
-		for i := len(segs) - 1; i >= 0; i-- {
-			base = base.Add(segs[i])
+		for _, seg := range slices.Backward(segs) {
+			base = base.Add(seg)
 		}
 		return base, nil
 	}

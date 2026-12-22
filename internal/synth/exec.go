@@ -979,8 +979,7 @@ func (p *proc) iterate(s *sema.SeqStmt, l loopFrame,
 
 func (p *proc) jump(label *sema.Decl, exit bool) error {
 	f := p.top()
-	for i := len(f.loops) - 1; i >= 0; i-- {
-		l := f.loops[i]
+	for _, l := range slices.Backward(f.loops) {
 		if label != nil && l.label != label {
 			// Leaving an inner loop for good.
 			if err := p.raise(l.exit); err != nil {

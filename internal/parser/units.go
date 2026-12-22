@@ -1,6 +1,8 @@
 package parser
 
 import (
+	"slices"
+
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/lexer"
 	"github.com/connerohnesorge/gohard/v2/internal/token"
@@ -66,12 +68,10 @@ func (p *Parser) parseDesignFileItem() bool { return p.parseDesignUnit() }
 
 // atUnitStart reports whether the current token starts a design unit.
 func (p *Parser) atUnitStart() bool {
-	for _, k := range []token.Kind{token.KwLibrary, token.KwUse,
+	if slices.ContainsFunc([]token.Kind{token.KwLibrary, token.KwUse,
 		token.KwContext, token.KwEntity, token.KwArchitecture,
-		token.KwPackage, token.KwConfiguration} {
-		if p.atKw(k) {
-			return true
-		}
+		token.KwPackage, token.KwConfiguration}, p.atKw) {
+		return true
 	}
 	return p.atPSLUnit()
 }

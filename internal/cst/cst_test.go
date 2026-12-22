@@ -135,7 +135,7 @@ func TestTreeModel(t *testing.T) {
 				}
 			}
 		}
-		for o := 0; o < len(want); o++ {
+		for o := range len(want) {
 			tk := root.TokenAt(o)
 			if fs := tk.FullSpan(); o < fs.Start || o >= fs.End {
 				t.Fatalf("seed %d: TokenAt(%d) = %v", seed, o, fs)

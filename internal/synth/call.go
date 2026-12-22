@@ -2,6 +2,7 @@ package synth
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
@@ -42,8 +43,8 @@ var (
 // binding returns what the name of d means here.
 func (p *proc) binding(d *sema.Decl) (binding, bool) {
 	d = d.Denotes()
-	for i := len(p.frames) - 1; i >= 0; i-- {
-		if b, ok := p.frames[i].vars[d]; ok {
+	for _, v := range slices.Backward(p.frames) {
+		if b, ok := v.vars[d]; ok {
 			return b, true
 		}
 	}
@@ -548,8 +549,8 @@ func (p *proc) procedure(e *sema.Expr) error {
 
 // GenericLayout implements sema.GenericDynamic.
 func (p *proc) GenericLayout(d *sema.Decl) (*eval.Type, bool) {
-	for i := len(p.frames) - 1; i >= 0; i-- {
-		if b, ok := p.frames[i].vars[d]; ok {
+	for _, v := range slices.Backward(p.frames) {
+		if b, ok := v.vars[d]; ok {
 			return b.t, b.t != nil
 		}
 	}
@@ -558,8 +559,7 @@ func (p *proc) GenericLayout(d *sema.Decl) (*eval.Type, bool) {
 
 // GenericSubprogram implements sema.GenericDynamic.
 func (p *proc) GenericSubprogram(d *sema.Decl) (*sema.Decl, bool) {
-	for i := len(p.frames) - 1; i >= 0; i-- {
-		f := p.frames[i]
+	for _, f := range slices.Backward(p.frames) {
 		if _, ok := f.vars[d]; !ok {
 			continue
 		}

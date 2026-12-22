@@ -34,6 +34,7 @@
 package vhdlgen
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -779,10 +780,8 @@ func (u *unit) instance(ind string) string {
 
 // component declares e as a component of u once.
 func (u *unit) component(e *entity) {
-	for _, c := range u.comps {
-		if c == e.name {
-			return
-		}
+	if slices.Contains(u.comps, e.name) {
+		return
 	}
 	u.comps = append(u.comps, e.name)
 	var b strings.Builder
@@ -940,10 +939,8 @@ func (s *scope) pick(ok func(*sig) bool) *sig {
 }
 
 func (s *scope) noteRead(x *sig) {
-	for _, r := range s.read {
-		if r == x {
-			return
-		}
+	if slices.Contains(s.read, x) {
+		return
 	}
 	s.read = append(s.read, x)
 }
@@ -1148,10 +1145,8 @@ func (s *scope) stmt(b *strings.Builder, ind string, d int) {
 }
 
 func (s *scope) noteAssigned(t *sig) {
-	for _, x := range s.assigned {
-		if x == t {
-			return
-		}
+	if slices.Contains(s.assigned, t) {
+		return
 	}
 	s.assigned = append(s.assigned, t)
 }

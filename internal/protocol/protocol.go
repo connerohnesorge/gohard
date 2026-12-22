@@ -16,7 +16,3 @@
 package protocol
 
 //go:generate go run ../../tools/genprotocol -root ../..
-
-// Ptr returns a pointer to a copy of v, for optional fields:
-// Version: protocol.Ptr[int32](3).
-func Ptr[T any](v T) *T { return &v }

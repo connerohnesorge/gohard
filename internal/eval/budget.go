@@ -140,8 +140,7 @@ var ErrBudget = &Error{Code: ErrCodeBudget,
 
 // CodeOf returns the code of an evaluation error, or 0.
 func CodeOf(err error) Code {
-	var e *Error
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*Error](err); ok {
 		return e.Code
 	}
 	return 0

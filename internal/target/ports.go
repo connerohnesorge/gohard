@@ -256,12 +256,7 @@ func notClock(res *sema.Result, u *sema.Unit, top *constraint.Top,
 		if d == nil {
 			return false
 		}
-		for _, r := range res.References(d) {
-			if maybeClock(r) {
-				return false
-			}
-		}
-		return true
+		return !slices.ContainsFunc(res.References(d), maybeClock)
 	}
 }
 

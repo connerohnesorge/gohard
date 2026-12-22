@@ -306,7 +306,7 @@ func (s *Solver) propagate() cref {
 		ws := s.watches[np]
 		steps += 1 + int64(len(ws)>>3)
 		j := 0
-		for i := 0; i < len(ws); i++ {
+		for i := range ws {
 			w := ws[i]
 			bv := vals[w.blocker]
 			if bv > 0 {
