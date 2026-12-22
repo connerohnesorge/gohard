@@ -351,7 +351,8 @@ func (b *builder) portRange(in *Instance, as sema.Association,
 		len(sig.Args) == 1 {
 		sig = sig.Args[0]
 	}
-	if baseSignal(sig) == nil {
+	if baseSignal(sig) == nil &&
+		(sig.Kind != sema.ExprAttr || sig.Attr != "delayed") {
 		return false
 	}
 	formal, err := in.ev.Layout(ft)
@@ -404,21 +405,38 @@ func (b *builder) portRange(in *Instance, as sema.Association,
 // 6.5.7.1).
 func FormalConversion(r *sema.Result, s *sema.Stmt, as sema.Association,
 ) *sema.Type {
+	if x, _ := FormalConverter(r, s, as); x != nil {
+		return x.Type
+	}
+	return nil
+}
+
+// FormalConverter returns the type mark or the function that the
+// association as converts its formal with; whole says that the operand is
+// the whole port. For a conversion whose name is not known, that of a
+// part of a port, it returns a declaration without a type.
+func FormalConverter(r *sema.Result, s *sema.Stmt, as sema.Association,
+) (x *sema.Decl, whole bool) {
 	el, ok := cst.As[cst.AssociationElement](as.Node)
 	if !ok || as.Part != nil || s.Label == nil || s.Label.File == nil {
-		return nil
+		return nil, false
 	}
 	c, ok := cst.As[cst.CallOrIndexName](el.Formal().Node)
 	if !ok {
-		return nil
+		return nil, false
+	}
+	for a := range c.Args().Items() {
+		whole = a.Actual().Kind() == cst.KindSimpleName
 	}
 	ref, ok := r.RefAt(s.Label.File.Path,
 		c.Prefix().Node.LastToken().Span().Start)
-	if !ok || ref.Decl == nil || ref.Decl.Denotes() == nil ||
-		ref.Decl.Denotes().Kind == sema.DeclPort {
-		return nil
+	if !ok || ref.Decl == nil || ref.Decl.Denotes() == nil {
+		return &sema.Decl{}, false
 	}
-	return ref.Decl.Denotes().Type
+	if x = ref.Decl.Denotes(); x.Kind == sema.DeclPort {
+		return nil, false
+	}
+	return x, whole
 }
 
 // instanceError reports err (a design error or the step limit) found

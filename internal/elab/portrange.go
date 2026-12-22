@@ -15,17 +15,61 @@ import (
 // conversions, whose operand can have any value (LRM 9.3.6), and what
 // lenient analysis allows.
 
-// cConversion is a conversion of a formal that changes the type of the
-// values, which the shared net cannot do.
-const cConversion = "a conversion of a port to another type in a port map"
+// cConversion is a conversion of a formal that driveActual cannot do.
+const cConversion = "a conversion of an inout port, of a part of a port " +
+	"or of an unconstrained port in a port map"
 
 // converts reports whether the association as of port x of instance in
-// converts the formal to a type with other values.
+// converts the formal with a function, or to a type with other values,
+// so that the port and its actual cannot share a net.
 func (d *Design) converts(in *hier.Instance, as sema.Association,
 	x *sema.Decl,
 ) bool {
-	t := hier.FormalConversion(d.r, in.Stmt, as)
-	return t != nil && !sameLeaves(x.Type, t)
+	c, whole := hier.FormalConverter(d.r, in.Stmt, as)
+	return c != nil && (!whole || !c.Kind.IsTypeMark() ||
+		!sameLeaves(x.Type, c.Type))
+}
+
+// Converted reports whether the port map of the instance in converts the
+// port x of its entity or component to other values.
+func (d *Design) Converted(in *hier.Instance, x *sema.Decl) bool {
+	for _, a := range in.Stmt.Ports {
+		if a.Formal != nil && a.Formal.Kind == sema.DeclPort &&
+			a.Formal.Name == x.Name && d.converts(in, a, x) {
+			return true
+		}
+	}
+	return false
+}
+
+// driveActual adds the process that assigns the port id of instance in,
+// which is the declaration x, to the part tgt, of the type t, of its
+// actual, after the conversion that the formal of as names (LRM
+// 6.5.7.1). Like the process of an expression (drivePort) it takes a
+// delta cycle, which the conversion of the standard does not.
+func (d *Design) driveActual(in, parent *hier.Instance, x *sema.Decl,
+	id sim.SigID, tgt sim.Target, t *eval.Type, as sema.Association,
+) {
+	f := d.fileOf(parent)
+	n := cst.AssociationElement{Node: as.Node}.Formal().Node
+	c, _ := hier.FormalConverter(d.r, in.Stmt, as)
+	// The function and the type mark are names of parent, and the port
+	// is not: it gets a declaration of its own there.
+	port := &sema.Decl{Kind: x.Kind, Class: x.Class, Name: x.Name,
+		Text: x.Text, Type: x.Type, Mode: x.Mode}
+	d.sigs[sigKey{parent, port}] = id
+	e := &sema.Expr{Kind: sema.ExprConversion, Node: n, Type: c.Type,
+		Args: []*sema.Expr{{Kind: sema.ExprName, Node: n, Decl: port,
+			Type: x.Type}}}
+	if !c.Kind.IsTypeMark() {
+		e.Kind, e.Decl = sema.ExprCall, c
+		e.Formals = c.Params
+	}
+	d.addDriver(in, parent, sim.Process{
+		Path: d.Model.Signals[id].Path + ".formal",
+		Src:  srcOf(f, n.Span()), Modeled: d.standIn(in),
+		Drivers: []sim.Target{tgt}}, &Proc{Actual: e, Target: tgt,
+		Type: t})
 }
 
 // portValues adds the checks of port id of instance in, whose leaves

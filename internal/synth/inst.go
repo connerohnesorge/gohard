@@ -70,6 +70,8 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 				m.g.bad = false
 				err = errEdgeData
 			}
+		} else if m.d.d.Converted(c, f.decl) {
+			err = errFormalConversion
 		} else {
 			err = p.output(f, a, parts, path, by, at,
 				func(s rtl.Sig) { conn(f, f.dir, s) })

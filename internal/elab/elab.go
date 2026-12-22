@@ -91,11 +91,14 @@ type Proc struct {
 	// bound.
 	Ev   *sema.Evaluator
 	File *sema.File
-	// Actual, if set, makes the process the implicit one that drives
-	// the port Port of an instance with an expression that is not
-	// static (VHDL-2008, LRM 6.5.6.3). Stmt is the instance.
+	// Actual, if set, makes the process the implicit one that assigns
+	// the expression to Target, of the subtype Type: to a port, an
+	// expression that is not static (VHDL-2008, LRM 6.5.6.3), or to the
+	// actual of a port, the conversion of that port (LRM 6.5.7.1).
+	// Stmt is the instance.
 	Actual *sema.Expr
-	Port   sim.SigID
+	Target sim.Target
+	Type   *eval.Type
 }
 
 // Design is an elaborated testbench.

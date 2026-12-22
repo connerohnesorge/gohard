@@ -59,6 +59,9 @@ func TestPortRange(t *testing.T) {
 		{"in", "real range 0.0 to 1.0", "real", "p => n", "the range "},
 		{"in", "delay_length", "time", "p => n", "the range "},
 		// Elements of the actual, and of the formal.
+		{"in", small, wide, "p => n'delayed", "the range 0 to 15 of " +
+			"n'delayed is not within the range 0 to 7 of port p"},
+		{"in", small, small, "p => n'delayed(1 ns)", ""},
 		{"in", small, "vec(0 to 3)", "p => n(2)", "the range 0 to 15 of " +
 			"n(2) is not within the range 0 to 7 of port p"},
 		{"in", small, "pair", "p => n.a", "the range 0 to 15 of n.a"},

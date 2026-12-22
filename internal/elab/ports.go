@@ -93,8 +93,9 @@ func (d *Design) ports(in *hier.Instance) {
 				tgt, shape, collapse = t, sh, true
 			}
 		}
+		conv := collapse && d.converts(in, as, x)
 		var shp *eval.Value
-		if collapse {
+		if collapse && !conv {
 			shp = &shape
 		}
 		t, init, ok := d.layout(in, x, shp)
@@ -107,11 +108,22 @@ func (d *Design) ports(in *hier.Instance) {
 			sig.LeafDirs = viewDirs(x.View, init)
 			sig.Dir = trace.Inout
 		}
-		if collapse && leaves(init) == tgt.N {
-			if d.converts(in, as, x) {
+		if conv {
+			_, whole := hier.FormalConverter(d.r, in.Stmt, as)
+			if !whole || !t.Constrained() || x.Mode != sema.ModeOut &&
+				x.Mode != sema.ModeBuffer {
 				d.unsupported(sig.Src, cConversion)
 				continue
 			}
+			d.resolution(&sig, x.Type)
+			at := shape.T
+			if s := &d.Model.Signals[tgt.Sig]; isLeaf(shape) {
+				at = sim.LeafType(s.Type, s.Init, tgt.First)
+			}
+			d.driveActual(in, parent, x, d.add(in, x, sig), tgt, at, as)
+			continue
+		}
+		if collapse && leaves(init) == tgt.N {
 			sig.Collapsed, sig.Of, sig.Offset = true, tgt.Sig, tgt.First
 		} else {
 			if collapse {
@@ -158,16 +170,24 @@ func (d *Design) ports(in *hier.Instance) {
 func (d *Design) drivePort(in, parent *hier.Instance, id sim.SigID,
 	actual *sema.Expr,
 ) {
-	f := d.fileOf(parent)
 	s := d.Model.Signals[id]
-	p := sim.Process{Path: s.Path + ".actual",
-		Src: srcOf(f, actual.Node.Span()), Modeled: d.standIn(parent),
-		Drivers: []sim.Target{{Sig: id, N: leaves(s.Init)}}}
-	idx := len(d.Model.Processes)
+	tgt := sim.Target{Sig: id, N: leaves(s.Init)}
+	d.addDriver(in, parent, sim.Process{Path: s.Path + ".actual",
+		Src:     srcOf(d.fileOf(parent), actual.Node.Span()),
+		Modeled: d.standIn(parent), Drivers: []sim.Target{tgt}},
+		&Proc{Actual: actual, Target: tgt, Type: s.Type})
+}
+
+// addDriver adds the process p, which runs pr in the instance parent for
+// the port map of the instance in.
+func (d *Design) addDriver(in, parent *hier.Instance, p sim.Process,
+	pr *Proc,
+) {
+	pr.Index, pr.Path = len(d.Model.Processes), p.Path
+	pr.Inst, pr.Stmt = parent, in.Stmt
+	pr.Ev, pr.File = parent.Evaluator(), d.fileOf(parent)
 	d.Model.Processes = append(d.Model.Processes, p)
-	d.Procs = append(d.Procs, &Proc{Index: idx, Path: p.Path,
-		Inst: parent, Stmt: in.Stmt, Ev: parent.Evaluator(), File: f,
-		Actual: actual, Port: id})
+	d.Procs = append(d.Procs, pr)
 }
 
 // varPort binds the variable port x of entity instance in (VHDL-2019,

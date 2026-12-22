@@ -352,6 +352,8 @@ no power of two), `latches` and `shared-ram`.
   hardware. Not reported.
 - **What needs a proof** (an overlap of choices, an index out of range,
   a state that no input sequence reaches): #103.
+- **A conversion of a port in a port map**, `integer(p) => n` or
+  `f(p) => n`, is `synth/unsupported` unless only the subtype changes.
 - **The range of a port.** A port map whose signal and port have ranges
   that do not fit is a `sema/static-error` here as in simulation. Two
   checks of a value are left to the simulator, which stops with

@@ -2,6 +2,8 @@ package elab
 
 import (
 	"fmt"
+	"math"
+	"slices"
 	"strings"
 	"testing"
 
@@ -211,18 +213,73 @@ end;
 	}
 }
 
-// TestFormalConversionType: a conversion of a port to another type is
-// reported, since the port and its actual share one net.
-func TestFormalConversionType(t *testing.T) {
+// TestFormalConversion: a port that its formal converts drives the
+// converted value; what the process for it cannot do is reported.
+func TestFormalConversion(t *testing.T) {
 	const src = `
-entity e is port (p : out real); end;
-architecture a of e is begin p <= 2.0; end;
+package p is
+  type iv is array (0 to 1) of integer;
+  function twice (x : integer) return integer;
+  function image (x : iv) return bit_vector;
+end;
+package body p is
+  function twice (x : integer) return integer is
+  begin return 2 * x; end;
+  function image (x : iv) return bit_vector is
+  begin
+    if x(0) < x(1) then return "01"; end if;
+    return "10";
+  end;
+end;
+use work.p.all;
+entity e is port (r : out real := 1.0; i : buffer integer := 1;
+  v : out iv := (3, 2); io : inout real); end;
+architecture a of e is begin
+  r <= 2.5 after 1 ns; i <= i + 3 after 1 ns when i < 6;
+  v <= (4, 5) after 1 ns;
+end;
+use work.p.all;
 entity t is end;
-architecture a of t is signal n : integer;
-begin u : entity work.e port map (integer(p) => n); end;
+architecture a of t is
+  signal n : integer; signal m : iv;
+  signal b : bit_vector(3 downto 0);
+begin u : entity work.e port map (%s); end;
 `
-	d, ds := Elaborate(analyze(t, src), Options{Top: "t"})
-	if len(ds) != 1 || ds[0].Code != diag.UnsupportedConstruct {
-		t.Errorf("%v %v", d, ds)
+	res := simulate(t, fmt.Sprintf(src, "integer(r) => n, "+
+		"twice(i) => m(1), image(v) => b(2 downto 1), io => open"), "t",
+		runOpts{})
+	res.clean(t)
+	tr, err := trace.Decode(res.text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := map[string]string{}
+	for _, c := range tr.Changes {
+		last[tr.Signals[c.Signal].Path] = fmt.Sprint(c.Value)
+	}
+	for path, want := range map[string]trace.Value{
+		"t.n": trace.Int(3), "t.u.r": trace.Float(2.5),
+		"t.u.i": trace.Int(7),
+		"t.m": {Elems: []trace.Value{trace.Int(math.MinInt32),
+			trace.Int(14)}},
+		"t.b": {Elems: []trace.Value{trace.Int(0), trace.Int(0),
+			trace.Int(1), trace.Int(0)}},
+	} {
+		if last[path] != fmt.Sprint(want) {
+			t.Errorf("%s: %s, want %v", path, last[path], want)
+		}
+	}
+	for _, assoc := range []string{
+		"integer(io) => m(1)", "twice(v(0)) => m(1), " +
+			"twice(v(1)) => m(0)",
+	} {
+		d, ds := Elaborate(analyze(t, fmt.Sprintf(src, assoc)),
+			Options{Top: "t"})
+		if !slices.ContainsFunc(ds, func(g diag.Diagnostic) bool {
+			return g.Code == diag.UnsupportedConstruct ||
+				g.Code == diag.SemaError
+		}) {
+			t.Errorf("%s: %v %v", assoc, d, ds)
+		}
 	}
 }
