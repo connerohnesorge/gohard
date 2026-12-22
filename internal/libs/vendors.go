@@ -109,6 +109,7 @@ var products = []product{
 			"windows": {"C:/lscc/radiant"},
 		},
 		layouts: []string{"*"},
+		envs:    []locator{{"FOUNDRY", 1}},
 		progs:   []locator{{"radiantc", 2}, {"radiant", 2}},
 		marker:  "cae_library",
 		libs: []libRule{

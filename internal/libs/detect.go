@@ -154,7 +154,9 @@ func (d *detector) product(p product) []Install {
 	for _, c := range cands {
 		ver := versionOf(c.dir)
 		if seen[c.dir] || seen["v:"+ver] ||
-			!d.h.isDir(path.Join(c.dir, p.marker)) {
+			!d.h.isDir(path.Join(c.dir, p.marker)) ||
+			p.id == "diamond" && d.radiant(c.dir) ||
+			p.id == "radiant" && !d.radiant(c.dir) {
 			continue
 		}
 		seen[c.dir], seen["v:"+ver] = true, true
@@ -170,6 +172,27 @@ func (d *detector) product(p product) []Install {
 			cmp.Compare(a.Dir, b.Dir))
 	})
 	return out
+}
+
+// radiant tells an install of Radiant from one of Diamond: both have
+// the same folders and are named by FOUNDRY. The program or the folder
+// of all of them is called radiant.
+func (d *detector) radiant(dir string) bool {
+	if slices.ContainsFunc(strings.Split(dir, "/"), func(p string) bool {
+		return strings.EqualFold(p, "radiant")
+	}) {
+		return true
+	}
+	bin := path.Join(dir, "bin")
+	for _, sys := range d.h.readDir(bin) {
+		for _, e := range d.h.readDir(path.Join(bin, sys.Name())) {
+			n, _, _ := strings.Cut(strings.ToLower(e.Name()), ".")
+			if n == "radiantc" || n == "radiant" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // glob expands layout (one "*" element) under base.

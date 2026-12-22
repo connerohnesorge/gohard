@@ -212,6 +212,18 @@ func TestDetectProducts(t *testing.T) {
 			"D/r/3.0/bin/nt64/radiantc.exe":                     "",
 			"D/r/3.0/cae_library/simulation/verilog/ut24c/ff.v": ""},
 			"radiant 3.0 radiantc on PATH"},
+		{"radiant-foundry", "linux", map[string]string{
+			"FOUNDRY": "/srv/radiant/2024.2/ispfpga"},
+			map[string]string{"srv/radiant/2024.2/ispfpga/x": "",
+				"srv/radiant/2024.2/cae_library/simulation/verilog/" +
+					"lifcl/a.v": ""},
+			"radiant 2024.2 FOUNDRY"},
+		{"radiant-foundry-windows", "windows", map[string]string{
+			"FOUNDRY": `D:\r\3.0\ispfpga`}, map[string]string{
+			"D/r/3.0/ispfpga/x":                                 "",
+			"D/r/3.0/bin/nt64/radiantc.exe":                     "",
+			"D/r/3.0/cae_library/simulation/verilog/ut24c/ff.v": ""},
+			"radiant 3.0 FOUNDRY"},
 		{"libero-usual", "linux", nil, map[string]string{
 			"usr/local/microchip/Libero_SoC_v2024.2/Libero/lib/vlog/" +
 				"polarfire.v": ""},
