@@ -8,6 +8,7 @@ import (
 
 	"github.com/connerohnesorge/gohard/v2/internal/formal/ts"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl/infer"
 )
 
 // bit is a bit of an input.
@@ -540,6 +541,9 @@ func (b *builder) resets(f *frame, clock int) (out, clears []reset) {
 			}
 		}
 	}
+	for _, r := range b.folded(clock, out) {
+		out, sure[r.bit] = append(out, r), true
+	}
 	assumed := b.support(f)
 	all := out
 	out = nil
@@ -556,9 +560,40 @@ func (b *builder) resets(f *frame, clock int) (out, clears []reset) {
 }
 
 // NamesReset reports whether a name says that a signal is a reset.
-func NamesReset(name string) bool {
-	n := strings.ToLower(name)
-	return strings.Contains(n, "rst") || strings.Contains(n, "reset")
+func NamesReset(name string) bool { return rtl.NamesReset(name) }
+
+// folded returns the inputs called a reset, other than the clock and
+// those in known, that reset registers although no register says so: see
+// infer.Resets.
+func (b *builder) folded(clock int, known []reset) []reset {
+	var bits []rtl.SigBit
+	at := map[rtl.SigBit]bit{}
+	for id, n := range b.in {
+		if n == 0 {
+			continue
+		}
+		i := b.s.Expr(n).Lo
+		if i == clock || !NamesReset(b.s.Inputs[i].Name) {
+			continue
+		}
+		for k := range b.s.Width(n) {
+			in := bit{input: i, bit: k}
+			if !slices.ContainsFunc(known, func(r reset) bool {
+				return r.bit == in
+			}) {
+				x := rtl.SigBit{Net: rtl.NetID(id), Bit: k}
+				bits, at[x] = append(bits, x), in
+			}
+		}
+	}
+	level := infer.Resets(b.m, bits)
+	var out []reset
+	for _, x := range bits {
+		if high, ok := level[x]; ok {
+			out = append(out, reset{at[x], !high, 0})
+		}
+	}
+	return out
 }
 
 // support returns the inputs that the assumptions depend on, now or in

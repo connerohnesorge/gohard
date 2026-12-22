@@ -69,15 +69,18 @@ The rules are in [semantics.md](semantics.md). In short:
 * Reset inputs that registers use directly are active first; monitors and
   verdicts begin after that. `formal.reset` changes it, and an `assume`
   about the reset replaces it.
-* A synchronous reset is found by the registers of two or more bits that
-  it sets. Where it clears single bits only it looks like any other
-  gate and is not found; the run of a refuted assertion then starts in a
-  state that the reset would have left.
+* A synchronous reset is an input that gives a register a constant at
+  one of its levels, whatever the other signals are. If the synthesis
+  folds it into the other gates, as with `if rst then s <= idle; else
+  case s is ...`, it is found by its name. With logic in front of it, as
+  in `rst and enable`, it is not found; the run of a refuted assertion
+  then starts in a state that the reset would have left.
 * Any input that alone decides whether a register is loaded with a
   constant at a clock edge looks like a synchronous reset: `if clear =
   '1' then n <= 0`. It is taken for one only if its name says `rst` or
-  `reset`. Else no run would start without a `clear`, and a proof would
-  not cover hardware that starts before the first one. Each run lists
+  `reset` (`first`, `burst`, `worst` and `thirst` do not). Else no run
+  would start without a `clear`, and a proof would not cover hardware
+  that starts before the first one. Each run lists
   the resets and what is none: `resets: none found; not clear, as the
   name does not say reset`. An asynchronous reset counts whatever its
   name is. `formal.reset: free` takes no input for a reset, and neither

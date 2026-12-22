@@ -30,6 +30,10 @@ type FSM struct {
 	Partial bool
 
 	at state
+	// folded is the bit of a reset that the register does not show, 0 if
+	// there is none, and active the level at which it resets.
+	folded rtl.SigBit
+	active tri
 }
 
 // A State is one literal of the type.
@@ -138,6 +142,13 @@ func (f *FSM) Register(m *rtl.Module) *Loads {
 		}
 		return v
 	}, NoReset: func(b *rtl.Builder) rtl.Sig {
+		if f.folded.Net != 0 {
+			s := rtl.FromBits([]rtl.SigBit{f.folded})
+			if f.active == tri1 {
+				s = b.Not(s)
+			}
+			return s
+		}
 		if plain || r.Reset == rtl.ResetNone {
 			return nil
 		}
@@ -182,6 +193,11 @@ func (x *index) extract(s state, enum map[rtl.SigBit]rtl.SigBit,
 	case rtl.ResetLoad:
 		return f, false
 	}
+	if own || r.Reset == rtl.ResetNone {
+		if n := f.fold(x, steps); n != "" {
+			start(n)
+		}
+	}
 	if r.InitFrom != rtl.InitNone {
 		start(r.Init)
 	}
@@ -199,6 +215,9 @@ func (x *index) extract(s state, enum map[rtl.SigBit]rtl.SigBit,
 			off = tri1
 		}
 		c.fix(r.Rst.Bits()[0], off)
+	}
+	if f.folded.Net != 0 {
+		c.fix(f.folded, tri1-f.active)
 	}
 	g := &walk{cofactor: c, s: s, next: r.D.Slice(s.at, s.w).Bits(),
 		enum: enum}
@@ -248,6 +267,19 @@ func (x *index) extract(s state, enum map[rtl.SigBit]rtl.SigBit,
 	})
 	f.reach(first)
 	return f, true
+}
+
+// fold looks for a reset that the register does not show and returns the
+// value that it gives, "" if there is none.
+func (f *FSM) fold(x *index, steps *int) rtl.Const {
+	for _, b := range x.named() {
+		on, value, ok := x.folded(f.at.reg, b, steps)
+		if ok && codeIndex(f.at.typ, value.Slice(f.at.at, f.at.w)) >= 0 {
+			f.folded, f.active = b, on
+			return value
+		}
+	}
+	return ""
 }
 
 // reach marks the states that no path from the first ones leads to, and

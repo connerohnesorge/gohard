@@ -38,7 +38,8 @@ copy) is no state machine, nor is one that never changes. If a state has
 more than 1,024 ways out, the note says `partial` and has no edges.
 
 A synchronous reset is no transition if the signal has `rst` or `reset`
-in its name. Any other condition that gives the register a constant,
+in its name (`first` and `burst` do not count); one that the synthesis
+folds into the other gates of the state counts too. Any other condition that gives the register a constant,
 such as `if done = '1' then state <= idle`, is a reset of the register
 for mapping, and an edge here. If the condition depends on the state it
 is no reset in a hover either. Such a reset does not count for the first

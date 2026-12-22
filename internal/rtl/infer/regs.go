@@ -255,8 +255,7 @@ func NamedReset(m *rtl.Module, s rtl.Sig) bool {
 		if b.Net == 0 {
 			continue
 		}
-		n := strings.ToLower(m.Net(b.Net).Name)
-		if strings.Contains(n, "rst") || strings.Contains(n, "reset") {
+		if rtl.NamesReset(m.Net(b.Net).Name) {
 			return true
 		}
 	}
