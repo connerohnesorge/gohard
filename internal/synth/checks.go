@@ -169,14 +169,14 @@ func (m *lowering) words() map[rtl.NetID]wordRead {
 }
 
 // listed returns the bits of the signals in the sensitivity list, and
-// the arrays in it that became memories; ok is false if there is no
-// list to check.
+// the arrays in it that became memories. some is false if there is no
+// list, and ok if there is one that is not known.
 func (p *proc) listed(ep *elab.Proc) (bits map[bit]bool, mems map[int]bool,
-	ok bool,
+	some, ok bool,
 ) {
-	es, listed, err := p.m.d.stmts.Sensitivity(ep)
-	if !listed || err != nil {
-		return nil, nil, false
+	es, some, err := p.m.d.stmts.Sensitivity(ep)
+	if !some || err != nil {
+		return nil, nil, some, err == nil
 	}
 	p.quiet = true
 	defer func() { p.quiet = false }()
@@ -184,7 +184,7 @@ func (p *proc) listed(ep *elab.Proc) (bits map[bit]bool, mems map[int]bool,
 	for _, e := range es {
 		v, err := p.value(e)
 		if err != nil {
-			return nil, nil, false
+			return nil, nil, true, false
 		}
 		if v.F == symMem {
 			mems[int(v.I)] = true
@@ -192,13 +192,13 @@ func (p *proc) listed(ep *elab.Proc) (bits map[bit]bool, mems map[int]bool,
 		}
 		bs, err := p.flat(v, v)
 		if err != nil {
-			return nil, nil, false
+			return nil, nil, true, false
 		}
 		for _, b := range bs {
 			bits[b] = true
 		}
 	}
-	return bits, mems, true
+	return bits, mems, true, true
 }
 
 // levels returns the bits that the process ep, number by, makes
@@ -250,14 +250,15 @@ func (m *lowering) levels(by int) (all, logic []bit, driven []string) {
 // listCheck is the check of the sensitivity list against the hardware:
 // it reports the signals that the logic of a process reads and the list
 // omits. The property is that their values do not matter in any state
-// the design can be in: then the old result is the right one.
-func (m *lowering) listCheck(ep *elab.Proc, p *proc, by int) {
+// the design can be in: then the old result is the right one. It returns
+// false if the list cannot be checked.
+func (m *lowering) listCheck(ep *elab.Proc, p *proc, by int) bool {
 	if ep.File == nil || ep.File.Bundled {
-		return
+		return false
 	}
-	listed, arrays, ok := p.listed(ep)
-	if !ok {
-		return
+	listed, arrays, some, ok := p.listed(ep)
+	if !some || !ok {
+		return ok
 	}
 	all, logic, driven := m.levels(by)
 	cells, signals := m.drivers()
@@ -294,7 +295,7 @@ func (m *lowering) listCheck(ep *elab.Proc, p *proc, by int) {
 		}
 	}
 	if len(omitted) == 0 {
-		return
+		return true
 	}
 	ids := slices.Sorted(maps.Keys(omitted))
 	list := cst.ProcessStmt{Node: ep.Stmt.Node}.Sensitivity().Span()
@@ -312,7 +313,7 @@ func (m *lowering) listCheck(ep *elab.Proc, p *proc, by int) {
 		names = append(names, name)
 	}
 	if !m.d.o.Checks {
-		return
+		return true
 	}
 	g := m.g
 	old := g.Srcs
@@ -332,7 +333,7 @@ func (m *lowering) listCheck(ep *elab.Proc, p *proc, by int) {
 	decides(x, diag.SynthSensitivityList, names,
 		append([]string{x.Name}, driven...)...)
 	if len(logic) == 0 || len(listed) > maxListed {
-		return
+		return true
 	}
 	// What the example needs: see package prove.
 	net := func(suffix string, bs []bit) {
@@ -343,10 +344,11 @@ func (m *lowering) listCheck(ep *elab.Proc, p *proc, by int) {
 	in := slices.DeleteFunc(slices.Sorted(maps.Keys(listed)),
 		func(b bit) bool { return !b.isNet() })
 	if len(in) == 0 {
-		return
+		return true
 	}
 	net(rtl.HardwareSuffix, logic)
 	net(rtl.ListedSuffix, in)
+	return true
 }
 
 // maxListed bounds the bits of a sensitivity list for which an example

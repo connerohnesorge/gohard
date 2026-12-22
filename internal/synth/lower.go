@@ -304,7 +304,12 @@ func (m *lowering) process(ep *elab.Proc, by int) {
 		return
 	}
 	m.finishChecks(ep, p)
-	m.listCheck(ep, p, by)
+	if m.listCheck(ep, p, by) && ep.Stmt.Kind == sema.StmtProcess {
+		s := m.d.span(ep.File, ep.Stmt.Node.Span())
+		if !slices.Contains(m.d.out.Processes, s) {
+			m.d.out.Processes = append(m.d.out.Processes, s)
+		}
+	}
 }
 
 func (p *proc) body(ep *elab.Proc, ss []*sema.SeqStmt) error {
