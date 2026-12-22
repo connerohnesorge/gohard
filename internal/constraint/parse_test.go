@@ -137,7 +137,7 @@ var parseCases = []struct {
 		"IOBUF PORT \"a\" IO_TYPE;\nFREQUENCY PORT \"a\" 25MHZ;\n" +
 		"FREQUENCY PORT \"a\" 25 PS;\nSYSCONFIG FOO=1;\n" +
 		"FREQUENCY PORT \"a\" 25MHZ MHZ;\nLOCATE COMP \"a\" SITE \"B2\"",
-		"1:1 refused: expected LOCATE COMP \"PORT\" SITE \"PIN\";\n" +
+		"clock a 25MHz\n1:1 refused: expected LOCATE COMP \"PORT\" SITE \"PIN\";\n" +
 			"2:1 refused: a quoted name has no closing quote\n" +
 			"3:1 refused: expected IOBUF PORT \"PORT\" ATTR=VALUE...;\n" +
 			"4:16 refused: expected ATTR=VALUE, not IO_TYPE\n" +
@@ -145,8 +145,7 @@ var parseCases = []struct {
 			"MHZ;\n" +
 			"6:23 refused: the unit is MHZ, KHZ or HZ, not PS\n" +
 			"7:11 refused: nextpnr-ecp5 knows no SYSCONFIG key FOO\n" +
-			"8:20 refused: 25MHZ is not a frequency; write the unit " +
-			"as a word of its own\n" +
+			"8:20 ignored: nextpnr reads the frequency 25MHZ as 25\n" +
 			"9:1 refused: expected ; at the end of the statement\n"},
 	{"lpf ignored", "b.lpf", "locate comp \"a\" site \"B2\";\n" +
 		"FREQUENCY 25 MHZ;\nDEFINE PORT GROUP \"x\" \"y\";\n",
@@ -304,6 +303,50 @@ func TestParseErrorBudget(t *testing.T) {
 	invariants(t, f)
 	if len(f.Problems) != maxTclErrors+1 {
 		t.Errorf("%d problems", len(f.Problems))
+	}
+}
+
+// TestFrequency: the values nextpnr-ice40 and nextpnr-ecp5 0.11.1 used
+// for each word (std::stof), and the words they crash on.
+func TestFrequency(t *testing.T) {
+	for word, want := range map[string]float64{"12": 12, ".5": 0.5,
+		"+12": 12, "12MHz": 12, "12,5": 12, "0x10": 16, "0": 0,
+		"-5": 0, "1e1x": 10} {
+		f := Parse("a.pcf", PCF, []byte("set_frequency clk "+word))
+		if len(f.Constraints) != 1 || f.Constraints[0].MHz != want {
+			t.Errorf("%s: %+v", word, f.Constraints)
+		}
+		for _, p := range f.Problems {
+			if p.Refused {
+				t.Errorf("%s is refused: %s", word, p.Message)
+			}
+		}
+	}
+	for _, word := range []string{"abc", "1e999", "-", "MHz12"} {
+		f := Parse("a.pcf", PCF, []byte("set_frequency clk "+word))
+		if len(f.Problems) != 1 || !f.Problems[0].Refused {
+			t.Errorf("%s: %+v", word, f.Problems)
+		}
+	}
+}
+
+// TestLinear: a long line, and many names in the wrong letter case,
+// take time linear in the file: when it was quadratic, each took
+// minutes.
+func TestLinear(t *testing.T) {
+	const n = 100_000
+	f := Parse("a.cst", CST, []byte(strings.Repeat(
+		`IO_LOC "clk" 5;`, n)))
+	if len(f.Constraints) != n || f.Constraints[0].Dropped ||
+		!f.Constraints[1].Dropped {
+		t.Fatalf("%d constraints", len(f.Constraints))
+	}
+	top := testTop()
+	f = Parse("a.pcf", PCF, []byte(strings.Repeat("set_io CLK 35\n",
+		n)))
+	if ds := Check(Input{Files: []*File{f}, Top: &top,
+		Part: testParts[0]}); len(ds) < n {
+		t.Errorf("%d diagnostics", len(ds))
 	}
 }
 

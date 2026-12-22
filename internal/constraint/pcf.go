@@ -1,8 +1,10 @@
 package constraint
 
 import (
+	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 )
 
 // words splits text[start:end] at white space.
@@ -110,7 +112,7 @@ func (f *File) pcfCommand(ws []Name) {
 			break
 		}
 		c := Constraint{Kind: Clock, Span: st, Port: ws[1], Net: true}
-		mhz, ok := frequency(ws[2].Text)
+		mhz, ok := f.nextpnrFrequency(ws[2])
 		if !ok {
 			f.problem(ws[2].Span, true, ws[2].Text+
 				" is not a frequency in MHz")
@@ -123,6 +125,32 @@ func (f *File) pcfCommand(ws []Name) {
 		kind = Invalid
 	}
 	f.item(kind, st.Start, st.End)
+}
+
+// numberRE is the number that std::stof, which nextpnr uses, reads at
+// the start of a word.
+var numberRE = regexp.MustCompile(`^[+-]?(?:0[xX][0-9a-fA-F]+|` +
+	`(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)`)
+
+// nextpnrFrequency reads a frequency of a PCF or LPF file as nextpnr
+// does: it takes the number a word starts with and ignores the rest,
+// which gets a warning. A frequency that is not positive is 0.
+func (f *File) nextpnrFrequency(w Name) (float64, bool) {
+	if v, ok := frequency(w.Text); ok {
+		return v, true
+	}
+	num := numberRE.FindString(w.Text)
+	text := num
+	if strings.ContainsAny(num, "xX") {
+		text += "p0"
+	}
+	v, err := strconv.ParseFloat(text, 32)
+	if err != nil {
+		return 0, false
+	}
+	f.problem(w.Span, false, "nextpnr reads the frequency "+w.Text+
+		" as "+num)
+	return max(v, 0), true
 }
 
 // frequency reads a positive decimal number.

@@ -31,9 +31,9 @@ target from a Quartus `.qsf` or a Vivado `.xpr`.
 | `constraint/unknown-port` | a name that is no port, with the port it resembles | warning; hint with PCF's `-nowarn` |
 | `constraint/port-case` | a port in another letter case, or `x[0]` on a scalar | error; warning when the port is also placed under its own name |
 | `constraint/index-out-of-range` | a bit the vector does not have, or a vector without an index | warning |
-| `constraint/unconstrained-port` | a port or bit without a pin | error; warning when the target has no file of the family's own format |
+| `constraint/unconstrained-port` | a port or bit without a pin; not checked while a file of the target cannot be read | error; warning when the target has no file of the family's own format |
 | `constraint/duplicate-pin` | two ports on one pin | error |
-| `constraint/duplicate-port` | a port placed twice | error in PCF; warning in LPF and CST, where the last one wins |
+| `constraint/duplicate-port` | a port placed twice | error in PCF; warning in the other formats, where the last one wins |
 | `constraint/unknown-pin` | a pin the package does not have as user I/O | error |
 | `constraint/bad-io-standard` | an I/O attribute value the family does not have | error |
 | `constraint/clock-not-clock` | a clock constraint on a port that no process uses as a clock | warning |
@@ -136,9 +136,12 @@ Constraint files name the ports after synthesis. Measured with yosys
 | a record | not supported by the plugin; GoHard checks the name only |
 
 GoHard's own netlist export must number bits the same way for these
-files to keep working. QSF and XDC files use the vendor's names, which
-keep the VHDL index, so there GoHard checks names but its bit numbers
-can differ for a vector that does not end at 0.
+files to keep working. Quartus, Vivado and Radiant synthesize the VHDL
+themselves and keep its indices, so in QSF, XDC and PDC files, and in
+the SDC files of their parts, `v(7)` of `v(7 downto 4)` is `v[7]`. There
+GoHard does not check the bits of an enumeration, an integer, an array
+of vectors or a slice such as `v[7:4]`. openXC7 reads XDC but numbers
+bits as yosys does; GoHard uses the VHDL index for it too.
 
 ### No format of its own
 

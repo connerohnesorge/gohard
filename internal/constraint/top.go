@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/connerohnesorge/gohard/v2/internal/parts"
 )
 
 // Shape is how a port's type maps to nets.
@@ -34,6 +36,9 @@ type Port struct {
 	// one-dimensional array of bits, so Element can name a bit.
 	Indexed     bool
 	Left, Right int64
+	// VHDL reports that the tool keeps the VHDL index of a bit, so
+	// x(8) of x(8 downto 1) is x[8] (Top.For).
+	VHDL bool
 	// Mode is the VHDL mode ("in").
 	Mode string
 	// Path, Line, Col and EndCol locate the identifier.
@@ -64,10 +69,33 @@ func NetName(ident string) string {
 // Net is the name of one net: bit counts from 0 at the right end of a
 // vector and is ignored for a scalar.
 func (p Port) Net(bit int) string {
-	if p.Shape != Vector {
+	if p.Shape != Vector && !(p.VHDL && p.Indexed) {
 		return NetName(p.Ident)
 	}
-	return NetName(p.Ident) + "[" + strconv.Itoa(bit) + "]"
+	return NetName(p.Ident) + "[" + strconv.FormatInt(p.index(bit),
+		10) + "]"
+}
+
+// index is the number a net's name gives to bit.
+func (p Port) index(bit int) int64 {
+	switch {
+	case !p.VHDL || !p.Indexed:
+		return int64(bit)
+	case p.Left < p.Right:
+		return p.Right - int64(bit)
+	}
+	return p.Right + int64(bit)
+}
+
+// bit is the inverse of index; it may be outside the port.
+func (p Port) bit(index int) int {
+	switch {
+	case !p.VHDL || !p.Indexed:
+		return index
+	case p.Left < p.Right:
+		return int(p.Right - int64(index))
+	}
+	return int(int64(index) - p.Right)
 }
 
 // Nets returns every net, bit 0 first, or nil for an Unknown shape.
@@ -103,6 +131,26 @@ type Top struct {
 	Ports []Port
 }
 
+// VendorNames reports a format whose tools (Quartus, Vivado, Radiant)
+// synthesize the VHDL themselves and keep its indices, unlike yosys. An
+// SDC file belongs to the flow of the family.
+func VendorNames(f Format, fam parts.Family) bool {
+	return f.Tcl() && (f != SDC || Native(fam) == FormatNone)
+}
+
+// For returns t with the names the files of format f use for a part of
+// the family.
+func (t Top) For(f Format, fam parts.Family) *Top {
+	if !VendorNames(f, fam) {
+		return &t
+	}
+	t.Ports = slices.Clone(t.Ports)
+	for i := range t.Ports {
+		t.Ports[i].VHDL = true
+	}
+	return &t
+}
+
 // Status is the result of looking a constraint's name up in a Top.
 type Status uint8
 
@@ -120,7 +168,8 @@ const (
 	BadIndex
 	// NotVector: the name indexes a scalar.
 	NotVector
-	// Unchecked: the port's shape is not known.
+	// Unchecked: the name is of a port, but GoHard has no rule for the
+	// part it selects.
 	Unchecked
 )
 
@@ -154,16 +203,39 @@ func (t Top) Lookup(name string) Match {
 			return t.match(i, len(base), bit, true)
 		}
 	}
+	if i := strings.IndexAny(name, "[."); i > 0 {
+		if n := t.port(name[:i], false); n >= 0 &&
+			t.Ports[n].part(name[i:]) {
+			return Match{Unchecked, n, -1, i}
+		}
+	}
 	return Match{Port: -1, Bit: -1}
+}
+
+// part reports whether sel, "[a]", ".a", "[1][0]" or "[7:0]", may
+// select a part of the port: a field, an element or a slice, which only
+// the vendor tools name.
+func (p Port) part(sel string) bool {
+	return p.Shape == Unknown || p.VHDL && (!p.Indexed ||
+		sel[0] == '[' && strings.Trim(sel, "[]0123456789:.") == "")
 }
 
 func (t Top) match(i, base, bit int, folded bool) Match {
 	m := Match{Port: i, Bit: bit, Base: base}
 	p := t.Ports[i]
+	if bit >= 0 && p.VHDL && p.Indexed {
+		bit = p.bit(bit)
+		m.Bit = max(bit, 0)
+		if bit < 0 || bit >= p.Width {
+			m.Status = BadIndex
+			return m
+		}
+	}
 	switch {
-	case p.Shape == Unknown:
+	case p.Shape == Unknown,
+		p.VHDL && !p.Indexed && p.Shape == Vector && bit >= 0:
 		m.Status = Unchecked
-	case p.Shape == Scalar && bit >= 0:
+	case p.Shape == Scalar && bit >= 0 && !(p.VHDL && p.Indexed):
 		m.Status = NotVector
 	case p.Shape == Vector && bit < 0:
 		m.Status = Whole
@@ -223,9 +295,10 @@ func (t Top) Suggest(name string) string {
 	}
 	p := t.Ports[best]
 	if p.Shape == Vector {
-		if n, err := strconv.Atoi(index); err == nil && n >= 0 &&
-			n < p.Width {
-			return p.Net(n)
+		if n, err := strconv.Atoi(index); err == nil {
+			if b := p.bit(n); b >= 0 && b < p.Width {
+				return p.Net(b)
+			}
 		}
 		return p.Net(0)
 	}

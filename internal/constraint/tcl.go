@@ -129,6 +129,9 @@ func firstLine(s string) string {
 
 // add appends one constraint for each port.
 func (f *File) add(c Constraint, ports []Name) {
+	// -quiet, on the command or on its get_ports, asks for no message.
+	c.Quiet = len(ports) > 0 && strings.Contains(
+		f.Text[c.Span.Start:c.Span.End], " -quiet")
 	for _, p := range ports {
 		c.Port = p
 		c.Pattern = strings.ContainsAny(p.Text, "*?")
@@ -159,18 +162,27 @@ func (f *File) literal(w tcl.Word) (Name, bool) {
 	if strings.ContainsRune(n.Text, '$') || n.Text == "" {
 		return n, false
 	}
-	for rest := n.Text; ; {
+	for rest := n.Text; ; { // arr[1][0] has two
 		i := strings.IndexByte(rest, '[')
 		if i < 0 {
 			return n, true
 		}
 		j := strings.IndexByte(rest[i:], ']')
-		if i == 0 || j < 2 || strings.Trim(rest[i+1:i+j],
+		if n.Text[0] == '[' || j < 2 || strings.Trim(rest[i+1:i+j],
 			"0123456789*:") != "" {
 			return n, false
 		}
 		rest = rest[i+j+1:]
 	}
+}
+
+// listWords splits the text of a Tcl list; the backslash of a
+// continued line is white space.
+func (f *File) listWords(n Name) []Name {
+	return slices.DeleteFunc(f.words(n.Start, n.End), func(w Name) bool {
+		return w.Text == `\` && w.End < len(f.Text) &&
+			(f.Text[w.End] == '\n' || f.Text[w.End] == '\r')
+	})
 }
 
 // objects returns the names that word w refers to: the arguments of a
@@ -184,7 +196,7 @@ func (f *File) objectsIn(w tcl.Word, bare bool, depth int) (ports,
 ) {
 	if n, ok := f.literal(w); ok {
 		if bare {
-			ports = f.words(n.Start, n.End)
+			ports = f.listWords(n)
 		}
 		return ports, nil
 	}
@@ -203,9 +215,14 @@ func (f *File) objectsIn(w tcl.Word, bare bool, depth int) (ports,
 	default:
 		return nil, nil
 	}
-	for _, a := range tclArgs(c, "-quiet", "-nowarn", "-nocase",
-		"-regexp", "-hierarchical", "-compatibility_mode",
-		"-no_duplicates") {
+	args := tclArgs(c, "-quiet", "-nowarn", "-nocase", "-regexp",
+		"-hierarchical", "-compatibility_mode", "-no_duplicates")
+	if slices.ContainsFunc(args, func(a arg) bool {
+		return a.opt == "-regexp" || a.opt == "-nocase"
+	}) {
+		return nil, nil // not a name as GoHard matches it
+	}
+	for _, a := range args {
 		if a.opt != "" {
 			continue
 		}
@@ -327,7 +344,7 @@ func (f *File) xdcProperty(c tcl.Command, st Span) {
 			if !ok {
 				return
 			}
-			ws := f.words(n.Start, n.End)
+			ws := f.listWords(n)
 			for i := 0; i+1 < len(ws); i += 2 {
 				attrs = append(attrs, Attr{ws[i], ws[i+1]})
 			}
@@ -381,11 +398,10 @@ func (f *File) pdcPort(c tcl.Command, st Span) {
 			ports = append(ports, ps...)
 		case "-site", "-pinname", "-pin_name":
 			if ok {
-				loc.Pins = append(loc.Pins, f.words(n.Start,
-					n.End)...)
+				loc.Pins = append(loc.Pins, f.listWords(n)...)
 			}
 		case "-iobuf":
-			for _, w := range f.words(n.Start, n.End) {
+			for _, w := range f.listWords(n) {
 				if at, ok := f.attr(w); ok {
 					io.Attrs = append(io.Attrs, at)
 				}

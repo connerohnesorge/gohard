@@ -138,10 +138,9 @@ func (f *File) lpfCommand(ws []Name, st Span) {
 			bad(ws[2].Span, "a quoted name has no closing quote")
 			return
 		}
-		mhz, ok := frequency(ws[3].Text)
+		mhz, ok := f.nextpnrFrequency(ws[3])
 		if !ok {
-			bad(ws[3].Span, ws[3].Text+" is not a frequency; write "+
-				"the unit as a word of its own")
+			bad(ws[3].Span, ws[3].Text+" is not a frequency")
 			return
 		}
 		switch strings.ToUpper(ws[4].Text) {

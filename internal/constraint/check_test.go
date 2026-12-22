@@ -76,7 +76,9 @@ func TestNames(t *testing.T) {
 		`\A-b\`:   {NoPort, -1, -1, 0},
 		"Lo":      {Found, 4, -1, 2},
 		"lo":      {NoPort, -1, -1, 0},
-		"rec.a":   {NoPort, -1, -1, 0},
+		"rec.a":   {Unchecked, 5, -1, 3},
+		"rec[a]":  {Unchecked, 5, -1, 3},
+		"clk.a":   {NoPort, -1, -1, 0},
 		"rec[1]":  {Unchecked, 5, 1, 3},
 		"Led(2)":  {NoPort, -1, -1, 0},
 		"Led[-1]": {NoPort, -1, -1, 0},
@@ -217,6 +219,29 @@ LOCATE COMP "\a-b\" SITE "E2";LOCATE COMP "Lo" SITE "E1";
 		{"syntax", ice, "a.pcf", pcf + "foo\n", []string{
 			"a.pcf:9 error syntax PCF: nextpnr-ice40 knows only " +
 				"set_io and set_frequency, not foo"}},
+		{"placed again tcl", other, "a.xdc",
+			"set_property PACKAGE_PIN A1 [get_ports rec[a]]\n" +
+				"set_property PACKAGE_PIN A2 [get_ports \\\n" +
+				" {clk \\\n }]\n" +
+				"set_property PACKAGE_PIN A3 [get_ports clk]\n" +
+				"set_property IOSTANDARD X " +
+				"[get_ports -quiet {Led[*] gone}]\n" +
+				"set_property IOSTANDARD X [get_ports -regexp .*]\n",
+			[]string{"a.xdc:5 warning duplicate-port clk is placed " +
+				"more than once",
+				"a.xdc:6 hint unknown-port top has no port gone",
+				"top.vhd:2 warning unconstrained-port Led has no pin " +
+					"in target t",
+				"top.vhd:3 warning unconstrained-port up has no pin " +
+					"in target t",
+				"top.vhd:4 warning unconstrained-port \\a-b\\ has no " +
+					"pin in target t",
+				"top.vhd:5 warning unconstrained-port Lo has no pin " +
+					"in target t"}},
+		{"frequency as nextpnr reads it", ice, "a.pcf", pcf +
+			"set_frequency clk 12MHz\n",
+			[]string{"a.pcf:9 warning ignored ignored: nextpnr reads " +
+				"the frequency 12MHz as 12"}},
 		{"tcl", other, "a.sdc", "source x\ncreate_clock -period 10 " +
 			"[get_ports {ck Le* zz*}]\n", []string{
 			"a.sdc:1 hint ignored ignored: GoHard does not read the " +
@@ -250,6 +275,71 @@ LOCATE COMP "\a-b\" SITE "E2";LOCATE COMP "Lo" SITE "E1";
 	if ds := Check(Input{Files: []*File{f}, Part: hx}); len(ds) != 1 ||
 		ds[0].Code != diag.ConstraintBadIOStandard {
 		t.Errorf("pull-up resistor on an HX1K: %v", ds)
+	}
+}
+
+// TestVendorNames: Quartus, Vivado and Radiant keep the VHDL index of
+// a bit; nextpnr's flows count from 0.
+func TestVendorNames(t *testing.T) {
+	vec := func(name string, l, r int64) Port {
+		w := int(max(l-r, r-l)) + 1
+		p := Port{Ident: name, Shape: Vector, Width: w, Indexed: true,
+			Left: l, Right: r, Path: "top.vhd", Line: 1, Col: 1}
+		if w == 1 {
+			p.Shape = Scalar
+		}
+		return p
+	}
+	top := Top{Name: "top", Ports: []Port{vec("hi", 8, 1),
+		vec("up", 0, 3), vec("one", 5, 5),
+		{Ident: "arr", Shape: Vector, Width: 4}}}
+	v := top.For(XDC, parts.Other)
+	for name, want := range map[string]Match{
+		"hi[8]": {Found, 0, 7, 2}, "hi[1]": {Found, 0, 0, 2},
+		"hi[0]": {BadIndex, 0, 0, 2}, "hi[9]": {BadIndex, 0, 8, 2},
+		"up[0]": {Found, 1, 3, 2}, "HI[1]": {WrongCase, 0, 0, 2},
+		"one[5]": {Found, 2, 0, 3}, "one[0]": {BadIndex, 2, 0, 3},
+		"hi[8:1]":   {Unchecked, 0, -1, 2},
+		"arr[1]":    {Unchecked, 3, 1, 3},
+		"arr[1][0]": {Unchecked, 3, -1, 3},
+		"hi[x]":     {NoPort, -1, -1, 0}} {
+		if got := v.Lookup(name); got != want {
+			t.Errorf("%s: %+v, want %+v", name, got, want)
+		}
+	}
+	for _, p := range v.Ports[:2] {
+		for bit, n := range p.Nets() {
+			m := v.Lookup(n)
+			if m.Status != Found || m.Bit != bit ||
+				strings.NewReplacer("(", "[", ")", "]").Replace(
+					p.Element(bit)) != n {
+				t.Errorf("%s: %+v, bit %d", n, m, bit)
+			}
+		}
+	}
+	if got := v.Suggest("hii[8]"); got != "hi[8]" {
+		t.Error(got)
+	}
+	if got := top.For(PCF, parts.ICE40).Lookup("hi[8]"); got.Status !=
+		BadIndex {
+		t.Errorf("pcf: %+v", got)
+	}
+	if VendorNames(SDC, parts.ECP5) || !VendorNames(SDC, parts.Other) {
+		t.Error("an SDC file belongs to the family's flow")
+	}
+	src := "set_location_assignment PIN_1 -to hi[8]\n" +
+		"set_location_assignment PIN_2 -to up[0]\n" +
+		"set_location_assignment PIN_3 -to one[5]\n" +
+		"set_location_assignment PIN_4 -to arr[1][0]\n"
+	var got []string
+	for _, d := range Check(Input{Target: "t", Top: &top, Files: []*File{
+		Parse("a.qsf", QSF, []byte(src))}}) {
+		got = append(got, d.Severity.String()+" "+d.Message)
+	}
+	if want := []string{"warning hi[7:1] has no pin in target t",
+		"warning up[3:1] has no pin in target t"}; !slices.Equal(got,
+		want) {
+		t.Errorf("got %q", got)
 	}
 }
 

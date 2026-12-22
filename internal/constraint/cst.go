@@ -34,6 +34,7 @@ func (f *File) cst() {
 }
 
 func (f *File) cstLine(line, eol int) {
+	why := "" // nextpnr skips the statement
 	for at := line; ; {
 		for at < eol && isBlank(f.Text[at]) {
 			at++
@@ -49,7 +50,11 @@ func (f *File) cstLine(line, eol int) {
 		if semi >= 0 {
 			end = at + semi + 1
 		}
-		f.cstStatement(Span{at, end}, at == line)
+		if why == "" && at != line {
+			why = "does not start its line"
+		}
+		f.cstStatement(Span{at, end}, why)
+		why = "is not alone on its line"
 		if semi < 0 {
 			return
 		}
@@ -57,9 +62,9 @@ func (f *File) cstLine(line, eol int) {
 	}
 }
 
-// cstStatement reads one statement; first reports that it starts its
-// line.
-func (f *File) cstStatement(st Span, first bool) {
+// cstStatement reads one statement; why says what is wrong with its
+// place in the line, or is "".
+func (f *File) cstStatement(st Span, why string) {
 	text := f.Text[st.Start:st.End]
 	group := func(m []int, n int) (Name, bool) {
 		if m[2*n] < 0 {
@@ -73,15 +78,6 @@ func (f *File) cstStatement(st Span, first bool) {
 		}
 		n, _ := group(m, 2)
 		return n
-	}
-	why := ""
-	switch {
-	case !first && st.Start > 0 && strings.Contains(
-		f.Text[strings.LastIndexByte(f.Text[:st.Start], '\n')+
-			1:st.Start], ";"):
-		why = "is not alone on its line"
-	case !first:
-		why = "does not start its line"
 	}
 	loose := func(strict *regexp.Regexp) string {
 		if why == "" && !strict.MatchString(text) {
@@ -131,7 +127,7 @@ func (f *File) cstStatement(st Span, first bool) {
 		if !cstOther.MatchString(text) {
 			kind = Invalid
 		}
-		if !first || !cstStrictClock.MatchString(text) {
+		if why != "" || !cstStrictClock.MatchString(text) {
 			f.problem(st, false, "nextpnr-himbaechel skips "+
 				"statements other than IO_LOC, IO_PORT and CLOCK_LOC")
 		}

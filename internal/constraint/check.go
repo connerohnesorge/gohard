@@ -15,6 +15,9 @@ type Input struct {
 	// Target is the target's name, for messages.
 	Target string
 	Files  []*File
+	// Incomplete reports that a file of the target could not be read,
+	// so a port without a pin may have it there.
+	Incomplete bool
 	// Top is the top entity, nil when it is not known; then only
 	// syntax and pins are checked.
 	Top *Top
@@ -46,6 +49,9 @@ func Check(in Input) []diag.Diagnostic {
 	c := &checker{in: in, native: Native(in.Part.Family)}
 	for _, f := range in.Files {
 		c.problems(f)
+		if in.Top != nil {
+			c.top = in.Top.For(f.Format, in.Part.Family)
+		}
 		for i := range f.Constraints {
 			c.constraint(f, &f.Constraints[i])
 		}
@@ -57,8 +63,9 @@ func Check(in Input) []diag.Diagnostic {
 
 // use is one constraint of a file.
 type use struct {
-	f *File
-	c *Constraint
+	f   *File
+	c   *Constraint
+	top *Top // with the names of f
 }
 
 // netKey is one net of the top: a port and a bit (0 for a scalar).
@@ -67,14 +74,21 @@ type netKey struct{ port, bit int }
 type checker struct {
 	in     Input
 	native Format
-	out    []diag.Diagnostic
+	// top is in.Top with the names of the file being checked.
+	top *Top
+	out []diag.Diagnostic
 	// located are the location constraints of each net, in order of
 	// the files; order is the nets as they first appear.
 	located map[netKey][]use
 	order   []netKey
+	// exact are the names that location constraints use, once needed.
+	exact map[string]bool
 	// near are the nets a constraint names in another letter case or
 	// form, already reported.
 	near map[netKey]bool
+	// unchecked are the ports of which a constraint places a part that
+	// GoHard cannot name.
+	unchecked map[int]bool
 	// placed reports that some file places a port.
 	placed bool
 }
@@ -136,7 +150,7 @@ func (c *checker) constraint(f *File, k *Constraint) {
 			if c.located[n] == nil {
 				c.order = append(c.order, n)
 			}
-			c.located[n] = append(c.located[n], use{f, k})
+			c.located[n] = append(c.located[n], use{f, k, c.top})
 		}
 	}
 	// nextpnr looks at the pin only when it knows the port.
@@ -159,7 +173,7 @@ func (c *checker) constraint(f *File, k *Constraint) {
 func (c *checker) nets(f *File, k *Constraint) (out []netKey,
 	known bool,
 ) {
-	top := c.in.Top
+	top := c.top
 	if top == nil {
 		return nil, true
 	}
@@ -195,6 +209,12 @@ func (c *checker) nets(f *File, k *Constraint) (out []netKey,
 	case Found:
 		return []netKey{{m.Port, max(m.Bit, 0)}}, true
 	case Unchecked:
+		if k.Kind == Location && !k.Dropped {
+			if c.unchecked == nil {
+				c.unchecked = map[int]bool{}
+			}
+			c.unchecked[m.Port] = true
+		}
 		return nil, true
 	case Whole:
 		p := top.Ports[m.Port]
@@ -265,14 +285,17 @@ func (c *checker) nets(f *File, k *Constraint) (out []netKey,
 
 // laterExact reports that some file places net by its exact name.
 func (c *checker) laterExact(net string) bool {
-	for _, f := range c.in.Files {
-		for _, k := range f.Constraints {
-			if k.Kind == Location && !k.Dropped && k.Port.Text == net {
-				return true
+	if c.exact == nil {
+		c.exact = map[string]bool{}
+		for _, f := range c.in.Files {
+			for _, k := range f.Constraints {
+				if k.Kind == Location && !k.Dropped {
+					c.exact[k.Port.Text] = true
+				}
 			}
 		}
 	}
-	return false
+	return c.exact[net]
 }
 
 func (p Port) related() diag.Related {
@@ -345,14 +368,14 @@ func (c *checker) pins() {
 	owners := map[string]owner{}
 	for _, n := range c.order {
 		us := c.located[n]
-		name := c.in.Top.Ports[n.port].Net(n.bit)
 		last := us[len(us)-1]
 		for i, u := range us[1:] {
 			first := us[i]
 			d := u.f.Diagnostic(u.c.Port.Span,
-				diag.ConstraintDuplicatePort, name).WithRelated(
+				diag.ConstraintDuplicatePort,
+				u.top.Ports[n.port].Net(n.bit)).WithRelated(
 				first.f.related(first.c.Span, "placed here first"))
-			if u.f.Format == LPF || u.f.Format == CST {
+			if u.f.Format != PCF {
 				d.Severity = diag.Warning // the last one wins
 			}
 			c.report(d)
@@ -380,8 +403,9 @@ func (c *checker) pins() {
 				continue
 			}
 			c.report(last.f.Diagnostic(p.Span,
-				diag.ConstraintDuplicatePin, p.Text, name,
-				c.in.Top.Ports[o.net.port].Net(o.net.bit)).WithRelated(
+				diag.ConstraintDuplicatePin, p.Text,
+				last.top.Ports[n.port].Net(n.bit),
+				last.top.Ports[o.net.port].Net(o.net.bit)).WithRelated(
 				o.use.f.related(o.use.c.Span, "the other port is "+
 					"placed here")))
 		}
@@ -394,17 +418,29 @@ func (c *checker) unconstrained() {
 	native := slices.ContainsFunc(c.in.Files, func(f *File) bool {
 		return c.native != FormatNone && f.Format == c.native
 	})
-	if c.in.Top == nil || !native && !c.placed {
+	if c.in.Top == nil || c.in.Incomplete || !native && !c.placed {
 		return
 	}
-	for i, p := range c.in.Top.Ports {
+	top := c.in.Top
+	if !native {
+		for _, f := range c.in.Files {
+			if VendorNames(f.Format, c.in.Part.Family) {
+				top = top.For(f.Format, c.in.Part.Family)
+			}
+		}
+	}
+	for i, p := range top.Ports {
+		if c.unchecked[i] {
+			continue
+		}
 		var free []int
 		for bit := range p.Nets() {
 			n := netKey{i, bit}
 			if c.located[n] == nil && !c.near[n] {
-				free = append(free, bit)
+				free = append(free, int(p.index(bit)))
 			}
 		}
+		slices.Sort(free)
 		if len(free) == 0 {
 			continue
 		}
