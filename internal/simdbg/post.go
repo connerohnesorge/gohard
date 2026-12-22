@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/elab"
 	"github.com/connerohnesorge/gohard/v2/internal/sim"
@@ -58,11 +59,15 @@ func Open(r *trace.Reader, live func() (*Session, error)) (*Post,
 		return nil, errors.New("the trace has no change and no report")
 	}
 	for i, x := range p.hist.design.Processes {
-		th := Thread{Process: i, Path: x.Path}
-		if src, ok := srcOf(x.Src); ok {
-			th.Frames = []elab.Frame{{Name: x.Path, Src: src}}
-		}
-		p.procs = append(p.procs, th)
+		src, _ := srcOf(x.Src)
+		p.procs = append(p.procs, Thread{Process: i, Path: x.Path,
+			Frames: []elab.Frame{{Name: x.Path[strings.LastIndexByte(
+				x.Path, '.')+1:], Src: src}}})
+	}
+	if len(p.procs) == 0 {
+		// A capture has no process: one thread shows its signals.
+		p.procs = []Thread{{Path: p.hd.Testbench,
+			Frames: []elab.Frame{{Name: p.hd.Testbench}}}}
 	}
 	return p, nil
 }
@@ -216,7 +221,7 @@ func (p *Post) Entry() Result {
 	if p.live != nil {
 		return p.live.Entry()
 	}
-	return p.land(1, hit{reason: ReasonEntry, sig: -1, proc: -1})
+	return p.land(1, plain(ReasonEntry))
 }
 
 // Last moves to the last point of the trace.
@@ -224,8 +229,13 @@ func (p *Post) Last() Result {
 	if p.live != nil {
 		return p.live.Last()
 	}
-	return p.land(p.hist.length(), hit{reason: ReasonGoto, sig: -1,
-		proc: -1, text: "end of the trace"})
+	c, why := p.hist.length(), plain(ReasonGoto)
+	why.text = "end of the trace"
+	if x, ok := p.watch.after(p.hist, c, point{}); ok {
+		// No move meets what stops here: say it now.
+		why.text, why.proc = why.text+"; "+x.text, x.proc
+	}
+	return p.land(c, why)
 }
 
 // Goto moves to statement n, which only a live session has.
@@ -248,7 +258,7 @@ func (p *Post) GotoTime(at sim.Time, delta uint32) Result {
 			break
 		}
 	}
-	return p.land(c, hit{reason: ReasonGoto, sig: -1, proc: -1})
+	return p.land(c, plain(ReasonGoto))
 }
 
 // Move is Session.Move.
@@ -285,8 +295,7 @@ func (p *Post) Step(m Move, g Granularity) Result {
 		}
 		if steps && (g == ByDelta || c == n ||
 			p.hist.recs[c+1].at != p.hist.recs[c].at) {
-			return p.land(c, hit{reason: ReasonStep, sig: -1,
-				proc: -1})
+			return p.land(c, plain(ReasonStep))
 		}
 	}
 	if d < 0 {
@@ -304,7 +313,7 @@ func (p *Post) land(c int64, why hit) Result {
 	if why.proc < 0 && p.stop != nil {
 		st.Process = p.stop.Process
 	}
-	if st.Process < len(p.procs) && len(p.procs[st.Process].Frames) > 0 {
+	if st.Process < len(p.procs) {
 		st.Src = p.procs[st.Process].Frames[0].Src
 	}
 	for i := range h.design.Signals {
@@ -317,7 +326,7 @@ func (p *Post) land(c int64, why hit) Result {
 			Name: h.design.Signals[i].Path, Type: h.design.Signals[i].Type,
 			Value: image(ty, et, x.v)})
 	}
-	p.stop = st
+	p.stop, p.err = st, nil
 	return Result{Stop: st, Reason: why.reason, Text: why.text,
 		Watches: why.ids}
 }

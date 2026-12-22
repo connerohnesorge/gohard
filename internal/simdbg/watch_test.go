@@ -488,3 +488,38 @@ func TestRaceAlarm(t *testing.T) {
 		t.Fatalf("a race in wait_forms: %+v", r)
 	}
 }
+
+// TestForkSession: a session of a fork (simrun.Options.Forces) steps
+// back over the force like over any change, with the states a run
+// forward has, and what the force set has no process as its cause.
+func TestForkSession(t *testing.T) {
+	o := inline(t, condTB, "tb")
+	s := simdbg.Start(o)
+	if s.GotoTime(2_000_000, 0).Stop == nil {
+		t.Fatal("no stop")
+	}
+	f, err := s.Force("q", `x"3"`, nil)
+	if err != nil || f.Value != "0011" || f.At != 2_000_000 ||
+		f.Delta != 0 || f.Signal != "tb.q" {
+		t.Fatalf("force %+v, %v", f, err)
+	}
+	o.Forces = []simrun.Force{f}
+	s = simdbg.Start(o)
+	w, err := s.NewWatch(1, "q", "= 3", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.SetWatches([]*simdbg.Watch{w})
+	r := s.Move(simdbg.Continue)
+	if r.Stop == nil || r.Stop.Time != 2_000_000 || r.Stop.Delta != 1 {
+		t.Fatalf("the force: %s", where(r.Stop))
+	}
+	q, _ := s.Signal("q", nil)
+	if c, ok := s.Cone(q, 2); !ok || c.Process != -1 || c.Initial ||
+		c.Before != `"0101"` {
+		t.Fatalf("cause %+v", c)
+	}
+	for walk := range uint64(4) {
+		travel(t, o, walk+1, &env.SplitMix64{State: walk}, 1<<18)
+	}
+}

@@ -381,7 +381,7 @@ func (s *Session) findRaces() []hit {
 	}
 	// The end of the last cycle at or before the difference.
 	h := hit{at: point{0, boundary}, reason: ReasonException,
-		text: d.Message, sig: -1, proc: -1}
+		text: d.Message, proc: -1}
 	if !s.advance(func() bool {
 		at, delta := s.hist.timeOf(s.hist.length())
 		return at > r.Now || at == r.Now && delta > r.Delta
@@ -452,9 +452,9 @@ func (s *Session) entry() Result {
 		return s.cancelled()
 	}
 	if s.hist.recs[s.hist.length()].stmts == 0 {
-		return s.land(point{1, boundary}, hit{reason: ReasonEntry})
+		return s.land(point{1, boundary}, plain(ReasonEntry))
 	}
-	return s.land(point{s.hist.cycleOf(1), 1}, hit{reason: ReasonEntry})
+	return s.land(point{s.hist.cycleOf(1), 1}, plain(ReasonEntry))
 }
 
 // Goto moves to statement count n, forward or back: the state there
@@ -473,7 +473,7 @@ func (s *Session) Goto(n int64) Result {
 	if s.hist.recs[s.hist.length()].stmts < n {
 		return s.end()
 	}
-	return s.land(point{s.hist.cycleOf(n), n}, hit{reason: ReasonGoto})
+	return s.land(point{s.hist.cycleOf(n), n}, plain(ReasonGoto))
 }
 
 // GotoTime moves to the end of the last delta cycle at or before delta
@@ -494,7 +494,7 @@ func (s *Session) GotoTime(at sim.Time, delta uint32) Result {
 	for c > 1 && past(c) {
 		c--
 	}
-	return s.land(point{c, boundary}, hit{reason: ReasonGoto})
+	return s.land(point{c, boundary}, plain(ReasonGoto))
 }
 
 // Last moves to the end of the last cycle of the run, whose files are
@@ -508,7 +508,7 @@ func (s *Session) Last() Result {
 		return s.cancelled()
 	}
 	return s.land(point{s.hist.length(), boundary},
-		hit{reason: ReasonGoto, text: "end of the run"})
+		hit{reason: ReasonGoto, text: "end of the run", proc: -1})
 }
 
 // Move runs move m from the current stop, stepping by statements.
@@ -668,7 +668,7 @@ func (s *Session) forward(q query) Result {
 			return s.land(point{c, found}, why)
 		}
 		if q.end != nil && q.end(c) {
-			return s.land(point{c, boundary}, hit{reason: ReasonStep})
+			return s.land(point{c, boundary}, plain(ReasonStep))
 		}
 	}
 }
@@ -696,7 +696,8 @@ func (s *Session) backward(q query) Result {
 			if e := (point{c, boundary}); q.end != nil &&
 				e.compare(from) < 0 && q.end(c) &&
 				(!found || x.at.n < boundary) {
-				x, found = hit{at: e, reason: ReasonStep}, true
+				x, found = hit{at: e, reason: ReasonStep,
+					proc: -1}, true
 			}
 			if found {
 				if x.at.compare(best.at) >= 0 {

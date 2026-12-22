@@ -194,9 +194,11 @@ type hit struct {
 	reason string
 	text   string
 	ids    []int
-	sig    int // the watched signal that changed, -1 none
 	proc   int // the process to show, -1 none
 }
+
+// plain is a stop no process caused.
+func plain(reason string) hit { return hit{reason: reason, proc: -1} }
 
 // watcher finds the hits of a session's watches and alarms.
 type watcher struct {
@@ -232,13 +234,13 @@ func (w *watcher) in(h *history, c int64) []hit {
 			continue
 		}
 		t := hit{at: point{c, boundary}, reason: ReasonData,
-			text: x.text, ids: []int{x.ID}, sig: x.sig, proc: -1}
+			text: x.text, ids: []int{x.ID}, proc: -1}
 		for _, s := range append([]int{x.sig}, x.condSigs()...) {
 			if s < 0 {
 				continue
 			}
 			if e := h.event(s, c); e != nil {
-				t.sig, t.proc = s, int(e.proc)
+				t.proc = int(e.proc)
 				break
 			}
 		}
@@ -251,7 +253,7 @@ func (w *watcher) in(h *history, c int64) []hit {
 				continue
 			}
 			x := hit{at: point{c, boundary}, reason: ReasonException,
-				text: e.Severity.String() + ": " + e.Message, sig: -1,
+				text: e.Severity.String() + ": " + e.Message,
 				proc: e.Process}
 			if e.stmt > 0 {
 				x.at.n = e.stmt
@@ -264,7 +266,7 @@ func (w *watcher) in(h *history, c int64) []hit {
 			func(g glitch, c int64) int { return cmp.Compare(g.cyc, c) })
 		for ; i < len(h.glitch) && h.glitch[i].cyc == c; i++ {
 			add(hit{at: point{c, boundary}, reason: ReasonException,
-				text: h.glitch[i].text, sig: -1, proc: -1})
+				text: h.glitch[i].text, proc: -1})
 		}
 	}
 	if w.alarms.Race {
