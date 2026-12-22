@@ -68,7 +68,7 @@ func TestInferExport(t *testing.T) {
 				}
 			}
 			got := strings.Count(string(text),
-				`attribute \fsm_encoding "user"`)
+				`attribute \fsm_encoding "none"`)
 			if got != len(nets) {
 				t.Errorf("%s: %d wires keep their codes, want %d", name,
 					got, len(nets))

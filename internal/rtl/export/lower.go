@@ -234,8 +234,10 @@ func (l *lowerer) wires(m *rtl.Module, out *Module) {
 			w.Attrs = append(w.Attrs, Prop{`\gohard.tri`, num(1)})
 		}
 		if l.fsm[n.Name] {
-			// GoHard chose the codes; Yosys must not choose again.
-			w.Attrs = append(w.Attrs, Prop{`\fsm_encoding`, text("user")})
+			// GoHard chose the codes. "user" would keep them too, but
+			// makes Yosys extract the machine, which drops its initial
+			// state.
+			w.Attrs = append(w.Attrs, Prop{`\fsm_encoding`, text("none")})
 		}
 		out.Wires = append(out.Wires, w)
 	}

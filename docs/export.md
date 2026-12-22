@@ -36,7 +36,7 @@ name. In BLIF, bit 2 of `q` is `q[2]` (`BitName`).
 | --- | --- | --- |
 | `src` | everything | `rtl/a.vhd:3.5-3.9`, joined with a bar |
 | `init` | a register's net | the power-up value |
-| `fsm_encoding` = `user` | a state register, or the record it is an element of | Yosys must not encode it again |
+| `fsm_encoding` = `none` | a state register, or the record it is an element of | Yosys must not encode it again. `user` would also make it extract the machine, which loses the power-up state |
 | `gohard.path` | nets, cells | the trace path of the object or of its process |
 | `gohard.type` | nets | the VHDL type |
 | `gohard.module`, `.unit`, `.kind` | modules | the IR name, the VHDL unit, black box or primitive |
