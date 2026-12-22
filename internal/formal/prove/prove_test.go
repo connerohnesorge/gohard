@@ -1,6 +1,7 @@
 package prove_test
 
 import (
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -19,6 +20,9 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/synth"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
+
+var designs = flag.Int("prove.designs", 60,
+	"random designs of TestRunsReplay")
 
 type design struct {
 	files []sema.Source
@@ -249,9 +253,10 @@ func (r *random) directive() string {
 // TestRunsReplay: every run found for random properties does in the
 // simulator what the engines say, at the same step.
 func TestRunsReplay(t *testing.T) {
-	r := &random{env.SplitMix64{State: 5}}
 	count := map[prove.Status]int{}
-	for i := range 60 {
+	for i := range *designs {
+		// Each design has a seed of its own, to be found again alone.
+		r := &random{env.SplitMix64{State: uint64(i)}}
 		body := ""
 		for k := range 4 {
 			body += fmt.Sprintf("  p%d : %s;\n", k, r.directive())
@@ -265,9 +270,13 @@ func TestRunsReplay(t *testing.T) {
 				"if falling_edge")
 		}
 		x := read(t, "top", text(src+body+"end;\n"))
+		before := t.Failed()
 		for _, p := range x.run(t, prove.Options{Depth: 12,
 			Budget: 5_000_000}).Props {
 			count[p.Status]++
+		}
+		if t.Failed() && !before {
+			t.Logf("this was design %d", i)
 		}
 	}
 	t.Log(count)
