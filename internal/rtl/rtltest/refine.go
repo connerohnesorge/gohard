@@ -48,9 +48,55 @@ func clocks(m *rtl.Module) []rtl.Sig {
 func Refines(gold, gate *rtl.Design, seed uint64, steps int) (
 	defined, unknown int, err error,
 ) {
+	r := NewRand(seed)
+	return refines(gold, gate, nil, steps, func(x input) rtl.Const {
+		if x.old != "" && r.Bool(3) {
+			return x.old
+		}
+		return r.Const(x.width, "01")
+	})
+}
+
+// RefinesClocked is Refines with inputs that take a design further from
+// its reset: a clock changes in most steps, another input of one bit in
+// few. gate may use primitives that models has the behaviour of
+// (cycle.Options.Models).
+func RefinesClocked(gold, gate *rtl.Design,
+	models func(*rtl.Instance) (*rtl.Module, error), seed uint64, steps int,
+) (defined, unknown int, err error) {
+	r := NewRand(seed)
+	return refines(gold, gate, models, steps, func(x input) rtl.Const {
+		switch {
+		case x.old == "":
+		case x.width > 1 && r.Bool(3), x.width == 1 && x.clock &&
+			r.Bool(8), x.width == 1 && !x.clock && !r.Bool(8):
+			return x.old
+		case x.width == 1 && x.old == "0":
+			return "1"
+		case x.width == 1:
+			return "0"
+		}
+		return r.Const(x.width, "01")
+	})
+}
+
+// input is an input port that needs its next value.
+type input struct {
+	width int
+	clock bool
+	old   rtl.Const // "" at first
+}
+
+// refines is Refines with the inputs that next gives.
+func refines(gold, gate *rtl.Design,
+	models func(*rtl.Instance) (*rtl.Module, error), steps int,
+	next func(input) rtl.Const,
+) (defined, unknown int, err error) {
 	var ms [2]*cycle.Machine
 	for i, d := range []*rtl.Design{gold, gate} {
-		p, err := cycle.Compile(d, d.Top, cycle.Options{})
+		p, err := cycle.Compile(d, d.Top,
+			cycle.Options{Models: [2]func(*rtl.Instance) (*rtl.Module,
+				error){nil, models}[i]})
 		if err != nil {
 			return 0, 0, err
 		}
@@ -58,15 +104,27 @@ func Refines(gold, gate *rtl.Design, seed uint64, steps int) (
 	}
 	a, b := ms[0], ms[1]
 	m := gold.Module(gold.Top)
-	clks, lostClock := clocks(a.Program().Module()), false
-	r := NewRand(seed)
+	flat := a.Program().Module()
+	clks, lostClock := clocks(flat), false
+	res, isClock := rtl.NewResolver(flat), map[rtl.NetID]bool{}
+	for _, c := range clks {
+		for _, x := range res.Sig(c) {
+			isClock[x.Net] = true
+		}
+	}
+	old := map[string]rtl.Const{}
 	for i := range steps {
 		for _, p := range m.Ports {
 			n := m.Net(p.Net)
-			if p.Dir != rtl.In || i > 0 && r.Bool(3) {
+			if p.Dir != rtl.In {
 				continue
 			}
-			c := r.Const(n.Width, "01")
+			c := next(input{n.Width, isClock[a.Program().Net(n.Name)],
+				old[n.Name]})
+			if c == old[n.Name] {
+				continue
+			}
+			old[n.Name] = c
 			if !a.Set(a.Program().Net(n.Name), c) ||
 				!b.Set(b.Program().Net(n.Name), c) {
 				return defined, unknown, fmt.Errorf("cannot set %s", n.Name)

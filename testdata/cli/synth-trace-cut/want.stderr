@@ -1,0 +1,4 @@
+gohard: sampled at the edges of tb.dut.clk
+gohard: no signal of the stimulus changes from 25 ns to its end at 60 ns; a trace file that was cut off looks the same
+gohard: top.vhd:11:10: hint[synth/dead-end-state]: the state hot of state is never left
+summary: 0 errors, 0 warnings, 1 hint, 2 files

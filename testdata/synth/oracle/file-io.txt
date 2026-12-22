@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
+verdict rejected
+gohard top.vhd:15: synth/unsupported: not synthesizable: a file
+ghdl rejects: top.vhd:16:14:error: variable with access type is not synthesizable
+harness e1e7fe33fbe07c526e0a6867180e41af67b2eecbdca077a335f5e4e7c9f8f1be

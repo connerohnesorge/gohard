@@ -1,4 +1,4 @@
-package rtltest
+package nettrace
 
 import (
 	"testing"
@@ -26,6 +26,25 @@ func TestEncodeInteger(t *testing.T) {
 			trace.Value{Int: x.v}, x.as, 4)
 		if got != x.want || (err != nil) != (x.want == "") {
 			t.Errorf("%d: got %q, %v; want %q", x.v, got, err, x.want)
+		}
+	}
+}
+
+// TestEncodeEnum: a literal is taken by its name, as the trace may be of
+// an older text of the design with the literals in another order.
+func TestEncodeEnum(t *testing.T) {
+	d := &rtl.Design{}
+	as := &rtl.Type{Name: "cmd_t", Kind: rtl.EnumType, Width: 2,
+		Literals: []rtl.Literal{{Name: "nop", Code: "00"},
+			{Name: "dec", Code: "01"}, {Name: "'a'", Code: "10"},
+			{Name: "'A'", Code: "11"}}}
+	ty := &trace.Type{Kind: trace.Enum,
+		Literals: []string{"NOP", "inc", "dec", "'A'"}}
+	for i, want := range []rtl.Const{"00", "", "01", "11"} {
+		got, err := encode(nil, d, ty, trace.Value{Int: int64(i)}, as, 2)
+		if got != want || (err != nil) != (want == "") {
+			t.Errorf("%s: got %q, %v; want %q", ty.Literals[i], got, err,
+				want)
 		}
 	}
 }

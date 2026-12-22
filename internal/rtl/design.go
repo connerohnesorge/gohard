@@ -326,7 +326,8 @@ type Reg struct {
 }
 
 // Memory is an array of Depth words of Width bits. Addresses are
-// unsigned and count from 0; the address of VHDL index i is i-low.
+// unsigned and count from 0, the leftmost word: VHDL index i is at
+// i-left of an ascending range and at left-i of a descending one.
 // Reading at or above Depth gives x and writing there does nothing.
 type Memory struct {
 	Depth  int

@@ -1,0 +1,3 @@
+gohard: mapped to up5k: 9 LUT4, 5 registers, 1 carries, 0 RAMs, 0 DSPs, 10 logic cells
+gohard: estimated 128.5 MHz, 1 LUTs deep; the delay of the wires is a guess before routing
+gohard: sampled at the edges of tb.dut.clk

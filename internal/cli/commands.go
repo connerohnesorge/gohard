@@ -348,6 +348,12 @@ var commands = []Command{
 				Usage: "map multiplications to DSP blocks (up5k)",
 			},
 			{
+				Name: "dut", Kind: String, Value: "PATH",
+				Usage: "for --format trace: the instance in the " +
+					"simulation whose inputs drive the netlist " +
+					"(default: the only one of the top)",
+			},
+			{
 				Name: "format", Kind: String, Value: "FORMAT",
 				Default: synthFormats[0].Name,
 				Enum:    synthFormatNames(),
@@ -367,7 +373,17 @@ var commands = []Command{
 				Usage: "write the netlist to FILE (a temp file, " +
 					"then rename) instead of standard output",
 			},
+			{
+				Name: "stimulus", Kind: String, Value: "TRACE",
+				Usage: "for --format trace: run the netlist with " +
+					"the inputs of this simulation trace",
+			},
 			strictFlag,
+			{
+				Name: "tb", Kind: String, Value: "NAME",
+				Usage: "for --format trace: simulate the testbench " +
+					"NAME for the inputs",
+			},
 			topFlag,
 		},
 	},

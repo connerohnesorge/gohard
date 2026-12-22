@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
+verdict rejected
+gohard top.vhd:12: synth/unsupported: not synthesizable: a physical value that is not a constant
+ghdl rejects: top.vhd:21:23:error: unhandled dyn operation: IIR_PREDEFINED_PHYSICAL_GREATER
+harness c5986a4aee9c49fa454029b17b39ddb4a46624df935e58957b4faeef68cbc489
