@@ -475,6 +475,19 @@ func TestDAPReplayedRun(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// The run would replace the trace it replays, also behind a link.
+	err = os.Symlink(run+".trace", filepath.Join(dir, "link.trace"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(bin, "check", "--sim", "--tb", "wait_forms",
+		"--replay", "link.trace")
+	cmd.Dir = dir
+	if out, _ := cmd.CombinedOutput(); !strings.Contains(string(out),
+		"the trace of the new run would replace it") {
+		t.Errorf("a replay of a link to its own trace:\n%s", out)
+	}
+
 	d, done := editors[0].open(t, bin, dir, map[string]any{
 		"repro": run + ".repro.json", "stopOnEntry": true})
 	d.stopped("entry")

@@ -256,7 +256,9 @@ func simulate(inv *Invocation, r *diag.Report, in simInput) {
 			Coverage:  cover, Replay: in.replay.src,
 			Generics: in.replay.generics, Forces: forces(h)}
 		name := traceName(&h)
-		if p := in.replay.rec; p != nil && p.Trace.Path == name {
+		if p := in.replay.rec; p != nil && sameFile(inv,
+			filepath.Join(in.root, filepath.FromSlash(p.Trace.Path)),
+			filepath.Join(in.root, filepath.FromSlash(name))) {
 			r.Diagnostics = append(r.Diagnostics, diag.New(
 				diag.SimReplayInvalid, name, "the trace of the new run "+
 					"would replace it; copy it to another name"))
