@@ -261,7 +261,15 @@ func (k *declarer) addTraceSig(s SigID, first, n int, tmpl eval.Value,
 // traceValue converts the current value of trace signal ts.
 func (k *Kernel) traceValue(ts *traceSig) trace.Value {
 	nets := k.sigs[ts.sig].nets[ts.first : ts.first+ts.n]
-	conv := func(v eval.Value) trace.Value {
+	t := ts.tmpl.T
+	if t != nil && t.Kind == eval.KindArray {
+		t = t.Elem
+	}
+	conv := func(i int) trace.Value {
+		v := k.nets[nets[i]].cur
+		if !ts.logic && !within(v, t) {
+			v = k.ownValue(ts.sig, ts.first+i, t)
+		}
 		if ts.real {
 			return trace.Float(v.F)
 		}
@@ -269,12 +277,12 @@ func (k *Kernel) traceValue(ts *traceSig) trace.Value {
 	}
 	if ts.tmpl.T != nil && ts.tmpl.T.Kind == eval.KindArray {
 		e := make([]trace.Value, len(nets))
-		for i, ni := range nets {
-			e[i] = conv(k.nets[ni].cur)
+		for i := range nets {
+			e[i] = conv(i)
 		}
 		return trace.Value{Elems: e}
 	}
-	return conv(k.nets[nets[0]].cur)
+	return conv(0)
 }
 
 func (k *Kernel) emitInitial() {
