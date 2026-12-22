@@ -249,7 +249,7 @@ read_verilog -defer -D NO_ICE40_DEFAULT_ASSIGNMENTS +/ice40/cells_sim.v
 // freeUnknown gives each unknown or undriven bit any value. It has to
 // come before `opt -full`, which gives such a bit the value it likes: a
 // LUT with an open pin passed as if the pin were 0. What the passes leave
-// open after that gets any value too.
+// open after that gets any value too. For macc see maccKnown.
 const freeUnknown = "setundef -undriven -anyseq\n"
 
 // oneClock stops unless every register is one of the rising edge of
@@ -259,8 +259,8 @@ select -assert-none t:$_*DFF* t:$_DFF_P_ %d t:$*dff*
 select -assert-none t:$_DFF_P_ w:clk %co1:+[C] %d
 `
 
-// notOneClock reports whether a script stopped at oneClock.
-func notOneClock(err error) bool {
+// stopped reports whether a script stopped at oneClock or maccKnown.
+func stopped(err error) bool {
 	return err != nil && strings.Contains(err.Error(),
 		"selection is not empty: t:$")
 }
@@ -311,6 +311,15 @@ endmodule
 `
 )
 
+// maccKnown stops if an unknown bit of the netlist has a use. It is a
+// script of its own as one more command in maccMiter gives the nodes of
+// the problem another order, in which abc found no end in 40 minutes.
+const maccKnown = `read_json good.json
+` + readNetlist + `hierarchy -top macc; proc; flatten; opt_clean
+` + freeUnknown + `opt_clean
+select -assert-none t:$anyseq
+`
+
 // maccMiter: 54 pairs are all 18 bits of the sum and of its copy at the
 // outputs, the two operands of 8 bits and 2 controls. A register without
 // a pair has any value: those are the 14 upper bits of the accumulator
@@ -319,8 +328,8 @@ const maccMiter = `read_rtlil gohard.il
 hierarchy -top macc; proc; flatten; opt_clean; dffunmap; opt_clean
 ` + oneClock + `rename macc gold; design -stash gold
 read_json good.json
-` + readNetlist + `hierarchy -top macc; proc; flatten
-` + freeUnknown + `opt -full; dffunmap; opt_clean -purge
+` + readNetlist + `hierarchy -top macc; proc; flatten; opt -full
+dffunmap; opt_clean -purge
 ` + oneClock + freeUnknown + `rename macc gate; design -stash gate
 design -copy-from gold gold
 design -copy-from gate gate
@@ -368,6 +377,7 @@ func maccProofs(x *ctx) ([]unboundedProof, error) {
 				{"step.v", []byte(maccStep)},
 				{"paired.v", []byte(maccPaired)},
 				{"free.v", []byte(maccFree)},
+				{"known.ys", []byte(maccKnown)},
 				{"miter.ys", []byte(maccMiter)}}}, proveMiter}
 	}
 	return []unboundedProof{
@@ -398,10 +408,12 @@ func proveEquivalence(dir string, tl *toolset) (string, error) {
 // proveMiter shows that the outputs of an AIGER file are always 0. The
 // multiplier makes it slow: some minutes.
 func proveMiter(dir string, tl *toolset) (string, error) {
-	if err := yosysScript(dir, tl, "miter.ys"); notOneClock(err) {
-		return "FAIL", nil
-	} else if err != nil {
-		return "", err
+	for _, script := range []string{"known.ys", "miter.ys"} {
+		if err := yosysScript(dir, tl, script); stopped(err) {
+			return "FAIL", nil
+		} else if err != nil {
+			return "", err
+		}
 	}
 	out, err := abc(dir, tl, "read miter.aig; orpos; strash; &get; "+
 		"&syn3; &syn3; &put; prove; print_status")
@@ -533,7 +545,7 @@ func proveBRAM(dir string, tl *toolset) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := yosysScript(dir, tl, "smt.ys"); notOneClock(err) {
+	if err := yosysScript(dir, tl, "smt.ys"); stopped(err) {
 		return "FAIL", nil
 	} else if err != nil {
 		return "", err
@@ -1284,7 +1296,7 @@ func proveSystemNetlist(dir string, tl *toolset) (string, error) {
 		0o644); err != nil {
 		return "", err
 	}
-	if err := yosysScript(dir, tl, "gate.ys"); notOneClock(err) {
+	if err := yosysScript(dir, tl, "gate.ys"); stopped(err) {
 		return "FAIL", nil
 	} else if err != nil {
 		return "", err

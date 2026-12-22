@@ -125,6 +125,13 @@ bits of `Gold`; unknown bits of `Gate` are free. With one clock a step is
 one clock edge; with several, latches or `MultiClock` it is one instant.
 Memories become registers, so it is for small ones.
 
+`SBY` and `Step` assume that an input of an integer or enumeration type has
+only values of its type: beyond them the tools may differ, and no
+simulation gets there. No design of the iCE40 slice has such an input, and
+the proofs of `unbounded.txt` assume nothing about inputs. A memory written
+with two clocks is no set of registers; it stays a memory until the clocks
+are inputs.
+
 Properties inside the netlists are removed first, as a false assumption
 would prove anything. With one clock the script also stops if either side
 has a latch or a register on another clock: SymbiYosys itself forgets
@@ -154,7 +161,11 @@ developer-only; Yosys, its abc and z3):
 Every register and memory must have the rising edge of the one clock: the
 proofs have no clocks any more, so that is checked first. A register with
 the other edge, and for `bram` a block RAM without a write clock, are
-faults that the proofs of the netlists must refute. They take for granted:
+faults that the proofs of the netlists must refute. An open pin or unknown
+bit in use stops the proof of the netlist of `macc`, and may have any value
+in that of `bram`, before a pass of Yosys can choose one; a LUT that needs
+such a pin at 0 is one more fault. Both sides must have the same ports, and a z or a reset of a read
+port of the system's memories stops the proof. They take for granted:
 
 * that Yosys reads RTLIL, JSON and `cells_sim.v` rightly;
 * for `macc` and `bram` that the registers start alike, which only
@@ -168,11 +179,6 @@ faults that the proofs of the netlists must refute. They take for granted:
   compares their shape and the contents of the ROM. In the netlist it
   shows too that a word read while it is written never comes from the
   block RAM.
-
-An input of an integer or enumeration type has only values of its type:
-beyond them the tools may differ, and no simulation gets there. A memory
-written with two clocks is no set of registers; it stays a memory until
-the clocks are inputs.
 
 `Step` is for designs too large for `pdr`. With every register and
 memory word named on both sides (`Equiv.Cuts`), it writes one step of an
