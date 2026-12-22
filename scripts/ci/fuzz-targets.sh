@@ -16,6 +16,7 @@
 . "$(dirname "$0")/lib.sh"
 
 TARGETS=(
+	"FuzzAIGER ./internal/formal/aig local"
 	"FuzzAnalyze ./internal/sema local"
 	"FuzzChipDB ./internal/parts local"
 	"FuzzConfig ./internal/config root"
@@ -27,12 +28,15 @@ TARGETS=(
 	"FuzzImport ./internal/importer local"
 	"FuzzIndex ./internal/span local"
 	"FuzzLSPReplay ./internal/server root"
+	"FuzzModelCheck ./internal/formal/mc local"
 	"FuzzParse ./internal/parser root"
+	"FuzzProof ./internal/formal/proof local"
 	"FuzzReadBLIF ./internal/rtl/export local"
 	"FuzzReadJSON ./internal/rtl/export local"
 	"FuzzReadRTLIL ./internal/rtl/export local"
 	"FuzzReader ./internal/trace local"
 	"FuzzResolve ./internal/parts local"
+	"FuzzSAT ./internal/formal/sat local"
 	"FuzzSim ./internal/simrun local"
 	"FuzzSplit ./internal/tcl local"
 )
