@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/connerohnesorge/gohard/v2/internal/env/realenv"
 )
 
 // TestLongChains: a generated constant with a 100,000-term operator
@@ -26,9 +28,10 @@ func TestLongChains(t *testing.T) {
 	cat := strings.Repeat(`"ab" & `, n-1) + `"ab"`
 	src := "package p is\n  constant d : integer := " + sum + ";\n" +
 		"  constant s : string := " + cat + ";\nend;\n"
-	start := time.Now()
+	clock := realenv.New(realenv.Options{}).Clock
+	start := clock.Now()
 	r := analyze(t, map[string]string{"p.vhd": src}, nil)
-	if d := time.Since(start); d > 5*time.Minute {
+	if d := clock.Now().Sub(start); d > 5*time.Minute {
 		t.Errorf("the analysis took %v", d)
 	}
 	// Evaluating the 200,000-character string by repeated copying
