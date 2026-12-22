@@ -72,14 +72,22 @@ begin
           lfsr := lfsr(30 downto 0) & (lfsr(31) xor lfsr(21) xor lfsr(1)
             xor lfsr(0));
         end loop;
-        -- A few words of the whole memory, so that reads meet writes.
         we    <= lfsr(0);
-        waddr <= std_logic_vector(lfsr(6 downto 4) & "0000" &
-          lfsr(3 downto 2));
         wdata <= std_logic_vector(lfsr(14 downto 7));
         re    <= lfsr(15) or lfsr(16);
-        raddr <= std_logic_vector(lfsr(6 downto 4) & "0000" &
-          lfsr(18 downto 17));
+        if r mod 2 = 1 then
+          -- A few words of the whole memory, so that reads meet writes.
+          waddr <= std_logic_vector(lfsr(6 downto 4) & "0000" &
+            lfsr(3 downto 2));
+          raddr <= std_logic_vector(lfsr(6 downto 4) & "0000" &
+            lfsr(18 downto 17));
+        else
+          -- Writes everywhere, and reads of one word after the other: the
+          -- runs together see the initial contents of all.
+          waddr <= std_logic_vector(lfsr(27 downto 19));
+          raddr <= std_logic_vector(to_unsigned(
+            (100 * r + n) mod 512, 9));
+        end if;
         wait for 4 ns;
         put((0 => we));
         put(waddr);

@@ -200,3 +200,20 @@ func TestSliceProofs(t *testing.T) {
 		}
 	}
 }
+
+// TestSliceVectors: vectors that leave an address line at 0 are refused,
+// as they would not notice a wrong one.
+func TestSliceVectors(t *testing.T) {
+	const head = "clock c\nin a:2\nout q\n"
+	if _, err := sliceVectors([]byte(head +
+		"00 | 0\n11 | 1\n")); err != nil {
+		t.Error(err)
+	}
+	if _, err := sliceVectors([]byte(head + "00 | 0\n01 | 1\n")); err ==
+		nil || !strings.Contains(err.Error(), "never change a[1]") {
+		t.Error(err)
+	}
+	if _, err := sliceVectors(nil); err == nil {
+		t.Error("no vectors pass")
+	}
+}

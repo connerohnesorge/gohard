@@ -429,7 +429,7 @@ func recordSlice(x *ctx, d fpgaDesign) ([]goldenFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	v, err := icebox.ParseVectors(vec)
+	v, err := sliceVectors(vec)
 	if err != nil {
 		return nil, err
 	}
@@ -513,6 +513,20 @@ func recordSlice(x *ctx, d fpgaDesign) ([]goldenFile, error) {
 	return []goldenFile{{"icesim.txt", []byte(out.String())}}, nil
 }
 
+// sliceVectors reads vectors and refuses those that leave a port at one
+// value: a wrong address line of a memory would not show.
+func sliceVectors(text []byte) (*icebox.Vectors, error) {
+	v, err := icebox.ParseVectors(text)
+	if err != nil {
+		return nil, err
+	}
+	if c := v.Constant(); len(c) > 0 {
+		return nil, fmt.Errorf("the vectors never change %s",
+			strings.Join(c, ", "))
+	}
+	return v, nil
+}
+
 func sliceLine(b fpgaBuild, seed int, netlist, bitstream, vectors string,
 	cycles int,
 ) string {
@@ -546,7 +560,7 @@ func checkSlice(x *ctx, d fpgaDesign, golden goldenFile) []string {
 		if err != nil {
 			return []string{err.Error()}
 		}
-		v, err := icebox.ParseVectors(vec)
+		v, err := sliceVectors(vec)
 		if err != nil {
 			return []string{err.Error()}
 		}

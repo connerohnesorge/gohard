@@ -465,3 +465,17 @@ func FuzzVectors(f *testing.F) {
 		}
 	})
 }
+
+// TestConstant: an input that never changes and an output of which only
+// one value is compared are named.
+func TestConstant(t *testing.T) {
+	v, err := ParseVectors([]byte("clock c\nin a:2 b\nout q:2\n" +
+		"01 0 | 1-\n00 0 | 00\n01 0 | 10\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := v.Constant(); !slices.Equal(got,
+		[]string{"a[1]", "b", "q[0]"}) {
+		t.Errorf("%v", got)
+	}
+}

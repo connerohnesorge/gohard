@@ -121,6 +121,28 @@ func ParseVectors(data []byte) (*Vectors, error) {
 	return v, nil
 }
 
+// Constant lists the inputs that have one value in all rows and the
+// outputs of which only one is compared: nothing is known of what
+// depends on them.
+func (v *Vectors) Constant() []string {
+	var out []string
+	add := func(ports []string, bits func(Row) string) {
+		for i, p := range ports {
+			has := func(b byte) bool {
+				return slices.ContainsFunc(v.Rows, func(r Row) bool {
+					return bits(r)[i] == b
+				})
+			}
+			if !has('0') || !has('1') {
+				out = append(out, p)
+			}
+		}
+	}
+	add(v.In, func(r Row) string { return r.In })
+	add(v.Out, func(r Row) string { return r.Out })
+	return out
+}
+
 var outputPort = regexp.MustCompile(`\boutput (?:reg )?\\?([^\s,)]+)`)
 
 // covers reports an output of the module in model that v does not name:
