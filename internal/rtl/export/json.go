@@ -2,6 +2,7 @@ package export
 
 import (
 	"bytes"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -14,6 +15,18 @@ func JSON(d *rtl.Design, o Options) ([]byte, error) {
 	n, err := FromDesign(d, o)
 	if err != nil {
 		return nil, err
+	}
+	for _, m := range n.Modules {
+		for i := range m.Cells {
+			for _, p := range m.Cells[i].Params {
+				if p.Value.IsText && !ascii(p.Value.Text) {
+					// \u00e9 is one byte to Yosys and two to nextpnr.
+					return nil, fmt.Errorf("%s: %s: JSON cannot say the "+
+						"parameter %s = %q", m.ID, m.Cells[i].ID, p.ID,
+						p.Value.Text)
+				}
+			}
+		}
 	}
 	return n.JSON(), nil
 }
@@ -191,16 +204,7 @@ func (w *jsonWriter) bits(s rtl.Sig) {
 			w.b.WriteByte(',')
 		}
 		w.b.WriteByte(' ')
-		// The bound ends connections that go round in a circle.
-		for n := 0; b.Net != 0; n++ {
-			d, ok := w.by[b]
-			if !ok {
-				break
-			}
-			if b = d; n > len(w.by) {
-				b = rtl.SigBit{Const: rtl.X}
-			}
-		}
+		b = w.driver(b)
 		if b.Net == 0 {
 			c := b.Const
 			if c == rtl.Dash {
@@ -218,6 +222,30 @@ func (w *jsonWriter) bits(s rtl.Sig) {
 		w.put(itoa(n))
 	}
 	w.b.WriteString(" ]")
+}
+
+// driver follows the connections to what drives b, and shortens them so
+// that a long chain is walked only once.
+func (w *jsonWriter) driver(b rtl.SigBit) rtl.SigBit {
+	end := b
+	for n := 0; end.Net != 0; n++ {
+		d, ok := w.by[end]
+		if !ok {
+			break
+		}
+		if end = d; n > len(w.by) { // they go round in a circle
+			end = rtl.SigBit{Const: rtl.X}
+		}
+	}
+	for b != end {
+		next, ok := w.by[b]
+		if !ok {
+			break
+		}
+		w.by[b] = end
+		b = next
+	}
+	return end
 }
 
 // jsonText quotes a string in ASCII.

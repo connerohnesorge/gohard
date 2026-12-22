@@ -49,6 +49,9 @@ func (w *rtlilWriter) module(m *Module) {
 	w.m = m
 	w.attrs("", m.Attrs)
 	w.line("module ", m.ID)
+	for _, p := range m.Params {
+		w.line("  parameter ", p)
+	}
 	for i := range m.Wires {
 		x := &m.Wires[i]
 		if x.ID == "" {

@@ -55,9 +55,17 @@ machines, and file hashes.
 
 `Normalize` first makes a design that every format can hold. All tribufs
 of a net become one (`$pmux` for the data, `$reduce_or` for the enable);
-instances that drive a common bus must be flattened first. A read port
-that has to see the new data of a write port with **another clock** is an
+instances that drive a common bus must be flattened first. A
+don't care in a signal becomes x, as Yosys 0.72 stops when it maps one. A
+read port that has to see the new data of a write port with **another clock** is an
 error: no netlist cell does that.
+
+A black box declares in RTLIL the parameters its instances give, without
+which `hierarchy -check` stops. Yosys JSON has a place for them, but
+`read_json` ignores it, and BLIF has none: hand such a design to Yosys as
+RTLIL. nextpnr does not mind. A text parameter of a black box must be ASCII
+in JSON, and in BLIF also free of quotes, backslashes and control
+characters; anything else is an error.
 
 BLIF needs `gates.Memories` and `gates.Split` (`internal/rtl/gates`):
 memories become registers (up to 65,536 bits, one write clock) and
@@ -117,9 +125,16 @@ bits of `Gold`; unknown bits of `Gate` are free. With one clock a step is
 one clock edge; with several, latches or `MultiClock` it is one instant.
 Memories become registers, so it is for small ones.
 
+Properties inside the netlists are removed first, as a false assumption
+would prove anything. With one clock the script also stops if either side
+has a latch or a register on another clock: SymbiYosys itself forgets
+which clock a register has, and would pass it. An undriven bit of `Gold`
+is x. An output that is x in `Gold` in every state proves nothing, so
+every proof needs a fault that fails.
+
 `testdata/rtl/oracle/equiv.txt` has the proofs for the examples against
-`yosys -m ghdl`, each with a fault that must fail, and the other way
-round. There `fsm` fails, rightly: GoHard gives the state register the
+`yosys -m ghdl`, each with a fault that must fail, the same with a false
+assumption, one on a wrong clock, and the other way round. There `fsm` fails, rightly: GoHard gives the state register the
 reset value at power-up and GHDL leaves it x. `ice40.txt` has the proofs
 of the netlists `synth_ice40` makes.
 

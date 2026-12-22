@@ -120,8 +120,10 @@ type blifWriter struct {
 	o   Options
 	ids map[string]string
 	m   *rtl.Module
-	// used says which of the constant nets 0 and 1 are needed.
-	used [2]bool
+	// used says which of the constant nets 0 and 1 are needed, and
+	// konst is what they are called.
+	used  [2]bool
+	konst [2]string
 }
 
 func (w *blifWriter) line(f ...string) {
@@ -136,12 +138,12 @@ func (w *blifWriter) line(f ...string) {
 
 func (w *blifWriter) bit(b rtl.SigBit) string {
 	if b.Net == 0 {
+		k := 0
 		if b.Const == rtl.One {
-			w.used[1] = true
-			return "$true"
+			k = 1
 		}
-		w.used[0] = true
-		return "$false"
+		w.used[k] = true
+		return w.konst[k]
 	}
 	n := &w.m.Nets[b.Net]
 	return BitName(n.Name, n.Width, b.Bit)
@@ -168,6 +170,13 @@ func (w *blifWriter) src(srcs []rtl.Span) {
 
 func (w *blifWriter) module(m *rtl.Module) error {
 	w.m, w.used = m, [2]bool{}
+	// A netlist that was BLIF before has nets of these names.
+	w.konst = [2]string{"$false", "$true"}
+	for k := range w.konst {
+		for m.FindNet(w.konst[k]) != 0 {
+			w.konst[k] += "_"
+		}
+	}
 	w.src(m.Srcs)
 	w.line(".model", plain(w.ids[m.Name]))
 	for _, p := range m.Ports {
@@ -220,10 +229,10 @@ func (w *blifWriter) module(m *rtl.Module) error {
 	}
 	// Yosys drives these names itself in what it writes, and so do we.
 	if w.used[0] {
-		w.line(".names $false")
+		w.line(".names", w.konst[0])
 	}
 	if w.used[1] {
-		w.line(".names $true")
+		w.line(".names", w.konst[1])
 		w.line("1")
 	}
 	w.line(".end")
@@ -275,7 +284,14 @@ func (w *blifWriter) cell(c *rtl.Cell) error {
 			v := param(p)
 			s := string(v.Bits)
 			if v.IsText {
-				s = quote(v.Text)
+				// Yosys takes the text as it is, without escapes.
+				if strings.ContainsFunc(v.Text, func(c rune) bool {
+					return c < ' ' || c > '~' || c == '"' || c == '\\'
+				}) {
+					return fmt.Errorf("BLIF cannot say the parameter "+
+						"%s = %q", p.Name, v.Text)
+				}
+				s = `"` + v.Text + `"`
 			}
 			w.line(".param", escape(p.Name), s)
 		}

@@ -2,6 +2,7 @@ package export
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -47,7 +48,7 @@ func FromDesign(d *rtl.Design, o Options) (*Netlist, error) {
 	if err != nil {
 		return nil, err
 	}
-	l := lowerer{d: d, o: o, ids: moduleIDs(d)}
+	l := lowerer{d: d, o: o, ids: moduleIDs(d), params: paramNames(d)}
 	out := &Netlist{}
 	for _, m := range d.Modules {
 		n, err := l.module(m)
@@ -69,6 +70,34 @@ type lowerer struct {
 	m    *rtl.Module
 	wire []rtl.NetID // the wire of each net
 	fsm  map[string]bool
+	// params are the parameters each black box is given somewhere.
+	params map[string][]string
+}
+
+// paramNames lists the parameters of every black box, sorted: hierarchy
+// stops at an instance with one that its module does not declare.
+func paramNames(d *rtl.Design) map[string][]string {
+	out := map[string][]string{}
+	add := func(of string, ps []rtl.Param) {
+		for _, p := range ps {
+			out[of] = append(out[of], `\`+escape(p.Name))
+		}
+	}
+	for _, m := range d.Modules {
+		if m.Kind != rtl.Logic {
+			add(m.Name, m.Generics)
+		}
+		for i := range m.Cells {
+			if x := m.Cells[i].Inst; x != nil {
+				add(x.Of, x.Params)
+			}
+		}
+	}
+	for _, of := range slices.Sorted(maps.Keys(out)) {
+		slices.Sort(out[of])
+		out[of] = slices.Compact(out[of])
+	}
+	return out
 }
 
 func (l *lowerer) path(name string) string {
@@ -148,11 +177,16 @@ func (l *lowerer) module(m *rtl.Module) (*Module, error) {
 		var names []string
 		for _, p := range m.Generics {
 			names = append(names, escape(p.Name))
-			put("gohard.generic."+escape(p.Name), param(p))
+			v := param(p)
+			if v.IsText {
+				v.Text = safe(v.Text)
+			}
+			put("gohard.generic."+escape(p.Name), v)
 		}
 		put("gohard.generics", text(strings.Join(names, " ")))
 	}
 	sortProps(out.Attrs)
+	out.Params = l.params[m.Name]
 	l.fsm = map[string]bool{}
 	for _, n := range m.Notes {
 		if n.Kind == "fsm" {

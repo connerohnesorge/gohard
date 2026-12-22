@@ -9,6 +9,14 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 )
 
+// wideBits and textBits bound the bits of all wires and signals of a
+// file, with the length of the text: a net can be 1<<20 bits wide, and
+// what reads the netlist looks at each bit (P6).
+const (
+	wideBits = 1 << 24
+	textBits = 256
+)
+
 // maxText bounds what the constants and names of a file may expand to,
 // in bytes (P6): a short line can ask for a constant of any width.
 const maxText = 1 << 28
@@ -18,7 +26,10 @@ const maxText = 1 << 28
 // errors: run proc and memory_collect first. It never panics, and its
 // memory is bounded by the size of src and maxText.
 func ReadRTLIL(src []byte) (*Netlist, error) {
-	r := rtlilReader{left: maxText + len(src), out: &Netlist{}}
+	r := rtlilReader{
+		left: maxText + len(src), out: &Netlist{},
+		bits: wideBits + textBits*len(src),
+	}
 	err := r.file(string(src))
 	if err != nil {
 		return nil, fmt.Errorf("rtlil: line %d: %w", r.at, err)
@@ -33,6 +44,7 @@ type rtlilReader struct {
 	tok    []string // the tokens left of this line
 	twines map[string]string
 	left   int
+	bits   int // left of wideBits
 	m      *Module
 	wires  map[string]rtl.NetID
 	attrs  []Prop
@@ -44,6 +56,15 @@ func (r *rtlilReader) spend(n int) error {
 		return errors.New("the text asks for too much memory")
 	}
 	r.left -= n
+	return nil
+}
+
+// wide takes n bits of wires or signals from the budget.
+func (r *rtlilReader) wide(n int) error {
+	if n > r.bits {
+		return errors.New("the wires and signals have too many bits")
+	}
+	r.bits -= n
 	return nil
 }
 
@@ -343,8 +364,10 @@ func (r *rtlilReader) module() error {
 		case "attribute":
 			err = r.attribute()
 		case "parameter":
-			// The default of a module parameter, which no instance uses.
-			r.take()
+			// Its default does not matter: instances have their own.
+			var id string
+			id, err = r.id()
+			r.m.Params = append(r.m.Params, id)
 			r.tok = nil
 		case "wire":
 			err = r.wireLine()
@@ -431,6 +454,9 @@ func (r *rtlilReader) wireLine() (err error) {
 	if r.wires[w.ID] != 0 {
 		return fmt.Errorf("two wires %s", w.ID)
 	}
+	if err := r.wide(w.Width); err != nil {
+		return err
+	}
 	r.wires[w.ID] = rtl.NetID(len(r.m.Wires))
 	r.m.Wires = append(r.m.Wires, w)
 	return nil
@@ -500,13 +526,16 @@ func (r *rtlilReader) sig() (rtl.Sig, error) {
 		if err != nil || c.Width == 0 {
 			return nil, err
 		}
-		return rtl.Sig{c}, nil
+		return rtl.Sig{c}, r.wide(c.Width)
 	}
 	r.take()
 	var parts []rtl.Chunk
 	for len(r.tok) > 0 && r.tok[0] != "}" {
 		c, err := r.chunk()
 		if err != nil {
+			return nil, err
+		}
+		if err := r.wide(c.Width); err != nil {
 			return nil, err
 		}
 		if c.Width > 0 {

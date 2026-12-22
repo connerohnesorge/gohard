@@ -29,9 +29,11 @@ func (n *Netlist) Module(id string) *Module {
 type Module struct {
 	ID    string // with its \ or $, as all identifiers here
 	Attrs []Prop
-	Wires []Wire
-	Cells []Cell
-	Conns []Connect
+	// Params are the parameters a black box takes. Only RTLIL has them.
+	Params []string
+	Wires  []Wire
+	Cells  []Cell
+	Conns  []Connect
 }
 
 // A Wire is a net or a port.

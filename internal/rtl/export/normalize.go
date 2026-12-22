@@ -3,6 +3,7 @@ package export
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 )
@@ -16,6 +17,8 @@ import (
 //   - The addresses of a memory have one width, its clocks are traced
 //     back to the net that drives them, and a constant enable or reset
 //     that does nothing is left out.
+//   - A don't care (-) in a signal becomes x: Yosys 0.72 stops with
+//     "Unhandled state" when it maps one.
 //
 // A ReadNew collision between ports with different clocks has no
 // counterpart in Yosys and is an error; a ReadX there becomes ReadOld,
@@ -51,8 +54,54 @@ func normalize(d *rtl.Design, m *rtl.Module) (*rtl.Module, error) {
 		}
 		c.Mem = x
 	}
+	noDashes(&n)
 	mergeTribufs(d, &n)
 	return &n, nil
+}
+
+// noDashes makes the - of all signals an x. m has its own nets and
+// cells, but shares what they point to.
+func noDashes(m *rtl.Module) {
+	x := func(s rtl.Sig) rtl.Sig {
+		s = slices.Clone(s)
+		for i := range s {
+			s[i].Const = rtl.Const(
+				strings.ReplaceAll(string(s[i].Const), "-", "x"))
+		}
+		return s.Norm()
+	}
+	has := func(s rtl.Sig) bool {
+		return slices.ContainsFunc(s, func(c rtl.Chunk) bool {
+			return strings.Contains(string(c.Const), "-")
+		})
+	}
+	for i := range m.Nets {
+		if a := m.Nets[i].Assign; has(a) {
+			m.Nets[i].Assign = x(a)
+		}
+	}
+	for i := range m.Cells {
+		c, found := &m.Cells[i], false
+		c.Inputs(func(_ string, s *rtl.Sig) { found = found || has(*s) })
+		if !found {
+			continue
+		}
+		if c.Reg != nil {
+			r := *c.Reg
+			c.Reg = &r
+		}
+		if c.Mem != nil {
+			r := *c.Mem
+			r.Reads, r.Writes = slices.Clone(r.Reads), slices.Clone(r.Writes)
+			c.Mem = &r
+		}
+		if c.Inst != nil {
+			r := *c.Inst
+			r.Conns = slices.Clone(r.Conns)
+			c.Inst = &r
+		}
+		c.Inputs(func(_ string, s *rtl.Sig) { *s = x(*s) })
+	}
 }
 
 func normMem(m *rtl.Memory, res *rtl.Resolver) (*rtl.Memory, error) {
