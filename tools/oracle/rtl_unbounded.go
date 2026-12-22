@@ -425,12 +425,15 @@ select -assert-none t:$memwr_v2 r:CLK_ENABLE=1 r:CLK_POLARITY=1 %i %d
 memory_collect
 `
 
+// bramPorts: bramQuery has these seven ports, and z3 their widths.
+const bramPorts = "select -assert-count 7 x:*\n"
+
 // bramSMT writes the step of the IR and of the netlist. The registers
 // hold keep their names, which the invariant uses.
 const bramSMT = `read_rtlil gohard.il
 hierarchy -top bram; proc; flatten; memory_collect; memory_nordff
 opt_clean; dffunmap; opt_clean
-` + oneWriteClock + oneClock + `rename bram gold
+` + oneWriteClock + oneClock + bramPorts + `rename bram gold
 write_smt2 -wires gold.smt2
 design -reset
 read_json good.json
@@ -438,7 +441,8 @@ read_json good.json
 setattr -set keep 1 w:mem$hold*
 ` + freeUnknown + `memory_collect; memory_nordff
 opt -full; dffunmap; opt_clean -purge
-` + oneWriteClock + oneClock + freeUnknown + `rename bram gate
+` + oneWriteClock + oneClock + bramPorts + freeUnknown +
+	`rename bram gate
 write_smt2 -wires gate.smt2
 `
 
@@ -673,16 +677,38 @@ func (t *topModule) text() []byte {
 	return []byte(b.String())
 }
 
+var systemPorts = []struct {
+	name  string
+	width int
+	out   bool
+}{{"clk", 1, false}, {"rstn", 1, false}, {"gpio_in", 4, false},
+	{"uart_rx", 1, false}, {"gpio_out", 4, true}, {"uart_tx", 1, true}}
+
+// checkPorts checks that a side has just the ports that newTop connects:
+// Yosys says nothing about one that is left out or of another width.
+func checkPorts(ports map[string]yosysPort) error {
+	for _, p := range systemPorts {
+		dir := "input"
+		if p.out {
+			dir = "output"
+		}
+		if x := ports[p.name]; x.Direction != dir ||
+			len(x.Bits) != p.width {
+			return fmt.Errorf("port %s is an %s of %d bits", p.name,
+				x.Direction, len(x.Bits))
+		}
+	}
+	if len(ports) != len(systemPorts) {
+		return fmt.Errorf("the system has the ports %q",
+			sortedKeys(ports))
+	}
+	return nil
+}
+
 // newTop has the ports of the system on both sides.
 func newTop() *topModule {
 	t := &topModule{}
-	for _, p := range []struct {
-		name  string
-		width int
-		out   bool
-	}{{"clk", 1, false}, {"rstn", 1, false}, {"gpio_in", 4, false},
-		{"uart_rx", 1, false}, {"gpio_out", 4, true},
-		{"uart_tx", 1, true}} {
+	for _, p := range systemPorts {
 		if p.out {
 			t.same(t.port(0, p.name, p.width),
 				t.port(1, p.name, p.width), "1")
@@ -929,6 +955,12 @@ func cutCells(text []byte, pins []string, data string,
 	cut := map[string]yosysCell{}
 	for _, top := range sortedKeys(file.Modules) {
 		mod := file.Modules[top]
+		if len(mod.Cells) == 0 {
+			continue // a primitive
+		}
+		if err := checkPorts(mod.Ports); err != nil {
+			return nil, nil, err
+		}
 		clk := mod.Ports["clk"].Bits
 		for _, id := range sortedKeys(mod.Cells) {
 			var c yosysCell

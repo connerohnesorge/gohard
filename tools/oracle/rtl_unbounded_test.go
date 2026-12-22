@@ -167,6 +167,25 @@ func TestCutBlocks(t *testing.T) {
 	c.Connections["RD_EN"] = []any{5, 6}
 	wrong("two read ports", "dmem0: RD_EN has 2 bits",
 		systemMemories[2].onlyPins(c))
+	ports := map[string]yosysPort{}
+	for _, p := range systemPorts {
+		dir := "input"
+		if p.out {
+			dir = "output"
+		}
+		ports[p.name] = yosysPort{dir, make([]any, p.width)}
+	}
+	if err := checkPorts(ports); err != nil {
+		t.Error(err)
+	}
+	ports["spare"] = yosysPort{"output", make([]any, 1)}
+	wrong("one port more", "the system has the ports", checkPorts(ports))
+	delete(ports, "spare")
+	ports["gpio_out"] = yosysPort{"output", make([]any, 3)}
+	wrong("a narrow port", "port gpio_out is an output of 3 bits",
+		checkPorts(ports))
+	delete(ports, "gpio_out")
+	wrong("no port", "port gpio_out is an  of 0 bits", checkPorts(ports))
 	_, _, err = cutMemories([]byte(`{"modules": {}}`))
 	wrong("no memories", "the system has the memories", err)
 	_, _, err = cutBlocks([]byte("{"))
