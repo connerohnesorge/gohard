@@ -35,14 +35,25 @@ var (
 // registers.
 type now struct {
 	in int
-	st [5]int
+	st [regs]int
 }
+
+// regs is the most registers of a design.
+const regs = 6
 
 // A sig is a condition as VHDL and in Go.
 type sig struct {
 	text  string
 	is    func(w *now) bool
 	reads int // the inputs
+}
+
+// given is what the reset without a clock gives f.
+func (f *flop) given(w *now) int {
+	if f.load != nil {
+		return f.load(w)
+	}
+	return f.clear
 }
 
 // A flop is a register. Its value is a bit, two bits or one of three
@@ -54,8 +65,10 @@ type flop struct {
 	clear  int                // the value of async
 	fixed  bool               // nothing loads it: see tidy
 	glitch bool               // see wakes
+	parts  bool               // see extra
 	tied   bool               // by a reset that is always active
 	async  *sig               // nil if there is none
+	load   func(w *now) int   // what async gives, nil if it is clear
 	next   func(w *now) int   // at the clock edge
 	direct int                // 1 + the input that is the whole of async
 	low    bool               // at which level
@@ -426,6 +439,112 @@ func (g *rtlMaker) flop() {
 	}
 }
 
+// extra adds what flop never makes: a register whose reset without a
+// clock has logic in front of it or loads a value, and that reads what
+// resets it in its other branch too, with one that samples that; or one
+// of which each bit has a reset of its own. It draws from x, so that all
+// other designs stay as they were.
+func (g *rtlMaker) extra(x *env.SplitMix64) {
+	was := g.SplitMix64
+	g.SplitMix64 = x
+	defer func() { g.SplitMix64 = was }()
+	i := len(g.flops)
+	if g.n(3) == 0 {
+		f := &flop{name: fmt.Sprintf("q%d", i), kind: 4, init: g.n(4),
+			parts: true}
+		f.decl = func(v int) string { return fmt.Sprintf("\"%02b\"", v) }
+		g.decl += fmt.Sprintf("  signal %s : std_logic_vector(1 downto 0)"+
+			" := %s;\n", f.name, f.decl(f.init))
+		g.flops = append(g.flops, f)
+		var bits [2]func(w *now) int
+		fmt.Fprintf(&g.b, "  process (clk) begin if rising_edge(clk) then")
+		for k := range bits {
+			en := sig{"true", func(*now) bool { return true }, 0}
+			if g.n(3) == 0 {
+				en = g.any(0)
+			}
+			c, v := g.input(g.n(2), g.n(2) == 0), g.n(2)
+			d := g.any(1)
+			fmt.Fprintf(&g.b, " if %s then if %s then %s(%d) <= '%d'; "+
+				"elsif %s then %[3]s(%[4]d) <= '1'; else %[3]s(%[4]d) <= "+
+				"'0'; end if; end if;", en.text, c.text, f.name, k, v,
+				d.text)
+			bits[k] = func(w *now) int {
+				switch {
+				case !en.is(w):
+					return w.st[i] >> k & 1
+				case c.is(w):
+					return v
+				case d.is(w):
+					return 1
+				}
+				return 0
+			}
+		}
+		g.b.WriteString(" end if; end process;\n")
+		f.next = func(w *now) int { return bits[0](w) | bits[1](w)<<1 }
+		g.kinds["parts"]++
+		return
+	}
+	c := g.input(g.n(2), g.n(2) == 0)
+	what := g.pick("and", "or", "load", "load")
+	if what != "load" {
+		c = both(what, c, g.input(g.n(len(g.ins)), g.n(2) == 0))
+	}
+	decl := func(v int) string { return fmt.Sprintf("'%d'", v) }
+	add := func() *flop {
+		f := &flop{name: fmt.Sprintf("q%d", len(g.flops)), kind: 2,
+			init: g.n(2), clear: g.n(2), decl: decl}
+		g.decl += fmt.Sprintf("  signal %s : std_logic := %s;\n", f.name,
+			decl(f.init))
+		g.flops = append(g.flops, f)
+		return f
+	}
+	// It samples the reset or an input of it.
+	d := c
+	if g.n(2) == 0 {
+		for in := range g.ins {
+			if c.reads>>in&1 != 0 {
+				d = g.input(in, g.n(2) == 0)
+			}
+		}
+	}
+	add().next = func(w *now) int { return map[bool]int{true: 1}[d.is(w)] }
+	fmt.Fprintf(&g.b, "  process (clk) begin if rising_edge(clk) then "+
+		"if %s then q%d <= '1'; else q%[2]d <= '0'; end if; end if; "+
+		"end process;\n", d.text, i)
+	f, k := add(), i+1
+	f.async = &c
+	clear := decl(f.clear)
+	if what == "load" {
+		j := g.n(i + 1)
+		if g.n(3) == 0 || g.flops[j].kind != 2 {
+			j = i
+		}
+		f.load, clear = func(w *now) int { return w.st[j] }, g.flops[j].name
+	}
+	// At one level of an input a constant.
+	e := g.input(g.n(2), g.n(2) == 0)
+	if g.n(2) == 0 {
+		e = both(g.pick("and", "or", "xor"), c, g.any(0))
+	}
+	v, more := g.n(2), g.any(1)
+	f.next = func(w *now) int {
+		switch {
+		case e.is(w):
+			return v
+		case more.is(w):
+			return 1
+		}
+		return 0
+	}
+	fmt.Fprintf(&g.b, "  process (all) begin if %s then q%d <= %s; elsif "+
+		"rising_edge(clk) then if %s then q%[2]d <= '%[5]d'; elsif %s then "+
+		"q%[2]d <= '1'; else q%[2]d <= '0'; end if; end if; "+
+		"end process;\n", c.text, k, clear, e.text, v, more.text)
+	g.kinds["extra "+what]++
+}
+
 // stageName is flop.wrote for bit k of register q.
 func stageName(q, k int) int { return -1 - 2*q - k }
 
@@ -489,7 +608,7 @@ func (g *rtlMaker) tidy() {
 			}) {
 				f.async, f.direct, again = nil, 0, true
 			}
-			if f.async != nil && g.every(func(w now) bool {
+			if f.async != nil && f.load == nil && g.every(func(w now) bool {
 				return f.async.is(&w)
 			}) {
 				// The constant that the reset gives.
@@ -525,7 +644,7 @@ func (g *rtlMaker) loose() *rtlMaker {
 // reset another register, and the hardware need not.
 func (g *rtlMaker) wakes(declared bool) bool {
 	for i, f := range g.flops {
-		if f.glitch {
+		if f.glitch || f.load != nil {
 			return true
 		}
 		if !declared || f.async == nil || f.init == f.clear {
@@ -549,12 +668,44 @@ func (g *rtlMaker) wakes(declared bool) bool {
 func (g *rtlMaker) gives(q int, src func(w *now) int, level int) (always,
 	enabled bool,
 ) {
+	return g.partGives(q, 3, src, level)
+}
+
+// opposed says whether some bit of register q gets a constant while src
+// has the level and not at the other one. gated is the same for one that
+// an enable gates. While its own reset is active it gets nothing.
+func (g *rtlMaker) opposed(q int, src func(w *now) int, level int) (sure,
+	gated bool,
+) {
+	f := g.flops[q]
+	from := func(w *now) int {
+		if f.async != nil && f.async.is(w) {
+			return -1
+		}
+		return src(w)
+	}
+	some := !g.every(func(w now) bool { return from(&w) != 1-level })
+	for _, part := range []int{1, 2, 3} {
+		if f.kind != 4 && part != 3 || !some {
+			continue
+		}
+		this, held := g.partGives(q, part, from, level)
+		other, too := g.partGives(q, part, from, 1-level)
+		sure, gated = sure || this && !other, gated || held && !too
+	}
+	return sure, gated
+}
+
+// partGives is gives for the bits in part.
+func (g *rtlMaker) partGives(q, part int, src func(w *now) int, level int,
+) (always, enabled bool) {
 	val, held := -1, false
 	ok := g.every(func(w now) bool {
 		if src(&w) != level {
 			return true
 		}
-		v := g.flops[q].next(&w)
+		v := g.flops[q].next(&w) & part
+		w.st[q] &= part // to compare with
 		if v == w.st[q] && val != v {
 			held = true // or the constant is another one
 			return true
@@ -570,7 +721,7 @@ func (g *rtlMaker) gives(q int, src func(w *now) int, level int) (always,
 	if held {
 		// Once more, now that the constant is known.
 		held = !g.every(func(w now) bool {
-			return src(&w) != level || g.flops[q].next(&w) == val
+			return src(&w) != level || g.flops[q].next(&w)&part == val
 		})
 	}
 	return !held, true
@@ -611,6 +762,8 @@ func (g *rtlMaker) resets() []taken {
 		}
 		called := saysReset(name)
 		var on, sure [2]bool // by the level of the input
+		// What a part of a register or one with an own reset has.
+		var against, gated [2]bool
 		var depth [2]int
 		type source struct {
 			of    func(w *now) int
@@ -618,7 +771,9 @@ func (g *rtlMaker) resets() []taken {
 			depth int
 			name  int // as in flop.wrote
 		}
-		all := []source{{func(w *now) int { return w.in >> in & 1 }, 0, 0, in + 1}}
+		all := []source{
+			{func(w *now) int { return w.in >> in & 1 }, 0, 0, in + 1},
+		}
 		seen := map[int]bool{}
 		for k := 0; k < len(all); k++ {
 			s := all[k]
@@ -627,14 +782,19 @@ func (g *rtlMaker) resets() []taken {
 					if s.depth > 0 && !called {
 						continue
 					}
+					whole := false
 					for level := range 2 {
 						// The whole condition is the source.
 						if g.every(func(w now) bool {
 							return f.async.is(&w) == (s.of(&w) == level)
 						}) {
+							whole = true
 							on[level^s.inv] = true
 							sure[level^s.inv] = true
-							depth[level^s.inv] = max(depth[level^s.inv], s.depth)
+							depth[level^s.inv] = max(
+								depth[level^s.inv],
+								s.depth,
+							)
 						}
 						// Its clock may bring a constant all the same.
 						if s.depth > 0 || f.async.reads>>in&1 != 0 {
@@ -645,6 +805,14 @@ func (g *rtlMaker) resets() []taken {
 						if this && !other {
 							sure[level^s.inv] = true
 						}
+					}
+					for level := range 2 {
+						if s.depth > 0 || whole {
+							break
+						}
+						x, y := g.opposed(q, s.of, level)
+						against[level] = against[level] || x
+						gated[level] = gated[level] || y
 					}
 					continue
 				}
@@ -670,6 +838,15 @@ func (g *rtlMaker) resets() []taken {
 					all = append(all, x)
 				}
 				for level := range 2 {
+					x, y := g.opposed(q, s.of, level)
+					against[level^s.inv] = against[level^s.inv] || x
+					gated[level^s.inv] = gated[level^s.inv] || y
+					if f.parts && (x || y) {
+						// Each bit is a register.
+						on[level^s.inv] = true
+						sure[level^s.inv] = sure[level^s.inv] || x
+						depth[level^s.inv] = max(depth[level^s.inv], s.depth)
+					}
 					// Whoever gets one at both levels is not reset.
 					named := f.wrote == s.name && f.at == level
 					if enabled[level] && named && !enabled[1-level] ||
@@ -688,9 +865,13 @@ func (g *rtlMaker) resets() []taken {
 			on = sure
 		}
 		if on[0] != on[1] {
-			d := depth[1]
+			level := 1
 			if on[0] {
-				d = depth[0]
+				level = 0
+			}
+			d := depth[level]
+			if against[1-level] || !sure[level] && gated[1-level] {
+				continue
 			}
 			out = append(out, taken{in, on[0], d})
 		}
@@ -706,7 +887,7 @@ func (g *rtlMaker) settle(w now) now {
 		next := w
 		for i, f := range g.flops {
 			if f.async != nil && f.async.is(&w) {
-				next.st[i] = f.clear
+				next.st[i] = f.given(&w)
 			}
 		}
 		if next == w {
@@ -718,7 +899,7 @@ func (g *rtlMaker) settle(w now) now {
 
 // point is a point of a run.
 type point struct {
-	st    [5]int
+	st    [regs]int
 	left  int // edges with every reset active that are to come
 	off   int // the inputs that are released for good
 	since int // the claims whose left side held at the last edge
@@ -763,12 +944,11 @@ func (g *rtlMaker) judge(cs []claim, rs []taken, once, declared bool,
 		slices.Reverse(lines)
 		bad[i] = strings.Join(lines, "\n  ")
 	}
-	// A reset may change at the moment of an edge if it is one of those
-	// without a clock.
+	// What resets without a clock may change at the moment of an edge.
 	moment := 0
 	for _, f := range g.flops {
-		if f.direct > 0 {
-			moment |= 1 << (f.direct - 1)
+		if f.async != nil {
+			moment |= f.async.reads
 		}
 	}
 	// ok says whether the inputs may be in at p, and what is released.
@@ -783,7 +963,7 @@ func (g *rtlMaker) judge(cs []claim, rs []taken, once, declared bool,
 		return p.off | mask&^active, active&p.off == 0
 	}
 	inputs := 1 << len(g.ins)
-	start := func(st [5]int) {
+	start := func(st [regs]int) {
 		for i, f := range g.flops {
 			if f.fixed {
 				st[i] = f.init
@@ -793,7 +973,7 @@ func (g *rtlMaker) judge(cs []claim, rs []taken, once, declared bool,
 		visit(p, p, "start")
 	}
 	if declared {
-		var st [5]int
+		var st [regs]int
 		for i, f := range g.flops {
 			st[i] = f.init
 		}
@@ -860,11 +1040,11 @@ func (g *rtlMaker) judge(cs []claim, rs []taken, once, declared bool,
 				x := at
 				for i, f := range g.flops {
 					if f.async != nil && f.async.is(&at) {
-						x.st[i] = f.clear
+						x.st[i] = f.given(&at)
 						continue
 					}
 					see := w
-					if f.async != nil {
+					if f.async != nil && f.async.is(&w) {
 						// It is in the else branch of its own reset, so
 						// it reads that as it is by then.
 						own := f.async.reads
@@ -899,6 +1079,9 @@ func newResetDesign(seed uint64) (g *rtlMaker, cs []claim, src string) {
 	g.ins = append(g.ins, "a")
 	for range 2 + g.n(3) {
 		g.flop()
+	}
+	if seed/4%2 == 1 && len(g.flops) < 4 {
+		g.extra(&env.SplitMix64{State: seed ^ 0xe4712a})
 	}
 	if g.n(8) == 0 {
 		c := both(g.pick("or", "xor"), g.input(g.n(len(g.ins)), g.n(2) == 0),
