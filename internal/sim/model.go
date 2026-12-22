@@ -145,7 +145,27 @@ type Process struct {
 	// resolution with the signal's initial value. Assigning to a part
 	// that is not listed creates its driver at that moment.
 	Drivers []Target
-	Code    Code
+	// Overrides are the signal parts whose driving value the process
+	// replaces.
+	Overrides []Override
+	Code      Code
+}
+
+// Override makes the process it belongs to give Target its driving
+// value, whatever the design's drivers of Target do: a force of mode out
+// (force.go) with the timing of a driver, which the process sets with
+// Ctx.Assign. A null waveform element gives the target back to the
+// design's drivers. A replay (#100) drives its inputs and cut points
+// this way.
+type Override struct {
+	Target Target
+	// Init are the values of the elements of Target from
+	// initialization on.
+	Init []eval.Value
+	// UntilDriven ends the override of an element in the first cycle
+	// in which a driver of the design is active on it: the initial
+	// value of a register.
+	UntilDriven bool
 }
 
 // Model is one elaborated design, ready for New.
