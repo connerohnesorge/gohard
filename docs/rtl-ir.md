@@ -1,6 +1,6 @@
 # The RTL IR (#72)
 
-Status: **proposed, implemented; awaiting approval**. Package
+Status: **approved by Conner on 2026-12-22**. Package
 `internal/rtl` implements this text, version `gohard-rtl 1`. What the
 values, clocks and resets mean next to the simulator is in
 [semantics.md](semantics.md).
