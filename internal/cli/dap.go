@@ -174,7 +174,7 @@ func dapRun(inv *Invocation, a dap.LaunchArgs) (*dap.Launched,
 	o := simrun.Options{Result: in.res, Sim: in.cfg.Simulation,
 		Testbench: tb, Seed: seed, Forces: forces(h),
 		Env: simrun.Env{ToolVersion: Version, Root: in.root,
-			FS: inv.Env.FS, RunDir: repro.RunDir(h)},
+			FS: env.NewSnapshot(inv.Env.FS), RunDir: repro.RunDir(h)},
 		Cancelled: func() bool { return inv.Ctx.Err() != nil }}
 	s := simdbg.StartBudget(o, in.cfg.Debug.CheckpointBytes)
 	return &dap.Launched{Session: s, Root: in.root, Report: rep,
@@ -186,7 +186,8 @@ func dapRun(inv *Invocation, a dap.LaunchArgs) (*dap.Launched,
 
 // forkRun runs the testbench of o again with more forces and
 // writes the trace and the repro file of the fork, numbered after the
-// last one there is (#74). The files the design writes go to the
+// last one there is (#74). It reads the inputs as the session read them
+// (env.Snapshot). The files the design writes go to the
 // fork's own run directory.
 func forkRun(inv *Invocation, in simInput, o simrun.Options,
 	h repro.Header, more []simrun.Force,

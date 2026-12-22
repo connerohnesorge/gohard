@@ -39,6 +39,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/elab"
+	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/sim"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
@@ -262,6 +263,8 @@ func StartBudget(o simrun.Options, budget int64) *Session {
 	s.h = &hook{s: s}
 	s.hist = newHistory(s.h)
 	o.Coverage, o.Stream = false, nil
+	// A replay reads the files the run read, edited since or not.
+	o.Env.FS = env.NewSnapshot(o.Env.FS)
 	s.opts = o
 	o.Hook = s.h
 	o.Tap = func(w trace.Writer) trace.Writer {
