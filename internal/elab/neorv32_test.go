@@ -326,3 +326,74 @@ end architecture;
 	r.clean(t)
 	r.wantOut(t, "0101 0100 1110 ")
 }
+
+// An alias of an alias has its own index ranges, also in a wait.
+func TestAliasOfAlias(t *testing.T) {
+	src := `
+use std.textio.all;
+entity tb is end entity;
+architecture a of tb is
+  signal v : bit_vector(7 downto 0) := "10100101";
+  alias up : bit_vector(0 to 7) is v;
+  alias mid : bit_vector(3 downto 0) is up(2 to 5);
+  alias same is mid;
+  alias far : bit_vector(10 to 13) is same;
+  alias two is far(11 to 12);
+begin
+  process
+    variable l : line;
+  begin
+    wait for 1 ns;
+    write(l, to_string(far) & " " & to_string(mid));
+    far(10) <= '0';
+    mid(0) <= '0';
+    two <= "11";
+    wait on two;
+    write(l, " " & to_string(v) & " " & to_string(far(12 to 13)));
+    writeline(output, l);
+    wait;
+  end process;
+end architecture;
+`
+	r := simulate(t, src, "tb", runOpts{})
+	r.clean(t)
+	r.wantOut(t, "1001 1001 10011001 10")
+}
+
+// An element of a variable aggregate target may be a slice of the value
+// (VHDL-2008, LRM 10.6.2.1); the lengths must add up.
+func TestSliceInAggregateTarget(t *testing.T) {
+	src := func(value string) string {
+		return `
+use std.textio.all;
+entity tb is end entity;
+architecture a of tb is
+  type words is array (natural range <>) of bit_vector(1 downto 0);
+begin
+  process
+    variable c : bit;
+    variable s : bit_vector(3 downto 0);
+    variable w : words(0 to 1);
+    variable x : bit_vector(1 downto 0);
+    variable y : words(0 to 2) := ("01", "10", "11");
+    variable l : line;
+  begin
+    (c, s) := bit_vector'("` + value + `");
+    (x, w) := y;
+    write(l, to_string(c) & " " & to_string(s) & " " & to_string(x)
+      & " " & to_string(w(0)) & " " & to_string(w(1)));
+    writeline(output, l);
+    wait;
+  end process;
+end architecture;
+`
+	}
+	r := simulate(t, src("10110"), "tb", runOpts{})
+	r.clean(t)
+	r.wantOut(t, "1 0110 01 10 11")
+	for _, v := range []string{"101", "101101"} {
+		if r := simulate(t, src(v), "tb", runOpts{}); len(r.diags) == 0 {
+			t.Errorf("a value of %d bits fits", len(v))
+		}
+	}
+}

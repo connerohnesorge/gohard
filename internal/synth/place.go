@@ -208,6 +208,16 @@ func (p *proc) assignParts(target *sema.Expr, v eval.Value, signal bool,
 			return errors.New("others in an aggregate target")
 		}
 		pos := []int{at}
+		var pl place
+		slice := false
+		if v.Kind() == eval.KindArray && at < len(v.E) &&
+			a.Value.Kind != sema.ExprAggregate {
+			var err error
+			if pl, err = p.placeOf(a.Value); err != nil {
+				return p.located(err, a.Value.Node)
+			}
+			slice = isSlice(pl.shape, v)
+		}
 		if len(a.Choices) > 0 {
 			pos = pos[:0]
 			for _, c := range a.Choices {
@@ -217,11 +227,7 @@ func (p *proc) assignParts(target *sema.Expr, v eval.Value, signal bool,
 				}
 				pos = append(pos, k...)
 			}
-		} else if v.Kind() == eval.KindArray && a.Slice {
-			pl, err := p.placeOf(a.Value)
-			if err != nil {
-				return p.located(err, a.Value.Node)
-			}
+		} else if slice {
 			pos = pos[:0]
 			for k := range pl.shape.E {
 				pos = append(pos, at+k)
@@ -230,7 +236,7 @@ func (p *proc) assignParts(target *sema.Expr, v eval.Value, signal bool,
 			pos[0] = i
 		}
 		at += len(pos)
-		if a.Slice || len(pos) != 1 {
+		if slice || len(pos) != 1 {
 			part := eval.Value{T: v.T, B: []eval.Range{oneTo(len(pos))}}
 			for _, k := range pos {
 				if k >= len(v.E) {
@@ -257,6 +263,17 @@ func (p *proc) assignParts(target *sema.Expr, v eval.Value, signal bool,
 		return eval.LengthError(int64(at), int64(len(v.E)))
 	}
 	return nil
+}
+
+// isSlice reports whether an object like x takes several elements of the
+// array v and not one (VHDL-2008, LRM 10.6.2.1): sema types a target
+// before it knows the value's type.
+func isSlice(x, v eval.Value) bool {
+	if x.Kind() != eval.KindArray {
+		return false
+	}
+	return !composite(v.E[0]) ||
+		x.T != nil && v.T != nil && x.T.BaseType() == v.T.BaseType()
 }
 
 // position returns the elements of v a choice of an aggregate names.

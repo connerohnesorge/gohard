@@ -18,10 +18,24 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/span"
 )
 
-// maxCells bounds the cells of one module.
-const maxCells = 1 << 21
+// maxCells bounds the cells of one module and maxNest the decisions
+// inside each other: an exit that depends on a signal puts the rest of
+// the loop inside it.
+const (
+	maxCells = 1 << 21
+	maxNest  = 1 << 14
+)
 
-var errCells = errors.New("too many cells")
+// A limitError is a limit of synthesis itself, not of the step budget.
+type limitError struct{ what string }
+
+func (e *limitError) Error() string { return "more than " + e.what }
+
+var (
+	errCells = &limitError{strconv.Itoa(maxCells) + " cells"}
+	errNest  = &limitError{strconv.Itoa(maxNest) + " nested decisions"}
+	errCalls = &limitError{strconv.Itoa(maxFrames) + " nested calls"}
+)
 
 // design is the state of one Elaborate.
 type design struct {
@@ -125,9 +139,12 @@ func (s site) nodeSpan() span2 {
 }
 
 func (d *design) unsupported(err error, at site) {
-	switch {
-	case eval.CodeOf(err) == eval.ErrCodeBudget, errors.Is(err, errCells):
-		d.exceeded(at)
+	if l := (*limitError)(nil); errors.As(err, &l) {
+		d.exceeded(l.what, at)
+		return
+	}
+	if eval.CodeOf(err) == eval.ErrCodeBudget {
+		d.exceeded(stepLimit(d.budget.Limit()), at)
 		return
 	}
 	reason := err.Error()
@@ -137,15 +154,11 @@ func (d *design) unsupported(err error, at site) {
 	d.report(diag.New(diag.SynthUnsupported, reason), at)
 }
 
-func (d *design) exceeded(at site) {
+func (d *design) exceeded(what string, at site) {
 	if d.stop {
 		return
 	}
 	d.stop = true
-	what := stepLimit(d.budget.Limit())
-	if !d.budget.Exhausted() {
-		what = strconv.Itoa(maxCells) + " cells"
-	}
 	d.report(diag.New(diag.SynthBudgetExceeded, what), at)
 }
 
@@ -363,7 +376,7 @@ func (d *design) component(c *hier.Instance) (*unit, []rtl.Param, error) {
 		if err != nil {
 			return nil, nil, err
 		}
-		fmt.Fprintf(&k, ";%s:%d", q.Name, w)
+		fmt.Fprintf(&k, ";%s:%d:%d", q.Name, q.Mode, w)
 	}
 	u, ok := d.units[k.String()]
 	if !ok {
@@ -380,7 +393,7 @@ func (d *design) component(c *hier.Instance) (*unit, []rtl.Param, error) {
 		v := *u
 		v.formals = slices.Clone(u.formals)
 		for i, q := range ports(x.Region) {
-			v.formals[i].decl = q
+			v.formals[i].decl, v.formals[i].shape = q, shapes[q]
 		}
 		u = &v
 	}

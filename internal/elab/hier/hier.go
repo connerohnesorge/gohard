@@ -12,7 +12,7 @@
 // by a component configuration of the enclosing block configuration,
 // else by a configuration specification of the enclosing declarative
 // part, else by the default binding (the entity of the component's
-// name in the instantiating unit's library, its most recently analyzed
+// name, sema's Result.DefaultEntity, its most recently analyzed
 // architecture). For, if and case generates are unrolled: a for
 // iteration's path is label(index), a chosen if or case alternative
 // with an alternative label adds it (polarity.inv).

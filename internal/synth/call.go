@@ -383,7 +383,7 @@ func (p *proc) enter(x *sema.Decl, e *sema.Expr, args []eval.Value,
 	places []*place,
 ) (*frame, error) {
 	if len(p.frames) > maxFrames {
-		return nil, eval.ErrBudget
+		return nil, errCalls
 	}
 	body := p.ev.Body(x)
 	if body == nil {

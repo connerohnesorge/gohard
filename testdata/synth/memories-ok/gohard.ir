@@ -47,11 +47,11 @@ net $eq$_p6$7_y 1 @1:2838-2871
 net $eq$_p6$8_y 1 @1:2838-2871
 net $eq$_p6$9_y 1 @1:2838-2871
 net $eq$_p6_y 1 @1:2838-2871
-net $mux$_p8$2_y 8
-net $mux$_p8_y 4
+net $mux$_p8$2_y 8 @1:3062-3376
+net $mux$_p8_y 4 @1:3062-3376
 net $not$_p0_y 1 @1:1746-1754
 net $not$_p8_y 8 @1:3212-3249
-net $or$_p8_y 1
+net $or$_p8_y 1 @1:3062-3376
 net $sub$_p6_y 4 @1:2838-2871
 net $sub$_p7_y 4 @1:2975-3012
 net a$rd 8 @1:1889-1926
@@ -178,11 +178,11 @@ cell eq $eq$_p6$6 a=$sub$_p6_y b=4'0101 y=$eq$_p6$6_y scope=_p6 @1:2838-2871
 cell eq $eq$_p6$7 a=$sub$_p6_y b=4'0110 y=$eq$_p6$7_y scope=_p6 @1:2838-2871
 cell eq $eq$_p6$8 a=$sub$_p6_y b=4'0111 y=$eq$_p6$8_y scope=_p6 @1:2838-2871
 cell eq $eq$_p6$9 a=$sub$_p6_y b=4'1000 y=$eq$_p6$9_y scope=_p6 @1:2838-2871
-cell mux $mux$_p8 a=wa b=ra s=$and$_p8_y y=$mux$_p8_y scope=_p8
-cell mux $mux$_p8$2 a=d b=$not$_p8_y s=$and$_p8_y y=$mux$_p8$2_y scope=_p8
+cell mux $mux$_p8 a=wa b=ra s=$and$_p8_y y=$mux$_p8_y scope=_p8 @1:3062-3376
+cell mux $mux$_p8$2 a=d b=$not$_p8_y s=$and$_p8_y y=$mux$_p8$2_y scope=_p8 @1:3062-3376
 cell not $not$_p0 a=we y=$not$_p0_y scope=_p0 @1:1746-1754
 cell not $not$_p8 a=d y=$not$_p8_y scope=_p8 @1:3212-3249
-cell or $or$_p8 a=we b=re y=$or$_p8_y scope=_p8
+cell or $or$_p8 a=we b=re y=$or$_p8_y scope=_p8 @1:3062-3376
 cell sub $sub$_p6 a=4'1111 b=wa y=$sub$_p6_y scope=_p6 @1:2838-2871
 cell sub $sub$_p7 a=4'1111 b=ra y=$sub$_p7_y scope=_p7 @1:2975-3012
 cell mem _p0.m depth=16 width=8 from=declaration scope=_p0 @1:1672-1673

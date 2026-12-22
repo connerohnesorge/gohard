@@ -23,6 +23,12 @@ import (
 var update = flag.Bool("update", false, "rewrite the IR goldens "+
 	"testdata/synth/<name>/gohard.ir")
 
+// Every design runs in a pull request too; only seeds are left to the
+// nightly job (scripts/ci/synth-seeds.sh).
+var seeds = flag.Uint64("synth.seeds", 2, "random runs of each corpus "+
+	"design; half as many NEORV32 programs, 25 times as many random "+
+	"designs; nightly: 16")
+
 const corpusDir = "testdata/synth"
 
 const notHardware = "synth/unsupported: not synthesizable: "
@@ -177,8 +183,9 @@ func TestCorpus(t *testing.T) {
 				t.Fatal(err)
 			}
 			golden(t, name, d)
+			located(t, d)
 			equal, wrong := int64(0), int64(0)
-			for seed := range uint64(4) {
+			for seed := range *seeds {
 				a, err := agree(t, p, d, seed, 150, warmUp)
 				if err != nil {
 					t.Fatalf("seed %d: %v", seed, err)
@@ -200,6 +207,23 @@ func TestCorpus(t *testing.T) {
 	for name := range maps.Keys(rejects) {
 		if !slices.Contains(corpus(t), name) {
 			t.Errorf("no corpus design %s", name)
+		}
+	}
+}
+
+// located checks that every cell and named net has a source span.
+func located(t *testing.T, d *rtl.Design) {
+	t.Helper()
+	for _, m := range d.Modules {
+		for _, c := range m.Cells {
+			if c.Name != "" && len(c.Srcs) == 0 {
+				t.Errorf("%s: cell %s has no source span", m.Name, c.Name)
+			}
+		}
+		for _, n := range m.Nets {
+			if n.Name != "" && n.Name[0] != '$' && len(n.Srcs) == 0 {
+				t.Errorf("%s: net %s has no source span", m.Name, n.Name)
+			}
 		}
 	}
 }

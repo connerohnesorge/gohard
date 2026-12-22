@@ -27,12 +27,19 @@ func (d *deviceFS) WriteFile(_ string, data []byte, _ fs.FileMode) error {
 
 // A device or pipe is written to, never replaced by a plain file.
 func TestWriteAtomicDevice(t *testing.T) {
-	for _, m := range []fs.FileMode{fs.ModeDevice | fs.ModeCharDevice,
-		fs.ModeNamedPipe} {
-		d := &deviceFS{mode: m | 0o666}
-		if err := env.WriteAtomic(d, "null", []byte("x"),
+	for _, c := range []struct {
+		name string
+		mode fs.FileMode
+	}{
+		{"null", fs.ModeDevice | fs.ModeCharDevice},
+		{"pipe", fs.ModeNamedPipe},
+		// What a redirected standard output links to.
+		{"/dev/stdout", 0},
+	} {
+		d := &deviceFS{mode: c.mode | 0o666}
+		if err := env.WriteAtomic(d, c.name, []byte("x"),
 			0); err != nil || d.wrote != "x" {
-			t.Errorf("%v: wrote %q, %v", m, d.wrote, err)
+			t.Errorf("%s: wrote %q, %v", c.name, d.wrote, err)
 		}
 	}
 }

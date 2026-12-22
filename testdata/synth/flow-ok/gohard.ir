@@ -25,12 +25,12 @@ net $add$_p1_y 2 @1:713-724
 net $add$_p2_y 8 @1:3119-3140
 net $add$_p5$2_y 3 @1:3810-3824
 net $add$_p5$3_y 3 @1:3844-3873
-net $and$search$2_y 1
-net $and$search$3_y 1
-net $and$search$4_y 1
-net $and$search$5_y 1
-net $and$search$6_y 1
-net $and$search_y 1
+net $and$search$2_y 1 @1:2324-2824
+net $and$search$3_y 1 @1:2324-2824
+net $and$search$4_y 1 @1:2324-2824
+net $and$search$5_y 1 @1:2324-2824
+net $and$search$6_y 1 @1:2324-2824
+net $and$search_y 1 @1:2324-2824
 net $eq$_p2$2_y 1 @1:3078-3084
 net $eq$_p2$3_y 1 @1:3078-3084
 net $eq$_p2_y 1 @1:3078-3084
@@ -72,16 +72,16 @@ net $mux$_p5$3_y 1 @1:3756-3774
 net $mux$_p5$4_y 1 @1:3756-3774
 net $mux$_p5$5_y 3 @1:3810-3824
 net $mux$_p5_y 1 @1:3756-3774
-net $mux$search$10_y 1
-net $mux$search$2_y 3
-net $mux$search$3_y 4
-net $mux$search$4_y 5
-net $mux$search$5_y 6
-net $mux$search$6_y 7
-net $mux$search$7_y 1
-net $mux$search$8_y 2
-net $mux$search$9_y 3
-net $mux$search_y 2
+net $mux$search$10_y 1 @1:2324-2824
+net $mux$search$2_y 3 @1:2324-2824
+net $mux$search$3_y 4 @1:2324-2824
+net $mux$search$4_y 5 @1:2324-2824
+net $mux$search$5_y 6 @1:2324-2824
+net $mux$search$6_y 7 @1:2324-2824
+net $mux$search$7_y 1 @1:2324-2824
+net $mux$search$8_y 2 @1:2324-2824
+net $mux$search$9_y 3 @1:2324-2824
+net $mux$search_y 2 @1:2324-2824
 net $not$_p0$2_y 1 @1:2183-2197
 net $or$_p0$2_y 1 @1:2287-2302
 net $or$_p0$3_y 1 @1:2287-2302
@@ -152,12 +152,12 @@ cell add $add$_p1$7 a={1'0,$mux$_p1$6_y} b=4'0001 y=$add$_p1$7_y scope=_p1 @1:71
 cell add $add$_p2 a=_p2.a b=d y=$add$_p2_y scope=_p2 @1:3119-3140
 cell add $add$_p5$2 a=req[7:5] b=3'001 y=$add$_p5$2_y scope=_p5 @1:3810-3824
 cell add $add$_p5$3 a=pipe[7:5] b=3'001 y=$add$_p5$3_y scope=_p5 @1:3844-3873
-cell and $and$search a=d[7] b=$not$_p0$2_y y=$and$search_y scope=search
-cell and $and$search$2 a=req[0] b=d[1] y=$and$search$2_y scope=search
-cell and $and$search$3 a=req[0] b=d[2] y=$and$search$3_y scope=search
-cell and $and$search$4 a=req[0] b=d[3] y=$and$search$4_y scope=search
-cell and $and$search$5 a=req[0] b=d[4] y=$and$search$5_y scope=search
-cell and $and$search$6 a=req[0] b=d[5] y=$and$search$6_y scope=search
+cell and $and$search a=d[7] b=$not$_p0$2_y y=$and$search_y scope=search @1:2324-2824
+cell and $and$search$2 a=req[0] b=d[1] y=$and$search$2_y scope=search @1:2324-2824
+cell and $and$search$3 a=req[0] b=d[2] y=$and$search$3_y scope=search @1:2324-2824
+cell and $and$search$4 a=req[0] b=d[3] y=$and$search$4_y scope=search @1:2324-2824
+cell and $and$search$5 a=req[0] b=d[4] y=$and$search$5_y scope=search @1:2324-2824
+cell and $and$search$6 a=req[0] b=d[5] y=$and$search$6_y scope=search @1:2324-2824
 cell dff $dff$_p2.a clk=clk d=$mux$_p2_y en=$or$_p2$2_y srst=rst value=8'00000000 init=8'00000000 from=reset y=_p2.a scope=_p2 @1:3007-3008
 cell dff $dff$acc clk=clk d=$mux$_p2$4_y y=acc scope=_p2 @1:3260-3263
 cell dff $dff$pipe clk=clk d={req,pipe[23:8]} srst=rst value=24'000000000000000000000000 init=24'000xxxxx000xxxxx000xxxxx from=declaration y=pipe scope=_p2 @1:2959-2963
@@ -202,16 +202,16 @@ cell mux $mux$_p5$2 a=$shiftx$_p5_y[2] b=req[0] s=$eq$_p5$2_y y=$mux$_p5$2_y sco
 cell mux $mux$_p5$3 a=$shiftx$_p5_y[1] b=req[0] s=$eq$_p5$3_y y=$mux$_p5$3_y scope=_p5 @1:3756-3774
 cell mux $mux$_p5$4 a=$shiftx$_p5_y[0] b=req[0] s=$eq$_p5$4_y y=$mux$_p5$4_y scope=_p5 @1:3756-3774
 cell mux $mux$_p5$5 a=$add$_p5$2_y b=3'000 s=$eq$_p5$5_y y=$mux$_p5$5_y scope=_p5 @1:3810-3824
-cell mux $mux$search a={d[6],$and$search_y} b=2'00 s=d[5] y=$mux$search_y scope=search
-cell mux $mux$search$10 a=$and$search$6_y b=req[0] s=d[4] y=$mux$search$10_y scope=search
-cell mux $mux$search$2 a={d[5],$mux$search_y} b=3'000 s=d[4] y=$mux$search$2_y scope=search
-cell mux $mux$search$3 a={d[4],$mux$search$2_y} b=4'0000 s=d[3] y=$mux$search$3_y scope=search
-cell mux $mux$search$4 a={d[3],$mux$search$3_y} b=5'00000 s=d[2] y=$mux$search$4_y scope=search
-cell mux $mux$search$5 a={d[2],$mux$search$4_y} b=6'000000 s=d[1] y=$mux$search$5_y scope=search
-cell mux $mux$search$6 a={d[1],$mux$search$5_y} b=7'0000000 s=d[0] y=$mux$search$6_y scope=search
-cell mux $mux$search$7 a=$and$search$4_y b=req[0] s=d[2] y=$mux$search$7_y scope=search
-cell mux $mux$search$8 a={$mux$search$7_y,$and$search$3_y} b={req[0],req[0]} s=d[1] y=$mux$search$8_y scope=search
-cell mux $mux$search$9 a={$mux$search$8_y,$and$search$2_y} b={req[0],req[0],req[0]} s=d[0] y=$mux$search$9_y scope=search
+cell mux $mux$search a={d[6],$and$search_y} b=2'00 s=d[5] y=$mux$search_y scope=search @1:2324-2824
+cell mux $mux$search$10 a=$and$search$6_y b=req[0] s=d[4] y=$mux$search$10_y scope=search @1:2324-2824
+cell mux $mux$search$2 a={d[5],$mux$search_y} b=3'000 s=d[4] y=$mux$search$2_y scope=search @1:2324-2824
+cell mux $mux$search$3 a={d[4],$mux$search$2_y} b=4'0000 s=d[3] y=$mux$search$3_y scope=search @1:2324-2824
+cell mux $mux$search$4 a={d[3],$mux$search$3_y} b=5'00000 s=d[2] y=$mux$search$4_y scope=search @1:2324-2824
+cell mux $mux$search$5 a={d[2],$mux$search$4_y} b=6'000000 s=d[1] y=$mux$search$5_y scope=search @1:2324-2824
+cell mux $mux$search$6 a={d[1],$mux$search$5_y} b=7'0000000 s=d[0] y=$mux$search$6_y scope=search @1:2324-2824
+cell mux $mux$search$7 a=$and$search$4_y b=req[0] s=d[2] y=$mux$search$7_y scope=search @1:2324-2824
+cell mux $mux$search$8 a={$mux$search$7_y,$and$search$3_y} b={req[0],req[0]} s=d[1] y=$mux$search$8_y scope=search @1:2324-2824
+cell mux $mux$search$9 a={$mux$search$8_y,$and$search$2_y} b={req[0],req[0],req[0]} s=d[0] y=$mux$search$9_y scope=search @1:2324-2824
 cell not $not$_p0$2 a=d[6] y=$not$_p0$2_y scope=_p0 @1:2183-2197
 cell or $or$_p0 a=d[0] b=d[1] y=$or$_p0_y scope=_p0 @1:2287-2302
 cell or $or$_p0$2 a=d[2] b=$or$_p0_y y=$or$_p0$2_y scope=_p0 @1:2287-2302
