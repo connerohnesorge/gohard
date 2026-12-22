@@ -2,4 +2,7 @@
 # ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict differs
 shows same.imod same.irem
+patched a ror n -> a
+patched abs i -> 0
+patched i ** 2 -> 0
 harness 62b6488a419e554f450014a4a533b59a461eaef73e351f1869f31c56ece4ec2e

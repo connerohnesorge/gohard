@@ -102,6 +102,7 @@ type equivResult struct {
 	gohard  string   // the error of a rejected design
 	ghdl    string   // what GHDL says to a rejected design
 	shows   string   // the assertions a counterexample breaks
+	patched []string // equivDesign.patches: what was not compared
 }
 
 func (r equivResult) text(versions string) []byte {
@@ -119,6 +120,9 @@ func (r equivResult) text(versions string) []byte {
 	line("ghdl", r.ghdl)
 	for _, u := range r.uncut {
 		line("uncut", u)
+	}
+	for _, u := range r.patched {
+		line("patched", u)
 	}
 	line("harness", r.harness)
 	return b.Bytes()
@@ -139,6 +143,8 @@ func parseEquiv(data []byte) equivResult {
 			r.harness = v
 		case "uncut":
 			r.uncut = append(r.uncut, v)
+		case "patched":
+			r.patched = append(r.patched, v)
 		case "gohard":
 			r.gohard = v
 		case "ghdl":
@@ -164,8 +170,8 @@ func (e *equivDesign) check(r equivResult, gap [2]string) []string {
 	verdict, _, _ := strings.Cut(r.verdict, " ")
 	switch verdict {
 	case "proven", "inductive", "bounded":
-		if !strings.HasPrefix(r.fault, "refuted: ") {
-			bad("no fault is refuted: %q", r.fault)
+		if e.bad == nil || r.fault != "refuted: "+e.fault {
+			bad("no fault is refuted, or another one: %q", r.fault)
 		}
 		if verdict == "inductive" != e.cuts && verdict != "bounded" {
 			bad("%s is not what the proof can show", verdict)
@@ -187,10 +193,33 @@ func (e *equivDesign) check(r equivResult, gap [2]string) []string {
 	if verdict == "rejected" != (e.d == nil) {
 		bad("%s, but now it is not so: %s equiv", verdict, rerun)
 	}
+	if verdict == "bounded" && r.verdict != e.bounded() {
+		bad("%q, want %q", r.verdict, e.bounded())
+	}
+	if !slices.Equal(r.patched, e.patches()) {
+		bad("patched %q, want %q", r.patched, e.patches())
+	}
 	if e.d == nil && (r.gohard != e.why || r.ghdl == "") {
 		bad("rejected with %q, recorded %q", e.why, r.gohard)
 	}
 	return probs
+}
+
+func (e *equivDesign) bounded() string {
+	return fmt.Sprintf("bounded to %d steps", e.depth)
+}
+
+// patches says what the text of both tools has in place of the design's:
+// no verdict is about that.
+func (e *equivDesign) patches() []string {
+	var out []string
+	one := func(s string) string {
+		return strings.Join(strings.Fields(s), " ")
+	}
+	for i := 0; i < len(e.patch); i += 2 {
+		out = append(out, one(e.patch[i])+" -> "+one(e.patch[i+1]))
+	}
+	return out
 }
 
 // equivHarness is what the tools read, but for GHDL's netlist.
@@ -421,7 +450,7 @@ func (e *equivDesign) record(x *ctx, tl *toolset) ([]byte, error) {
 			return nil, err
 		}
 	}
-	r.uncut, r.harness = h.uncut, h.hash()
+	r.uncut, r.harness, r.patched = h.uncut, h.hash(), e.patches()
 	run := func(sby, gate string) (string, string, error) {
 		b, err := os.ReadFile(filepath.Join(w.dir, gate))
 		if err != nil {
@@ -484,7 +513,7 @@ func (e *equivDesign) record(x *ctx, tl *toolset) ([]byte, error) {
 		}
 		switch verdict {
 		case "PASS":
-			r.verdict = fmt.Sprintf("bounded to %d steps", e.depth)
+			r.verdict = e.bounded()
 		case "FAIL":
 			r.verdict, r.shows = "differs", shows
 		default:

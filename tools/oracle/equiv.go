@@ -40,6 +40,9 @@ import (
 //	undecided   nothing was shown; also in gaps.txt
 //	rejected    GoHard has no netlist, for the reason that is recorded
 //
+// Where a design is patched because GHDL cannot synthesize a part of it,
+// the recording lists what was replaced: the verdict is not about it.
+//
 // A verdict of a proof counts only beside that of the same harness for
 // GoHard's netlist with a fault, which must be refuted.
 
@@ -78,7 +81,9 @@ type equivCase struct {
 
 // equivSpecial are the corpus designs that need more than the default.
 var equivSpecial = map[string]equivCase{
-	"counters-ok": {verilog: true},
+	// Its sum starts unknown and stays so in VHDL. Only an induction,
+	// which gives it a value, compares its adder.
+	"counters-ok": {verilog: true, cuts: true},
 	"flow-ok":     {verilog: true},
 	// GHDL makes a latch of the register held, which loads itself.
 	"fsm-states":   {ghdl: "--latches", instants: true},

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -8,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
 )
 
 func equivFor(t *testing.T, name string) (*equivDesign, equivResult,
@@ -47,6 +50,15 @@ func TestEquivCheck(t *testing.T) {
 		) {
 			r.fault = "NOT REFUTED (PASS): x"
 		}, "no fault is refuted"},
+		{"fsm-ok", "another fault", func(r *equivResult, _ *[2]string) {
+			r.fault = "refuted: x"
+		}, "or another one"},
+		{"operators", "as recorded", nil, ""},
+		{"operators", "silent patch", func(r *equivResult,
+			_ *[2]string,
+		) {
+			r.patched = r.patched[1:]
+		}, "abs i -> 0"},
 		{"fsm-ok", "gap closed", func(_ *equivResult, g *[2]string) {
 			*g = why
 		}, "remove it from gaps.txt"},
@@ -66,6 +78,9 @@ func TestEquivCheck(t *testing.T) {
 		{"fsm-ok", "bounded", func(r *equivResult, _ *[2]string) {
 			r.verdict = "bounded to 30 steps"
 		}, ""},
+		{"fsm-ok", "bounded less", func(r *equivResult, _ *[2]string) {
+			r.verdict = "bounded to 3 steps"
+		}, "want \"bounded to 30 steps\""},
 		{"fsm-ok", "wrong proof", func(r *equivResult, _ *[2]string) {
 			r.verdict = "inductive"
 		}, "not what the proof can show"},
@@ -99,7 +114,8 @@ func TestEquivCheck(t *testing.T) {
 func TestEquivResult(t *testing.T) {
 	r := equivResult{verdict: "inductive", fault: "refuted: a b",
 		harness: "12", uncut: []string{"a", "b[1]"}, gohard: "x: y",
-		ghdl: "accepts", shows: "same.q"}
+		ghdl: "accepts", shows: "same.q",
+		patched: []string{"a ror n -> a"}}
 	if got := parseEquiv(r.text("# v\n")); !reflect.DeepEqual(got, r) {
 		t.Errorf("%+v, want %+v", got, r)
 	}
@@ -253,4 +269,80 @@ func TestEquivNoStrays(t *testing.T) {
 	if len(fs) != len(want) {
 		t.Errorf("%d files, want %d", len(fs), len(want))
 	}
+}
+
+// TestEquivKnown: a proof without cuts allows everything where GHDL's
+// netlist is x, so it says nothing of an output that never has a value.
+// GHDL's x are those of the VHDL, as GoHard's are.
+func TestEquivKnown(t *testing.T) {
+	x := &ctx{root: repoRoot(t), plans: map[string]any{}}
+	cs, err := equivCases(x)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, c := range cs {
+		if c.neorv32 != "" || c.cuts {
+			continue
+		}
+		e, err := loadEquiv(x, c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if e.d == nil {
+			continue
+		}
+		n++
+		if u := neverKnown(t, e.d); len(u) > 0 {
+			t.Errorf("%s: never known: %q", c.name, u)
+		}
+	}
+	if n < 25 {
+		t.Errorf("only %d designs", n)
+	}
+	c := equivSpecial["counters-ok"]
+	c.name = "counters-ok"
+	e, err := loadEquiv(x, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u := neverKnown(t, e.d); len(u) != 8 || u[0] != "sum[0]" {
+		t.Errorf("counters-ok: never known: %q", u)
+	}
+}
+
+// neverKnown returns the output bits that random inputs give no value.
+func neverKnown(t *testing.T, d *rtl.Design) []string {
+	t.Helper()
+	p, err := cycle.Compile(d, d.Top, cycle.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, top, r := p.New(), p.Module(), rtltest.NewRand(1)
+	known := map[string]bool{}
+	var out []string
+	for i := range 400 {
+		for _, x := range top.Ports {
+			if n := top.Net(x.Net); x.Dir == rtl.In {
+				m.Set(x.Net, r.Const(n.Width, "01"))
+			}
+		}
+		if err := m.Settle(); err != nil {
+			t.Fatal(err)
+		}
+		for _, x := range top.Ports {
+			if x.Dir != rtl.Out {
+				continue
+			}
+			v := m.Get(x.Net)
+			for k := range top.Net(x.Net).Width {
+				b := fmt.Sprintf("%s[%d]", top.Net(x.Net).Name, k)
+				known[b] = known[b] || v.Bit(k) != rtl.X
+				if i == 399 && !known[b] {
+					out = append(out, b)
+				}
+			}
+		}
+	}
+	return out
 }
