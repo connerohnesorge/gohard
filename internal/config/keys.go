@@ -328,8 +328,12 @@ var keys = []Key{
 			"visible one (NVC in every mode; GHDL always requires the "+
 			"signature); a component instantiation may name an entity "+
 			"without the reserved word `entity` (neither GHDL nor NVC "+
-			"accepts this). Only the shared variable rule is reported; "+
-			"the others are accepted silently.",
+			"accepts this); the range of a signal and that of the "+
+			"port it is associated with need not fit, reported as a "+
+			"`sema/relaxed` warning, and the simulator checks the "+
+			"values instead (NVC in every mode, without a check of the "+
+			"values; GHDL never accepts it). The other rules are "+
+			"accepted silently.",
 		func(c *Config) *bool { return &c.Lenient }),
 	boolKey("psl.comments", "false",
 		"Parse `-- psl` comment lines as PSL.",

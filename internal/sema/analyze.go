@@ -108,6 +108,9 @@ type Result struct {
 	refsOf map[*Decl][]Ref // lookup only; the bundle's
 	// refs indexes a project result's references on first use.
 	refs *refIndex `codec:"-"`
+	// Lenient says that the analysis ran under `lenient: true`: the
+	// checks of the elaborated design relax their rules too.
+	Lenient bool `codec:"-"`
 	// inc is what a later analysis needs to reuse this one (incr.go);
 	// nil for the bundle.
 	inc *incState `codec:"-"`
@@ -499,7 +502,7 @@ func (s *session) result() *Result {
 	r := &Result{
 		Standard: s.std, Files: s.files, Units: s.units,
 		Libraries: s.libOrder, Bundle: s.base, libs: s.libs,
-		byPath: map[string]*File{},
+		byPath: map[string]*File{}, Lenient: s.cfg.Lenient,
 	}
 	for _, f := range s.files {
 		r.byPath[f.Path] = f
