@@ -43,6 +43,9 @@ type Options struct {
 	// Constraints are .pcf, .lpf, .cst or .sdc files, as the family
 	// wants them.
 	Constraints []File
+	// Config is gohard.yaml, for the record only: a build is stale when
+	// it changed.
+	Config []File
 	// AllowUnconstrained lets nextpnr choose pins (iCE40 and ECP5).
 	AllowUnconstrained bool
 	Seed               int
@@ -52,12 +55,17 @@ type Options struct {
 	// FreqMHz, when positive, is the target frequency of clocks without
 	// a constraint of their own.
 	FreqMHz float64
+	// Incremental starts place and route from the build that is in the
+	// target folder (incremental.go).
+	Incremental bool
 	// Timeout bounds each program run.
 	Timeout time.Duration
 	// Top is the top-level entity.
 	Top string
 	// Signals place netlist names that carry no source location.
 	Signals []Signal
+	// Instances are the instances the cells are counted for.
+	Instances []Instance
 	// Log, when set, is told what runs.
 	Log func(format string, args ...any)
 }
@@ -155,10 +163,9 @@ func (f *flow) run(ctx context.Context) (*Record, []diag.Diagnostic,
 		Top: f.Top, Generics: append([]string{}, plan.Generics...),
 		Part: Describe(f.Part), Frontend: f.Frontend.Name(), Seed: f.Seed,
 		Threads: f.Threads, Inputs: []Input{}}
-	for _, in := range append(slices.Clone(plan.Inputs),
-		f.Constraints...) {
-		rec.Inputs = append(rec.Inputs, Input{Path: in.Path,
-			Role: in.Role, Library: in.Library, SHA256: hash(in.Data)})
+	for _, in := range slices.Concat(plan.Inputs, f.Constraints,
+		f.Config) {
+		rec.Inputs = append(rec.Inputs, NewInput(in))
 	}
 	if err := f.mappedTop(plan); err != nil {
 		return nil, nil, err
@@ -167,6 +174,19 @@ func (f *flow) run(ctx context.Context) (*Record, []diag.Diagnostic,
 	rec.Tools, ds, err = f.findTools(ctx, plan)
 	if err != nil {
 		return nil, ds, err
+	}
+	release, err := f.claim()
+	if err != nil {
+		return nil, ds, err
+	}
+	defer release()
+	var lock []byte
+	if f.Incremental {
+		var why string
+		lock, rec.Incremental, why = f.base()
+		if why != "" {
+			rec.Incremental = &Incremental{Full: why}
+		}
 	}
 	if err := f.prepare(plan); err != nil {
 		return nil, ds, err
@@ -186,7 +206,7 @@ func (f *flow) run(ctx context.Context) (*Record, []diag.Diagnostic,
 			return nil, ds, err
 		}
 	}
-	res, err := f.step(ctx, f.place(netlist, pins))
+	res, err := f.implement(ctx, f.place(netlist, pins), lock, rec)
 	if err != nil {
 		return nil, ds, err
 	}
@@ -303,7 +323,8 @@ func (f *flow) findTools(ctx context.Context, plan Plan) ([]Tool,
 // family, since a target may be built for another part. The record goes
 // first: what is left when a removal fails has none.
 var results = []string{RecordFile, "design.v", "design.il",
-	"netlist.json", "placed.json", "report.json", "design.asc",
+	"netlist.json", "lock.txt", "lock_place.py", "lock_route.py",
+	"placed.json", "report.json", "design.asc",
 	"design.config", "design.bin", "design.bit", "design.fs",
 	"ghdl.log", "yosys.log", "nextpnr.log", "pack.log"}
 
@@ -397,6 +418,41 @@ func (f *flow) place(netlist, pins string) Step {
 		s.Outputs = append(s.Outputs, routed)
 	}
 	return s
+}
+
+// implement runs nextpnr, from the build before if there is a lock, and
+// once more without one if that fails: a change can leave no way to
+// place or to route the rest.
+func (f *flow) implement(ctx context.Context, s Step, lock []byte,
+	rec *Record,
+) (env.Result, error) {
+	if lock != nil {
+		opts, err := f.lock(lock)
+		if err != nil {
+			return env.Result{}, err
+		}
+		locked := s
+		locked.Args = append(slices.Clone(s.Args), opts...)
+		n := len(f.commands)
+		res, err := f.step(ctx, locked)
+		msg, ok := failure(err)
+		if err == nil {
+			if msg, err = f.misrouted(); err != nil {
+				return res, err
+			}
+			if msg == "" {
+				rec.Incremental.kept(append(slices.Clone(res.Stdout),
+					res.Stderr...))
+				return res, nil
+			}
+		} else if !ok {
+			return res, err
+		}
+		f.Log("incremental run failed, running in full: %s", msg)
+		rec.Incremental.Full = msg
+		f.commands = f.commands[:n]
+	}
+	return f.step(ctx, s)
 }
 
 func (f *flow) packer() Step {
@@ -590,6 +646,8 @@ func (f *flow) finish(rec *Record, netlist string) ([]diag.Diagnostic,
 	rec.Utilization = rep.utilization()
 	rec.Clocks = rep.clocks(loc)
 	rec.CriticalPaths = rep.paths(loc)
+	rec.Instances = nl.instances(rec.Top, f.Instances)
+	rec.Late, rec.Signals = rep.registers(loc, rec.CriticalPaths)
 	data, err := Marshal(rec)
 	if err != nil {
 		return nil, err

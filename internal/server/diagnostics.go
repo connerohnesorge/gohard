@@ -1,6 +1,9 @@
 package server
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
 // startDiagnostics replaces the running diagnostics with a check of
 // the latest snapshot. The older run is dropped unpublished.
@@ -47,8 +50,11 @@ func (s *State) publishAll(o *out) {
 			continue
 		}
 		for _, dg := range fd.Diagnostics {
-			byURI[d.URI] = append(byURI[d.URI],
-				s.toLSPDiagnostic(d.index, dg))
+			l := s.toLSPDiagnostic(d.index, dg)
+			if strings.HasPrefix(string(dg.Code), "impl/") {
+				l.Source = "gohard-impl" // of an earlier run (#87)
+			}
+			byURI[d.URI] = append(byURI[d.URI], l)
 		}
 	}
 	sim := s.simDiagnostics()

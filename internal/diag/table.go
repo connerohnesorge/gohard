@@ -36,6 +36,10 @@ const (
 	PleaseReport = "report"
 )
 
+// OnPath is the variant of ImplTiming for the source line where the
+// critical path starts (#87).
+const OnPath = "path"
+
 // Diagnostic codes. Keep each group sorted; the table below is the source
 // of truth for severity, class and wording.
 const (
@@ -181,6 +185,7 @@ const (
 	LibsUnreadable Code = "libs/unreadable"
 
 	// impl: the open FPGA flow of `gohard impl` (#84).
+	ImplLateRegister  Code = "impl/late-register"
 	ImplRejected      Code = "impl/rejected"
 	ImplTimeout       Code = "impl/timeout"
 	ImplTiming        Code = "impl/timing-failed"
@@ -455,6 +460,14 @@ var table = []Info{
 		Message: "cannot write formatted file: {reason}",
 	},
 	{
+		Code: ImplLateRegister, Severity: Warning, Class: Design,
+		Owner: 87,
+		Summary: "the last implementation has a register that gets " +
+			"its data too late",
+		Message: "{register} gets its data {time} ns too late for " +
+			"clock {clock} of target {target}",
+	},
+	{
 		Code: ImplRejected, Severity: Error, Class: Design, Owner: 84,
 		Summary: "an FPGA tool rejected the design or its constraints",
 		Message: "{tool}: {message}",
@@ -470,6 +483,12 @@ var table = []Info{
 		Summary: "a clock misses its constraint after routing",
 		Message: "clock {clock} reaches {achieved} MHz, below its " +
 			"constraint of {constraint} MHz",
+		Variants: []Variant{{
+			Name: OnPath,
+			Message: "the critical path of clock {clock} reaches " +
+				"{achieved} MHz, below its constraint of " +
+				"{constraint} MHz",
+		}},
 	},
 	{
 		Code: ImplToolFailed, Severity: Error, Class: Tool, Owner: 84,

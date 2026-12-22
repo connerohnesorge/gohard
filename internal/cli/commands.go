@@ -213,6 +213,11 @@ var commands = []Command{
 				Usage: "set a generic of the top-level entity",
 			},
 			{
+				Name: "incremental", Kind: Bool,
+				Usage: "keep the places and wires of the build " +
+					"before where the netlist did not change",
+			},
+			{
 				Name: "netlist", Kind: String, Value: "FILE",
 				Usage: "build a netlist instead of the VHDL: RTLIL " +
 					"(.il), or mapped Yosys JSON (.json)",
@@ -221,6 +226,11 @@ var commands = []Command{
 				Name: "part", Kind: String, Value: "NAME",
 				Usage: "the device, such as ice40-up5k-sg48 " +
 					"(default: the target's)",
+			},
+			{
+				Name: "reports", Kind: Strings, Value: "FILE",
+				Usage: "make the record from reports that Quartus " +
+					"or Gowin EDA wrote, and run nothing",
 			},
 			{
 				Name: "seed", Kind: Int, Value: "N", Default: "1",
@@ -267,7 +277,8 @@ var commands = []Command{
 				Name: "version", Kind: Strings,
 				Value: "[TOOL=]VERSION",
 				Usage: "pick the version of a tool installed more " +
-					"than once (vivado, quartus, diamond)",
+					"than once (vivado, quartus, diamond, radiant, " +
+					"libero, gowin)",
 			},
 			{
 				Name: "write", Kind: Bool,

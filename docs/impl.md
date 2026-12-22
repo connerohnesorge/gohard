@@ -76,8 +76,11 @@ switch for Gowin.
 ## Results
 
 `.gohard/impl/<target>/` holds everything; `<target>` is the name of the
-target, or the part without one. A run first removes the earlier results, so a folder with a
-record belongs to the build the record describes.
+target, or the part without one. A run first removes the earlier
+results, so a folder with a record belongs to the build the record
+describes. A second run for the same target stops at once with exit code
+2 while the first one builds. A run that was killed leaves a file
+`.running-*`, which the next one asks you to remove.
 
 | File | Contents |
 | --- | --- |
@@ -90,6 +93,53 @@ Exit codes: 0 built; 1 the design does not fit, has a constraint error
 or misses its timing (`impl/rejected`, `impl/unconstrained`,
 `impl/timing-failed`); 2 a program is missing, crashed or ran past
 `--timeout` (`impl/tool-missing`, `impl/tool-failed`, `impl/timeout`).
+
+## Incremental builds
+
+    gohard impl --target icebreaker --incremental
+
+starts place and route from the build before, in the folder of the target
+(#89, iCE40 and ECP5). Synthesis always runs in full. A cell with the same
+name and type goes back to its place, unless it is next to a new cell on a
+small net, and the wires between two such cells are used again. A carry
+chain or a shared tile goes back whole or not at all.
+
+nextpnr has no option for this. GoHard hands it two Python programs
+(`lock_place.py`, `lock_route.py`, `lock.txt`) with `--pre-place` and
+`--pre-route`. They choose places and wires only, and the netlist is that
+of a full build. nextpnr does not check a wire it is given, so the
+programs ask it for each step whether it is free, and GoHard looks
+through the routed design for a wire that goes through a used LUT or to
+the wrong input of one.
+
+The build is a full one, and `incremental.full` in the record says why,
+when there is no build before or it was for another part or seed, when more than
+30 % of the cells would move, or when nextpnr finds no way to place or
+route the rest. The result depends on the build before, so for equal bytes
+build in full. Do that for a release too.
+
+`tools/implbench` measures it with 21 one-line edits of the designs in
+`testdata/fpga`, on a shared machine with 4 virtual CPUs and a load of 8
+to 34 (nextpnr 0.11.1, one thread, seed 1):
+
+| | iCE40 HX8K, 55 % full, 12 edits | ECP5 25F, 42 % full, 4 edits |
+| --- | --- | --- |
+| built from the build before | 7 | 2 |
+| nextpnr then | 8 to 20 s, 6.6 to 9.9 s of CPU time (full: 36 s, about 18 s of CPU time) | 13 and 21 s, 11 and 12 s of CPU time (full: 108 s) |
+| `gohard impl` then | 19 to 47 s (full: 28 to 54 s) | 40 and 50 s (full: 125 and 195 s) |
+| fmax lost against a full build | -1.2 to 4.4 % | -1.7 and 0.5 % |
+
+* All 21 iCE40 bitstreams did what the simulator says for at least 5000
+  cycles, and nextpnr gave the same bytes when run again.
+* **Nothing has checked that an incremental ECP5 bitstream works.** No
+  decoder reads it; only the placed netlist, which does not show a wrong
+  wire, was compared with that of a full build. `gohard impl` says so in
+  its last line.
+* The other edits changed too much and were built in full. Subtracting in
+  each lane, for one, renames 559 of 4737 cells, and with their neighbours
+  that is more than 30 %.
+* A design of a few hundred cells is built faster in full: loading the
+  names of the wires alone takes seconds on a UP5K or HX8K.
 
 ## The implementation record
 
@@ -105,8 +155,9 @@ it. The Go type is `impl.Record`.
 | `target`, `top`, `generics` | name of the target in `gohard.yaml` (or of the folder), top entity, `NAME=VALUE` overrides |
 | `part` | `name`, `family` (`ice40`, `ecp5`, `gowin`), `device`, `package`, and `speed` and `chip` where they apply |
 | `frontend`, `seed`, `threads` | how it was built |
-| `inputs` | `path`, `role` (such as `vhdl`, `constraints`), `library`, `sha256` of each input; the record is stale when one differs |
+| `inputs` | `path`, `role` (such as `vhdl`, `constraints`, `config` for `gohard.yaml`), `library`, `sha256` of each input (of an empty file if there is no `gohard.yaml`); the record is stale when one differs |
 | `tools`, `commands` | name and reported version of each program; each command line |
+| `incremental` | with `--incremental` only: `base` (the `placed_sha256` of the build before), `cells_kept` of `cells`, `arcs_kept` of `arcs`, or `full`, why nothing was kept |
 | `bitstream` | `path` in this folder, `size`, `sha256` |
 | `netlist_sha256`, `report_sha256`, `placed_sha256` | hashes of the normalized files |
 | `placement_sha256` | hash of only where each cell was placed |
@@ -114,17 +165,75 @@ it. The Go type is `impl.Record`.
 | `cells` | `type` and `count` of the mapped cells |
 | `utilization` | `bel`, `used`, `available` per device resource |
 | `clocks` | `net`, `signal` (the VHDL name, or empty), `achieved_mhz`, `constraint_mhz` (nextpnr's 12 MHz when nothing sets it), `met` |
-| `critical_paths` | `from`, `to`, `delay_ns` and `hops` |
+| `critical_paths` | `from` and `to` (clock edges), `delay_ns`, `hops`; `clock`, `required_ns` and `slack_ns` when one constrained clock launches and captures the path; `start` and `end`, its registers |
+| `late_registers` | the registers that get their data too late, the worst first: a register, `clock`, `bits` (how many are late), `slack_ns` |
+| `instances` | `path`, `entity` and the `cells` in and below each instance; `partial` when cells of the netlist do not name their instance |
+| `signals` | each signal that is still a net: its path, `span` (the declaration), `fanout` of the widest bit, and `slack_ns` of a register |
+
+This is the list of critical paths for other programs too: a register has
+`cell`, `net`, `signal` (the hierarchical path of the VHDL signal below
+the top, or empty) and `spans`. The slack of `late_registers` and
+`signals` leaves out the setup time of the register, which nextpnr
+reports for the critical paths only.
+[Editors](editors.md#place-and-route) show all of it on the VHDL.
 
 A hop has `type` (`clk-to-q`, `source`, `routing`, `logic`, `setup`),
 `delay_ns`, `from` and `to` (`cell`, `port`, `x`, `y`), the `net` of a
-routing hop, and `spans`: the VHDL places it comes from (`path`,
+routing hop, `signal` (the VHDL signal that is named after) and `spans`: the VHDL places it comes from (`path`,
 one-based `line` and `column`, and an exclusive end when the tool gives
 one). `approximate` marks spans found by matching a net name to a
 signal, because the tools gave no source location.
 
 Normalized means: the install folder of Yosys, its version banner and
 nextpnr's thread count are taken out. The files on disk are unchanged.
+
+## Reports of other tools
+
+GoHard starts no vendor tool, but it reads what your own build with one
+left behind (#90):
+
+    gohard impl --reports output_files/top.sta.rpt \
+        --reports output_files/top.fit.rpt
+    gohard impl --reports impl/pnr/top_tr_content.html \
+        --reports impl/pnr/top.rpt.html
+
+This runs nothing and changes no file of the tool. It reads the VHDL for
+the names in the reports and writes a record to `.gohard/impl/quartus/`
+or `.gohard/impl/gowin/`, or the folder `--target` names, which
+[editors](editors.md#place-and-route) show like that of a build. Do it
+again after each build. `--top` names the top entity when there are
+several; the options that steer a build are refused.
+
+| Tool | File | What is read |
+| --- | --- | --- |
+| Quartus Prime | `NAME.sta.rpt` | clocks, the lowest fmax of all delay models, setup paths |
+| | a `.rpt` file from `report_timing -setup -detail full_path` | the steps of those paths |
+| | `NAME.fit.rpt` | use of the device; LUTs, registers, block RAMs and DSP blocks of each instance |
+| Gowin EDA | `NAME_tr_content.html` | fmax of each clock, setup paths and their steps |
+| | `NAME.rpt.html` | use of the device |
+
+Compared with the record of a build:
+
+* **The readers were never tried on files of the real tools.** They were
+  written from public documentation (Gowin SUG940 and SUG100, the
+  Quartus handbook, published example reports) and are tested with
+  synthetic reports in `testdata/reports`. A report they cannot make
+  sense of is an error; a table they do not find is left out. Please
+  report either.
+* Reports for two devices, or a Quartus fitter report of another top, are
+  refused. A number with a decimal comma is not read.
+* Every VHDL place is `approximate`. The reports give the names of cells,
+  not of source lines; a register is matched to the signal it is named
+  after. LUTs with invented names have no place.
+* `late_registers` has only what is in the report: Quartus and Gowin list
+  a limited number of paths. Slacks include the setup time.
+* `signals`, `ports`, `commands`, `bitstream` and the hashes are empty.
+  An input of role `report` is a file that was read.
+* A source written after the reports has an empty `sha256`, and the
+  record is shown as stale. A source that was edited while the tool ran
+  is not noticed.
+
+Vivado, Radiant, Diamond and Libero reports are not read.
 
 ## Does the design run?
 

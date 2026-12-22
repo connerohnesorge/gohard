@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -51,6 +52,12 @@ func runImpl(inv *Invocation) Result {
 		return Result{Report: r}
 	}
 	o.Root = l.Root
+	o.Config = []impl.File{{Path: config.FileName, Data: l.Source,
+		Role: impl.RoleConfig}}
+	if inv.IsSet("reports") {
+		implReports(inv, r, l, cwd, o)
+		return Result{Report: r}
+	}
 	t, problem := implTarget(inv, r, l, &o)
 	if problem != "" {
 		r.Diagnostics = append(r.Diagnostics, newUsage(problem))
@@ -123,6 +130,7 @@ var genericName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*=`)
 func implOptions(inv *Invocation) (o impl.Options, problem string) {
 	o = impl.Options{Env: inv.Env, Gohard: Version, Log: inv.Logf,
 		Seed:               inv.Int("seed"),
+		Incremental:        inv.Bool("incremental"),
 		AllowUnconstrained: inv.Bool("allow-unconstrained")}
 	var err error
 	if p := inv.String("part"); p != "" {
@@ -152,6 +160,15 @@ func implOptions(inv *Invocation) (o impl.Options, problem string) {
 		if !genericName.MatchString(g) {
 			return o, "--generic must be NAME=VALUE, not " +
 				strconv.Quote(g)
+		}
+	}
+	if inv.IsSet("reports") {
+		for _, n := range []string{"allow-unconstrained", "chip",
+			"constraints", "freq", "frontend", "generic",
+			"incremental", "netlist", "part", "seed", "timeout"} {
+			if inv.IsSet(n) {
+				return o, "--reports runs no tool: it takes no --" + n
+			}
 		}
 	}
 	if n := inv.String("netlist"); n != "" {
@@ -262,6 +279,16 @@ func implTarget(inv *Invocation, r *diag.Report, l config.Loaded,
 func implVHDL(inv *Invocation, r *diag.Report, l config.Loaded,
 	cwd string, t *target.Target, o *impl.Options,
 ) {
+	if cfg, res := implAnalyze(inv, r, l, cwd); res != nil {
+		implDesign(inv, r, cfg, res, t, o)
+	}
+}
+
+// implAnalyze is what gohard impl and gohard check have in common; the
+// result is nil after an error.
+func implAnalyze(inv *Invocation, r *diag.Report, l config.Loaded,
+	cwd string,
+) (cfg config.Config, res *sema.Result) {
 	add := func(ds ...diag.Diagnostic) {
 		r.Diagnostics = append(r.Diagnostics, ds...)
 	}
@@ -280,16 +307,16 @@ func implVHDL(inv *Invocation, r *diag.Report, l config.Loaded,
 		add(diag.New(diag.CLINoFiles, searched(inv.Args)))
 	}
 	if hasTool(r.Diagnostics) {
-		return
+		return cfg, nil
 	}
 	ctx := contextSources(inv, l.Root, cwd, found.Files)
 	cfg, libs := libraryFolders(inv, l.Root, l.Config, found.Files, ctx)
-	res := analyzeSources(inv, r, cfg, srcs, append(ctx, libs...),
+	res = analyzeSources(inv, r, cfg, srcs, append(ctx, libs...),
 		l.Root)
-	if res == nil || hasErrors(r) {
-		return
+	if hasErrors(r) {
+		return cfg, nil
 	}
-	implDesign(inv, r, cfg, res, t, o)
+	return cfg, res
 }
 
 // implDesign selects the files below the top entity and checks the
@@ -317,7 +344,7 @@ func implDesign(inv *Invocation, r *diag.Report, cfg config.Config,
 		r.Diagnostics = append(r.Diagnostics, newUsage(err.Error()))
 		return
 	}
-	o.Top, o.Signals = d.Top, d.Signals
+	o.Top, o.Signals, o.Instances = d.Top, d.Signals, d.Instances
 	o.Frontend = impl.VHDL{Files: d.Files, Standard: cfg.Standard,
 		Top: d.Top, Generics: inv.Strings("generic"),
 		Plugin: inv.String("frontend") == "ghdl-plugin"}
@@ -346,8 +373,10 @@ func unwritable(t *target.Target) []diag.Diagnostic {
 // implSummary is the log line of a finished build.
 func implSummary(rec *impl.Record) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s for %s: %s/%s/%s", rec.Top, rec.Part.Name,
-		impl.Dir, rec.Target, rec.Bitstream.Path)
+	fmt.Fprintf(&b, "%s for %s: %s/%s/%s", rec.Top,
+		cmp.Or(rec.Part.Name, "a part the reports do not name"),
+		impl.Dir, rec.Target,
+		cmp.Or(rec.Bitstream.Path, impl.RecordFile))
 	for _, c := range rec.Clocks {
 		name := c.Signal
 		if name == "" {
@@ -355,6 +384,18 @@ func implSummary(rec *impl.Record) string {
 		}
 		fmt.Fprintf(&b, "; %s %.2f MHz (constraint %.2f)", name,
 			c.AchievedMHz, c.ConstraintMHz)
+	}
+	switch i := rec.Incremental; {
+	case i == nil:
+	case i.Full != "":
+		b.WriteString("; built in full: " + i.Full)
+	default:
+		fmt.Fprintf(&b, "; kept %d of %d cells, %d of %d arcs",
+			i.CellsKept, i.Cells, i.ArcsKept, i.Arcs)
+		if rec.Part.Family == "ecp5" {
+			b.WriteString("; no tool checks what an incremental ECP5 " +
+				"bitstream does: build in full for a release")
+		}
 	}
 	return b.String()
 }

@@ -1,0 +1,11 @@
+# The project root of this design (testdata/fpga). The targets are the
+# builds of corpus.yaml.
+targets:
+  up5k:
+    top: slow
+    part: ice40-up5k-sg48
+    constraints: [up5k.pcf]
+  ecp5:
+    top: slow
+    part: LFE5U-25F-6BG381C
+    constraints: [ecp5.lpf]

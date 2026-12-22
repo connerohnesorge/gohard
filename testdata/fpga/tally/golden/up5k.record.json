@@ -255,6 +255,33 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 13.308,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "required_ns": 83.333,
+      "slack_ns": 70.025,
+      "start": {
+        "cell": "lane_SB_DFFESR_Q_11",
+        "net": "lane[10]",
+        "signal": "lane",
+        "spans": [
+          {
+            "path": "tally_lane.vhd",
+            "line": 22,
+            "column": 5
+          }
+        ]
+      },
+      "end": {
+        "cell": "n89_SB_DFFSR_Q",
+        "net": "total[5]",
+        "signal": "total",
+        "spans": [
+          {
+            "path": "tally.vhd",
+            "line": 38,
+            "column": 5
+          }
+        ]
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -271,6 +298,7 @@
             "x": 14,
             "y": 1
           },
+          "signal": "lane",
           "spans": [
             {
               "path": "tally_lane.vhd",
@@ -300,6 +328,7 @@
             "y": 2
           },
           "net": "lane[10]",
+          "signal": "lane",
           "spans": [
             {
               "path": "tally.vhd",
@@ -576,6 +605,19 @@
       "from": "<async>",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 10.757,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "end": {
+        "cell": "mode_SB_DFFESR_Q_1",
+        "net": "mode[0]",
+        "signal": "mode",
+        "spans": [
+          {
+            "path": "tally.vhd",
+            "line": 38,
+            "column": 5
+          }
+        ]
+      },
       "hops": [
         {
           "type": "source",
@@ -592,6 +634,7 @@
             "x": 9,
             "y": 0
           },
+          "signal": "hit",
           "spans": [
             {
               "path": "tally.vhd",
@@ -619,6 +662,7 @@
             "y": 1
           },
           "net": "hit[1]$SB_IO_IN",
+          "signal": "hit",
           "spans": [
             {
               "path": "tally.vhd",
@@ -642,6 +686,7 @@
             "x": 14,
             "y": 1
           },
+          "signal": "ready",
           "spans": [
             {
               "path": "tally.vhd",
@@ -669,6 +714,7 @@
             "y": 2
           },
           "net": "ready_SB_LUT4_I1_I3[2]",
+          "signal": "ready",
           "spans": [
             {
               "path": "tally.vhd",
@@ -695,6 +741,7 @@
             "x": 15,
             "y": 2
           },
+          "signal": "ready",
           "spans": [
             {
               "path": "tally.vhd",
@@ -722,6 +769,7 @@
             "y": 2
           },
           "net": "ready_SB_LUT4_I1_O",
+          "signal": "ready",
           "spans": [
             {
               "path": "tally.vhd",
@@ -748,6 +796,7 @@
             "x": 15,
             "y": 2
           },
+          "signal": "mode",
           "spans": [
             {
               "path": "tally.vhd",
@@ -762,6 +811,18 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "<async>",
       "delay_ns": 8.778,
+      "start": {
+        "cell": "n99_SB_DFFSR_Q",
+        "net": "total[1]",
+        "signal": "total",
+        "spans": [
+          {
+            "path": "tally.vhd",
+            "line": 38,
+            "column": 5
+          }
+        ]
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -860,6 +921,7 @@
             "x": 18,
             "y": 1
           },
+          "signal": "parity",
           "spans": [
             {
               "path": "tally.vhd",
@@ -887,6 +949,7 @@
             "y": 0
           },
           "net": "parity$SB_IO_OUT",
+          "signal": "parity",
           "spans": [
             {
               "path": "tally.vhd",
@@ -899,6 +962,146 @@
           "approximate": true
         }
       ]
+    }
+  ],
+  "late_registers": [],
+  "instances": [
+    {
+      "path": "tally",
+      "entity": "work.tally",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 10
+        },
+        {
+          "type": "SB_DFFESR",
+          "count": 14
+        },
+        {
+          "type": "SB_DFFSR",
+          "count": 6
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 38
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "signal": "clk",
+      "span": {
+        "path": "tally.vhd",
+        "line": 12,
+        "column": 5,
+        "end_line": 12,
+        "end_column": 8
+      },
+      "fanout": 20
+    },
+    {
+      "signal": "hit",
+      "span": {
+        "path": "tally.vhd",
+        "line": 14,
+        "column": 5,
+        "end_line": 14,
+        "end_column": 8
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "lane",
+      "span": {
+        "path": "tally.vhd",
+        "line": 23,
+        "column": 10,
+        "end_line": 23,
+        "end_column": 14
+      },
+      "fanout": 6,
+      "slack_ns": 78.289
+    },
+    {
+      "signal": "lanes_g(0).u_lane.clk",
+      "span": {
+        "path": "tally_lane.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 8
+      },
+      "fanout": 20
+    },
+    {
+      "signal": "lanes_g(0).u_lane.rst",
+      "span": {
+        "path": "tally_lane.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 8
+      },
+      "fanout": 24
+    },
+    {
+      "signal": "mode",
+      "span": {
+        "path": "tally.vhd",
+        "line": 22,
+        "column": 10,
+        "end_line": 22,
+        "end_column": 14
+      },
+      "fanout": 4,
+      "slack_ns": 77.216
+    },
+    {
+      "signal": "parity",
+      "span": {
+        "path": "tally.vhd",
+        "line": 17,
+        "column": 5,
+        "end_line": 17,
+        "end_column": 11
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "ready",
+      "span": {
+        "path": "tally.vhd",
+        "line": 16,
+        "column": 5,
+        "end_line": 16,
+        "end_column": 10
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "rst",
+      "span": {
+        "path": "tally.vhd",
+        "line": 13,
+        "column": 5,
+        "end_line": 13,
+        "end_column": 8
+      },
+      "fanout": 24
+    },
+    {
+      "signal": "total",
+      "span": {
+        "path": "tally.vhd",
+        "line": 15,
+        "column": 5,
+        "end_line": 15,
+        "end_column": 10
+      },
+      "fanout": 2,
+      "slack_ns": 70.025
     }
   ]
 }
