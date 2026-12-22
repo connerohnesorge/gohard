@@ -69,7 +69,14 @@ func clocked(reset, rest string) string {
 // with what the proofs say: the codes in short, and the messages.
 func decided(t *testing.T, body string, budget int64) string {
 	t.Helper()
+	return decidedBy(t, body, budget, false)
+}
+
+func decidedBy(t *testing.T, body string, budget int64, lenient bool,
+) string {
+	t.Helper()
 	cfg := config.Defaults()
+	cfg.Lenient = lenient
 	units, top, ok := strings.Cut(body, below)
 	if !ok {
 		units, top = "", body
@@ -350,27 +357,61 @@ func TestDecided(t *testing.T) {
 	}
 }
 
-// TestPorts: the signal of a port of a narrower subtype is not checked
-// by the simulator, so the finding stays a hint.
+// TestPorts: a value that goes through a port map and is none of the
+// other side stops a simulation, after a type conversion or where lenient
+// analysis allows the ranges.
 func TestPorts(t *testing.T) {
-	for body, want := range map[string]string{
-		part + `signal n : natural range 0 to 15; begin
-			n <= to_integer(d);
-			u : entity work.part port map (n, q);`: "0 to 7",
-		`library ieee; use ieee.numeric_std.all;
-			entity part is port (d : in unsigned(3 downto 0);
-			n : out natural range 0 to 7); end entity;
-			architecture rtl of part is begin
-			n <= to_integer(d(2 downto 0)); end architecture;
-			` + below + `signal n : natural range 0 to 5; begin
+	const out = `library ieee; use ieee.numeric_std.all;
+		entity part is port (d : in unsigned(3 downto 0);
+		n : out natural range 0 to 7); end entity;
+		architecture rtl of part is begin
+		n <= to_integer(d(2 downto 0)); end architecture;
+		` + below
+	const two = `library ieee; use ieee.numeric_std.all;
+		entity part is port (m, n : in natural range 0 to 7;
+		q : out unsigned(3 downto 0)); end entity;
+		architecture rtl of part is begin
+		q <= to_unsigned(m, 4) xor to_unsigned(n, 4); end architecture;
+		` + below
+	const wide = `signal n : natural range 0 to 15; begin
+		n <= to_integer(d); `
+	const narrow = `subtype few is natural range 0 to 7;
+		signal n : natural range 0 to 15; begin n <= to_integer(d); `
+	for _, c := range []struct {
+		body, want string
+		lenient    bool
+	}{
+		{part + wide + `u : entity work.part port map (n, q);`,
+			"error range-check … outside 0 to 7: … stops with: " +
+				"value … out of range 0 to 7 of port n in top.u", true},
+		{out + `signal n : natural range 0 to 5; begin
 			q <= to_unsigned(n, 4);
-			u : entity work.part port map (d, n);`: "0 to 5",
+			u : entity work.part port map (d, n);`,
+			"error range-check … outside 0 to 5: … of its actual n in top.u",
+			true},
+		// Only the second port fails.
+		{two + `signal m, n : natural range 0 to 15; begin
+			n <= to_integer(d); m <= to_integer(d) / 2;
+			u : entity work.part port map (m, n, q);`,
+			"error range-check … of port n in top.u", true},
+		{part + narrow + `u : entity work.part
+			port map (few(n), q);`,
+			"error range-check … outside 0 to 7: … in top.u", false},
+		{part + narrow + `u : entity work.part
+			port map (few(n), q);`,
+			"error range-check … outside 0 to 7: … in top.u", true},
+		{part + `signal n : natural range 0 to 15; begin
+			n <= to_integer(d) / 2; u : entity work.part
+			port map (n, q);`, "", true},
 	} {
-		got := decided(t, body, 5_000_000)
-		if !strings.HasPrefix(got, "hint range-check a value may be "+
-			"outside "+want+"; not proved: a simulation does not show") ||
-			strings.Contains(got, "\n") {
-			t.Errorf("got\n%s\nwant %s", got, want)
+		got := decidedBy(t, c.body, 5_000_000, c.lenient)
+		rest, ok := got, c.want != "" || got == ""
+		for _, part := range strings.Split(c.want, " … ") {
+			_, after, found := strings.Cut(rest, part)
+			ok, rest = ok && found, after
+		}
+		if !ok || strings.Contains(got, "\n") {
+			t.Errorf("got\n%s\nwant %s", got, c.want)
 		}
 	}
 }

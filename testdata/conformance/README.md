@@ -4,7 +4,7 @@ The #18 conformance cases: every v1.1 feature has at least one case
 here, and each case checks both the syntax tree round trip and the
 simulator output. `TestConformance` in `internal/cli` runs them; the
 `conformance` section of `tools/oracle` cross-checks them against NVC
-1.23. The shared format code is `internal/corpus/conformance.go`.
+1.23 and GHDL 6.1. The shared format code is `internal/corpus/conformance.go`.
 
 ## Layout
 
@@ -12,6 +12,7 @@ simulator output. `TestConformance` in `internal/cli` runs them; the
 testdata/conformance/<feature>/<case>.vhd      the design (one file)
 testdata/conformance/<feature>/<case>.want     gohard's exact output
 testdata/conformance/<feature>/<case>.nvc.txt  NVC's recorded output (optional)
+testdata/conformance/<feature>/<case>.ghdl.txt  GHDL's recorded output (optional)
 ```
 
 `<feature>` is a folder per #18 feature (`int64`, `cond_return`,
@@ -30,6 +31,8 @@ a directive; any other comment line is prose.
 | `top: name` | The testbench (`--tb`, and NVC's `-e`). Default: the last `entity NAME is` in the file. |
 | `pending: construct` | The feature is still behind its `unsupported/construct` detector. While the run reports `unsupported/construct]: <construct> is not supported`, the case is skipped with a log line instead of failing. `construct` is the wording of the detector's message (for example `conditional return ... when`); a pending case that reports another unsupported construct fails, and one that runs is compared like any other case. The integrator removes the line when it removes the detector; since the v1.1 release no case is pending. |
 | `nvc-differs: reason` | NVC's messages or pass/fail are known to differ (an NVC bug or a decided difference); the NVC recording is then only checked for freshness. |
+| `ghdl-differs: reason` | The same for the GHDL recording. |
+| `lenient: true` | The case's `gohard.yaml` says `lenient: true`. |
 
 Make the simulator output prove the feature: `report` the values the
 feature computes and `assert` the expected ones, so the `.want` shows
@@ -63,7 +66,11 @@ nix develop -c go test ./internal/cli -run TestConformance -update  # rewrite .w
 
 Review the `.want` diff by hand: it is the answer key.
 
-## `<case>.nvc.txt`
+## `<case>.nvc.txt` and `<case>.ghdl.txt`
+
+A `.ghdl.txt` file is the same as the `.nvc.txt` file below, for
+`ghdl -c --std=STD <case>.vhd -r TOP`. GHDL runs few VHDL-2019 cases, so
+only the cases of 2008 and older have one.
 
 NVC's run of the case (`nvc --std=STD -a <case>.vhd -e TOP -r` in a
 folder holding only the case file), recorded like the other oracle

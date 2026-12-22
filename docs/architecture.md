@@ -87,7 +87,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 6 | `internal/rtl/nettrace` | runs the RTL IR or a mapped netlist with the inputs of a recorded simulation and writes a `netlist-sim` trace | #75 |
 | 6 | `internal/synth` | lowers an analyzed design to the RTL IR; see [Synthesis](#synthesis-75) | #75, #77 |
 | 6 | `internal/synth/synthtest` | for tests: random synthesizable designs, a testbench for any of them, the comparison of simulator, IR, mapper and exports, and a minimiser; `tools/synthfuzz` adds Yosys and GHDL | #94 |
-| 6 | `internal/sim` | single-threaded discrete-event kernel ordered by (time, delta, process sequence) | #35 |
+| 6 | `internal/sim` | single-threaded discrete-event kernel ordered by (time, delta, process sequence); a port shares the nets of its actual, and `Model.Ranges` holds the checks of the values that one side of a port map may have and the other may not (`internal/elab/portrange.go` makes them: type conversions and `lenient: true`), except a port that its formal converts, `f(p) => n`, which a process connects | #35 |
 | 6 | `internal/trace` | lossless native trace, a `Writer` fed by the kernel (`Recorder` in memory, `FileWriter` in chunks), a chunk-by-chunk `Reader`, canonical text form and storage (`doc.go`), value lookup; exports in `trace/vcd`, `trace/fst` and `trace/ghw` (pure Go, fixed bytes); `trace/waveform` is "Open waveform" | #36, #60, #73 |
 | 6 | `internal/trace/tracemap` | map files, which relate the signals of two traces or of a trace and a design, and the conversion of values between their types | #76, #100 |
 | 6 | `internal/trace/diff` | `gohard trace diff`: a pure, streaming comparison of two traces (`diff.Run`), its text and JSON reports, and the combined trace of both | #76 |
@@ -103,7 +103,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 6 | `internal/formal/export` | writes a model as AIGER, BTOR2 or SMT-LIB 2 | #93 |
 | 8 | `internal/formal/check` | what `check --formal` and the editor report of a design, and the files that are kept; the committed certificates and witnesses are its test | #85, #96 |
 | 7 | `internal/formal/prove` | decides the properties of a design, and repeats the runs that violate or cover them in the simulator; see [formal.md](formal.md) | #85, #96 |
-| 6 | `internal/impl` | `gohard impl`: the open FPGA flow (GHDL, Yosys, nextpnr, the packers) through `env.Executor` behind the `impl.Frontend` interface (VHDL, RTLIL or an already mapped netlist), and the implementation record; `impl/replay` records and replays the tool runs for tests, `impl/reports` makes a record from the reports of Quartus or Gowin EDA (#90), `incremental.go` keeps places and wires of the build before (#89); see [impl.md](impl.md) | #84 |
+| 6 | `internal/impl` | `gohard impl`: the open FPGA flow (nextpnr and the packers) through `env.Executor` behind the `impl.Frontend` interface (GoHard's own netlist for some iCE40 parts, GHDL and Yosys, RTLIL or an already mapped netlist), and the implementation record; `impl/replay` records and replays the tool runs for tests, `impl/reports` makes a record from the reports of Quartus or Gowin EDA (#90), `incremental.go` keeps places and wires of the build before (#89); see [impl.md](impl.md) | #84 |
 | 7 | `internal/simdbg` | the simulation debugger: breakpoints, data breakpoints, stepping forward and back by replay from `simrun.Checkpoint`s, causes, forks and finished traces; see [Debugger](#debugger-68-74) | #68, #74 |
 | 7 | `internal/dap` | the Debug Adapter Protocol state machine of `gohard dap` over a `simdbg.Session` or `simdbg.Post`, and its console commands | #68, #74 |
 | 7 | `internal/ide` | LSP features as pure functions of a snapshot | #25 |
@@ -271,7 +271,7 @@ literal ones), and a directive whose instances expand to more than
 | `gohard coverage merge FILE... [-o OUT]` | sum lcov coverage files; see [Coverage](#coverage) | #62 |
 | `gohard dap` | the simulation debugger over the Debug Adapter Protocol on stdio; see [Debugger](#debugger-68-74) | #68, #74 |
 | `gohard import FILE [CORE...]` | write `gohard.yaml` from a ModelSim `.do`, Vivado `.xpr`, Quartus `.qsf`, FuseSoC `.core` or OSVVM `.pro` file (`--dir`, `--format`; CORE: more `.core` files a `depend:` may resolve to) | #2, #64 |
-| `gohard impl [PATH...]` | build a bitstream with the open FPGA tools and write the implementation record (`--part`, `--constraints`, `--frontend`, `--netlist`, `--target`, `--seed`, `--freq`); see [impl.md](impl.md) | #84 |
+| `gohard impl [PATH...]` | build a bitstream with GoHard's own synthesis or GHDL and Yosys, then nextpnr, and write the implementation record (`--part`, `--constraints`, `--frontend`, `--netlist`, `--target`, `--seed`, `--freq`); see [impl.md](impl.md) | #84 |
 | `gohard libs detect [--write]` | find vendor library sources | #1 |
 | `gohard version` | prints `version`, `commit`, `ieee` (bundled IEEE tag and commit) and `go` lines; `unknown` when not known | #20, #39 |
 | `gohard help [COMMAND]` | | #20 |
@@ -882,7 +882,7 @@ with an NVC 1.23 recording where NVC supports it).
 | `testdata/lsp/<action>/<case>/` | `gohard lsp <action>` fixtures | #26 |
 | `testdata/parse/<rule>/` | one valid file with a tree dump, one invalid file with an error position | #31 |
 | `testdata/corpus/<name>/` + `corpus.yaml` | the 24 oracle designs (#8, #27, #109, #63, #66); goldens under `golden/` | #8 |
-| `testdata/conformance/<feature>/` | the #18 VHDL-2019 cases: `<case>.vhd`, `.want`, optional `.nvc.txt` (see its README) | #18 |
+| `testdata/conformance/<feature>/` | the #18 VHDL-2019 cases: `<case>.vhd`, `.want`, optional `.nvc.txt` and `.ghdl.txt` (see its README) | #18 |
 | `testdata/fuzz/<Target>/` | saved inputs for `FuzzParse`, `FuzzFormat`, `FuzzLSPReplay`, `FuzzConfig`; `FuzzElab`, `FuzzSim` and `FuzzImplResults` keep theirs under `internal/elab`, `internal/simrun` and `internal/impl` (#58, #84), `FuzzAIGER`, `FuzzSAT`, `FuzzModelCheck` and `FuzzProof` under `internal/formal` (#85) | #30 |
 | `testdata/fpga/<name>/` | the designs of `tools/oracle`'s FPGA sections (the `fpga` list of `corpus.yaml`): VHDL, constraint files, and under `golden/` the implementation records, replayable tool runs and verdicts | #84, #88 |
 | `testdata/seeds/<pkg>/` | committed generator failures and LSP sessions, replayed by `go test` | #29 |

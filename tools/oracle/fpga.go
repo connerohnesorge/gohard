@@ -46,6 +46,21 @@ type fpgaDesign struct {
 	Vectors string              `yaml:"vectors"`
 	Builds  []fpgaBuild         `yaml:"builds"`
 	Cases   map[string][]string `yaml:"cases"`
+
+	// Frontend is "gohard" for the designs of #107 (fpga_slice.go), and
+	// Trees are folders of other places that they need.
+	Frontend string     `yaml:"frontend"`
+	Trees    []fpgaTree `yaml:"trees"`
+	// Seeds is how many placements the fmax section compares.
+	Seeds int `yaml:"seeds"`
+	// Slow designs keep no replay, and the check does not simulate them:
+	// it compares the hashes of what goes into the tools.
+	Slow bool `yaml:"slow"`
+	// Placements and Faults are how many seeds and faults of the
+	// bitstream icesim tries.
+	Placements int      `yaml:"placements"`
+	Faults     int      `yaml:"faults"`
+	UART       fpgaUART `yaml:"uart"`
 }
 
 type fpgaBuild struct {
@@ -99,7 +114,10 @@ var implSection = &section{
 	targets: fpgaTargets("impl_sha256", func(d fpgaDesign) []string {
 		var out []string
 		for _, b := range d.Builds {
-			out = append(out, recordingName(b), recordName(b))
+			if !d.Slow {
+				out = append(out, recordingName(b))
+			}
+			out = append(out, recordName(b))
 		}
 		return out
 	}),
@@ -111,12 +129,14 @@ var implSection = &section{
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", b.Name, err)
 			}
-			enc, err := rec.Encode()
-			if err != nil {
-				return nil, err
+			if !d.Slow {
+				enc, err := rec.Encode()
+				if err != nil {
+					return nil, err
+				}
+				out = append(out, goldenFile{recordingName(b), enc})
 			}
-			out = append(out, goldenFile{recordingName(b), enc},
-				goldenFile{recordName(b), data})
+			out = append(out, goldenFile{recordName(b), data})
 		}
 		return out, nil
 	},
@@ -124,6 +144,13 @@ var implSection = &section{
 		d := x.fpga(t.Ref.Name)
 		var probs []string
 		for i, b := range d.Builds {
+			if d.Slow {
+				if err := checkSlow(x, d, b, golden[i].Data); err != nil {
+					probs = append(probs, b.Name+": "+err.Error()+": "+
+						rerun)
+				}
+				continue
+			}
 			got, err := replayBuild(x, d, b, golden[2*i].Data)
 			if err != nil {
 				probs = append(probs, b.Name+": "+err.Error()+": "+rerun)
@@ -448,6 +475,14 @@ func recordBuild(x *ctx, d fpgaDesign, b fpgaBuild, c *constraintCase) (
 	replay.Recording, []byte, []byte, error,
 ) {
 	none := replay.Recording{}
+	if d.native() {
+		rec, r, bits, err := commandBuild(x, d, b, d.Frontend, 1)
+		if err != nil {
+			return none, nil, nil, err
+		}
+		data, err := impl.Marshal(r)
+		return rec, data, bits, err
+	}
 	files := map[string][]byte{}
 	order := append(slices.Clone(d.Files), b.Constraints)
 	pins := b.Constraints
@@ -504,6 +539,9 @@ func recordBuild(x *ctx, d fpgaDesign, b fpgaBuild, c *constraintCase) (
 func replayBuild(x *ctx, d fpgaDesign, b fpgaBuild, recording []byte) (
 	[]byte, error,
 ) {
+	if d.native() {
+		return commandReplay(x, d, b, recording)
+	}
 	rec, err := replay.Decode(recording)
 	if err != nil {
 		return nil, err

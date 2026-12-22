@@ -71,7 +71,7 @@ func TestCriticalPathSource(t *testing.T) {
 		build, start, end, signal string
 		approx                    bool
 	}{
-		{"up5k", hold, hold, "u_mixer.state", false},
+		{"up5k", shift, hold, "u_mixer.state", false},
 		{"ecp5", shift, hold, "u_mixer.digest", false},
 		// GHDL gives the process, not the assignment.
 		{"ghdl", "slow.vhd:20", "mixer.vhd:29", "digest", false},

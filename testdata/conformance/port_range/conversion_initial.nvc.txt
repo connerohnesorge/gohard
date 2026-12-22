@@ -1,0 +1,11 @@
+# NVC output of testdata/conformance/port_range/conversion_initial.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a conversion_initial.vhd -e conversion_initial_tb -r
+# source sha256: a5fadd53045f19ed025b3ad1df969ecfff03bec9646e04798ae348345c4cdf23
+# exit: 1
+** Fatal: (init): value -2147483648 outside of NARROW range 0 to 7
+    > conversion_initial.vhd:25
+    |
+ 25 |   dut : entity work.leaf port map (p => narrow(n));
+    |                                         ^^^^^^^^^

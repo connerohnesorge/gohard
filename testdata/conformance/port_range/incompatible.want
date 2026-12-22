@@ -1,0 +1,22 @@
+# gohard check --sim --seed 0 --tb incompatible_tb (VHDL-2008)
+exit 1
+== stdout
+incompatible.vhd:32:5: warning[lint/unused-signal]: port i is never read
+incompatible.vhd:33:5: warning[lint/unused-signal]: port e is never read
+incompatible.vhd:34:5: warning[lint/unused-signal]: port r is never read
+incompatible.vhd:35:5: warning[lint/unused-signal]: port t is never read
+incompatible.vhd:36:5: warning[lint/unused-signal]: port p is never read
+incompatible.vhd:65:39: error[sema/static-error]: the range 0 to 15 of q is not within the range 0 to 7 of port i in incompatible_tb.levels.u
+incompatible.vhd:84:45: error[sema/static-error]: the range 0 to 15 of i is not within the range 0 to 7 of port i in incompatible_tb.scalars
+incompatible.vhd:84:53: error[sema/static-error]: the range red to blue of e is not within the range red to green of port e in incompatible_tb.scalars
+incompatible.vhd:84:61: error[sema/static-error]: the range -1.7976931348623157e+308 to 1.7976931348623157e+308 of r is not within the range 0.0 to 1.0 of port r in incompatible_tb.scalars
+incompatible.vhd:84:69: error[sema/static-error]: the range -9223372036854775808 to 9223372036854775807 of t is not within the range 0 to 9223372036854775807 of port t in incompatible_tb.scalars
+incompatible.vhd:85:45: error[sema/static-error]: the range 0 to 15 of p.a is not within the range 0 to 7 of port i in incompatible_tb.element
+incompatible.vhd:86:45: error[sema/static-error]: the range 0 to 15 of v(1) is not within the range 0 to 7 of port i in incompatible_tb.indexed
+incompatible.vhd:87:57: error[sema/static-error]: the range 0 to 15 of i is not within the range 0 to 7 of port p.b in incompatible_tb.member
+incompatible.vhd:88:45: error[sema/static-error]: the range -2147483648 to 2147483647 of twice(i) is not within the range 0 to 7 of port i in incompatible_tb.convert
+incompatible.vhd:90:47: error[sema/static-error]: the range 0 to 15 of port o is not within the range 0 to 7 of its actual s in incompatible_tb.modes
+incompatible.vhd:90:56: error[sema/static-error]: the range 0 to 15 of io is not within the range 0 to 7 of port io in incompatible_tb.modes
+incompatible.vhd:90:65: error[sema/static-error]: the range 0 to 15 of port b is not within the range 0 to 7 of its actual b in incompatible_tb.modes
+summary: 12 errors, 5 warnings, 0 hints, 1 file
+== stderr

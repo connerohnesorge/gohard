@@ -1,0 +1,15 @@
+# NVC output of testdata/conformance/port_range/conversion_out.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a conversion_out.vhd -e conversion_out_tb -r
+# source sha256: 4925a8930bd47c700be3a3e8d5ea93e59ecc7f041a6d65f74eb55ac06964c7ef
+# exit: 1
+** Note: 0ms+0: n = 0
+   Process :conversion_out_tb:show at conversion_out.vhd:32
+** Note: 0ms+1: n = 5
+   Process :conversion_out_tb:show at conversion_out.vhd:32
+** Fatal: 1ns+1: value 12 outside of NARROW range 0 to 7
+    > conversion_out.vhd:30
+    |
+ 30 |   dut : entity work.counter port map (narrow(p) => n);
+    |                                       ^^^^^^^^^

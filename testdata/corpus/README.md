@@ -284,9 +284,16 @@ feature ids, no runs. `tools/oracle/doc.go` describes the sections.
 | `builds` | per target: `name`, `part`, `constraints` and, for Gowin, `chip` |
 | `cases` | per constraint format (`pcf`, `lpf`, `cst`), the files of `cases/` that the `constraints` section judges |
 | `vectors` | the testbench that writes `<name>.vec` for the `icesim` section |
+| `frontend` | `gohard`: built with the command `gohard impl` and GoHard's own synthesis (#107); without it GHDL and Yosys make the netlist |
+| `trees` | folders of the repository (`from`) that the design needs at another place (`to`), without the files of `omit` |
+| `placements`, `faults` | how many seeds, and how many changed bitstreams, `icesim` compares |
+| `seeds` | how many seeds `fmax` places both front ends with |
+| `uart` | `port` and `clocks` of a bit of a serial output that `icesim` decodes |
+| `slow` | no replay, and the check compares hashes instead of simulating again |
 | `impl_sha256` | over `golden/<target>.record.json` and `<target>.replay.gz` |
 | `bitstream_sha256`, `ports_sha256`, `constraints_sha256` | over `golden/bitstream.txt`, `ports.txt`, `constraints.txt` |
-| `icesim_sha256` | over `golden/<name>.vec` and `icesim.txt` |
+| `icesim_sha256` | over `golden/icesim.txt` and, without `frontend`, `<name>.vec` |
+| `fmax_sha256` | over `golden/fmax.txt` |
 
 ## Tooling
 

@@ -11,6 +11,9 @@
 //
 // It exits 0 when every compared bit is right, 1 when one is wrong and
 // 2 when it has no answer. -keep DIR keeps the intermediate files.
+// -faults N then changes the bitstream in N places, one at a time, and
+// says which changes the vectors do not notice. -uart PORT:CLOCKS prints
+// the characters the bitstream sends on a port.
 package main
 
 import (
@@ -20,6 +23,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env/realenv"
 	"github.com/connerohnesorge/gohard/v2/internal/impl"
@@ -36,13 +41,42 @@ func run(args []string, stdout, stderr io.Writer) int {
 	top := fs.String("top", "", "name for the decoded module")
 	vectors := fs.String("vectors", "", "the vector file")
 	keep := fs.String("keep", "", "folder for the intermediate files")
+	faults := fs.Int("faults", 0, "try this many faults as well")
+	uart := fs.String("uart", "", "decode a serial output, PORT:CLOCKS "+
+		"for the clocks of a bit")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	res, err := check(*part, *pcf, *top, *vectors, *keep, fs.Args())
-	if err != nil {
+	fail := func(err error) int {
 		fmt.Fprintln(stderr, "icesim:", err)
 		return 2
+	}
+	port, clocks := "", 0
+	if *uart != "" {
+		p, n, _ := strings.Cut(*uart, ":")
+		c, err := strconv.Atoi(n)
+		if err != nil {
+			return fail(fmt.Errorf("-uart takes PORT:CLOCKS, not %q",
+				*uart))
+		}
+		port, clocks = p, c
+	}
+	j, done, err := job(*part, *pcf, *top, *vectors, *keep, fs.Args())
+	if err != nil {
+		return fail(err)
+	}
+	defer done()
+	ctx, e := context.Background(), realenv.New(realenv.Options{})
+	res, err := icebox.Run(ctx, e, j)
+	if err != nil {
+		return fail(err)
+	}
+	if port != "" {
+		text, err := j.Vectors.Text(res.Out, port, clocks)
+		fmt.Fprintf(stdout, "%s: %q\n", port, text)
+		if err != nil {
+			return fail(err)
+		}
 	}
 	for _, l := range res.Report {
 		fmt.Fprintln(stdout, l)
@@ -52,50 +86,63 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if res.Mismatches > 0 {
 		return 1
 	}
+	if *faults > 0 {
+		in, err := icebox.RunFaults(ctx, e, j, *faults)
+		if err != nil {
+			return fail(err)
+		}
+		fmt.Fprintf(stdout, "icesim: %d of %d faults caught\n",
+			in.All-len(in.Missed), in.All)
+		for _, m := range in.Missed {
+			fmt.Fprintln(stdout, "missed:", m)
+		}
+	}
 	return 0
 }
 
-func check(part, pcf, top, vectors, keep string, args []string) (
-	icebox.Result, error,
+// job reads the files of the command line; done removes the temporary
+// folder.
+func job(part, pcf, top, vectors, keep string, args []string) (
+	j icebox.Job, done func(), err error,
 ) {
-	var none icebox.Result
+	none := icebox.Job{}
 	if len(args) != 1 || top == "" {
-		return none, fmt.Errorf("usage: icesim -part PART -pcf FILE " +
+		return none, nil, fmt.Errorf("usage: icesim -part PART -pcf FILE " +
 			"-top NAME -vectors FILE BITSTREAM")
 	}
 	p, err := impl.ParsePart(part, "")
 	if err != nil {
-		return none, err
+		return none, nil, err
 	}
 	dev, err := icebox.Database(p.Device)
 	if err != nil {
-		return none, err
+		return none, nil, err
 	}
-	j := icebox.Job{Dir: keep, Device: dev, Package: p.Package, Top: top}
+	j = icebox.Job{Dir: keep, Device: dev, Package: p.Package, Top: top}
 	if j.Bitstream, err = os.ReadFile(args[0]); err != nil {
-		return none, err
+		return none, nil, err
 	}
 	if j.PCF, err = os.ReadFile(pcf); err != nil {
-		return none, err
+		return none, nil, err
 	}
 	text, err := os.ReadFile(vectors)
 	if err != nil {
-		return none, err
+		return none, nil, err
 	}
 	if j.Vectors, err = icebox.ParseVectors(text); err != nil {
-		return none, fmt.Errorf("%s: %w", vectors, err)
+		return none, nil, fmt.Errorf("%s: %w", vectors, err)
 	}
+	done = func() {}
 	if keep == "" {
 		if j.Dir, err = os.MkdirTemp("", "icesim-"); err != nil {
-			return none, err
+			return none, nil, err
 		}
-		defer os.RemoveAll(j.Dir)
+		done = func() { os.RemoveAll(j.Dir) }
 	} else if err := os.MkdirAll(keep, 0o755); err != nil {
-		return none, err
+		return none, nil, err
 	}
 	if j.Dir, err = filepath.Abs(j.Dir); err != nil {
-		return none, err
+		return none, nil, err
 	}
-	return icebox.Run(context.Background(),
-		realenv.New(realenv.Options{}), j)
+	return j, done, nil
 }

@@ -295,15 +295,27 @@ func (r *Running) fails(a *answer, x *diag.Diagnostic, in string) bool {
 	if !ok || !strings.Contains(x.Message, problem(a.Check.Args)) {
 		return false
 	}
-	// The finding is at the process; the message starts with the place.
+	// The finding is at the process, and the message starts with the
+	// place. Of a value that goes through a port map the finding has it.
+	path, line, col := x.Path, x.Line, x.Col
+	var err, err2 error
 	at := strings.SplitN(x.Message, ":", 4)
-	if port || len(at) < 4 {
-		return port
+	if len(at) == 4 {
+		path = at[0]
+		line, err = strconv.Atoi(at[1])
+		col, err2 = strconv.Atoi(at[2])
 	}
-	line, err := strconv.Atoi(at[1])
-	col, err2 := strconv.Atoi(at[2])
-	return err == nil && err2 == nil && r.statement(a.first.Path,
-		a.first.Line, a.first.Col) == r.statement(at[0], line, col)
+	if err != nil || err2 != nil {
+		return false
+	}
+	if port || len(at) < 4 {
+		f, p := &a.first, [2]int{line, col}
+		return path == f.Path &&
+			slices.Compare(p[:], []int{f.Line, f.Col}) >= 0 &&
+			slices.Compare(p[:], []int{f.EndLine, f.EndCol}) < 0
+	}
+	return r.statement(a.first.Path,
+		a.first.Line, a.first.Col) == r.statement(path, line, col)
 }
 
 // statement returns the span of the innermost statement at a place of

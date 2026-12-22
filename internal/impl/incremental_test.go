@@ -2,6 +2,7 @@ package impl_test
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"fmt"
 	"regexp"
@@ -142,6 +143,8 @@ func TestIncrementalFallsBack(t *testing.T) {
 			"the record of the build before cannot be read", 1},
 		{edit(recordPath, `"device": "up5k"`, `"device": "up3k"`), never,
 			"the build before is for ice40-up5k-sg48", 1},
+		{edit(recordPath, `"frontend": "ghdl"`, `"frontend": "gohard"`),
+			never, "the build before is of the front end gohard", 1},
 	} {
 		rec, runs := incremental(t, c.change, c.hook)
 		if rec.Incremental.Full != c.full || len(runs) != c.runs ||
@@ -155,6 +158,48 @@ func TestIncrementalFallsBack(t *testing.T) {
 		if err != nil || !bytes.Equal(text, load(t,
 			"blinky/golden/up5k.record.json")) {
 			t.Errorf("%s: another record: %v", c.full, err)
+		}
+	}
+}
+
+// TestIncrementalSlower: a run that loses more than 5 % of the clock
+// rate of the last full build is thrown away for a full one. Losses do
+// not add up over builds: each names the rate of the full one.
+func TestIncrementalSlower(t *testing.T) {
+	keeps := func(env.Command) (env.Result, error) {
+		return env.Result{Stdout: []byte("gohard: kept 7 of 9 cells, 1 " +
+			"pinned, 0.10 s\n")}, nil
+	}
+	var now float64
+	for _, c := range []struct {
+		was, full float64 // of now; 0: not in the record
+		slower    bool
+	}{{1, 0, false}, {1.04, 0, false}, {1.06, 0, true}, {0.5, 0, false},
+		{1.02, 1.04, false}, {1.02, 1.06, true}} {
+		rec, runs := incremental(t, func(e env.Env, _ *impl.Options) {
+			b, _ := e.FS.ReadFile(recordPath)
+			r, err := impl.Unmarshal(b)
+			if err != nil || len(r.Clocks) != 1 {
+				t.Fatal(err)
+			}
+			now = r.Clocks[0].AchievedMHz
+			r.Clocks[0].AchievedMHz = c.was * now
+			r.Clocks[0].FullMHz = c.full * now
+			b, _ = impl.Marshal(r)
+			_ = e.FS.WriteFile(recordPath, b, 0o644)
+		}, keeps)
+		inc, full := rec.Incremental, rec.Clocks[0].FullMHz
+		if c.slower {
+			if len(runs) != 2 || slices.Contains(runs[1], "--pre-place") ||
+				!strings.Contains(inc.Full, " would only reach ") ||
+				inc.CellsKept != 0 || full != 0 {
+				t.Errorf("%v: %d runs, %+v, %v", c, len(runs), *inc, full)
+			}
+			continue
+		}
+		if want := cmp.Or(c.full, c.was) * now; len(runs) != 1 ||
+			inc.Full != "" || inc.CellsKept != 7 || full != want {
+			t.Errorf("%v: %d runs, %+v, %v", c, len(runs), *inc, full)
 		}
 	}
 }

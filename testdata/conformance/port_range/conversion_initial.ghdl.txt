@@ -1,0 +1,10 @@
+# GHDL output of testdata/conformance/port_range/conversion_initial.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 conversion_initial.vhd -r conversion_initial_tb
+# source sha256: a5fadd53045f19ed025b3ad1df969ecfff03bec9646e04798ae348345c4cdf23
+# exit: 1
+conversion_initial.vhd:25:47:error: value out of range
+  dut : entity work.leaf port map (p => narrow(n));
+                                              ^
+ghdl:error: simulation failed

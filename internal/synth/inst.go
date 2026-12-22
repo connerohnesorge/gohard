@@ -61,6 +61,10 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 			continue
 		}
 		a, parts := m.d.actual(c, f.decl)
+		if a != nil {
+			// What is checked of a value is said at the actual.
+			p.at = append(p.at, site{at.file, a.Node})
+		}
 		var err error
 		if f.dir == rtl.In {
 			var bs []bit
@@ -71,9 +75,14 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 				m.g.bad = false
 				err = errEdgeData
 			}
+		} else if m.d.d.Converted(c, f.decl) {
+			err = errFormalConversion
 		} else {
 			err = p.output(f, a, parts, path, by, at,
 				func(s rtl.Sig) { conn(f, f.dir, s) })
+		}
+		if a != nil {
+			p.at = p.at[:len(p.at)-1]
 		}
 		if err != nil {
 			m.report(p.located(err, c.Stmt.Node), at)

@@ -44,7 +44,8 @@ func iCE40(p parts.Part) (techmap.Device, bool) {
 	if p.Family != parts.ICE40 {
 		return 0, false
 	}
-	for _, d := range []techmap.Device{techmap.UP5K, techmap.HX1K} {
+	for _, d := range []techmap.Device{techmap.UP5K, techmap.HX1K,
+		techmap.HX8K} {
 		if d.String() == p.Device {
 			return d, true
 		}

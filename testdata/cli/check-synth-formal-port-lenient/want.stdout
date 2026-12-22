@@ -1,0 +1,4 @@
+top.vhd:36:20: error[synth/range-check]: a value may be outside 0 to 7: a simulation stops with: value 8 of wide is out of range 0 to 7 of port n in top.u0 at 0 fs (trace .gohard/traces/top-u0_range-check-1974982b.trace)
+top.vhd:36:20: warning[sema/relaxed]: the range 0 to 15 of wide is not within the range 0 to 7 of port n in top.u0 (allowed by lenient)
+top.vhd:39:20: warning[sema/relaxed]: the range 0 to 15 of small is not within the range 0 to 7 of port n in top.u1 (allowed by lenient)
+summary: 1 error, 2 warnings, 0 hints, 1 file

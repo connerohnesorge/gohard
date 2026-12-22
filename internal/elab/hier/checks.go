@@ -254,7 +254,7 @@ func (b *builder) genericAt(in *Instance, gen *Generic,
 // indices and slices of each actual name against the actual's index
 // ranges (under the parent's generics), and the width of each formal
 // associated as a whole (under the instance's generics) against its
-// actual's (#34).
+// actual's (#34). The ranges of scalar ports are checked by portRange.
 func (b *builder) ports(in *Instance, s *sema.Stmt, bd *binding,
 	parent *sema.Evaluator,
 ) {
@@ -270,18 +270,19 @@ func (b *builder) ports(in *Instance, s *sema.Stmt, bd *binding,
 			}
 		}
 		if as.Formal == nil || as.Formal.Kind != sema.DeclPort ||
-			!wholeFormal(as) || (s.Component != nil && bd.ports) {
+			(s.Component != nil && bd.ports) {
+			continue
+		}
+		if s.Component == nil || !b.portRange(in, as, as.Formal, parent) {
+			b.portRange(in, as, entityPort(in, as.Formal), parent)
+		}
+		if !wholeFormal(as) {
 			continue
 		}
 		f := as.Formal
 		if s.Component != nil {
 			// The default binding: the entity port of the same name.
-			f = nil
-			for _, p := range interfaceDecls(in.Entity.Region, false) {
-				if p.Name == as.Formal.Name {
-					f = p
-				}
-			}
+			f = entityPort(in, f)
 			if f == nil {
 				continue
 			}
@@ -303,6 +304,139 @@ func (b *builder) ports(in *Instance, s *sema.Stmt, bd *binding,
 				"width mismatch: port "+f.Text+" is "+itoa(fw)+
 					" wide, its actual is "+itoa(aw), in.Describe())))
 	}
+}
+
+// entityPort returns the port of the entity of in that the port f of the
+// component, or of the entity itself, stands for in the default binding;
+// nil if there is none.
+func entityPort(in *Instance, f *sema.Decl) *sema.Decl {
+	var port *sema.Decl
+	for _, p := range interfaceDecls(in.Entity.Region, false) {
+		if p == f || p.Name == f.Name {
+			port = p
+		}
+	}
+	return port
+}
+
+// portRange checks the association as of a signal with the port f, or a
+// scalar subelement of it (LRM 14.3.5): for a port of mode in or inout
+// the subtype of the actual is compatible with that of the formal, for
+// one of mode out, inout or buffer the subtype of the formal with that
+// of the actual, each after the conversion that the association names.
+// Before VHDL-2008 the two had to be the same; the rule of 2008 is used
+// for every standard. Lenient analysis allows it, and the simulator then
+// checks the values (elab). It reports whether it found an error.
+func (b *builder) portRange(in *Instance, as sema.Association,
+	f *sema.Decl, parent *sema.Evaluator,
+) bool {
+	if f == nil || f.Class == sema.ClassVariable || f.Type.Unknown() ||
+		as.Actual.Type.Unknown() || in.Stmt.Label == nil {
+		return false
+	}
+	at, ft := as.Actual.Type, f.Type
+	if as.Part != nil {
+		ft = as.Part.Type
+	}
+	if at == ft && wholeFormal(as) || ft.ScalarRange() == nil &&
+		at.ScalarRange() == nil {
+		return false // no range that the type does not have
+	}
+	el, _ := cst.As[cst.AssociationElement](as.Node)
+	if el.Actual().Kind() == cst.KindInertialActual {
+		return false // an expression: its values are checked
+	}
+	sig := as.Actual
+	if (sig.Kind == sema.ExprConversion || sig.Kind == sema.ExprCall) &&
+		len(sig.Args) == 1 {
+		sig = sig.Args[0]
+	}
+	if baseSignal(sig) == nil &&
+		(sig.Kind != sema.ExprAttr || sig.Attr != "delayed") {
+		return false
+	}
+	formal, err := in.ev.Layout(ft)
+	if err != nil || !formal.Kind.IsScalar() {
+		return false
+	}
+	name := "port " + f.Text
+	if as.Part != nil {
+		name = "port " + SourceText(in.Stmt.Label.File, as.Part.Node)
+	}
+	of := SourceText(in.Stmt.Label.File, as.Actual.Node)
+	problem := ""
+	if f.Mode == sema.ModeIn || f.Mode == sema.ModeNone ||
+		f.Mode == sema.ModeInout {
+		actual, err := parent.Layout(at)
+		if err == nil && !formal.Contains(actual) {
+			problem = "the range " + actual.RangeText() + " of " + of +
+				" is not within the range " + formal.RangeText() +
+				" of " + name
+		}
+	}
+	if problem == "" && f.Mode != sema.ModeLinkage && drivesMode(f.Mode) {
+		if t := FormalConversion(b.r, in.Stmt, as); t != nil {
+			if formal, err = parent.Layout(t); err != nil {
+				return false
+			}
+		}
+		actual, err := parent.Layout(sig.Type)
+		if err == nil && !actual.Contains(formal) {
+			problem = "the range " + formal.RangeText() + " of " + name +
+				" is not within the range " + actual.RangeText() +
+				" of its actual " + SourceText(in.Stmt.Label.File, sig.Node)
+		}
+	}
+	if problem == "" {
+		return false
+	}
+	dg := diag.New(diag.SemaStaticError, problem, in.Describe())
+	if b.r.Lenient {
+		dg = diag.New(diag.SemaRelaxed, problem+" in "+in.Describe())
+	}
+	b.out.Diagnostics = append(b.out.Diagnostics,
+		atNode(in.Stmt, as.Actual.Node, dg))
+	return true
+}
+
+// FormalConversion returns the type that the formal of the association
+// as in the port map of s is converted to, nil when it is not: T of
+// T(p) => actual, and the result type of f of f(p) => actual (LRM
+// 6.5.7.1).
+func FormalConversion(r *sema.Result, s *sema.Stmt, as sema.Association,
+) *sema.Type {
+	if x, _ := FormalConverter(r, s, as); x != nil {
+		return x.Type
+	}
+	return nil
+}
+
+// FormalConverter returns the type mark or the function that the
+// association as converts its formal with; whole says that the operand is
+// the whole port. For a conversion whose name is not known, that of a
+// part of a port, it returns a declaration without a type.
+func FormalConverter(r *sema.Result, s *sema.Stmt, as sema.Association,
+) (x *sema.Decl, whole bool) {
+	el, ok := cst.As[cst.AssociationElement](as.Node)
+	if !ok || as.Part != nil || s.Label == nil || s.Label.File == nil {
+		return nil, false
+	}
+	c, ok := cst.As[cst.CallOrIndexName](el.Formal().Node)
+	if !ok {
+		return nil, false
+	}
+	for a := range c.Args().Items() {
+		whole = a.Actual().Kind() == cst.KindSimpleName
+	}
+	ref, ok := r.RefAt(s.Label.File.Path,
+		c.Prefix().Node.LastToken().Span().Start)
+	if !ok || ref.Decl == nil || ref.Decl.Denotes() == nil {
+		return &sema.Decl{}, false
+	}
+	if x = ref.Decl.Denotes(); x.Kind == sema.DeclPort {
+		return nil, false
+	}
+	return x, whole
 }
 
 // instanceError reports err (a design error or the step limit) found
@@ -479,7 +613,7 @@ func (b *builder) assigns(in *Instance, r *sema.Region) {
 			b.asgDone[as] = true
 			b.out.Diagnostics = append(b.out.Diagnostics, inFile(f, n,
 				diag.New(diag.SemaEvalLimit, "assignment to "+
-					srcText(f, as.Target.Node)+" of "+in.Path)))
+					SourceText(f, as.Target.Node)+" of "+in.Path)))
 			b.out.Incomplete = append(b.out.Incomplete, in.Path)
 		case sema.DesignError(c):
 			if gen {
@@ -492,7 +626,7 @@ func (b *builder) assigns(in *Instance, r *sema.Region) {
 			}
 			b.out.Diagnostics = append(b.out.Diagnostics, inFile(f, n,
 				diag.New(diag.SemaStaticError, "assignment to "+
-					srcText(f, as.Target.Node)+": "+err.Error(),
+					SourceText(f, as.Target.Node)+": "+err.Error(),
 					in.Describe())))
 		}
 	}
@@ -544,8 +678,8 @@ func (b *builder) spend(ev *sema.Evaluator) {
 	b.spent += min(ev.Used(), b.o.Steps)
 }
 
-// srcText returns the source text of n in f without its trivia.
-func srcText(f *sema.File, n cst.Node) string {
+// SourceText returns the source text of n in f without its trivia.
+func SourceText(f *sema.File, n cst.Node) string {
 	sp := n.Span()
 	if f == nil || sp.Start < 0 || sp.End > len(f.Text) ||
 		sp.Start > sp.End {

@@ -176,9 +176,26 @@ func (n *netlist) cells() []CellCount {
 	return out
 }
 
+// globalSuffixes are what nextpnr-ice40 adds to the name of a net for the
+// part behind the global buffer it puts in.
+var globalSuffixes = []string{"_$glb_clk", "_$glb_ce", "_$glb_sr"}
+
+// net finds the net of the netlist that a net of the placed design is,
+// also behind a global buffer.
+func (n *netlist) net(name string) (string, bit, bool) {
+	b, ok := n.nets[name]
+	for i := 0; !ok && i < len(globalSuffixes); i++ {
+		if base, cut := strings.CutSuffix(name, globalSuffixes[i]); cut {
+			name = base
+			b, ok = n.nets[name]
+		}
+	}
+	return name, b, ok
+}
+
 // netSrc is the src attribute of the cell driving a net, or of the net.
 func (n *netlist) netSrc(net string) string {
-	b, ok := n.nets[net]
+	net, b, ok := n.net(net)
 	if !ok {
 		return ""
 	}
@@ -187,6 +204,34 @@ func (n *netlist) netSrc(net string) string {
 		s += "|" + src(n.top.Nets[net[:i]].Attributes)
 	}
 	return s + "|" + src(n.top.Nets[net].Attributes)
+}
+
+// tracePath is the gohard.path attribute: the VHDL object or process that
+// GoHard's exporter says a net or cell is of (docs/export.md).
+func tracePath(attrs map[string]any) string {
+	s, _ := attrs["gohard.path"].(string)
+	return s
+}
+
+// netPath is the path of a net, of the vector it is a bit of, or of the
+// cell that drives it.
+func (n *netlist) netPath(net string) string {
+	net, b, ok := n.net(net)
+	if !ok {
+		return ""
+	}
+	if i := strings.LastIndexByte(net, '['); i > 0 {
+		if p := tracePath(n.top.Nets[net[:i]].Attributes); p != "" {
+			return p
+		}
+	}
+	return cmp.Or(tracePath(n.top.Nets[net].Attributes),
+		tracePath(n.top.Cells[n.driver[b]].Attributes))
+}
+
+func (n *netlist) cellPath(name string) string {
+	c, _ := n.cell(name)
+	return tracePath(c.Attributes)
 }
 
 // clockName is the port a clock net comes from through an input buffer
@@ -210,9 +255,8 @@ func (n *netlist) clockName(net string) string {
 var packedSuffixes = []string{"_DFFLC", "_LC", "$CARRY", "$COMB",
 	"$CCU2_COMB0", "$CCU2_COMB1"}
 
-// cellSrc is the src attribute of a placed cell: its own, or that of
-// the register it was packed with.
-func (n *netlist) cellSrc(name string) string {
+// cell finds the cell of the netlist that a placed cell was made of.
+func (n *netlist) cell(name string) (jsonCell, bool) {
 	c, ok := n.top.Cells[name]
 	for i := 0; !ok && i < len(packedSuffixes); i++ {
 		base, cut := strings.CutSuffix(name, packedSuffixes[i])
@@ -220,6 +264,13 @@ func (n *netlist) cellSrc(name string) string {
 			c, ok = n.top.Cells[base]
 		}
 	}
+	return c, ok
+}
+
+// cellSrc is the src attribute of a placed cell: its own, or that of
+// the register it was packed with.
+func (n *netlist) cellSrc(name string) string {
+	c, ok := n.cell(name)
 	if !ok {
 		return ""
 	}

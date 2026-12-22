@@ -46,6 +46,9 @@ func (p *proc) watchChecks() (done func()) {
 
 // Under implements eval.Guarded.
 func (p *proc) Under(cond eval.Value, holds bool) func() {
+	if !p.m.d.o.Checks {
+		return func() {}
+	}
 	b, ok := p.oneBit(cond)
 	if b = norm(b); !ok || b.isEdge() {
 		b = b1 // checked more often than it runs

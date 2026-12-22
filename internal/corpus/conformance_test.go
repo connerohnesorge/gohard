@@ -215,3 +215,56 @@ func TestCheckNVC(t *testing.T) {
 		t.Errorf("junk recording: %q", p)
 	}
 }
+
+// TestConformanceGHDL: a GHDL recording is read, compared and found
+// stale like one of NVC, and has its own header key.
+func TestConformanceGHDL(t *testing.T) {
+	src := []byte("-- std: 1993\n-- lenient: true\nentity t is\nend;\n")
+	c, err := ParseConformanceCase("f", "c", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(c.Config()); got !=
+		"standard: \"1993\"\nlenient: true\n" {
+		t.Errorf("config %q", got)
+	}
+	if got := strings.Join(c.GHDLArgs(), " "); got !=
+		"-c --std=93 c.vhd -r t" {
+		t.Errorf("args %q", got)
+	}
+	out := "c.vhd:3:5:@0ms:(report note): p = 5\n" +
+		"c.vhd:4:5:@1ns:(assertion error): bad: x\n" +
+		"ghdl:error: simulation failed\n"
+	rec := c.RenderGHDL("6.1.0", src, 1, out)
+	r, err := ParseGHDL(rec)
+	if err != nil || r.Version != "6.1.0" || r.Exit != 1 ||
+		r.Output != out || r.SourceHash != SourceHash(src) {
+		t.Fatalf("%+v %v", r, err)
+	}
+	if _, err := ParseNVC(rec); err == nil {
+		t.Error("a GHDL recording read as one of NVC")
+	}
+	want := &Want{Exit: 1, Stdout: []byte(
+		"c.vhd:3:5: hint[sim/assert-note]: report note: p = 5\n" +
+			"c.vhd:4:5: error[sim/assert-error]: assertion error: " +
+			"bad: x\n")}
+	if p := c.CheckGHDL(src, rec, want); len(p) > 0 {
+		t.Error(p)
+	}
+	if p := c.CheckGHDL(append(src, '\n'), rec, want); len(p) != 1 ||
+		!strings.HasPrefix(p[0], "c.ghdl.txt: recorded for another") {
+		t.Error(p)
+	}
+	other := &Want{}
+	if p := c.CheckGHDL(src, rec, other); len(p) != 2 {
+		t.Error(p)
+	}
+	c.GHDLDiffers = "a reason"
+	if p := c.CheckGHDL(src, rec, other); len(p) > 0 {
+		t.Error(p)
+	}
+	if _, err := ParseConformanceCase("f", "c", []byte(
+		"-- lenient: yes\nentity t is\nend;\n")); err == nil {
+		t.Error("lenient: yes was accepted")
+	}
+}

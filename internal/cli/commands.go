@@ -234,10 +234,13 @@ var commands = []Command{
 			},
 			{
 				Name: "frontend", Kind: String, Value: "NAME",
-				Default: "ghdl",
-				Enum:    []string{"ghdl", "ghdl-plugin"},
-				Usage: "read VHDL with ghdl, or with the GHDL " +
-					"plugin of Yosys (ghdl-plugin)",
+				Default: "auto",
+				Enum: []string{"auto", "gohard", "ghdl",
+					"ghdl-plugin"},
+				Usage: "synthesize the VHDL with GoHard (iCE40 UP5K, " +
+					"HX1K and HX8K), or with Yosys and ghdl or its GHDL " +
+					"plugin; auto is gohard for the parts it can " +
+					"build, else ghdl",
 			},
 			{
 				Name: "generic", Kind: Strings, Value: "NAME=VALUE",

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -82,7 +83,12 @@ func runCLI(e env.Env, args ...string) (int, string) {
 // for the version of GoHard and the hash of gohard.yaml: the target gives the same commands.
 func TestImplTargets(t *testing.T) {
 	builds := 0
-	for _, design := range []string{"blinky", "mac", "rom", "tally"} {
+	for _, design := range []string{"blinky", "mac", "rom", "tally",
+		"blinky_fsm", "bram", "carry", "macc"} {
+		front := []string{"--frontend", "ghdl"}
+		if builds >= 11 {
+			front = nil // GoHard's own, by default
+		}
 		src, err := os.ReadFile(filepath.Join(fpgaRoot, design,
 			config.FileName))
 		if err != nil {
@@ -96,8 +102,8 @@ func TestImplTargets(t *testing.T) {
 			builds++
 			t.Run(design+"/"+tg.Name, func(t *testing.T) {
 				e, _ := implWorld(t, design, tg.Name+".replay.gz")
-				if code, out := runCLI(e, "impl", "--target",
-					tg.Name); code != 0 {
+				if code, out := runCLI(e, append([]string{"impl",
+					"--target", tg.Name}, front...)...); code != 0 {
 					t.Fatalf("exit %d\n%s", code, out)
 				}
 				got, err := e.FS.ReadFile("/w/" + impl.Dir + "/" +
@@ -110,14 +116,17 @@ func TestImplTargets(t *testing.T) {
 					t.Fatalf("target %q, %v", rec.Target, err)
 				}
 				rec.Gohard = "oracle"
-				// The builds of tools/oracle have no gohard.yaml.
+				// The builds of tools/oracle with GHDL have no
+				// gohard.yaml.
 				last := len(rec.Inputs) - 1
 				if rec.Inputs[last] != impl.NewInput(impl.File{
 					Path: config.FileName, Data: src,
 					Role: impl.RoleConfig}) {
 					t.Errorf("no gohard.yaml: %v", rec.Inputs)
 				}
-				rec.Inputs = rec.Inputs[:last]
+				if front != nil {
+					rec.Inputs = rec.Inputs[:last]
+				}
 				if got, err = impl.Marshal(rec); err != nil {
 					t.Fatal(err)
 				}
@@ -132,7 +141,7 @@ func TestImplTargets(t *testing.T) {
 			})
 		}
 	}
-	if builds != 11 {
+	if builds != 18 {
 		t.Errorf("%d builds", builds)
 	}
 }
@@ -182,7 +191,11 @@ func TestImplChecksFirst(t *testing.T) {
 			[]string{"--generic", "lanes=4"}, 1,
 			"hit[3] has no pin in target a"},
 		{"a generic GoHard cannot read", yaml, "",
-			[]string{"--generic", "LANES=16#4#"}, 2, ""},
+			[]string{"--generic", "LANES=16#4#", "--frontend", "ghdl"},
+			2, ""},
+		{"a generic GoHard needs", yaml, "",
+			[]string{"--generic", "LANES=16#4#"}, 2,
+			"generic LANES: \"16#4#\" is not a value of INTEGER"},
 		{"no top", strings.Replace(yaml, "top: tally", "top: tolly", 1),
 			"", nil, 1, "gohard.yaml:3:10: error[constraint/unknown-top]"},
 		{"--top overrides", strings.Replace(yaml, "top: tally",
@@ -254,7 +267,7 @@ func TestImplBoard(t *testing.T) {
 		"constraints: [/w/up5k.pcf]}}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if code, out := runCLI(e, "impl"); code != 0 {
+	if code, out := runCLI(e, "impl", "--frontend", "ghdl"); code != 0 {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
 	b, err := e.FS.ReadFile("/w/.gohard/impl/up5k/record.json")
@@ -270,7 +283,7 @@ func TestImplDefaultFolder(t *testing.T) {
 		"ice40-up5k-sg48"} {
 		e, _ := implWorld(t, "blinky", "up5k.replay.gz")
 		_, out := runCLI(e, "impl", "--part", part, "--constraints",
-			"up5k.pcf")
+			"up5k.pcf", "--frontend", "ghdl")
 		if !strings.Contains(out, ".gohard/impl/ice40-up5k-sg48/") {
 			t.Errorf("%s: %s", part, out)
 		}
@@ -306,5 +319,162 @@ end;
 		); !strings.Contains(out, want) {
 			t.Errorf("%s: %s", typ, out)
 		}
+	}
+}
+
+// TestImplFrontend: auto is GoHard for the parts it maps to and GHDL for
+// the others; GoHard can be asked for by name only where it can.
+func TestImplFrontend(t *testing.T) {
+	const pins = "--allow-unconstrained"
+	for _, c := range []struct{ part, front, want string }{
+		{"ice40-up5k-sg48", "auto", "needs icepack, nextpnr-ice40 for"},
+		{"ice40-hx1k-tq144", "", "needs icepack, nextpnr-ice40 for"},
+		{"ice40-hx1k-tq144", "ghdl", "needs ghdl, icepack"},
+		{"ice40-hx8k-ct256", "", "needs icepack, nextpnr-ice40 for"},
+		{"ice40-lp8k-ct256", "", "needs ghdl, icepack"},
+		{"ice40-lp8k-ct256", "gohard", "error[cli/usage]: --frontend " +
+			"gohard builds for the iCE40 UP5K, HX1K and HX8K, not " +
+			"for ice40-lp8k-ct256; use --frontend ghdl"},
+		{"LFE5U-25F-6BG256C", "auto", "needs ecppack, ghdl"},
+		{"ice40-up5k-sg48", "yosys", "--frontend must be one of"},
+	} {
+		e, _ := implWorld(t, "blinky", "")
+		if err := e.FS.WriteFile("/w/none.pcf", []byte("# none\n"),
+			0o644); err != nil {
+			t.Fatal(err)
+		}
+		args := []string{"impl", "--part", c.part, pins}
+		if strings.HasPrefix(c.part, "ice40") {
+			args = append(args, "--constraints", "none.pcf")
+		}
+		if c.front != "" {
+			args = append(args, "--frontend", c.front)
+		}
+		if code, out := runCLI(e, args...); code != 2 ||
+			!strings.Contains(out, c.want) {
+			t.Errorf("%s %s: exit %d\n%s", c.part, c.front, code, out)
+		}
+	}
+}
+
+// TestImplSynthError: what GoHard cannot synthesize ends the run at its
+// place in the VHDL, before any tool, and --frontend ghdl goes on.
+func TestImplSynthError(t *testing.T) {
+	const vhd = `entity top is port (c : in bit; q : out bit); end;
+architecture a of top is begin
+  process begin
+    q <= c;
+    wait for 5 ns;
+  end process;
+end;
+`
+	const hint = "; --frontend ghdl builds"
+	for _, c := range []struct{ part, front, want string }{
+		{"up5k-sg48", "gohard", "t.vhd:5:5: error[synth/"},
+		{"hx8k-ct256", "auto", "t.vhd:5:5: error[synth/"},
+		{"up5k-sg48", "ghdl", "error[impl/tool-missing]"},
+	} {
+		part, front, want := c.part, c.front, c.want
+		e := simenv.New(simenv.Options{Dir: "/w", Files: map[string][]byte{
+			"/w/gohard.yaml": nil, "/w/t.vhd": []byte(vhd),
+			"/w/a.pcf": []byte("# none\n"),
+		}}).Env()
+		e.Executor = simenv.NewExecutor(nil, nil)
+		if _, out := runCLI(e, "impl", "--part", part,
+			"--constraints", "a.pcf", "--allow-unconstrained",
+			"--frontend", front); !strings.Contains(out, want) ||
+			strings.Contains(out, hint) != (front != "ghdl") {
+			t.Errorf("%s: %s", front, out)
+		}
+	}
+}
+
+// again plays the recorded nextpnr run also for one that gets the
+// programs of an incremental build, after look has seen their data.
+type again struct {
+	env.Executor
+	files env.FS
+	runs  [][]string
+	data  string
+	said  string
+}
+
+func (a *again) Run(ctx context.Context, c env.Command) (env.Result,
+	error,
+) {
+	if !strings.HasSuffix(c.Path, "nextpnr-ice40") || len(c.Args) < 2 {
+		return a.Executor.Run(ctx, c)
+	}
+	a.runs = append(a.runs, c.Args)
+	i := slices.Index(c.Args, "--pre-place")
+	if i < 0 {
+		return a.Executor.Run(ctx, c)
+	}
+	b, err := a.files.ReadFile("/w/.gohard/impl/hx1k/lock.txt")
+	if err != nil {
+		return env.Result{}, err
+	}
+	a.data = string(b)
+	c.Args = slices.Delete(slices.Clone(c.Args), i, i+4)
+	r, err := a.Executor.Run(ctx, c)
+	r.Stdout = append([]byte(a.said), r.Stdout...)
+	return r, err
+}
+
+// TestImplIncrementalNative: GoHard's netlists have what an incremental
+// build goes on from, and the routed design passes the checks of the
+// wires. After a build with the other front end it is a full one.
+func TestImplIncrementalNative(t *testing.T) {
+	const record = "/w/.gohard/impl/hx1k/record.json"
+	e, _ := implWorld(t, "carry", "hx1k.replay.gz")
+	a := &again{Executor: e.Executor, files: e.FS, said: "gohard: kept " +
+		"9 of 9 cells, 0 pinned, 0.10 s\ngohard: kept 5 of 5 arcs, 5 " +
+		"nets whole, 0 in part, 0.20 s\n"}
+	e.Executor = a
+	build := func(more ...string) *impl.Record {
+		t.Helper()
+		if code, out := runCLI(e, append([]string{"impl", "--target",
+			"hx1k"}, more...)...); code != 0 {
+			t.Fatalf("exit %d\n%s", code, out)
+		}
+		b, err := e.FS.ReadFile(record)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec, err := impl.Unmarshal(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rec
+	}
+	first := build()
+	rec := build("--incremental")
+	if i := rec.Incremental; rec.Frontend != "gohard" || i == nil ||
+		i.Full != "" || i.CellsKept != 9 || i.ArcsKept != 5 ||
+		i.Base != first.PlacedSHA256 {
+		t.Errorf("%s: got %+v", rec.Frontend, i)
+	}
+	// Registers, carries and wires of the placed netlist.
+	for _, want := range []string{"c\t$cell$dff$m_DFFLC\t",
+		"$cell$carry$", "/lutff_"} {
+		if !strings.Contains(a.data, want) {
+			t.Errorf("lock.txt has no %q:\n%.500s", want, a.data)
+		}
+	}
+	b, err := e.FS.ReadFile(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := e.FS.WriteFile(record, bytes.Replace(b,
+		[]byte(`"frontend": "gohard"`), []byte(`"frontend": "ghdl"`),
+		1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.runs = nil
+	rec = build("--incremental")
+	if i := rec.Incremental; i == nil || i.Full !=
+		"the build before is of the front end ghdl" ||
+		len(a.runs) != 1 || slices.Contains(a.runs[0], "--pre-place") {
+		t.Errorf("got %+v, ran %q", i, a.runs)
 	}
 }

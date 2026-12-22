@@ -81,9 +81,11 @@ each, however many there are.
 - **Runtime checks.** Those of integers, enumerations, array indexes,
   slices, divisors (also of vectors) and conversions to them, in
   processes, concurrent statements, port maps and the arguments of
-  `ieee.numeric_std`. A signal that a port of a narrower subtype is
-  connected to is only checked by the proof: the simulator does not stop
-  there, so the finding stays a hint. They are checked for the settled
+  `ieee.numeric_std`. In a port map that is the value of an expression or
+  of a type conversion, and with `lenient: true` also that of a signal
+  whose range does not fit the port. Without it such a port map is a
+  `sema/static-error`, and nothing is left to prove. An output port whose
+  type is an array or a record is not covered. They are checked for the settled
   values of each cycle and not between two delta cycles, where a
   simulation can stop too. A run
   that violates two checks stops at the first, so the second one is `not

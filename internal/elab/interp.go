@@ -393,12 +393,12 @@ func (m *machine) step() (sim.Wait, bool, error) {
 	if m.prog.actual == nil {
 		return m.run(0)
 	}
-	s := m.w.d.Model.Signals[m.prog.port.Sig]
-	v, err := m.ev.EvalAs(m.prog.actual, s.Type, m.b)
+	t := m.prog.portType
+	v, err := m.ev.EvalAs(m.prog.actual, t, m.b)
 	if err != nil {
 		return sim.Wait{}, false, err
 	}
-	if v, err = eval.Check(v, s.Type); err != nil {
+	if v, err = eval.Check(v, t); err != nil {
 		return sim.Wait{}, false, err
 	}
 	if err := m.ctx.Assign(m.prog.port, []sim.WaveElem{{Value: v}},

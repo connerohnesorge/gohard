@@ -185,6 +185,9 @@ type Model struct {
 	// other, when it initializes, before any process runs (NVC's
 	// "(init)").
 	Init []Report
+	// Ranges are the checks of the values that ports get from their
+	// actuals, or give to them.
+	Ranges []RangeCheck
 
 	implicit []implicitKey
 }

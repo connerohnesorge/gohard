@@ -482,6 +482,8 @@ func (p *proc) clocked(c bit, f func() error) error {
 var (
 	errEdgeData = errors.New("a clock edge that is not the condition " +
 		"of an if statement or a wait")
+	errFormalConversion = errors.New("a conversion of a port in a " +
+		"port map")
 	errEdges = errors.New("logic at two different clock edges")
 	errElse  = errors.New("logic for the case that there is no clock " +
 		"edge")
