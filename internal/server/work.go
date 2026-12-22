@@ -45,6 +45,13 @@ type runner interface {
 type taskRunner[T any] struct {
 	t    Task[T]
 	conv func(T) any
+	free func() // Slice.Drop
+}
+
+func (r taskRunner[T]) drop() {
+	if r.free != nil {
+		r.free()
+	}
 }
 
 func (r taskRunner[T]) step(budget int) (runner, any, bool, *Report) {
@@ -52,11 +59,11 @@ func (r taskRunner[T]) step(budget int) (runner, any, bool, *Report) {
 	if sl.Done || sl.Next == nil {
 		return nil, r.conv(sl.Value), true, sl.Report
 	}
-	return taskRunner[T]{sl.Next, r.conv}, nil, false, sl.Report
+	return taskRunner[T]{sl.Next, r.conv, sl.Drop}, nil, false, sl.Report
 }
 
 func runTask[T any](t Task[T], conv func(T) any) runner {
-	return taskRunner[T]{t, conv}
+	return taskRunner[T]{t: t, conv: conv}
 }
 
 func (s *State) setWork(w work) { s.work = cloneSet(s.work, w.id, w) }
@@ -83,6 +90,9 @@ func (s *State) dropWork(id uint64) {
 	w, ok := s.work[id]
 	if !ok {
 		return
+	}
+	if r, ok := w.run.(interface{ drop() }); ok {
+		r.drop()
 	}
 	s.work = cloneDelete(s.work, id)
 	if w.isReq {
@@ -121,11 +131,11 @@ func (s *State) slice(o *out, id uint64) {
 		}
 		return
 	}
-	if w.sim != nil && s.outranked(id) {
-		// Editor requests and diagnostics outrank simulation.
+	if w.background() && s.outranked(id) {
+		// Editor requests and diagnostics outrank it.
 		w.since = s.now
 		s.setWork(w)
-		*s = s.PushAt(s.now+Tick, Work{ID: w.id}, PrioritySim)
+		*s = s.PushAt(s.now+Tick, Work{ID: w.id}, w.pri())
 		return
 	}
 	next, res, finished, rep, err := safeStep(w.run)
@@ -134,7 +144,7 @@ func (s *State) slice(o *out, id uint64) {
 		if w.isReq {
 			s.fail(o, w.reqID, jsonrpc2.CodeInternalError, err.Error())
 		} else {
-			s.log(o, LogError, "diagnostics: "+err.Error())
+			s.log(o, LogError, w.method+": "+err.Error())
 		}
 		return
 	}
@@ -152,8 +162,15 @@ func (s *State) slice(o *out, id uint64) {
 			s.fail(o, w.reqID, jsonrpc2.CodeRequestFailed, f.msg)
 		} else if w.isReq {
 			s.respond(o, w.reqID, res)
+		} else if r, ok := res.(*Synthesis); ok {
+			s.synthesized(o, r)
+		} else if r, ok := res.(estimated); ok {
+			if r {
+				s.refreshLenses(o)
+			}
 		} else {
 			s.publishResults(o, res)
+			s.startSynthesis()
 		}
 		return
 	}
@@ -263,6 +280,8 @@ func (s *State) beginProgress(o *out, w *work) {
 		title = "gohard: simulating " + w.sim.tb
 	case w.sim != nil:
 		title = "gohard: simulation"
+	case w.method == methodSynthesis:
+		title = "gohard: synthesizing"
 	case !w.isReq:
 		title = "gohard: checking"
 	}

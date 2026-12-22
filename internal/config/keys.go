@@ -428,6 +428,10 @@ var keys = []Key{
 			"1,000,000 steps, which the values of one request share in "+
 			"source order.",
 		func(c *Config) *bool { return &c.InlayHints.Values }),
+	boolKey("inlay_hints.widths", "false",
+		"Show how many bits synthesis stores a signal or port of an "+
+			"integer type in.",
+		func(c *Config) *bool { return &c.InlayHints.Widths }),
 	boolKey("simulation.auto_run_on_save", "false",
 		"When on, testbench candidates whose dependencies changed "+
 			"run after a short debounce on save. The code lens and "+
@@ -524,6 +528,11 @@ var keys = []Key{
 			"contents. A component without an entity and an "+
 			"encrypted unit are such black boxes by themselves.",
 		func(c *Config) *[]string { return &c.Synth.BlackBoxes }),
+	boolKey("synth.check_on_save", "true",
+		"When on, the language server synthesizes the design tops "+
+			"on save, as gohard check --synth does, and reports "+
+			"their synth/ diagnostics.",
+		func(c *Config) *bool { return &c.Synth.CheckOnSave }),
 	intKey("synth.step_budget", 1, "20000000",
 		"Evaluation steps allowed per synthesized top.",
 		func(c *Config) *int64 { return &c.Synth.StepBudget }),

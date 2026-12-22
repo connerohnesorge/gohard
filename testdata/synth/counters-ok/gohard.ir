@@ -1,0 +1,128 @@
+gohard-rtl 1
+file testdata/synth/counters-ok/top.vhd b7d4c161cc666a93b762edac8bd26f88cbaa6c4917ffd4ecc628a3fbe8025165
+type ieee.numeric_std.unresolved_unsigned array 8 7 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector array 8 7 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$2 array 16 15 downto 0 std_ulogic
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:142-145
+net $add$_p0$2_y 8 @1:1259-1272
+net $add$_p0_y 8 @1:1101-1114
+net $add$_p1_y 8 @1:1611-1636
+net $mux$_p0$2_y 8 @1:1237-1245
+net $mux$_p0_y 8 @1:1138-1148
+net $mux$_p1_y 16 @1:1460-1470
+net $or$_p0_y 1 @1:1237-1245
+net $sub$_p0$2_y 8 @1:1309-1322
+net $sub$_p0_y 8 @1:1200-1213
+net $xor$_p10_y 8 @1:2059-2080
+net acc 8 type=ieee.numeric_std.unresolved_unsigned @1:709-712
+net both 8 type=ieee.std_logic_1164.std_ulogic_vector @1:279-283
+net bytes 16 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:408-413
+net cb 8 type=ieee.numeric_std.unresolved_unsigned @1:705-707
+net cd 8 type=ieee.numeric_std.unresolved_unsigned @1:701-703
+net clk 1 type=std_ulogic @1:162-165
+net cu 8 type=ieee.numeric_std.unresolved_unsigned @1:697-699
+net d 1 type=std_ulogic @1:182-183
+net d1 8 type=ieee.std_logic_1164.std_ulogic_vector @1:819-821
+net d2 8 type=ieee.std_logic_1164.std_ulogic_vector @1:823-825
+net d3 8 type=ieee.std_logic_1164.std_ulogic_vector @1:827-829
+net down 8 type=ieee.std_logic_1164.std_ulogic_vector @1:273-277
+net en 1 type=std_ulogic @1:172-174
+net late 8 type=ieee.std_logic_1164.std_ulogic_vector @1:459-463
+net left 16 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:395-399
+net load 1 type=std_ulogic @1:176-180
+net right 16 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:401-406
+net rst 1 type=std_ulogic @1:167-170
+net sb 16 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:761-763
+net sl 16 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:753-755
+net sr 16 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:757-759
+net sum 8 type=ieee.std_logic_1164.std_ulogic_vector @1:332-335
+net sw 8 type=ieee.std_logic_1164.std_ulogic_vector @1:839-841
+net swapped 8 type=ieee.std_logic_1164.std_ulogic_vector @1:585-592
+net t1 8 type=ieee.std_logic_1164.std_ulogic_vector @1:831-833
+net t2 8 type=ieee.std_logic_1164.std_ulogic_vector @1:835-837
+net tapped 8 type=ieee.std_logic_1164.std_ulogic_vector @1:522-528
+net up 8 type=ieee.std_logic_1164.std_ulogic_vector @1:269-271
+net x 8 type=ieee.std_logic_1164.std_ulogic_vector @1:206-207
+port in clk
+port in rst
+port in en
+port in load
+port in d
+port in x
+port out up
+port out down
+port out both
+port out sum
+port out left
+port out right
+port out bytes
+port out late
+port out tapped
+port out swapped
+assign both cb
+assign bytes sb
+assign down cd
+assign late d3
+assign left sl
+assign right sr
+assign sum acc
+assign swapped sw
+assign tapped $xor$_p10_y
+assign up cu
+cell add $add$_p0 a=cu b=8'00000001 y=$add$_p0_y scope=_p0 @1:1101-1114
+cell add $add$_p0$2 a=cb b=8'00000001 y=$add$_p0$2_y scope=_p0 @1:1259-1272
+cell add $add$_p1 a=acc b=x y=$add$_p1_y scope=_p1 @1:1611-1636
+cell dff $dff$acc clk=clk d=$add$_p1_y y=acc scope=_p1 @1:1611-1614
+cell dff $dff$cb clk=clk d=$mux$_p0$2_y en=$or$_p0_y arst=rst value=8'00000000 y=cb scope=_p0 @1:986-988
+cell dff $dff$cd clk=clk d=$mux$_p0_y arst=rst value=8'11111111 y=cd scope=_p0 @1:967-969
+cell dff $dff$cu clk=clk d=$add$_p0_y en=en arst=rst value=8'00000000 y=cu scope=_p0 @1:938-940
+cell dff $dff$d1 clk=clk d=x y=d1 scope=_p1 @1:1700-1702
+cell dff $dff$d2 clk=clk d=d1 y=d2 scope=_p1 @1:1715-1717
+cell dff $dff$d3 clk=clk d=d2 y=d3 scope=_p1 @1:1731-1733
+cell dff $dff$sb clk=clk d={sb[7:0],x} y=sb scope=_p1 @1:1578-1580
+cell dff $dff$sl clk=clk d={sl[14:0],d} arst=rst value=16'0000000000000000 y=sl scope=_p0 @1:1015-1017
+cell dff $dff$sr clk=clk d=$mux$_p1_y en=$or$_p0_y y=sr scope=_p1 @1:1484-1486
+cell dff $dff$sw clk=clk d={sw[3:0],x[7:4]} y=sw scope=_p1 @1:1778-1780
+cell dff $dff$t1 clk=clk d=x y=t1 scope=_p1 @1:1747-1749
+cell dff $dff$t2 clk=clk d=t1 y=t2 scope=_p1 @1:1762-1764
+cell mux $mux$_p0 a=$sub$_p0_y b=x s=load y=$mux$_p0_y scope=_p0 @1:1138-1148
+cell mux $mux$_p0$2 a=$sub$_p0$2_y b=$add$_p0$2_y s=en y=$mux$_p0$2_y scope=_p0 @1:1237-1245
+cell mux $mux$_p1 a={d,sr[15:1]} b={x,x} s=load y=$mux$_p1_y scope=_p1 @1:1460-1470
+cell or $or$_p0 a=en b=load y=$or$_p0_y scope=_p0 @1:1237-1245
+cell sub $sub$_p0 a=cd b=8'00000011 y=$sub$_p0_y scope=_p0 @1:1200-1213
+cell sub $sub$_p0$2 a=cb b=8'00000001 y=$sub$_p0$2_y scope=_p0 @1:1309-1322
+cell xor $xor$_p10 a=t1 b=t2 y=$xor$_p10_y scope=_p10 @1:2059-2080
+note counter cb @1:986-988
+  attr step "+1 -1"
+  attr width "8"
+note counter cd @1:967-969
+  attr loads "yes"
+  attr step "-3"
+  attr width "8"
+note counter cu @1:938-940
+  attr step "+1"
+  attr width "8"
+note shift d3 @1:1731-1733|1:1715-1717|1:1700-1702
+  attr first "d1"
+  attr stages "3"
+  attr width "8"
+note shift sb @1:1578-1580
+  attr direction "left"
+  attr stages "2"
+  attr width "8"
+note shift sl @1:1015-1017
+  attr direction "left"
+  attr stages "16"
+  attr width "1"
+note shift sr @1:1484-1486
+  attr direction "right"
+  attr loads "yes"
+  attr stages "16"
+  attr width "1"
+note shift sw @1:1778-1780
+  attr direction "left"
+  attr stages "2"
+  attr width "4"
+end

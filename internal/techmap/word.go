@@ -207,25 +207,20 @@ func (o ops) columns(col []word, w int) word {
 	return o.add(a, b, lit0)
 }
 
-// macc returns a*b + c in as many bits as c has. The operands are
-// extended to that width already.
-func (o ops) macc(a, b, c word) word {
-	w := len(c)
-	a, b = o.known(a), o.known(b)
-	col := make([]word, w+1)
-	for i := range w {
-		if c[i] != lit0 {
-			col[i] = append(col[i], known(c[i]))
-		}
-	}
-	for i := range w {
-		for j := 0; i+j < w; j++ {
+// product returns a*b in w bits. It multiplies in no more bits than the
+// operands need: sign bits above that only cost.
+func (o ops) product(a, b word, w int, signed bool) word {
+	n := min(w, len(a)+len(b))
+	a, b = o.known(extend(a, n, signed)), o.known(extend(b, n, signed))
+	col := make([]word, n+1)
+	for i := range n {
+		for j := 0; i+j < n; j++ {
 			if p := o.g.and(a[j], b[i]); p != lit0 {
 				col[i+j] = append(col[i+j], p)
 			}
 		}
 	}
-	return o.columns(col, w)
+	return extend(o.columns(col, n), w, signed)
 }
 
 // divide returns quotient and remainder of unsigned numbers.
@@ -385,14 +380,15 @@ func (o ops) apply(c *rtl.Cell, a, b, z, sel word, w int) word {
 	case rtl.Sub:
 		return o.sub(a, b)
 	case rtl.Mul:
-		return o.macc(extend(a, w, sx), extend(b, w, sx), fill(w, lit0))
+		return o.product(a, b, w, sx)
 	case rtl.Macc:
-		a, b, z = extend(a, w, sx), extend(b, w, sx), extend(z, w, sx)
-		if c.Sub {
-			// z - a*b is the inverse of a*b + ~z.
-			return o.nots(o.macc(a, b, o.nots(o.known(z))))
+		// The addend gets an adder of its own: a row more in the product
+		// costs more than a carry chain.
+		p := o.product(a, b, w, sx)
+		if z = extend(z, w, sx); c.Sub {
+			return o.sub(z, p)
 		}
-		return o.macc(a, b, z)
+		return o.add(z, p, lit0)
 	case rtl.Div, rtl.Mod, rtl.ModFloor:
 		return o.division(c.Kind, a, b, sx)
 	case rtl.Shl:

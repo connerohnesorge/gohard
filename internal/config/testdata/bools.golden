@@ -1157,6 +1157,175 @@ exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not 1
 summary: 1 error, 0 warnings, 0 hints, 1 file
 
+== inlay_hints.widths: y
+| inlay_hints:
+|   widths: y
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not y
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: Y
+| inlay_hints:
+|   widths: Y
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not Y
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: yes
+| inlay_hints:
+|   widths: yes
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not yes
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: Yes
+| inlay_hints:
+|   widths: Yes
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not Yes
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: YES
+| inlay_hints:
+|   widths: YES
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not YES
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: n
+| inlay_hints:
+|   widths: n
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not n
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: N
+| inlay_hints:
+|   widths: N
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not N
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: no
+| inlay_hints:
+|   widths: no
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not no
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: No
+| inlay_hints:
+|   widths: No
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not No
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: NO
+| inlay_hints:
+|   widths: NO
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not NO
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: true
+| inlay_hints:
+|   widths: true
+exit 0
+summary: 0 errors, 0 warnings, 0 hints, 1 file
+set inlay_hints.widths = true
+
+== inlay_hints.widths: True
+| inlay_hints:
+|   widths: True
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not True
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: TRUE
+| inlay_hints:
+|   widths: TRUE
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not TRUE
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: false
+| inlay_hints:
+|   widths: false
+exit 0
+gohard.yaml:2:11: warning[config/redundant-default]: inlay_hints.widths is set to its default value false
+summary: 0 errors, 1 warning, 0 hints, 1 file
+set inlay_hints.widths = false
+
+== inlay_hints.widths: False
+| inlay_hints:
+|   widths: False
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not False
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: FALSE
+| inlay_hints:
+|   widths: FALSE
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not FALSE
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: on
+| inlay_hints:
+|   widths: on
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not on
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: On
+| inlay_hints:
+|   widths: On
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not On
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: ON
+| inlay_hints:
+|   widths: ON
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not ON
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: off
+| inlay_hints:
+|   widths: off
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not off
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: Off
+| inlay_hints:
+|   widths: Off
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not Off
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: OFF
+| inlay_hints:
+|   widths: OFF
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not OFF
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: quoted
+| inlay_hints:
+|   widths: "true"
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not "true"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: number
+| inlay_hints:
+|   widths: 1
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not 1
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
 == simulation.auto_run_on_save: y
 | simulation:
 |   auto_run_on_save: y
@@ -1324,6 +1493,175 @@ summary: 1 error, 0 warnings, 0 hints, 1 file
 |   auto_run_on_save: 1
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not 1
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: y
+| synth:
+|   check_on_save: y
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not y
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: Y
+| synth:
+|   check_on_save: Y
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not Y
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: yes
+| synth:
+|   check_on_save: yes
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not yes
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: Yes
+| synth:
+|   check_on_save: Yes
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not Yes
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: YES
+| synth:
+|   check_on_save: YES
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not YES
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: n
+| synth:
+|   check_on_save: n
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not n
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: N
+| synth:
+|   check_on_save: N
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not N
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: no
+| synth:
+|   check_on_save: no
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not no
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: No
+| synth:
+|   check_on_save: No
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not No
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: NO
+| synth:
+|   check_on_save: NO
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not NO
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: true
+| synth:
+|   check_on_save: true
+exit 0
+gohard.yaml:2:18: warning[config/redundant-default]: synth.check_on_save is set to its default value true
+summary: 0 errors, 1 warning, 0 hints, 1 file
+set synth.check_on_save = true
+
+== synth.check_on_save: True
+| synth:
+|   check_on_save: True
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not True
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: TRUE
+| synth:
+|   check_on_save: TRUE
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not TRUE
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: false
+| synth:
+|   check_on_save: false
+exit 0
+summary: 0 errors, 0 warnings, 0 hints, 1 file
+set synth.check_on_save = false
+
+== synth.check_on_save: False
+| synth:
+|   check_on_save: False
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not False
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: FALSE
+| synth:
+|   check_on_save: FALSE
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not FALSE
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: on
+| synth:
+|   check_on_save: on
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not on
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: On
+| synth:
+|   check_on_save: On
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not On
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: ON
+| synth:
+|   check_on_save: ON
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not ON
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: off
+| synth:
+|   check_on_save: off
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not off
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: Off
+| synth:
+|   check_on_save: Off
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not Off
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: OFF
+| synth:
+|   check_on_save: OFF
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not OFF
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: quoted
+| synth:
+|   check_on_save: "true"
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not "true"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: number
+| synth:
+|   check_on_save: 1
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not 1
 summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == formal.on_save: y

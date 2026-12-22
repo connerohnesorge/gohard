@@ -76,6 +76,9 @@ func (d *design) typeOf(st *sema.Type, v eval.Value) string {
 	d.taken[name], d.types[key] = true, name
 	t.Name = name
 	d.out.Types = append(d.out.Types, t)
+	if t.Kind == rtl.EnumType {
+		d.enumCodes(st, name)
+	}
 	return name
 }
 

@@ -363,6 +363,60 @@ end;
 	}})
 }
 
+// TestAggregateTargets: a name in an aggregate target is written, not
+// read.
+func TestAggregateTargets(t *testing.T) {
+	runCases(t, []lintCase{{
+		name: "written",
+		src: header + `entity e is
+  port (a, b : in std_logic; d : in std_logic_vector(1 downto 0);
+    y : out std_logic; z, w : out std_logic);
+end;
+architecture a of e is
+  type pair is record l, r : std_logic; end record;
+  signal hi, lo, l1, r1, p, q, unread, never : std_logic;
+begin
+  (hi, lo) <= d;
+  (l => l1, r => r1) <= pair'(a, b);
+  proc : process (a, b) begin
+    (p, q) <= std_logic_vector'(a, b);
+  end process;
+  (1 => z, 0 => unread) <= d;
+  y <= hi xor lo xor l1 xor r1 xor p xor q xor never;
+end;
+`,
+		want: []string{
+			"a.vhd:4:27: lint/unused-signal: port w is never assigned",
+			"a.vhd:8:32: lint/unused-signal: signal unread is never read",
+			"a.vhd:8:40: lint/unused-signal: signal never is never " +
+				"assigned",
+		},
+	}, {
+		name: "latch",
+		src: header + `entity e is
+  port (en : in std_logic; d : in std_logic_vector(1 downto 0);
+    y : out std_logic);
+end;
+architecture a of e is
+  signal hi, lo : std_logic;
+begin
+  p : process (en, d) begin
+    if en = '1' then
+      (hi, lo) <= d;
+    end if;
+  end process;
+  y <= hi xor lo;
+end;
+`,
+		want: []string{
+			"a.vhd:11:12: lint/latch: lo is not assigned on every path " +
+				"through the process, so it infers a latch",
+			"a.vhd:11:8: lint/latch: hi is not assigned on every path " +
+				"through the process, so it infers a latch",
+		},
+	}})
+}
+
 // TestAliases: a read or write through an alias is one of its object,
 // and an alias declaration alone uses nothing.
 func TestAliases(t *testing.T) {

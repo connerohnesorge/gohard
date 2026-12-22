@@ -22,9 +22,9 @@ begin
   y <= q;
 `
 
-// shapes are designs outside of what the encoding with cycles is for,
+// oddShapes are designs outside of what the encoding with cycles is for,
 // or for which the reset does not do what it seems to. p fails in each.
-var shapes = []struct {
+var oddShapes = []struct {
 	name, body string
 	o          model.Options
 }{
@@ -147,7 +147,7 @@ var shapes = []struct {
 
 // TestShapes: what these designs do is not proved away.
 func TestShapes(t *testing.T) {
-	for _, c := range shapes {
+	for _, c := range oddShapes {
 		x := read(t, "top", text(shapeHead+c.body+"\nend;\n"))
 		r := x.run(t, prove.Options{Model: c.o})
 		if got := r.Props[0].Status; got != prove.Refuted {

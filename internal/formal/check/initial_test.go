@@ -66,15 +66,45 @@ begin
 end architecture;
 `
 
+// around has designs with power inside, however deep, and one without.
+const around = `library ieee;
+use ieee.std_logic_1164.all;
+entity lone is port (a : in std_logic; q : out std_logic); end entity;
+-- It is not in power, though this says so.
+architecture rtl of lone is begin q <= a; end architecture;
+library ieee;
+use ieee.std_logic_1164.all;
+entity mid is port (clk, a : in std_logic; q : out std_logic); end entity;
+architecture rtl of mid is
+  component power is
+    port (clk, en, a, rst : in std_logic; i, j : in integer range 0 to 3;
+          q : out std_logic);
+  end component;
+begin
+  never : if false generate
+    u : power port map (clk, a, a, a, 0, 0, q);
+  end generate;
+end architecture;
+library ieee;
+use ieee.std_logic_1164.all;
+entity soc is port (clk, a : in std_logic; q : out std_logic); end entity;
+architecture rtl of soc is begin
+  u : entity work.mid port map (clk, a, q);
+end architecture;
+architecture two of soc is begin q <= a; end architecture;
+configuration cfg of soc is for rtl end for; end configuration;
+`
+
 func powerOptions(t *testing.T, f func(*config.Config)) check.Options {
 	t.Helper()
 	cfg := config.Defaults()
 	cfg.PSL.Comments = true
 	f(&cfg)
-	text := []byte(powerUp)
+	text, more := []byte(powerUp), []byte(around)
 	return lower(t, sema.Input{Config: cfg, Jobs: env.Sequential{},
-		Files: []sema.Source{{Path: "power.vhd", Text: text}}}, "power",
-		map[string][]byte{"power.vhd": text})
+		Files: []sema.Source{{Path: "around.vhd", Text: more},
+			{Path: "power.vhd", Text: text}}}, "power",
+		map[string][]byte{"power.vhd": text, "around.vhd": more})
 }
 
 // TestInitialValues: a proof relies on a declared initial value only
@@ -89,8 +119,8 @@ func TestInitialValues(t *testing.T) {
 		Part: "LFE5U-25F-6BG256C"}
 	xilinx := config.Target{Name: "x", Top: "power", Part: "xc7a35t"}
 	bad := config.Target{Name: "bad", Top: "power", Part: "ice40-no"}
-	other := func(x config.Target) config.Target {
-		x.Top = "soc"
+	at := func(top string, x config.Target) config.Target {
+		x.Top = top
 		return x
 	}
 	const (
@@ -117,12 +147,25 @@ func TestInitialValues(t *testing.T) {
 			"free (the part of target bad is not known)"},
 		{"one of two", "", []config.Target{ice, ecp}, free,
 			"free (target ecp is not known to load them)"},
-		{"its own target", "", []config.Target{other(ecp), ice}, most,
-			"used where they are written, but for latches (iCE40 target ice)"},
-		{"part of another", "", []config.Target{other(ice)}, most,
-			"used where they are written, but for latches (iCE40 target ice)"},
-		{"part of two", "", []config.Target{other(ice), other(ecp)},
+		{"another design", "", []config.Target{at("lone", ecp), ice},
+			most, "used where they are written, but for latches (iCE40 target ice)"},
+		{"another design only", "", []config.Target{at("lone", ice)},
+			most, "used where they are written, but for latches (iCE40 target ice)"},
+		{"no design of either", "", []config.Target{at("lone", ice),
+			at("lone", ecp)}, free,
+			"free (target ecp is not known to load them)"},
+		{"inside another", "", []config.Target{ice, at("soc", ecp)},
 			free, "free (target ecp is not known to load them)"},
+		{"inside a configuration", "", []config.Target{ice,
+			at("work.cfg", ecp)}, free,
+			"free (target ecp is not known to load them)"},
+		{"inside a component", "", []config.Target{ice, at("mid", bad)},
+			free, "free (the part of target bad is not known)"},
+		{"inside of which it is not", "", []config.Target{
+			at("soc", ice), at("lone", ecp)}, most,
+			"used where they are written, but for latches (iCE40 target ice)"},
+		{"no such top", "", []config.Target{ice, at("gone", ecp)}, free,
+			"free (target ecp is not known to load them)"},
 		{"free wins", "free", []config.Target{ice}, free,
 			"free (formal.initial_values)"},
 		{"declared wins", "declared", []config.Target{ecp}, all,

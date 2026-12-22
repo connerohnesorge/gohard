@@ -21,6 +21,11 @@ type Slice[T any] struct {
 	// Next is the continuation when Done is false. A nil Next with
 	// Done false is a finished task with the zero result.
 	Next Task[T]
+	// Drop, when set, frees what Next holds outside of the values of the
+	// language. The server calls it once Next is not to run. Next works
+	// after it all the same, for a State that was forked, but may have to
+	// start again.
+	Drop func()
 	// Report, when set, is shown as $/progress for the work, and it
 	// counts as progress for the 5 s no-progress rule.
 	Report *Report

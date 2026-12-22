@@ -1,0 +1,4 @@
+targets:
+  board:
+    top: top
+    part: ICE40UP5K-SG48

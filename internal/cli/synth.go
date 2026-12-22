@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl/infer"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
 	"github.com/connerohnesorge/gohard/v2/internal/span"
@@ -26,18 +28,64 @@ func init() { lookup("synth").Run = runSynth }
 // A synthFormat is a netlist format of `gohard synth --format`.
 type synthFormat struct {
 	Name  string
-	Write func(*rtl.Design, export.Options) ([]byte, error)
+	Write func(synthOutput, export.Options) ([]byte, error)
+}
+
+// A synthOutput is what a format can write: the design and the line
+// indexes and texts of its files. Mapped is the design in the
+// primitives of a device with --map, else Design.
+type synthOutput struct {
+	Design *rtl.Design
+	Mapped *rtl.Design
+	Texts  rtl.Texts
+	text   func(path string) []byte
+}
+
+// source returns the text of an origin, "" if it is not at hand.
+func (o synthOutput) source(s rtl.Span) string {
+	x := o.Texts(s.File)
+	if x == nil || s.Start < 0 || s.End < s.Start || s.End > x.Len() {
+		return ""
+	}
+	return string(o.text(o.Design.FilePath(s.File))[s.Start:s.End])
+}
+
+// place returns the path, line and column of an origin.
+func (o synthOutput) place(s rtl.Span) string {
+	x := o.Texts(s.File)
+	if x == nil || s.Start < 0 || s.Start > x.Len() {
+		return ""
+	}
+	l, c := x.LineCol(s.Start)
+	return o.Design.FilePath(s.File) + ":" + strconv.Itoa(l) + ":" +
+		strconv.Itoa(c)
 }
 
 // synthFormats are the netlist formats; the first is the default. An
 // exporter registers here and needs nothing else (#92).
 var synthFormats = []synthFormat{
-	{"ir", func(d *rtl.Design, _ export.Options) ([]byte, error) {
-		return rtl.Encode(d), nil
+	{"ir", func(o synthOutput, _ export.Options) ([]byte, error) {
+		return rtl.Encode(o.Mapped), nil
 	}},
-	{"rtlil", export.RTLIL},
-	{"json", export.JSON},
-	{"blif", export.BLIF},
+	{"report", func(o synthOutput, _ export.Options) ([]byte, error) {
+		// What was inferred, which the primitives do not say.
+		r, err := infer.Collect(o.Design, o.source)
+		if err != nil {
+			return nil, err
+		}
+		return r.Format(o.place), nil
+	}},
+	{"rtlil", netlist(export.RTLIL)},
+	{"json", netlist(export.JSON)},
+	{"blif", netlist(export.BLIF)},
+}
+
+// netlist is the Write of a format of package export.
+func netlist(write func(*rtl.Design, export.Options) ([]byte, error),
+) func(synthOutput, export.Options) ([]byte, error) {
+	return func(o synthOutput, x export.Options) ([]byte, error) {
+		return write(o.Mapped, x)
+	}
 }
 
 func synthFormatNames() []string {
@@ -140,8 +188,7 @@ func runSynth(inv *Invocation) Result {
 		}
 	}
 	mapped := inv.IsSet("map")
-	var out *rtl.Design
-	var texts rtl.Texts
+	var out synthOutput
 	sub.analyzed = func(r *diag.Report, in simInput) {
 		s, ok := newSynthesis(inv, r, in)
 		if !ok {
@@ -162,15 +209,13 @@ func runSynth(inv *Invocation) Result {
 			}
 			top = tops[0]
 		}
-		if out = s.run(r, top); out != nil {
-			texts = s.texts(out)
-		}
-		if out != nil && mapped && !blocked(r.Diagnostics) {
-			out = s.mapSynth(r, out)
+		out = s.output(s.run(r, top))
+		if out.Design != nil && mapped && !blocked(r.Diagnostics) {
+			out.Mapped = s.mapSynth(r, out.Design)
 		}
 	}
 	res := runCheck(&sub)
-	if out == nil || res.Report.Exit() != diag.ExitClean {
+	if out.Mapped == nil || res.Report.Exit() != diag.ExitClean {
 		return res
 	}
 	name := inv.String("format")
@@ -179,7 +224,7 @@ func runSynth(inv *Invocation) Result {
 			continue
 		}
 		text, err := f.Write(out, export.Options{
-			Texts: texts, Mapped: mapped,
+			Texts: out.Texts, Mapped: mapped,
 		})
 		if err != nil {
 			return inv.Fail(diag.New(diag.SynthUnsupported,
@@ -253,8 +298,8 @@ type synthesis struct {
 	in       simInput
 	res      *sema.Result
 	generics []hier.Override
-	// properties: see synth.Options.
-	properties bool
+	// properties and antecedents: see synth.Options.
+	properties, antecedents bool
 }
 
 // newSynthesis analyzes the project without the regions its pragmas
@@ -335,6 +380,12 @@ func (s synthesis) text(path string) []byte {
 	return nil
 }
 
+// output returns what a format needs to write d.
+func (s synthesis) output(d *rtl.Design) synthOutput {
+	return synthOutput{Design: d, Mapped: d, Texts: s.texts(d),
+		text: s.text}
+}
+
 // texts gives the exporters the text of the files of d, for lines and
 // columns.
 func (s synthesis) texts(d *rtl.Design) rtl.Texts {
@@ -354,23 +405,25 @@ func (s synthesis) texts(d *rtl.Design) rtl.Texts {
 // run synthesizes one top and adds its diagnostics to r.
 func (s synthesis) run(r *diag.Report, top string) *rtl.Design {
 	d, ds := synth.Elaborate(s.res, synth.Options{Top: top,
-		Properties: s.properties,
-		BlackBoxes: s.in.cfg.Synth.BlackBoxes,
-		StepBudget: s.in.cfg.Synth.StepBudget, Generics: s.generics,
+		Properties:  s.properties,
+		Antecedents: s.antecedents,
+		BlackBoxes:  s.in.cfg.Synth.BlackBoxes,
+		StepBudget:  s.in.cfg.Synth.StepBudget, Generics: s.generics,
 		Env: simrun.Constants(simrun.Options{Result: s.res,
 			Sim: s.in.cfg.Simulation, Env: simrun.Env{
 				ToolVersion: Version, Root: s.in.root,
 				FS: s.inv.Env.FS}}),
 		Text: s.text})
-	// What synthesis knows wins over the lint rules that guess it.
-	r.Diagnostics = slices.DeleteFunc(r.Diagnostics,
-		func(l diag.Diagnostic) bool {
-			return l.Code == diag.LintLatch && slices.ContainsFunc(ds,
-				func(g diag.Diagnostic) bool {
-					return g.Code == diag.SynthLatch && g.Path == l.Path &&
-						g.Line == l.Line && g.Col == l.Col
-				})
-		})
-	r.Diagnostics = append(r.Diagnostics, ds...)
+	r.Diagnostics = synth.Supersedes(r.Diagnostics, ds,
+		synth.Covers(s.res, d))
+	for _, g := range ds {
+		// Tops share units: each finding once.
+		if !slices.ContainsFunc(r.Diagnostics,
+			func(h diag.Diagnostic) bool {
+				return reflect.DeepEqual(g, h)
+			}) {
+			r.Diagnostics = append(r.Diagnostics, g)
+		}
+	}
 	return d
 }

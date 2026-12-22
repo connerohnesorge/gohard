@@ -135,7 +135,7 @@ func (f formal) export(r *diag.Report, top string) []byte {
 	if d == nil || blocked(r.Diagnostics) {
 		return nil
 	}
-	o, rule := check.Model(f.in.cfg, top)
+	o, rule := check.Model(f.in.cfg, top, f.res)
 	f.initial(top, rule)
 	m, err := model.Build(d, d.Top, o)
 	var out []byte
@@ -259,6 +259,7 @@ func closeCovers(inv *Invocation, r *diag.Report, in simInput) {
 
 // decide checks one top; the report is nil after an error.
 func (f formal) decide(r *diag.Report, top string) *check.Report {
+	f.antecedents = true
 	d := f.run(r, top)
 	if d == nil || blocked(r.Diagnostics) {
 		return nil
@@ -288,6 +289,9 @@ func (f formal) decide(r *diag.Report, top string) *check.Report {
 			diag.New(diag.FormalInternal, top, err.Error()))
 	} else if len(out.Findings) > 0 {
 		f.initial(top, out.Initial)
+		if out.Resets != "" {
+			f.inv.Logf("formal %s: resets: %s", top, out.Resets)
+		}
 		if out.Ends {
 			f.inv.Logf("formal %s: %s", top, check.MayEnd)
 		}

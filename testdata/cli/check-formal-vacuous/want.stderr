@@ -1,0 +1,3 @@
+gohard: formal gate: declared initial values are free (no target is configured)
+gohard: formal gate: resets: clear active first; no run starts without clear, though the name does not say reset
+gohard: formal gate: 2 proved

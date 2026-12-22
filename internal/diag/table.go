@@ -124,14 +124,18 @@ const (
 	SemaUndefined         Code = "sema/undefined"
 
 	// synth: hardware from the design (#75, #77, #97).
-	SynthBudgetExceeded Code = "synth/budget-exceeded"
-	SynthCombLoop       Code = "synth/comb-loop"
-	SynthDelayIgnored   Code = "synth/delay-ignored"
-	SynthInitIgnored    Code = "synth/init-ignored"
-	SynthLatch          Code = "synth/latch"
-	SynthMemoryLogic    Code = "synth/memory-as-logic"
-	SynthMultiDriver    Code = "synth/multi-driver"
-	SynthUnsupported    Code = "synth/unsupported"
+	SynthBadEncoding      Code = "synth/bad-encoding"
+	SynthBudgetExceeded   Code = "synth/budget-exceeded"
+	SynthCombLoop         Code = "synth/comb-loop"
+	SynthDeadEndState     Code = "synth/dead-end-state"
+	SynthDelayIgnored     Code = "synth/delay-ignored"
+	SynthInitIgnored      Code = "synth/init-ignored"
+	SynthLatch            Code = "synth/latch"
+	SynthMemoryLogic      Code = "synth/memory-as-logic"
+	SynthMultiDriver      Code = "synth/multi-driver"
+	SynthResetMismatch    Code = "synth/reset-mismatch"
+	SynthUnreachableState Code = "synth/unreachable-state"
+	SynthUnsupported      Code = "synth/unsupported"
 
 	// unsupported: legal VHDL GoHard does not implement (#20).
 	UnsupportedConstruct Code = "unsupported/construct"
@@ -149,6 +153,7 @@ const (
 	FormalReplayMismatch   Code = "formal/replay-mismatch"
 	FormalUnknown          Code = "formal/unknown"
 	FormalUnsupported      Code = "formal/unsupported"
+	FormalVacuous          Code = "formal/vacuous"
 
 	// sim: elaboration and simulation (#35, #29).
 	SimAssertError      Code = "sim/assert-error"
@@ -479,6 +484,12 @@ var table = []Info{
 		Owner:   93,
 		Summary: "a design has no formal model",
 		Message: "{top} has no formal model: {reason}",
+	}, {
+		Code: FormalVacuous, Severity: Hint, Class: Design, Owner: 85,
+		Summary: "an implication is proved since nothing meets its left " +
+			"side",
+		Message: "{property} is proved, but no run of the design meets " +
+			"the left side of its implication",
 	},
 	{
 		Code: FormatNotParsed, Severity: Error, Class: Design,
@@ -949,6 +960,13 @@ var table = []Info{
 			"under VHDL-1993",
 	},
 	{
+		Code: SynthBadEncoding, Severity: Hint, Class: Design,
+		Owner:   77,
+		Summary: "an attribute gives a state register no usable encoding",
+		Message: "the attribute {attribute} of {signal} is ignored: " +
+			"{reason}",
+	},
+	{
 		Code: SynthBudgetExceeded, Severity: Error, Class: Tool,
 		Owner:   75,
 		Summary: "synthesis passed its budget",
@@ -959,6 +977,12 @@ var table = []Info{
 		Owner:   97,
 		Summary: "logic depends on its own output without a register",
 		Message: "combinational loop through {signals}",
+	},
+	{
+		Code: SynthDeadEndState, Severity: Hint, Class: Design,
+		Owner:   77,
+		Summary: "a state machine never leaves a state",
+		Message: "the state {state} of {signal} is never left",
 	},
 	{
 		Code: SynthDelayIgnored, Severity: Warning, Class: Design,
@@ -989,6 +1013,18 @@ var table = []Info{
 		Owner:   97,
 		Summary: "a net has several drivers that are never 'Z'",
 		Message: "{signal} has more than one driver",
+	},
+	{
+		Code: SynthResetMismatch, Severity: Hint, Class: Design,
+		Owner:   77,
+		Summary: "a reset gives another value than the declaration",
+		Message: "the initial value of {signal} is not its reset value",
+	},
+	{
+		Code: SynthUnreachableState, Severity: Hint, Class: Design,
+		Owner:   77,
+		Summary: "a state machine never enters a state",
+		Message: "the state {state} of {signal} is never reached",
 	},
 	{
 		Code: SynthUnsupported, Severity: Error, Class: Design,

@@ -1,0 +1,2 @@
+# gohard/fsm in a design without a state machine (#97).
+gohard lsp fsm --at top.vhd:1:1

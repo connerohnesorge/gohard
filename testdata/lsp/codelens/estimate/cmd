@@ -1,0 +1,3 @@
+# a target with an iCE40 part: the architecture lenses also have the
+# mapper's estimate, over the instances of a module (#97, #99).
+gohard lsp codelens --at top.vhd:1:1

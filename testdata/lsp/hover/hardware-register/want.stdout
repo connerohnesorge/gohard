@@ -1,0 +1,1 @@
+{"contents":{"kind":"markdown","value":"```vhdl\nelement state : state_t\n```\n\n---\n\n**Hardware**: register, 2 bits, rising_edge(clk), asynchronous reset rstn (active low) to idle, starts at idle; state machine, 4 states, binary, starts in idle"},"range":{"start":{"line":47,"character":14},"end":{"line":47,"character":19}}}

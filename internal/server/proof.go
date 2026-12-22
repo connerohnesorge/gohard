@@ -53,6 +53,9 @@ type ProofReport struct {
 	// InitialValues says whether the proofs relied on declared initial
 	// values and why; "" without a proof.
 	InitialValues string `json:"initialValues,omitempty"`
+	// Resets says which inputs were taken for resets and held active
+	// first: "rst active first".
+	Resets string `json:"resets,omitempty"`
 	// Assumptions warns that they may contradict each other after some
 	// steps, "" if it is known that they do not.
 	Assumptions string `json:"assumptions,omitempty"`
@@ -259,6 +262,9 @@ func (s *State) proofDone(o *out, w work, d proofDone) {
 		text := "proved " + d.top.Name + ": " +
 			countStatuses(d.res.Report.Properties) +
 			"; declared initial values are " + d.res.Report.InitialValues
+		if d.res.Report.Resets != "" {
+			text += "; resets: " + d.res.Report.Resets
+		}
 		if d.res.Report.Assumptions != "" {
 			text += "; " + d.res.Report.Assumptions
 		}

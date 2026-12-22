@@ -199,7 +199,17 @@ func Build(d *rtl.Design, top string, o Options) (*Model, error) {
 		m = x.instant(pl)
 		return nil
 	})
-	return m, err
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range m.PropInfo {
+		_, strong := x.Meta.Attr(rtl.AttrStrong)
+		if strong && x.Kind == rtl.Assert && x.Live < 0 {
+			return nil, fmt.Errorf("the net %s%s is missing", x.Name,
+				rtl.AliveSuffix)
+		}
+	}
+	return m, nil
 }
 
 // element is a register or the output register of a read port.

@@ -1,0 +1,205 @@
+command: ghdl --synth --std=08 top.vhd -e top
+version: GHDL 6.1.0 (tarball) [Dunoon edition]
+exit: 0
+--- stderr
+--- stdout
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+entity top is
+  port (
+    clk, rst, en: in std_ulogic;
+    a, b: in signed (7 downto 0);
+    c: in signed (15 downto 0);
+    u, v: in unsigned (5 downto 0);
+    acc: out signed (19 downto 0);
+    sum: out signed (15 downto 0);
+    diff: out signed (15 downto 0);
+    pipe: out unsigned (11 downto 0);
+    both: out unsigned (12 downto 0);
+    twice: out unsigned (11 downto 0);
+    scaled: out unsigned (11 downto 0)
+  );
+end entity;
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+architecture rtl of top is
+  signal wrap_clk: std_logic;
+  signal wrap_rst: std_logic;
+  signal wrap_en: std_logic;
+  subtype typ_wrap_a is std_logic_vector (7 downto 0);
+  signal wrap_a: typ_wrap_a;
+  subtype typ_wrap_b is std_logic_vector (7 downto 0);
+  signal wrap_b: typ_wrap_b;
+  subtype typ_wrap_c is std_logic_vector (15 downto 0);
+  signal wrap_c: typ_wrap_c;
+  subtype typ_wrap_u is std_logic_vector (5 downto 0);
+  signal wrap_u: typ_wrap_u;
+  subtype typ_wrap_v is std_logic_vector (5 downto 0);
+  signal wrap_v: typ_wrap_v;
+  subtype typ_wrap_acc is std_logic_vector (19 downto 0);
+  signal wrap_acc: typ_wrap_acc;
+  subtype typ_wrap_sum is std_logic_vector (15 downto 0);
+  signal wrap_sum: typ_wrap_sum;
+  subtype typ_wrap_diff is std_logic_vector (15 downto 0);
+  signal wrap_diff: typ_wrap_diff;
+  subtype typ_wrap_pipe is std_logic_vector (11 downto 0);
+  signal wrap_pipe: typ_wrap_pipe;
+  subtype typ_wrap_both is std_logic_vector (12 downto 0);
+  signal wrap_both: typ_wrap_both;
+  subtype typ_wrap_twice is std_logic_vector (11 downto 0);
+  signal wrap_twice: typ_wrap_twice;
+  subtype typ_wrap_scaled is std_logic_vector (11 downto 0);
+  signal wrap_scaled: typ_wrap_scaled;
+  signal total : std_logic_vector (19 downto 0);
+  signal ar : std_logic_vector (5 downto 0);
+  signal br : std_logic_vector (5 downto 0);
+  signal prod : std_logic_vector (11 downto 0);
+  signal common : std_logic_vector (11 downto 0);
+  signal n10 : std_logic_vector (15 downto 0);
+  signal n11 : std_logic_vector (15 downto 0);
+  signal n12 : std_logic_vector (15 downto 0);
+  signal n13 : std_logic_vector (19 downto 0);
+  signal n14 : std_logic_vector (19 downto 0);
+  signal n15 : std_logic_vector (19 downto 0);
+  signal n17 : std_logic_vector (19 downto 0);
+  signal n20 : std_logic_vector (15 downto 0);
+  signal n21 : std_logic_vector (15 downto 0);
+  signal n22 : std_logic_vector (15 downto 0);
+  signal n23 : std_logic_vector (15 downto 0);
+  signal n24 : std_logic_vector (15 downto 0);
+  signal n25 : std_logic_vector (15 downto 0);
+  signal n26 : std_logic_vector (15 downto 0);
+  signal n27 : std_logic_vector (15 downto 0);
+  signal n31 : std_logic_vector (11 downto 0);
+  signal n32 : std_logic_vector (11 downto 0);
+  signal n33 : std_logic_vector (11 downto 0);
+  signal n38 : std_logic_vector (11 downto 0);
+  signal n39 : std_logic_vector (11 downto 0);
+  signal n40 : std_logic_vector (11 downto 0);
+  signal n41 : std_logic_vector (12 downto 0);
+  signal n42 : std_logic_vector (12 downto 0);
+  signal n43 : std_logic_vector (12 downto 0);
+  signal n44 : std_logic_vector (11 downto 0);
+  signal n47 : std_logic_vector (11 downto 0);
+  signal n48 : std_logic_vector (19 downto 0);
+  signal n49 : std_logic_vector (5 downto 0);
+  signal n50 : std_logic_vector (5 downto 0);
+  signal n51 : std_logic_vector (11 downto 0);
+begin
+  wrap_clk <= clk;
+  wrap_rst <= rst;
+  wrap_en <= en;
+  wrap_a <= typ_wrap_a(a);
+  wrap_b <= typ_wrap_b(b);
+  wrap_c <= typ_wrap_c(c);
+  wrap_u <= typ_wrap_u(u);
+  wrap_v <= typ_wrap_v(v);
+  acc <= signed(wrap_acc);
+  sum <= signed(wrap_sum);
+  diff <= signed(wrap_diff);
+  pipe <= unsigned(wrap_pipe);
+  both <= unsigned(wrap_both);
+  twice <= unsigned(wrap_twice);
+  scaled <= unsigned(wrap_scaled);
+  wrap_acc <= total;
+  wrap_sum <= n23;
+  wrap_diff <= n27;
+  wrap_pipe <= prod;
+  wrap_both <= n43;
+  wrap_twice <= common;
+  wrap_scaled <= n47;
+  -- top.vhd:23:10
+  total <= n48; -- (signal)
+  -- top.vhd:24:10
+  ar <= n49; -- (signal)
+  -- top.vhd:24:14
+  br <= n50; -- (signal)
+  -- top.vhd:25:10
+  prod <= n51; -- (signal)
+  -- top.vhd:26:10
+  common <= n40; -- (signal)
+  -- top.vhd:35:28
+  n10 <= std_logic_vector (resize (signed (wrap_a), 16));  --  sext
+  -- top.vhd:35:28
+  n11 <= std_logic_vector (resize (signed (wrap_b), 16));  --  sext
+  -- top.vhd:35:28
+  n12 <= std_logic_vector (resize (signed (n10) * signed (n11), 16));
+  -- top.vhd:35:24
+  n13 <= std_logic_vector (resize (signed (n12), 20));  --  sext
+  -- top.vhd:35:24
+  n14 <= std_logic_vector (unsigned (total) + unsigned (n13));
+  -- top.vhd:34:7
+  n15 <= total when wrap_en = '0' else n14;
+  -- top.vhd:32:7
+  n17 <= n15 when wrap_rst = '0' else "00000000000000000000";
+  -- top.vhd:42:13
+  n20 <= std_logic_vector (resize (signed (wrap_a), 16));  --  sext
+  -- top.vhd:42:13
+  n21 <= std_logic_vector (resize (signed (wrap_a), 16));  --  sext
+  -- top.vhd:42:13
+  n22 <= std_logic_vector (resize (signed (n20) * signed (n21), 16));
+  -- top.vhd:42:17
+  n23 <= std_logic_vector (unsigned (n22) + unsigned (wrap_c));
+  -- top.vhd:43:17
+  n24 <= std_logic_vector (resize (signed (wrap_b), 16));  --  sext
+  -- top.vhd:43:17
+  n25 <= std_logic_vector (resize (signed (wrap_b), 16));  --  sext
+  -- top.vhd:43:17
+  n26 <= std_logic_vector (resize (signed (n24) * signed (n25), 16));
+  -- top.vhd:43:13
+  n27 <= std_logic_vector (unsigned (wrap_c) - unsigned (n26));
+  -- top.vhd:51:18
+  n31 <= "000000" & ar;  --  uext
+  -- top.vhd:51:18
+  n32 <= "000000" & br;  --  uext
+  -- top.vhd:51:18
+  n33 <= std_logic_vector (resize (unsigned (n31) * unsigned (n32), 12));
+  -- top.vhd:57:15
+  n38 <= "000000" & wrap_u;  --  uext
+  -- top.vhd:57:15
+  n39 <= "000000" & wrap_v;  --  uext
+  -- top.vhd:57:15
+  n40 <= std_logic_vector (resize (unsigned (n38) * unsigned (n39), 12));
+  -- top.vhd:58:13
+  n41 <= "0" & common;  --  uext
+  -- top.vhd:58:32
+  n42 <= "0000000" & wrap_u;  --  uext
+  -- top.vhd:58:32
+  n43 <= std_logic_vector (unsigned (n41) + unsigned (n42));
+  -- top.vhd:62:15
+  n44 <= "000000" & wrap_u;  --  uext
+  -- top.vhd:62:15
+  n47 <= std_logic_vector (resize (unsigned (n44) * unsigned'("000000000101"), 12));
+  -- top.vhd:31:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n48 <= n17;
+    end if;
+  end process;
+  -- top.vhd:48:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n49 <= wrap_u;
+    end if;
+  end process;
+  -- top.vhd:48:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n50 <= wrap_v;
+    end if;
+  end process;
+  -- top.vhd:48:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n51 <= n33;
+    end if;
+  end process;
+end rtl;

@@ -131,23 +131,27 @@ func TestMemories(t *testing.T) {
 		if err := rtl.Validate(d); err != nil {
 			t.Fatalf("%d: %v", seed, err)
 		}
-		out, rep, err := techmap.Map(d, techmap.Eager(techmap.Options{}))
-		if err != nil {
-			t.Errorf("%d: %v", seed, err)
-			continue
+		for _, o := range []techmap.Options{
+			techmap.Eager(techmap.Options{}), {}, // small ones: registers
+		} {
+			out, rep, err := techmap.Map(d, o)
+			if err != nil {
+				t.Errorf("%d: %v", seed, err)
+				continue
+			}
+			if rep.BRAMs > 0 {
+				blocks++
+			}
+			a, b, err := same(d, out, seed, 150)
+			if err != nil {
+				t.Errorf("%d: %v", seed, err)
+			}
+			defined, unknown = defined+a, unknown+b
 		}
-		if rep.BRAMs > 0 {
-			blocks++
-		}
-		a, b, err := same(d, out, seed, 150)
-		if err != nil {
-			t.Errorf("%d: %v", seed, err)
-		}
-		defined, unknown = defined+a, unknown+b
 	}
 	t.Logf("%d designs with blocks, %d bits defined, %d unknown",
 		blocks, defined, unknown)
-	if blocks < 150 || unknown > 0 {
+	if blocks < 250 || unknown > 0 {
 		t.Error("too few blocks, or unknown bits")
 	}
 }

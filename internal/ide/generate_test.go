@@ -118,6 +118,7 @@ func actionOf(as []server.CodeAction, title string,
 // association, and Declare component lets the instance name the entity
 // as a component without a new diagnostic.
 func TestGeneratedTestbench(t *testing.T) {
+	t.Parallel()
 	offered, skipped, ran := 0, 0, 0
 	for _, name := range slices.Sorted(maps.Keys(genProjects(t))) {
 		p := genProjects(t)[name]
