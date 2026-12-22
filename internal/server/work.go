@@ -110,7 +110,7 @@ func (s *State) finish(o *out, w work) {
 // dropped: a result for an older snapshot is never published (P3).
 func (s *State) slice(o *out, id uint64) {
 	w, ok := s.work[id]
-	if !ok || w.parked != nil {
+	if !ok || w.parked != nil || w.wave != nil {
 		return // cancelled or superseded
 	}
 	if w.snap != s.snap.ID {

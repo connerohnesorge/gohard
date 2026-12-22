@@ -83,6 +83,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 7 | `internal/dap` | the Debug Adapter Protocol state machine of `gohard dap` over a `simdbg.Session` | #68 |
 | 7 | `internal/ide` | LSP features as pure functions of a snapshot | #25 |
 | 7 | `internal/jsonrpc2` | hand-rolled JSON-RPC 2.0 framing; the only goroutines (stdio reader and writer) | #25 |
+| 7 | `internal/wcp` | a client of Surfer's waveform control protocol as a value: messages in, messages and results out, no I/O; `wcptest` has a simulated Surfer and plays recorded sessions | #76 |
 | 7 | `internal/protocol` | LSP 3.17 types generated from `metaModel.json` | #25 |
 | 8 | `internal/server` | the LSP event-loop state machine | #25 |
 | 8 | `internal/cli` | command dispatcher and commands, taking an `env.Env` | #20, #26 |
@@ -117,8 +118,9 @@ and `select` statements, and map iteration whose order reaches output.
 The one other exemption is `internal/jsonrpc2` (that package only, its
 tests included), which may use `go` and `select` and nothing else
 banned: its stdio reader and writer are the only goroutines in the core
-(#4 P8, #25). `realenv` runs one more for each `Net` connection. The single-threaded server waits for input, timers and
-cancellation through `jsonrpc2.Conn.Next`, so it needs no `select`.
+(#4 P8, #25). `realenv` runs one more for each `Net` connection. The
+single-threaded server waits for input, timers and cancellation through
+`jsonrpc2.Conn.Next`, so it needs no `select`.
 
 ## Diagnostics (#20)
 
@@ -653,6 +655,15 @@ across snapshots without changing slice counts or values, and its
 the interface `server` defines, so it imports `server`; `server` never
 imports it. `gohard lsp <action>` runs the action as an in-memory
 session on the same code path (`server.RunAction`).
+
+The waveform viewer (#76) is a second peer of the state machine. The
+core (`wave.go`) holds a `wcp.Client` and asks for a connection, bytes
+to send and an FST export through effects; the Driver
+(`wavedriver.go`) has the `Net` connection and queues what arrives as
+events. A recorded session has those events (`"$gohard":"waveform"`),
+so it replays without a viewer. `server.Waves` relates a run's trace to
+its source: the declaration of each signal and the processes that drive
+and read it, from the elaborated model.
 
 Navigation (hover, definition, references, rename) is `resolve` over
 the snapshot's sema result. A declaration and its completions (body,

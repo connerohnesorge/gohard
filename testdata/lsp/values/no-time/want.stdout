@@ -1,0 +1,2 @@
+gohard: error[cli/usage]: gohard lsp values needs a time such as 25ns, and takes a delta; run 'gohard help' for usage
+summary: 1 error, 0 warnings, 0 hints, 0 files

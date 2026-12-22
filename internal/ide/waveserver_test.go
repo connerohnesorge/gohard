@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -179,7 +181,7 @@ func TestShowInWaveform(t *testing.T) {
 		!slices.Equal(res.Signals, []string{"tb.u0.r", "tb.u1.r"}) {
 		t.Errorf("shown %+v", res)
 	}
-	if sf.File != "/work/.gohard/traces/tb-0.fst" {
+	if filepath.ToSlash(sf.File) != "/work/.gohard/traces/tb-0.fst" {
 		t.Errorf("the viewer has %q open", sf.File)
 	}
 	if got := strings.Join(sf.Shown(), "|"); got !=
@@ -280,12 +282,55 @@ func TestShowInWaveform(t *testing.T) {
 	slices.Sort(was)
 	now := sf.Shown()
 	slices.Sort(now)
-	if sf.File != "/work/.gohard/traces/tb-1.fst" ||
+	if filepath.ToSlash(sf.File) != "/work/.gohard/traces/tb-1.fst" ||
 		!slices.Equal(was, now) {
 		t.Errorf("seed 1: %s shows %q, before %q", sf.File, now, was)
 	}
 	if bad := c.since(0, "window/showMessage"); len(bad) != 2 {
 		t.Errorf("messages %q", bad)
+	}
+}
+
+// TestRecordedSurfer plays a live session with Surfer 0.7.0 back: the
+// server must send the recorded bytes, and act on the clicks in it.
+func TestRecordedSurfer(t *testing.T) {
+	b, err := os.ReadFile("../wcp/testdata/surfer-editor.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Paths go out as the OS writes them.
+	const dir = "/work/.gohard/traces/"
+	native, _ := json.Marshal(filepath.FromSlash(dir))
+	tr := wcptest.NewTranscript(string(b), dir,
+		string(native[1:len(native)-1]))
+	p := corpus(t)["hier_generate"]
+	delete(p, "hier_generate_width_err.vhd")
+	c := newEditor(t, clientEnv(p,
+		simenv.Options{Listeners: map[string]simenv.Listener{
+			wcp.DefaultAddr: {Accept: tr.Accept}}}))
+	sig := "hier_generate_tb.dut.lanes(1).u.a"
+	if e := c.command(server.CmdShow, server.WaveArgs{Signal: sig},
+		nil); e != "" {
+		t.Error(e)
+	}
+	n := len(c.sent)
+	if e := c.command(server.CmdCursor, server.WaveArgs{Signal: sig,
+		Time: "25 ns"}, nil); e != "" {
+		t.Error(e)
+	}
+	if got := c.since(n, "window/showDocument"); len(got) != 1 ||
+		!strings.Contains(got[0], "/hier_generate_lane.vhd") ||
+		!strings.Contains(got[0], `"start":{"line":12,"character":4}`) {
+		t.Errorf("Go to declaration sent %q", got)
+	}
+	seed := uint64(1)
+	for _, s := range []*uint64{nil, &seed} {
+		c.request("workspace/executeCommand", map[string]any{
+			"command": server.CmdRun, "arguments": []any{server.SimArgs{
+				Testbench: "hier_generate_tb", Seed: s}}})
+	}
+	if tr.Err != "" || len(tr.Lines) > 0 {
+		t.Errorf("%s\nnot sent: %q", tr.Err, tr.Lines)
 	}
 }
 
@@ -376,6 +421,55 @@ func TestShowErrors(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestShowInterrupted: a request that waits for the viewer can be
+// cancelled, keeps its ID taken, and is answered at shutdown and exit.
+func TestShowInterrupted(t *testing.T) {
+	show := func(id int) string {
+		return fmt.Sprintf(`{"jsonrpc":"2.0","id":%d,"method":`+
+			`"workspace/executeCommand","params":{"command":%q,`+
+			`"arguments":[{"signal":"tb.b"}]}}`, id, server.CmdShow)
+	}
+	for _, last := range []string{
+		`{"jsonrpc":"2.0","id":9,"method":"shutdown"}`,
+		`{"jsonrpc":"2.0","method":"exit"}`,
+	} {
+
+		mute := func() simenv.Peer {
+			return simenv.PeerFunc(func([]byte) ([]byte, bool) {
+				return nil, false
+			})
+		}
+		c := newEditor(t, clientEnv(project{"tb.vhd": []byte(waveSrc)},
+			simenv.Options{Listeners: map[string]simenv.Listener{
+				wcp.DefaultAddr: {Accept: mute}}}))
+		n := len(c.sent)
+		for _, m := range []string{show(1), show(1), `{"jsonrpc":"2.0",` +
+			`"method":"$/cancelRequest","params":{"id":1}}`, show(2),
+			last} {
+			if err := c.d.Deliver([]byte(m)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var got []string
+		for _, m := range c.sent[n:] {
+			if r, ok := m.(*jsonrpc2.Response); ok {
+				code := int64(0)
+				if r.Error != nil {
+					code = int64(r.Error.Code)
+				}
+				got = append(got, fmt.Sprint(r.ID, " ", code))
+			}
+		}
+		want := []string{"1 -32600", "1 -32800", "2 -32800"}
+		if strings.Contains(last, "shutdown") {
+			want = append(want, "9 0")
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: responses %q, want %q", last, got, want)
+		}
 	}
 }
 

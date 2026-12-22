@@ -1,0 +1,55 @@
+# Recorded from Surfer 0.7.0 (nixpkgs, Linux, X11) driven by a live gohard lsp.
+# Show in waveform, a cursor, right clicks (Go to declaration, Add drivers, Add
+# loads), a rerun, a run at another seed, then Surfer is killed. The project
+# folder is written as /work.
+> {"type":"greeting","version":"0","commands":["waveforms_loaded","goto_declaration","add_drivers","add_loads"]}
+< {"type":"greeting","version":"0","commands":["add_variables","set_viewport_to","cursor_set","reload","add_scope","add_items","get_item_list","set_item_color","get_item_info","clear_item","focus_item","clear","load","zoom_to_fit","add_markers","set_viewport_range_to"]}
+> {"type":"command","command":"load","source":"/work/.gohard/traces/hier_generate_tb-0.fst"}
+< {"type":"response","command":"ack"}
+< {"type":"event","event":"waveforms_loaded","source":"/work/.gohard/traces/hier_generate_tb-0.fst"}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.dut.lanes(1).u.a"]}
+< {"type":"response","command":"add_variables","ids":[1]}
+> {"type":"command","command":"focus_item","id":1}
+< {"type":"response","command":"ack"}
+> {"type":"command","command":"set_cursor","timestamp":25000000}
+< {"type":"response","command":"ack"}
+< {"type":"event","event":"goto_declaration","variable":"hier_generate_tb.dut.lanes(1).u.a"}
+< {"type":"event","event":"add_drivers","variable":"hier_generate_tb.dut.lanes(1).u.a"}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.din"]}
+< {"type":"response","command":"add_variables","ids":[2]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.dout"]}
+< {"type":"response","command":"add_variables","ids":[3]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.parity"]}
+< {"type":"response","command":"add_variables","ids":[4]}
+< {"type":"event","event":"add_loads","variable":"hier_generate_tb.dut.lanes(1).u.a"}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.dut.din"]}
+< {"type":"response","command":"add_variables","ids":[5]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.dut.lanes(1).u.y"]}
+< {"type":"response","command":"add_variables","ids":[6]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.dut.parity"]}
+< {"type":"response","command":"add_variables","ids":[7]}
+> {"type":"command","command":"reload"}
+< {"type":"response","command":"ack"}
+< {"type":"event","event":"waveforms_loaded","source":"/work/.gohard/traces/hier_generate_tb-0.fst"}
+> {"type":"command","command":"set_cursor","timestamp":25000000}
+< {"type":"response","command":"ack"}
+> {"type":"command","command":"load","source":"/work/.gohard/traces/hier_generate_tb-1.fst"}
+< {"type":"response","command":"ack"}
+< {"type":"event","event":"waveforms_loaded","source":"/work/.gohard/traces/hier_generate_tb-1.fst"}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.dut.lanes(1).u.a"]}
+< {"type":"response","command":"add_variables","ids":[1]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.din"]}
+< {"type":"response","command":"add_variables","ids":[2]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.dout"]}
+< {"type":"response","command":"add_variables","ids":[3]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.parity"]}
+< {"type":"response","command":"add_variables","ids":[4]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.dut.din"]}
+< {"type":"response","command":"add_variables","ids":[5]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.dut.lanes(1).u.y"]}
+< {"type":"response","command":"add_variables","ids":[6]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.dut.parity"]}
+< {"type":"response","command":"add_variables","ids":[7]}
+> {"type":"command","command":"set_cursor","timestamp":25000000}
+< {"type":"response","command":"ack"}
+< EOF

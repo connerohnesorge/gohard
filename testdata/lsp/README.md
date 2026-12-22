@@ -169,6 +169,15 @@ result; positions are zero-based UTF-8.
 | `waveform/no-viewer` | `gohard lsp waveform`: Open waveform (#36) runs the testbench, exports FST next to the trace and, with neither `surfer` nor `gtkwave` on `PATH`, shows the FST path (`want/` holds the three files) |
 | `waveform/surfer` | Surfer wins when both viewers are on `PATH` |
 | `waveform/gtkwave` | only GTKWave on `PATH` |
+| `show-waveform/signal` | `gohard lsp show-waveform` (#76): the signal named by its path is added to Surfer; `surfer.txt` is the session recorded from Surfer 0.7.0 with this command |
+| `show-waveform/refused` | nothing listens and no `surfer` is on `PATH`: exit 2 with the FST path |
+| `show-waveform/exits` | Surfer exits while it loads the file (the recording, cut by hand) |
+| `signal/position` | `gohard lsp signal`: declaration, drivers and loads of a port, in each of its four instances |
+| `signal/path` | the same for one signal by its path |
+| `signal/unknown` | no run has the signal: exit 2 |
+| `values/position` | `gohard lsp values`: the values at 25 ns in each instance, and since when |
+| `values/delta` | the values after delta cycle 0 of 20 ns, and the changes in the delta cycles of 20 ns |
+| `values/bad-time`, `values/no-time` | a time without a unit, and none: exit 2 |
 | `repro/default` | `gohard lsp repro`: Copy repro, the `gohard check --repro FILE` command |
 | `codelens/testbench` | the "▶ Run sev_tb" lens on a portless entity |
 | `semantic-tokens/full` | `gohard lsp semantic-tokens --at PATH:1:1`: the semantic tokens of the whole file (#55): names typed by what they denote, with declaration, readonly, static and defaultLibrary modifiers, keywords, literals and comments |

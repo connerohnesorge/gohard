@@ -170,7 +170,7 @@ func (s *State) waveCommand(cmd string, raw []json.RawMessage,
 	}
 	pick := wavePick{cmd: cmd, args: a}
 	if cmd == CmdCursor && a.Time != "" {
-		t, ok := config.ParseTime(a.Time)
+		t, ok := config.ParseTime(spacedTime(a.Time))
 		if !ok {
 			return stop("the time " + strconv.Quote(a.Time) +
 				" is not a VHDL time such as 25 ns")
@@ -265,6 +265,15 @@ func (s *State) waveCommand(cmd string, raw []json.RawMessage,
 		})
 	})
 	return runTask(t, ident), job, true
+}
+
+// spacedTime writes 25ns, which needs no quotes in a shell, as 25 ns.
+func spacedTime(s string) string {
+	n := strings.TrimLeft(s, "0123456789")
+	if n == "" || n == s || n[0] == ' ' {
+		return s
+	}
+	return s[:len(s)-len(n)] + " " + n
 }
 
 func pick1(bs []Testbench, name string) (Testbench, bool) {

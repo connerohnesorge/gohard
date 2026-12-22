@@ -99,7 +99,8 @@ go go1.27.2
 * `gohard trace diff A B` finds where two runs differ, and `gohard check
   --sim --replay TRACE` drives a design from a recorded trace
   ([docs/traces.md](docs/traces.md)).
-* `gohard lsp` is the language server over stdio.
+* `gohard lsp` is the language server over stdio. It shows signals in
+  Surfer and values in the editor ([docs/editors.md](docs/editors.md#waveforms-in-surfer)).
 * `gohard dap` debugs a testbench over the Debug Adapter Protocol
   (prototype, Neovim through nvim-dap): breakpoints on statements,
   stepping forward and back, variables and signals

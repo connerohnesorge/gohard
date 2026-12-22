@@ -25,6 +25,7 @@ compared project tree.
 | `want.stderr` | yes | The exact expected stderr bytes (may be empty). |
 | `in/` | no | A project tree copied into a fresh temp directory, which becomes the run's current directory. Without it the run starts in an empty temp directory. |
 | `stdin` | no | Bytes fed to standard input. |
+| `surfer.txt` | no | A recorded session with Surfer (#76): `> ` lines are what gohard must send, `< ` lines what Surfer answers, `< EOF` is where it closes the connection. `"$WORK/PATH"` is a file of the project. Without this file every connection is refused, whatever runs on the machine. |
 | `setup` | no | World changes `in/` cannot express, one directive per line (`#` starts a comment); see below. |
 | `want/` | no | If present, the whole temp directory after the run must equal this tree (every file, byte for byte). Use it for commands that write files, such as `gohard fmt`. Git does not keep empty directories, so `want/` needs at least one file. |
 
