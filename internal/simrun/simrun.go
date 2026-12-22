@@ -138,7 +138,7 @@ type Outcome struct {
 	Seed      uint64
 	Status    sim.Status
 	// Diagnostics are the elaboration and simulation diagnostics in
-	// emission order.
+	// emission order, a repeated simulation one once.
 	Diagnostics []diag.Diagnostic
 	// Recorded reports that the run left a trace, which ends at End.
 	Recorded bool

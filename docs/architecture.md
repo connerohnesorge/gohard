@@ -205,6 +205,13 @@ writes a temp file and renames it. `docs/ci.md` is the documented CI
 example: it uploads SARIF only on exit 0 or 1, so an exit-2 run never
 wipes existing GitHub alerts.
 
+Every format prints exact duplicates once (`diag.Normalize`), so the
+kernel keeps each distinct diagnostic of a run once, in the order they
+first came (#101): a report in a clocked process costs memory once.
+`sim.Options.Reported` is told each occurrence, and the trace holds
+each as an event. Reports whose texts differ, as with `now` in them, are
+all printed, so all are kept: about 0.8 kB each at the peak.
+
 ### PSL verification units (#66)
 
 A `vunit`, `vmode` or `vprop` is bound to a design entity in its

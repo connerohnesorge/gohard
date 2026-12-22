@@ -51,6 +51,10 @@ type Options struct {
 	// assignment, or of the force or release, it came from. It must
 	// not change the kernel (the debugger, #74).
 	Cause func(signal int, proc int32, site int64)
+	// Reported, when set, is told every diagnostic as it is made, the
+	// repeated ones Diagnostics leaves out too. It must not change the
+	// kernel.
+	Reported func(d diag.Diagnostic)
 	// Uncached makes initialization call the resolution function of
 	// every resolved net instead of answering repeated (resolver,
 	// value) pairs from its cache (initCache), so a statement hook
@@ -235,7 +239,10 @@ type Kernel struct {
 	current   int32 // the running process, -1 outside processes
 	budget    *eval.Budget
 	diags     []diag.Diagnostic
-	ctx       Ctx
+	// seen is the index in diags of each by its hash (find), nil until
+	// the first report of this kernel or Clone.
+	seen map[uint64]int
+	ctx  Ctx
 
 	// checked is, for each net, 1 + the index in checks of its first
 	// check; nil in a model without any (portrange.go). Both are fixed
@@ -633,7 +640,7 @@ func (k *Kernel) Clone() *Kernel {
 	c.post = slices.Clone(k.post)
 	c.multi = slices.Clone(k.multi)
 	c.traceSigs = slices.Clone(k.traceSigs)
-	c.diags = slices.Clone(k.diags)
+	c.diags, c.seen = slices.Clone(k.diags), nil
 	c.ctx = Ctx{k: &c}
 	return &c
 }
@@ -660,12 +667,14 @@ func (k *Kernel) StopStatus() int64 { return k.stopCode }
 // Err returns the trace writer or internal error that failed the run.
 func (k *Kernel) Err() error { return k.err }
 
-// Diagnostics returns the run's diagnostics in emission order.
+// Diagnostics returns the run's distinct diagnostics in the order they
+// were first made; Options.Reported is told each occurrence.
 func (k *Kernel) Diagnostics() []diag.Diagnostic {
 	return slices.Clone(k.diags)
 }
 
-// DiagnosticsSince returns the diagnostics after the first n.
+// DiagnosticsSince returns the diagnostics after the first n of
+// Diagnostics.
 func (k *Kernel) DiagnosticsSince(n int) []diag.Diagnostic {
 	return slices.Clone(k.diags[min(n, len(k.diags)):])
 }
@@ -1432,11 +1441,52 @@ func (k *Kernel) fail(err error) {
 	k.status = Failed
 }
 
+// report records d. Every output drops exact duplicates
+// (diag.Normalize), so a repeated diagnostic is not kept: a report in a
+// loop costs memory once, not per cycle.
 func (k *Kernel) report(src SrcRef, d diag.Diagnostic) {
 	if src.Path != "" {
 		d = d.At(src.Path, src.Line, src.Col)
 	}
+	if k.opts.Reported != nil {
+		k.opts.Reported(d)
+	}
+	if k.seen == nil {
+		k.seen = make(map[uint64]int, len(k.diags)+1)
+		for i := range k.diags {
+			h, _ := k.find(&k.diags[i])
+			k.seen[h] = i
+		}
+	}
+	h, ok := k.find(&d)
+	if ok {
+		return
+	}
+	k.seen[h] = len(k.diags)
 	k.diags = append(k.diags, d)
+}
+
+// find reports whether seen has d, and the key it has or gets there: a
+// hash of its place and message, or the next free key after it.
+func (k *Kernel) find(d *diag.Diagnostic) (uint64, bool) {
+	const prime = 1099511628211 // FNV-1a
+	h := uint64(14695981039346656037)
+	h = (h ^ uint64(d.Line)) * prime
+	h = (h ^ uint64(d.Col)) * prime
+	for _, s := range []string{d.Path, d.Message} {
+		for i := range len(s) {
+			h = (h ^ uint64(s[i])) * prime
+		}
+	}
+	for ; ; h++ {
+		i, ok := k.seen[h]
+		if !ok {
+			return h, false
+		}
+		if diag.Compare(k.diags[i], *d) == 0 {
+			return h, true
+		}
+	}
 }
 
 func (k *Kernel) finish(s Status) {

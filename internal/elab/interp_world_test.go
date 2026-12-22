@@ -62,7 +62,8 @@ func simWorld(t *testing.T, src, top, std string, seed uint64) worldRun {
 		opts.Seed = seed
 		opts.Order = env.SeedOrder{Seed: seed}
 	}
-	k, err := sim.New(d.Model, opts)
+	var made []diag.Diagnostic
+	k, err := sim.New(d.Model, keepAll(opts, &made))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +76,7 @@ func simWorld(t *testing.T, src, top, std string, seed uint64) worldRun {
 	if err := k.Err(); err != nil {
 		t.Fatal(err)
 	}
-	res.d, res.k, res.diags = d, k, k.Diagnostics()
+	res.d, res.k, res.diags = d, k, made
 	return res
 }
 
