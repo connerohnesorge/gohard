@@ -136,7 +136,11 @@ every proof needs a fault that fails.
 `yosys -m ghdl`, each with a fault that must fail, the same with a false
 assumption, one on a wrong clock, and the other way round. There `fsm` fails, rightly: GoHard gives the state register the
 reset value at power-up and GHDL leaves it x. `ice40.txt` has the proofs
-of the netlists `synth_ice40` makes.
+of the netlists `synth_ice40` makes. `slice.txt` has those for designs of
+the iCE40 slice (#107), from `yosys -m ghdl` to the IR and from the IR to
+the mapped netlist. The solver does not end in 15 minutes for the mapped
+`bram` and for the multiplier of `macc`, and nobody tried the system; for
+those only simulation compares.
 
 `EQY` writes the same check for EQY, with `nomatch` rules for state
 registers and `bind` for outputs that are also read inside (#94). It is
