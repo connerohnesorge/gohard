@@ -618,7 +618,9 @@ func (g *rtlMaker) resets() []taken {
 			depth int
 			name  int // as in flop.wrote
 		}
-		all := []source{{func(w *now) int { return w.in >> in & 1 }, 0, 0, in + 1}}
+		all := []source{
+			{func(w *now) int { return w.in >> in & 1 }, 0, 0, in + 1},
+		}
 		seen := map[int]bool{}
 		for k := 0; k < len(all); k++ {
 			s := all[k]
@@ -634,7 +636,10 @@ func (g *rtlMaker) resets() []taken {
 						}) {
 							on[level^s.inv] = true
 							sure[level^s.inv] = true
-							depth[level^s.inv] = max(depth[level^s.inv], s.depth)
+							depth[level^s.inv] = max(
+								depth[level^s.inv],
+								s.depth,
+							)
 						}
 						// Its clock may bring a constant all the same.
 						if s.depth > 0 || f.async.reads>>in&1 != 0 {
