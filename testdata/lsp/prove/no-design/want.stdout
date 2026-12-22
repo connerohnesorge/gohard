@@ -1,2 +1,2 @@
-gohard: error[cli/usage]: gohard lsp prove: no design with properties at the position in file://$WORK/arb.vhd; run 'gohard help' for usage
+gohard: error[cli/usage]: gohard lsp prove: no design with properties at the position in file://$WORK/pkg.vhd; run 'gohard help' for usage
 summary: 1 error, 0 warnings, 0 hints, 0 files

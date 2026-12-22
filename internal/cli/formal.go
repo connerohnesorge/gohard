@@ -203,12 +203,13 @@ func checkFormal(inv *Invocation, r *diag.Report, in simInput) {
 	if !ok {
 		return
 	}
+	f.checks = inv.Bool("synth")
 	found := 0
 	tops := f.pick(r)
 	for _, t := range tops {
 		found += f.check(r, t)
 	}
-	if len(tops) > 0 && found == 0 && !blocked(r.Diagnostics) {
+	if len(tops) > 0 && found == 0 && !f.checks && !blocked(r.Diagnostics) {
 		r.Diagnostics = append(r.Diagnostics, newUsage(
 			"--formal found no assertion or PSL directive in "+
 				strings.Join(tops, ", ")))
@@ -260,8 +261,13 @@ func closeCovers(inv *Invocation, r *diag.Report, in simInput) {
 // decide checks one top; the report is nil after an error.
 func (f formal) decide(r *diag.Report, top string) *check.Report {
 	f.antecedents = true
-	d := f.run(r, top)
-	if d == nil || blocked(r.Diagnostics) {
+	d, ds := f.elaborate(top)
+	if d == nil || blocked(r.Diagnostics) || blocked(slices.DeleteFunc(
+		slices.Clone(ds), func(x diag.Diagnostic) bool {
+			// A proof may show that it is none.
+			return f.checks && x.Code == diag.SynthCombLoop
+		})) {
+		f.add(r, d, ds)
 		return nil
 	}
 	inv := f.inv
@@ -271,7 +277,7 @@ func (f formal) decide(r *diag.Report, top string) *check.Report {
 		budget = min(coverBudget, f.in.cfg.Formal.StepBudget)
 	}
 	out, err := check.Run(check.Options{D: d, Top: top,
-		Only: f.only, Budget: budget,
+		Only: f.only, Budget: budget, Checks: f.checks,
 		Config: f.in.cfg, Text: f.text, Jobs: inv.Env.Jobs,
 		Limit: inv.Jobs, Stop: stop,
 		Sim: simrun.Options{Result: f.res, Sim: f.in.cfg.Simulation,
@@ -285,9 +291,19 @@ func (f formal) decide(r *diag.Report, top string) *check.Report {
 			return b
 		}})
 	if err != nil {
+		f.add(r, d, ds)
 		r.Diagnostics = append(r.Diagnostics,
 			diag.New(diag.FormalInternal, top, err.Error()))
-	} else if len(out.Findings) > 0 {
+		return out
+	}
+	if f.checks {
+		ds = out.Synth(ds)
+		if out.Checked != "" {
+			inv.Logf("synth %s: %s", top, out.Checked)
+		}
+	}
+	f.add(r, d, ds)
+	if len(out.Findings) > 0 {
 		f.initial(top, out.Initial)
 		if out.Resets != "" {
 			f.inv.Logf("formal %s: resets: %s", top, out.Resets)

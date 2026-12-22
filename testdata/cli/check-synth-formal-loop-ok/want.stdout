@@ -1,0 +1,2 @@
+top.vhd:13:15: hint[synth/comb-loop]: combinational loop through x, y; it is proved that it never closes after the reset
+summary: 0 errors, 0 warnings, 1 hint, 1 file

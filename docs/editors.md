@@ -866,6 +866,11 @@ or `uri` and `position`.
   the DAP client. The repro file next to the trace lets the debugger step
   into the code.
 
+The command, but not the lens, also works for a design without
+properties: it decides the `synth/` findings of the design, whose
+diagnostics then say what was proved until the design changes
+([synth-checks.md](synth-checks.md)).
+
 See [formal.md](formal.md).
 
 ## Platform notes

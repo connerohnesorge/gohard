@@ -2,6 +2,7 @@ package ide
 
 import (
 	"encoding/json"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -34,14 +35,14 @@ type topsOnce struct {
 	tops []string
 }
 
-// Provable implements server.Prover: the design tops whose files have a
-// word of a property.
+// Provable implements server.Prover: the design tops. Those whose files
+// have no word of a property are bare.
 func (a *Analyzer) Provable(snap *server.Snapshot,
 ) server.Task[[]server.Testbench] {
 	return Query(a, snap, (*Analysis).Provable)
 }
 
-// Provable returns the design tops with something to prove.
+// Provable returns the design tops.
 func (an *Analysis) Provable() []server.Testbench {
 	if an.Result == nil {
 		return nil
@@ -60,13 +61,11 @@ func (an *Analysis) Provable() []server.Testbench {
 		_, short, _ := strings.Cut(name, ".")
 		u := an.entity(short)
 		files := an.depFiles(u)
-		if !slices.ContainsFunc(files, proofWords.Match) {
-			continue
-		}
 		// It depends on the tops of the targets too.
 		_, rule := check.Model(cfg, short, an.Result)
 		b := server.Testbench{Name: short,
 			Deps: hash(append(files, keys, []byte(rule))...)}
+		b.Bare = !slices.ContainsFunc(files, proofWords.Match)
 		if uri, ok := an.URI(u.File.Path); ok {
 			b.URI, b.Span = uri, Span(u.Decl.Span)
 		}
@@ -114,11 +113,15 @@ func (an *Analysis) prove(top string, quick bool, o Options,
 	d, ds := synth.Elaborate(res, synth.Options{Top: top,
 		Properties: true, Antecedents: true, BlackBoxes: cfg.Synth.BlackBoxes,
 		StepBudget: cfg.Synth.StepBudget, Text: text,
-		Env: simrun.Constants(sim)})
-	if d == nil || slices.ContainsFunc(ds, isError) {
+		Checks: !quick, Env: simrun.Constants(sim)})
+	if d == nil || slices.ContainsFunc(ds, func(d diag.Diagnostic) bool {
+		// A proof may show that a loop is none.
+		return isError(d) && (quick || d.Code != diag.SynthCombLoop)
+	}) {
 		return failed(append(all, ds...))
 	}
 	co := check.Options{D: d, Top: top, Config: cfg, Text: text, Sim: sim,
+		Checks: !quick,
 		Budget: min(cfg.Formal.StepBudget, maxEditorBudget)}
 	if quick {
 		co.Depth = int(cfg.Formal.OnSaveDepth)
@@ -127,7 +130,24 @@ func (an *Analysis) prove(top string, quick bool, o Options,
 	// session is replayed without the files it had (#29).
 	return inSlices(func(pause func(server.Report) bool,
 	) server.ProofResult {
-		return an.decide(co, quick, pause)
+		out, rep := an.decide(co, quick, pause)
+		if rep == nil || quick {
+			return out
+		}
+		// The findings of synthesis, and those of lint that they replace.
+		left := synth.Supersedes(all, ds, synth.Covers(res, d))
+		for _, x := range all {
+			if !slices.ContainsFunc(left, func(y diag.Diagnostic) bool {
+				return reflect.DeepEqual(x, y)
+			}) {
+				out.Decided = append(out.Decided, x)
+			}
+		}
+		out.Decided = append(out.Decided, ds...)
+		out.Run = append(out.Run, rep.Synth(ds)...)
+		out.Report.Diagnostics = server.NewProofReport(top, nil,
+			out.Run).Diagnostics
+		return out
 	})
 }
 
@@ -135,7 +155,7 @@ func (an *Analysis) prove(top string, quick bool, o Options,
 // ends the work if it returns false.
 func (an *Analysis) decide(co check.Options, quick bool,
 	pause func(server.Report) bool,
-) server.ProofResult {
+) (server.ProofResult, *check.Report) {
 	at := server.Report{Message: co.Top + ": the assumptions"}
 	gone := false
 	co.Stop = func() bool {
@@ -143,10 +163,10 @@ func (an *Analysis) decide(co check.Options, quick bool,
 		return gone
 	}
 	co.Sim.Cancelled = co.Stop
-	fail := func(err error) server.ProofResult {
+	fail := func(err error) (server.ProofResult, *check.Report) {
 		return server.ProofResult{Report: server.NewProofReport(co.Top, nil,
 			[]diag.Diagnostic{diag.New(diag.FormalInternal, co.Top,
-				err.Error())})}
+				err.Error())})}, nil
 	}
 	r, err := check.Start(co)
 	if err != nil {
@@ -157,14 +177,14 @@ func (an *Analysis) decide(co check.Options, quick bool,
 			strconv.Itoa(i+1) + " of " + strconv.Itoa(r.Len()),
 			Percentage: 100 * i / (r.Len() + 1)}
 		if co.Stop() {
-			return server.ProofResult{}
+			return server.ProofResult{}, nil
 		}
 		if err := r.Settle(i); err != nil {
 			return fail(err)
 		}
 	}
 	if gone {
-		return server.ProofResult{}
+		return server.ProofResult{}, nil
 	}
 	at = server.Report{Message: co.Top + ": the runs in the simulator",
 		Percentage: 100 * r.Len() / (r.Len() + 1)}
@@ -172,7 +192,7 @@ func (an *Analysis) decide(co check.Options, quick bool,
 	if err != nil {
 		return fail(err)
 	}
-	return an.proved(co.Top, quick, rep)
+	return an.proved(co.Top, quick, rep), rep
 }
 
 func isError(d diag.Diagnostic) bool { return d.Severity == diag.Error }

@@ -3,7 +3,8 @@
 `gohard check --formal` decides, without a testbench, whether the
 assertions of a design can fail and whether its cover directives can be
 hit (#85). It takes the unit `--top`, with `--generic NAME=VALUE`, or
-every design top of the project.
+every design top of the project. With `--synth` it also decides what
+synthesis found by structure: [synth-checks.md](synth-checks.md).
 
 ```console
 $ gohard check --formal --top arb
