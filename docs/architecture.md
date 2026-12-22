@@ -77,6 +77,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 6 | `internal/rtl/rtltest` | for tests: random valid designs, `Refines` to compare two, and `Replay` of a simulator trace on the IR under the agreement law | #72, #78 |
 | 6 | `internal/rtl/gates` | memories to registers and operators to single-bit gates, IR to IR | #92 |
 | 6 | `internal/rtl/export` | RTLIL, Yosys JSON and BLIF: writers, readers, name table, `CheckJSON` and `CheckBLIF`, and the `SBY` and `EQY` equivalence harnesses. See [export.md](export.md) | #92, #94 |
+| 6 | `internal/techmap` | the RTL IR to iCE40 primitives (and-inverter graph with carries, rewriting, cut covering, memories, multipliers, pads) and a timing estimate; `techmap/ice40` has the primitives, their models and delays (`tools/icetiming`), `techmap/ice40/icetest` compares the models with a recording. See [techmap.md](techmap.md) | #99 |
 | 6 | `internal/sim` | single-threaded discrete-event kernel ordered by (time, delta, process sequence) | #35 |
 | 6 | `internal/trace` | lossless native trace, `Writer`/`Recorder` fed by the kernel, canonical text form (grammar in `doc.go`), value lookup; exports in `trace/vcd`, `trace/fst` and `trace/ghw` (pure Go, fixed bytes); `trace/waveform` is "Open waveform" | #36, #60 |
 | 6 | `internal/coverage` | the coverage of a simulation run: the coverable statements of the design's units, the collector the run installs as its `sema.StmtHook`, lcov encode, parse and merge | #62 |
@@ -766,7 +767,8 @@ with an NVC 1.23 recording where NVC supports it).
 | `testdata/libsguide/` | the `docs/libraries.md` examples as projects CI checks | #1 |
 | `internal/rtl/testdata/` | the examples of [rtl-ir.md](rtl-ir.md) as VHDL, canonical text (golden, `-update`) and RTLIL; `semantics/` holds those of [semantics.md](semantics.md) | #72, #78 |
 | `internal/rtl/export/testdata/` | those examples in every netlist format (golden, `-update`), what GHDL makes of them, and one netlist of `synth_ice40` | #92 |
-| `testdata/rtl/oracle/` | how the exports behave in Yosys, Icarus Verilog, SymbiYosys and nextpnr (`tools/oracle rtl`) | #92, #94 |
+| `testdata/rtl/oracle/` | how the exports behave in Yosys, Icarus Verilog, SymbiYosys and nextpnr (`tools/oracle rtl`), the iCE40 cells in Icarus Verilog, and what GoHard's own mapper makes of small designs | #92, #94, #99 |
+| `internal/techmap/testdata/` | small designs for the mapper and `neorv32_cpu` as IR, made by the synthesizer (#75), and inputs that `FuzzMap` found | #99 |
 | `testdata/synth/<rule>/` | the examples of the synthesizable-subset rule list ([synth-subset.md](synth-subset.md)): `top.vhd` and its `ghdl --synth` recording `ghdl.txt`; `neorv32/` holds the NEORV32 recordings; `record.sh` writes them all | #67 |
 
 `-update` refreshes goldens. CI (#30) runs build, vet, test, `gofmt`,

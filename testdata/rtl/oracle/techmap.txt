@@ -4,11 +4,11 @@
 # the same of synth_ice40, MHz after routing of both,
 # critical-path nets with src, three equal bitstreams,
 # proof of the netlist, proof of a wrong one
-counter hx1k 500b08e88605690b32dbb902d7ac5df91af3bd9474a643b0ec5d61d3fd64ce66 5/4/2/0/0 5/4/2/0/0 474.6/447.8 5/5 same PASS FAIL
+counter hx1k b540dca1ffb1cee7536fecea72ed2de82cee9d17881a62b009d7501a5ae5d19a 5/4/2/0/0 5/4/2/0/0 474.6/447.8 5/5 same PASS FAIL
 fsm hx1k e98e0686658c607eba4ff14f56f31366f1000c454db58cf673e036e2e0db088c 4/2/0/0/0 4/2/0/0/0 241.9/226.9 8/8 same PASS FAIL
 ram hx1k 52da101be67646f32ce7b53048e9936163be82c32d54e87d4c76bac4153a38fe 12/22/0/1/0 13/22/0/1/0 401.3/390.3 6/6 same PASS FAIL
 blinky_fsm hx1k c7568e84d6206304c2f87c66c84d8e1b687cc1442c7d2207ec79070d88da0605 10/6/2/0/0 10/6/2/0/0 226.6/260.4 9/9 same PASS FAIL
 blinky_fsm up5k b3ab0da61c8a464bfccd8c88557b0de5d763fa5a0117cc3ae52a614b8724d653 10/6/2/0/0 10/6/2/0/0 71.5/95.8 9/9 same PASS FAIL
-adder hx1k 17d00991d336d06f1bc687c04cdf81fc5427cba5db715f61cbcae7300556c595 63/50/32/0/0 62/50/32/0/0 157.3/154.4 17/18 same PASS FAIL
+adder hx1k 28b152eccc65216622c23a7c1727937003c9c6f3baa86a1634105a0d30d66b98 64/50/32/0/0 62/50/32/0/0 153.0/154.4 19/19 same PASS FAIL
 bram hx1k 6e4141efcfffc8cb26db4023c67dd3504cd5c9dd5b7d2550b9ccd37fa086ad4c 26/44/0/1/0 26/44/0/1/0 243.8/293.9 8/8 same - -
 mac up5k a38b9571fd8cb71c16222e870aea0d5d373599f61969be5d4cf316ad6c311c10 1/0/0/0/1 21/20/19/0/1 -/88.0 3/3 same - -

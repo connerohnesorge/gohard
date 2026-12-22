@@ -6,7 +6,7 @@
 //		cycle.Options{Models: ice40.Model})
 //
 // Names, ports and parameters are those of Yosys's
-// techlibs/ice40/cells_sim.v. testdata/cells.txt records how the cells
-// of that file behave in Icarus Verilog; the tests compare the models
-// with it.
+// techlibs/ice40/cells_sim.v. testdata/rtl/oracle/cells.txt records how
+// the cells of that file behave in Icarus Verilog; the tests compare the
+// models with it (package icetest).
 package ice40

@@ -221,8 +221,8 @@ func TestNEORV32(t *testing.T) {
 		rep.BRAMs != yosysRAMs {
 		t.Error("the netlist is worse than that of Yosys")
 	}
-	if n := len(out.Module(out.Top).Cells); 100*rep.Unsourced > n {
-		t.Errorf("%d of %d cells have no source", rep.Unsourced, n)
+	if rep.Unsourced > 0 {
+		t.Errorf("%d cells have no source", rep.Unsourced)
 	}
 	for _, s := range rep.Timing.Path {
 		if len(s.Srcs) == 0 {

@@ -21,7 +21,8 @@ type emitter struct {
 	hard     []uint8 // 1: something that is no LUT reads it, 2: inverted
 	name     []lit   // what the names below stand for
 	names    []string
-	next     []uint32 // the carry node that goes on from this one
+	nets     []rtl.NetID // that have the names
+	next     []uint32    // the carry node that goes on from this one
 	made     map[lit]bool
 	leave    []bool // the last carry of a chain needs a LUT to leave it
 }
@@ -116,6 +117,7 @@ func (e *emitter) exits() {
 func (e *emitter) label() {
 	e.names = make([]string, len(e.n.g.n))
 	e.name = make([]lit, len(e.n.g.n))
+	e.nets = make([]rtl.NetID, len(e.n.g.n))
 	better := func(a, b string) bool {
 		ga, gb := strings.Contains(a, "$"), strings.Contains(b, "$")
 		if ga != gb {
@@ -133,6 +135,7 @@ func (e *emitter) label() {
 			if at := l.node(); e.names[at] == "" ||
 				better(s, e.names[at]) {
 				e.names[at], e.name[at] = s, l
+				e.nets[at] = rtl.NetID(i)
 			}
 		}
 	}
@@ -151,6 +154,10 @@ func (e *emitter) at(i uint32, orgs []int32) string {
 		e.b.Srcs = rtl.MergeSrcs(e.b.Srcs, c.Srcs)
 	}
 	if e.names[i] != "" {
+		if len(e.b.Srcs) == 0 {
+			// An inverter: where the net is declared.
+			e.b.Srcs = m.Nets[e.nets[i]].Srcs
+		}
 		return e.names[i]
 	}
 	if len(orgs) > 0 && m.Cells[orgs[0]].Name != "" {

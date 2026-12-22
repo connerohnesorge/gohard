@@ -117,6 +117,8 @@
 //     makes of the same VHDL, each with a fault that must fail.
 //     ice40.txt has their way to a bitstream. Every line has the hash of
 //     the exports, inputs and outputs, which the check computes again.
+//     cells.txt has the outputs of the iCE40 cells of cells_sim.v and
+//     techmap.txt GoHard's own netlists beside those of synth_ice40.
 //     It needs yosys (with ghdl), iverilog, sby, nextpnr-ice40 and
 //     icepack. No corpus.yaml hash.
 //
