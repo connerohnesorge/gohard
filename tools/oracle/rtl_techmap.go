@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -305,10 +306,8 @@ func fmaxOf(report []byte) string {
 	if json.Unmarshal(report, &r) != nil || len(r.Fmax) != 1 {
 		return "-"
 	}
-	for _, f := range r.Fmax {
-		return fmt.Sprintf("%.1f", f.Achieved)
-	}
-	return "-"
+	clock := slices.Sorted(maps.Keys(r.Fmax))[0]
+	return fmt.Sprintf("%.1f", r.Fmax[clock].Achieved)
 }
 
 func checkTechmap(x *ctx, data []byte) []string {

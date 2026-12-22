@@ -1,6 +1,7 @@
 package ice40
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -54,7 +55,7 @@ var ramKinds = map[string][2]bool{
 }
 
 func init() {
-	for name := range dffs() {
+	for _, name := range slices.Sorted(maps.Keys(dffs())) {
 		ps := []port{out("Q", 1), in("C", 1)}
 		s := dffShape(name)
 		if s.en {
@@ -65,7 +66,8 @@ func init() {
 		}
 		cells[name] = append(ps, in("D", 1))
 	}
-	for k, neg := range ramKinds {
+	for _, k := range slices.Sorted(maps.Keys(ramKinds)) {
+		neg := ramKinds[k]
 		rclk, wclk := "RCLK", "WCLK"
 		if neg[0] {
 			rclk += "N"

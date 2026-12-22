@@ -416,6 +416,7 @@ func (n *netlist) enables(few int) {
 func (n *netlist) resets(few int) {
 	type key struct{ clk, en, off lit }
 	by := map[key][]int{}
+	var keys []key
 	f := finder{g: n.g}
 	factors := func(r *reg) []lit {
 		// d is a product, or the inverse of one.
@@ -429,16 +430,16 @@ func (n *netlist) resets(few int) {
 		if r := &n.regs[i]; free(r) {
 			for _, x := range factors(r) {
 				k := key{r.clk, r.en, x}
+				if by[k] == nil {
+					keys = append(keys, k)
+				}
 				by[k] = append(by[k], i)
 			}
 		}
 	}
-	var keys []key
-	for k, v := range by {
-		if len(v) >= few {
-			keys = append(keys, k)
-		}
-	}
+	keys = slices.DeleteFunc(keys, func(k key) bool {
+		return len(by[k]) < few
+	})
 	slices.SortFunc(keys, func(a, b key) int {
 		return cmp.Or(cmp.Compare(len(by[b]), len(by[a])),
 			cmp.Compare(a.off, b.off), cmp.Compare(a.clk, b.clk),

@@ -2,6 +2,7 @@ package techmap
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -210,7 +211,8 @@ func (r *Report) measure(d *rtl.Design) error {
 			}
 		}
 	}
-	for name, k := range n {
+	for _, name := range slices.Sorted(maps.Keys(n)) {
+		k := n[name]
 		r.Cells = append(r.Cells, CellCount{name, k})
 		switch {
 		case name == "SB_LUT4":
@@ -225,9 +227,6 @@ func (r *Report) measure(d *rtl.Design) error {
 			r.BRAMs += k
 		}
 	}
-	slices.SortFunc(r.Cells, func(a, b CellCount) int {
-		return strings.Compare(a.Name, b.Name)
-	})
 	r.LogicCells = r.LUTs + r.FFs + r.Carries
 	beside := map[[3]rtl.SigBit]bool{}
 	pins := func(c *rtl.Instance, names ...string) (k [3]rtl.SigBit) {

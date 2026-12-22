@@ -61,10 +61,12 @@ func run(in, out string) error {
 		return err
 	}
 	sum := fmt.Sprintf("%x  delays.txt\n", sha256.Sum256(data))
-	for name, b := range map[string][]byte{
-		"delays.txt": data, "delays.sha256": []byte(sum),
-	} {
-		if err := os.WriteFile(filepath.Join(out, name), b, 0o644); err != nil {
+	for _, f := range []struct {
+		name string
+		data []byte
+	}{{"delays.txt", data}, {"delays.sha256", []byte(sum)}} {
+		err := os.WriteFile(filepath.Join(out, f.name), f.data, 0o644)
+		if err != nil {
 			return err
 		}
 	}
