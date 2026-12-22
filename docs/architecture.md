@@ -77,7 +77,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 5 | `internal/lint` | lint rules over a sema result, run by `gohard check` and the language server after `hier`; each unit's lint runs under a budget of 1,000,000 steps, past which the unit gets `sema/eval-limit` in place of its findings; `lint/clock-edge-style` looks at every unit, so when a unit over budget leaves it undecided, each other unit with a `'event` edge test gets `sema/eval-limit` for that rule | #54 |
 | 5 | `internal/cache` | the on-disk analysis cache `.gohard/cache` (#37): whole-cache key, file format and versioning, recovery; sema stores and restores the entries (`sema.Cache`) | #37 |
 | 6 | `internal/elab` | lowers a resolved design to a compact model; instance paths like `tb.dut.u0` | #35 |
-| 6 | `internal/rtl` | the RTL IR of the synthesis and formal tools: types, builder, validator, canonical text, flattening, topological order and loops, Yosys `src` conversion; the std_ulogic table and the agreement law. Specs (proposed, awaiting approval): [rtl-ir.md](rtl-ir.md), [semantics.md](semantics.md) | #72, #78 |
+| 6 | `internal/rtl` | the RTL IR of the synthesis and formal tools: types, builder, validator, canonical text, flattening, topological order and loops, Yosys `src` conversion; the std_ulogic table and the agreement law. Specs: [rtl-ir.md](rtl-ir.md), [semantics.md](semantics.md) | #72, #78 |
 | 6 | `internal/rtl/cycle` | the cycle-level evaluator of the IR over 0, 1, x and z: registers, resets, latches, memories, several clocks | #72, #78 |
 | 6 | `internal/rtl/rtltest` | for tests: random valid designs, `Refines` to compare two, and `Replay` of a simulator trace on the IR under the agreement law | #72, #78 |
 | 6 | `internal/rtl/gates` | memories to registers and operators to single-bit gates, IR to IR | #92 |
@@ -89,9 +89,13 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 6 | `internal/replay` | drives a model from a recorded trace (`replay.Source`): one process with overrides (`sim.Override`) of the inputs and cut points; `simrun.Options.Replay` runs it | #100 |
 | 6 | `internal/coverage` | the coverage of a simulation run: the coverable statements of the design's units, the collector the run installs as its `sema.StmtHook`, lcov encode, parse and merge | #62 |
 | 6 | `internal/repro` | repro files and session headers (`"schema":1`) | #29 |
+| 1 | `internal/formal/aig` | and-inverter graphs with latches and properties, their simulation, and AIGER 1.9 files; see [formal-engine.md](formal-engine.md) | #85, #93 |
+| 1 | `internal/formal/sat` | the deterministic, budgeted, incremental CDCL solver of the formal engine | #85 |
+| 2 | `internal/formal/proof` | proof certificates and the checker that validates them without trusting the engine or the solver; imports `aig` and `sat` | #85 |
+| 3 | `internal/formal/mc` | the model checker: BMC, k-induction and IC3/PDR as a portfolio of pure jobs | #85 |
 | 6 | `internal/impl` | `gohard impl`: the open FPGA flow (GHDL, Yosys, nextpnr, the packers) through `env.Executor` behind the `impl.Frontend` interface (VHDL, RTLIL or an already mapped netlist), and the implementation record; `impl/replay` records and replays the tool runs for tests; see [impl.md](impl.md) | #84 |
-| 7 | `internal/simdbg` | the simulation debugger: breakpoints, stepping forward and back by replay from `simrun.Checkpoint`s, the state at each stop; see [Debugger](#debugger-68) | #68 |
-| 7 | `internal/dap` | the Debug Adapter Protocol state machine of `gohard dap` over a `simdbg.Session` | #68 |
+| 7 | `internal/simdbg` | the simulation debugger: breakpoints, data breakpoints, stepping forward and back by replay from `simrun.Checkpoint`s, causes, forks and finished traces; see [Debugger](#debugger-68-74) | #68, #74 |
+| 7 | `internal/dap` | the Debug Adapter Protocol state machine of `gohard dap` over a `simdbg.Session` or `simdbg.Post`, and its console commands | #68, #74 |
 | 7 | `internal/ide` | LSP features as pure functions of a snapshot | #25 |
 | 7 | `internal/jsonrpc2` | hand-rolled JSON-RPC 2.0 framing; the only goroutines (stdio reader and writer) | #25 |
 | 7 | `internal/wcp` | a client of Surfer's waveform control protocol as a value: messages in, messages and results out, no I/O; `wcptest` has a simulated Surfer and plays recorded sessions | #76 |
@@ -109,7 +113,7 @@ mapping (#34), which must also count those files before `check` reports
 `elab`, `sim`, `trace` and `repro` are not in #4's package list; they are
 the homes for #35, #36 and #29. Tools live under `tools/`: `tools/detlint`
 (#30) and the developer-only `tools/oracle` (#8, #88),
-`tools/constraintoracle` (#82) and `tools/icesim` (#94, #107: does an
+`tools/constraintoracle` (#82), `tools/formalbench` (#85) and `tools/icesim` (#94, #107: does an
 iCE40 bitstream do what the simulator says), plus generators.
 
 ## The env doors (#29)
@@ -249,7 +253,7 @@ literal ones), and a directive whose instances expand to more than
 | `gohard trace export --format vcd\|fst\|ghw` | export a native trace; see [Trace exports](#trace-exports) | #36, #60 |
 | `gohard trace diff A B` | compare two traces; see [traces.md](traces.md) | #76 |
 | `gohard coverage merge FILE... [-o OUT]` | sum lcov coverage files; see [Coverage](#coverage) | #62 |
-| `gohard dap` | the simulation debugger over the Debug Adapter Protocol on stdio (prototype); see [Debugger](#debugger-68) | #68 |
+| `gohard dap` | the simulation debugger over the Debug Adapter Protocol on stdio; see [Debugger](#debugger-68-74) | #68, #74 |
 | `gohard import FILE [CORE...]` | write `gohard.yaml` from a ModelSim `.do`, Vivado `.xpr`, Quartus `.qsf`, FuseSoC `.core` or OSVVM `.pro` file (`--dir`, `--format`; CORE: more `.core` files a `depend:` may resolve to) | #2, #64 |
 | `gohard impl [PATH...]` | build a bitstream with the open FPGA tools and write the implementation record (`--part`, `--constraints`, `--frontend`, `--netlist`, `--target`, `--seed`, `--freq`); see [impl.md](impl.md) | #84 |
 | `gohard libs detect [--write]` | find vendor library sources | #1 |
@@ -363,104 +367,96 @@ project-relative, so `genhtml --branch-coverage -o html
   has lcov 2's `genhtml --branch-coverage` read the goldens without a
   warning.
 
-## Debugger (#68)
+## Debugger (#68, #74)
 
-`gohard dap` debugs one testbench run over the Debug Adapter
-Protocol on stdio (prototype; Neovim through nvim-dap, see
-[editors.md](editors.md#debugging-prototype)). The launch request
-names the testbench and seed (`testbench`, `seed`, `stopOnEntry`);
-the adapter analyzes the project of its working directory as
-`gohard check --sim --tb TB --seed N` does, with the same
-configuration, std.env environment and run directory, and refuses a
-design with errors. Besides the analysis cache, which that analysis
-uses as `check` does, it writes no file: no trace, repro or run
-folder.
+`gohard dap` debugs one testbench run, or a finished trace, over the
+Debug Adapter Protocol on stdio (Neovim through nvim-dap, VS Code
+through its extension; see [editors.md](editors.md#debugging)). The
+adapter analyzes the project of its working directory as `gohard check
+--sim --tb TB --seed N` does, with the same configuration, std.env
+environment and run directory, and refuses a design with errors.
+Besides the analysis cache it writes no file, except the trace, repro
+and run information of a fork.
 
-* Position: a point of a run is its statement count, the number of
-  statements the interpreter has started since the kernel's
-  initialization. The interpreter tells an `elab.DebugHook`
-  (installed with `simrun.Options.Hook`, the `sema.StmtHook` of #62)
-  where each statement runs (`ProcStmt`: process, call depth, place,
-  and through `elab.At` the call stacks, variables and signals), and
-  the hook may halt the run before the statement executes
-  (`elab.ErrHalted`, the kernel then ends the run). Statements of
-  pure functions, which the evaluator runs, are not stops; procedures,
-  impure functions and the functions the interpreter runs itself are
-  (`elab.Interpreted`).
-* Replay: a run is a pure function of its options and seed (P1), so
-  a count names one state, and `simdbg.Session` reaches it by
-  replaying: a run is never kept suspended inside a process. The
-  session keeps checkpoints (`simrun.Checkpoint`: a
-  `sim.Kernel.Clone`, a copy of the files written so far, and the
-  trace recorded so far, which a `trace.Recorder.Clone` shares instead
-  of copying) at the start of every kernel cycle it stopped in, at
-  most 16 (past that it drops every other one but the first). A move
-  that stops before a checkpoint drops the later ones, which no move
-  from there uses, so each checkpoint is made from the one before it
-  and together they hold the trace up to the last one once.
-  A move forward replays from the latest checkpoint before the
-  current stop until a statement the move accepts, halts there, keeps
-  the state and throws the halted kernel away, then replays once more
-  to the start of that cycle for the next checkpoint. A move back
-  scans the checkpoint intervals from the latest back for the last
-  statement it accepts and then moves forward to that count, so
-  reverse stepping lands on the state stepping forward gives.
-  `next`, `stepIn` and `stepOut` follow the stopped process (at the
-  same or an outer call depth, any depth, an outer depth); `stepBack`
-  is `next` backwards and `reverseContinue` goes back to a breakpoint;
-  every move also stops at a breakpoint it meets first. Replays run
-  under the run's budgets (P7), and the shell's cancellation is
-  polled every 256 cycles.
+* Position: a point of a run is a kernel cycle and a statement in it,
+  or the cycle's end. Statements are counted by an `elab.DebugHook`
+  (`simrun.Options.Hook`), which may halt the run before one executes
+  (`elab.ErrHalted`). Statements of pure functions are not stops;
+  procedures, impure functions and the functions the interpreter runs
+  itself are (`elab.Interpreted`).
+* The head: a session keeps one run, which only goes forward, by
+  whole cycles, and is never halted. Its trace, statements per cycle
+  and reports go to a history (`simrun.Options.Tap`), in which breakpoints
+  by delta or time, data breakpoints and "who drove this" are looked
+  up without running anything.
+* Checkpoints: every 64 kernel cycles (`simdbg.Interval`) the head is
+  cloned (`sim.Kernel.Clone`, whole; the files written so far with
+  it). They share `debug.checkpoint_bytes` (1 GiB) by a deterministic
+  size estimate (`Kernel.Size`); past it the session thins them to
+  log-spaced distances from the newest, and always keeps the start
+  and the newest.
+* A move finds its target in the history, or for statements by
+  replaying a cycle, and lands on it: restore the latest checkpoint
+  before it, run whole cycles, then halt a throw-away clone at the
+  statement. So a step back replays at most 64 cycles while the grid is
+  whole, and reverse equals forward because both are the same replay.
+  `simdbg.Session.Cost` counts the restores and cycles.
+* The complete state: `Kernel.AppendState` encodes everything a run's
+  future depends on (nets, drivers, queues, process frames and
+  variables, access objects, files, protected objects, random state)
+  canonically. `TestStateFields` in `sim` and `elab` lists every field
+  of the state structs as encoded or not with the reason, so a new
+  field fails the test until it is classified.
+* Causes: `Session.Why` finds the last event of a signal and names the
+  process and statement that scheduled it, or "modeled" for a model
+  without source; a value a force of a fork set has no process.
+  `Cone` goes on through the signals that process's code reads
+  (`elab.Reads`).
+* Alarms: a glitch is a value that comes and goes within one time
+  step. The race alarm runs the testbench a second time to find where
+  the order of processes matters (`simrun.FindRace`), then stops there.
+* Post-mortem: `simdbg.Post` fills the history from a trace file. The
+  first move that needs code starts a session, runs it, and uses it
+  only if it records the same trace.
+* Forks: a fork is a new run with `simrun.Options.Forces`, forces
+  applied between kernel cycles from the stop's time and delta on. The
+  repro header records them and the fork's number, which names its
+  files (`repro.ForkName`).
 * Protocol: `dap.Server.Handle` takes one message and returns the
   messages to send; the shell reads a frame (the LSP base protocol,
   `jsonrpc2.ReadFrame`) and writes the answers before it reads the
   next, so no goroutine is involved and a move cannot be paused.
   Threads are the processes the interpreter runs (`threadId` is the
-  model index plus one); each frame has the scopes Locals (its
-  constants, variables and parameters) and Signals (the signals of
-  its process's design entity instance and the blocks and generates
-  around it), values written as messages write them and cut at 4096
-  bytes. A frame in a bundled std/ieee file (`ieee.math_real`'s
-  `UNIFORM`, say) has no path, which would name a project file, but a
-  `sourceReference` (its place in `stdlib.Files` plus one) that the
-  `source` request answers with the bundled text; the interpreter
-  names such statements by their bundle path (`elab.At.Src`). The stopped event's description gives the time, delta and
-  statement count. At the end of the run the adapter sends the
-  report `gohard check --sim` gives for the run as output, then
-  `exited` with its exit code and `terminated`.
-* Tests: `TestDAPStdio` (`cmd/gohard`) drives the built binary over
-  real pipes with nvim-dap's requests on `wait_forms` and
-  `assert_fail`. `TestReplayTrace` (`internal/simdbg`) continues
-  every simulating corpus design from breakpoint to breakpoint on
-  every statement line (up to 300 stops) at seeds 0 and 1 and
-  requires the trace bytes, status, diagnostics and assert counts of
-  the run without the debugger. `TestReverseStep` walks every
-  simulating corpus design with seeded forward moves and requires
-  each `stepBack` after a step at one call depth to land on the stop
-  the step came from with the same state, and every move back to
-  land on the state the walk, or a new session moving straight to
-  that count, recorded there; a failure prints its walk seed
-  (`-simdbg.walk=N`). Both tests stop every run at 10 us of
-  simulated time, the longest a corpus design runs.
-* Limits: no pause, no watch expressions or `evaluate`, no setting of
-  values; composite values are one line of text; columns are UTF-8
-  byte columns. A move that reaches the end of the run ends the
-  session, so there is no stepping back from the end. The runs
-  replayed from one session's checkpoints share the interpreter's
-  file door, which each resume resets to the checkpoint's files, so
-  they are stepped one at a time. Every stop copies the values of
-  all the run's processes and signals, and every checkpoint the
-  kernel, so a large design stops slower and holds up to 16 kernel
-  copies. A move replays to its stop twice (once to find it, once to
-  the start of its cycle) and holds what each replay records until it
-  ends, so a session takes more memory than `gohard check --sim` of
-  the run: 890 MB against 766 MB peak for 40 `next`s after 2 ms of a
-  1 ns clock. "Run to time T" and VS Code (#3) are not done.
+  model index plus one); values are written as messages write them
+  and cut at 4096 bytes. A frame in a bundled std/ieee file has no
+  path but a `sourceReference` (its place in `stdlib.Files` plus one)
+  that the `source` request answers with the bundled text.
+  `gohard/why` (`signal`, `depth`) and `gohard/goto` (a time and delta
+  or a statement) are GoHard's own requests. A move that no execution
+  request asked for (a console `goto`) sends `continued` before
+  `stopped`.
+* Tests: `TestReverseIsForward` (`internal/simdbg`) walks every
+  simulating corpus design with random moves at every granularity and
+  requires each reverse step to land on the state, compared by
+  `AppendState`, that a run straight to that point has; a failure
+  prints its seed (`-simdbg.travel`). It also bounds the cost.
+  `TestDebuggingKeepsTrace` requires the trace bytes, status and
+  diagnostics of the run without the debugger.
+  `TestEveryChangeHasACause` resolves every change of every corpus
+  trace to a source line. `TestDAPTimeTravel`, `TestDAPFork` and
+  `TestDAPPostMortem` (`cmd/gohard`) drive the built binary over real
+  pipes with the requests nvim-dap and VS Code send.
+* Limits: no pause, no setting of values outside a fork, no release
+  of a fork's force; composite values are one line of text; columns
+  are UTF-8 byte columns. A cone does not follow a signal that a
+  called procedure names itself. Checkpoints are whole copies, so a
+  large design holds few of them and its steps back replay more.
 
 ## Files GoHard writes
 
 * `.gohard/traces/<tb>-<seed>.trace` and `<tb>-<seed>.repro.json` (#29,
-  #36); the folder is not configurable. Source paths in a repro header
+  #36), and `<tb>-<seed>.fork-<n>.trace` and `.repro.json` for a fork
+  made in the debugger (#74); the folder is not configurable. Source paths in a repro header
   are clean slash paths below the project root. A file outside the root
   named on the command line is not recorded, and a repro file with such a
   path is `repro/invalid` (#138).
@@ -806,7 +802,7 @@ with an NVC 1.23 recording where NVC supports it).
 | `testdata/parse/<rule>/` | one valid file with a tree dump, one invalid file with an error position | #31 |
 | `testdata/corpus/<name>/` + `corpus.yaml` | the 24 oracle designs (#8, #27, #109, #63, #66); goldens under `golden/` | #8 |
 | `testdata/conformance/<feature>/` | the #18 VHDL-2019 cases: `<case>.vhd`, `.want`, optional `.nvc.txt` (see its README) | #18 |
-| `testdata/fuzz/<Target>/` | saved inputs for `FuzzParse`, `FuzzFormat`, `FuzzLSPReplay`, `FuzzConfig`; `FuzzElab`, `FuzzSim` and `FuzzImplResults` keep theirs under `internal/elab`, `internal/simrun` and `internal/impl` (#58, #84) | #30 |
+| `testdata/fuzz/<Target>/` | saved inputs for `FuzzParse`, `FuzzFormat`, `FuzzLSPReplay`, `FuzzConfig`; `FuzzElab`, `FuzzSim` and `FuzzImplResults` keep theirs under `internal/elab`, `internal/simrun` and `internal/impl` (#58, #84), `FuzzAIGER`, `FuzzSAT`, `FuzzModelCheck` and `FuzzProof` under `internal/formal` (#85) | #30 |
 | `testdata/fpga/<name>/` | the designs of `tools/oracle`'s FPGA sections (the `fpga` list of `corpus.yaml`): VHDL, constraint files, and under `golden/` the implementation records, replayable tool runs and verdicts | #84, #88 |
 | `testdata/seeds/<pkg>/` | committed generator failures and LSP sessions, replayed by `go test` | #29 |
 | `testdata/libs/` | pinned real libraries (OSVVM, UVVM, VUnit, regression sources) as submodules | #1, #8 |

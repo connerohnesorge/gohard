@@ -617,3 +617,41 @@ func (m memInfo) IsDir() bool        { return m.dir }
 func (m memInfo) Sys() any           { return nil }
 
 var _ FS = (*Overlay)(nil)
+
+// AppendState appends what o holds of its own (what the run wrote,
+// created, removed, read and listed) in a canonical form (#74).
+func (o *Overlay) AppendState(b []byte) []byte {
+	str := func(s string) {
+		b = strconv.AppendInt(b, int64(len(s)), 10)
+		b = append(append(b, ':'), s...)
+	}
+	num := func(n int) { str(strconv.Itoa(n)) }
+	num(len(o.files))
+	for _, p := range slices.Sorted(maps.Keys(o.files)) {
+		str(p)
+		str(string(o.files[p]))
+	}
+	for _, m := range []map[string]bool{o.dirs, o.gone} {
+		num(len(m))
+		for _, p := range slices.Sorted(maps.Keys(m)) {
+			str(p)
+			str(strconv.FormatBool(m[p]))
+		}
+	}
+	for _, m := range []map[string]string{o.reads, o.lists} {
+		num(len(m))
+		for _, p := range slices.Sorted(maps.Keys(m)) {
+			str(p)
+			str(m[p])
+		}
+	}
+	num(o.temps)
+	return b
+}
+
+// CloneSize estimates the bytes a Clone of o allocates: its map
+// entries (the contents of files are shared).
+func (o *Overlay) CloneSize() int64 {
+	return 256 + 96*int64(len(o.files)+len(o.dirs)+len(o.gone)+
+		len(o.reads)+len(o.lists))
+}

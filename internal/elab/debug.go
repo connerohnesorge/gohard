@@ -44,7 +44,30 @@ type DebugHook interface {
 // At is the place and state of the statement a DebugHook is told of.
 type At struct {
 	m *machine
-	n *node
+	n *node // nil between cycles (Inspect)
+}
+
+// Inspect returns the state of kernel k of design d between two
+// cycles, when no process runs: Process is -1, Depth 0 and Src empty,
+// and every process is where it is suspended. It is valid until k
+// runs on. It only reads k.
+func Inspect(d *Design, k *sim.Kernel) *At {
+	m := &machine{w: &world{d: d}, idx: -1, ctx: k.View()}
+	for i := range d.Model.Processes {
+		if c, ok := k.ProcessCode(i).(*code); ok {
+			m.w = c.m.w
+			break
+		}
+	}
+	return &At{m: m}
+}
+
+// SetSite marks the assignments the running statement makes with n
+// (sim.Ctx.SetSite).
+func (a *At) SetSite(n int64) {
+	if a.m.ctx != nil {
+		a.m.ctx.SetSite(n)
+	}
 }
 
 // Process is the index of the running process in Model.Processes.
@@ -57,7 +80,12 @@ func (a *At) Depth() int { return len(a.m.frames) }
 // Src is the place of the statement. A statement of a bundled
 // std/ieee file has an empty Path and its bundle path in Bundled
 // (sim.SrcRef), never a project path.
-func (a *At) Src() sim.SrcRef { return a.n.debugSrc() }
+func (a *At) Src() sim.SrcRef {
+	if a.n == nil {
+		return sim.SrcRef{}
+	}
+	return a.n.debugSrc()
+}
 
 // debugSrc is the place of n as a DebugHook is told of it (At.Src).
 func (n *node) debugSrc() sim.SrcRef {
@@ -231,4 +259,32 @@ func Interpreted(x *sema.Decl) bool {
 		return runsHere(x)
 	}
 	return false
+}
+
+// Reads returns the signals process p of the design k runs reads in
+// its statements (LRM 10.2, the names process(all) is sensitive to),
+// an implicit signal as its prefix, in model order; nil for a process
+// the interpreter does not run. The signals a procedure it calls reads
+// by name are not among them.
+func Reads(d *Design, k *sim.Kernel, p int) []sim.SigID {
+	c, ok := k.ProcessCode(p).(*code)
+	if !ok || p >= len(d.Procs) {
+		return nil
+	}
+	i := slices.IndexFunc(d.Procs, func(q *Proc) bool {
+		return q.Index == p
+	})
+	if i < 0 {
+		return nil
+	}
+	var out []sim.SigID
+	for _, t := range c.m.w.prog.reads(d.Procs[i], c.m.prog.body, nil) {
+		s := t.Sig
+		for d.Model.Signals[s].Implicit != sim.ImplicitNone {
+			s = d.Model.Signals[s].Prefix
+		}
+		out = append(out, s)
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }

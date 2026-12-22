@@ -1,4 +1,5 @@
-// The GoHard extension (#3): a thin client that starts `gohard lsp`.
+// The GoHard extension (#3): a thin client that starts `gohard lsp`,
+// and `gohard dap` to debug a testbench (#74).
 // Every language feature, the code lenses, code actions and semantic
 // tokens included, comes from the server; the extension adds only the
 // VHDL language, its settings and two commands.
@@ -10,12 +11,18 @@ import {
 import {
   constraintPattern,
   copyText,
+  cursorCommand,
+  debugCommand,
+  debugConfiguration,
+  debugType,
   forwardedKeys,
   Lifecycle,
   restartServerCommand,
   serverCommand,
   serverSettings,
   showOutputCommand,
+  WaveformCursor,
+  WaveformFollower,
 } from './gohard';
 
 let clients: Lifecycle<LanguageClient> | undefined;
@@ -50,6 +57,56 @@ function newClient(out: vscode.LogOutputChannel): LanguageClient {
   });
 }
 
+/** registerDebugger starts `gohard dap` in the folder of the session,
+ * whose project it debugs, and lets its stops move the cursor of the
+ * waveforms. */
+function registerDebugger(): vscode.Disposable {
+  const cursor = new WaveformCursor(async (arg) => {
+    const client = clients?.client();
+    if (client?.isRunning()) {
+      await client.sendRequest('workspace/executeCommand', {
+        command: cursorCommand,
+        arguments: [arg],
+      });
+    }
+  });
+  return vscode.Disposable.from(
+    vscode.debug.registerDebugConfigurationProvider(debugType, {
+      resolveDebugConfiguration: (_folder, config) =>
+        debugConfiguration(
+          config,
+          vscode.window.activeTextEditor?.document.languageId,
+        ),
+    }),
+    vscode.debug.registerDebugAdapterDescriptorFactory(debugType, {
+      createDebugAdapterDescriptor: (session) => {
+        const { command, args } = debugCommand(
+          vscode.workspace.getConfiguration('gohard').get<string>('path'),
+        );
+        const folder =
+          session.workspaceFolder ?? vscode.workspace.workspaceFolders?.[0];
+        const cwd = session.configuration.cwd ?? folder?.uri.fsPath;
+        return new vscode.DebugAdapterExecutable(command, args, { cwd });
+      },
+    }),
+    vscode.debug.registerDebugAdapterTrackerFactory(debugType, {
+      createDebugAdapterTracker: () => {
+        const on = vscode.workspace
+          .getConfiguration('gohard')
+          .get<boolean>('debug.moveWaveformCursor');
+        if (on === false) {
+          return undefined;
+        }
+        const follower = new WaveformFollower(cursor);
+        return {
+          onDidSendMessage: (m) => void follower.message(m),
+          onWillStopSession: () => void follower.end(),
+        };
+      },
+    }),
+  );
+}
+
 export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   const output = vscode.window.createOutputChannel('GoHard', { log: true });
   // A server that fails to start is reported by the client in a
@@ -59,6 +116,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   clients = lc;
   ctx.subscriptions.push(
     output,
+    registerDebugger(),
     vscode.commands.registerCommand(restartServerCommand, () => lc.restart()),
     vscode.commands.registerCommand(showOutputCommand, () => output.show(true)),
     vscode.workspace.onDidChangeConfiguration(async (e) => {

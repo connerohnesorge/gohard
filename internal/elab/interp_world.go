@@ -96,7 +96,9 @@ func (w *world) fork(idx int) *world {
 		c.files = make(map[int64]*fileState, len(w.files))
 		for h, f := range w.files {
 			cf := *f
-			cf.data = slices.Clone(f.data)
+			// Only appended to: the copy shares the bytes, clipped
+			// so that its first append reallocates.
+			cf.data = f.data[:len(f.data):len(f.data)]
 			c.files[h] = &cf
 		}
 		c.disk = maps.Clone(w.disk)
@@ -105,7 +107,14 @@ func (w *world) fork(idx int) *world {
 		w.copy, w.copied = &c, map[int]bool{}
 	}
 	w.copied[idx] = true
-	return w.copy
+	c := w.copy
+	if idx >= 0 && len(w.copied) == w.gc.nreg {
+		// The pass is complete. Forget the copy: a world that kept it
+		// would hold the state of every kernel cloned from it, and
+		// each of those the next (#74).
+		w.copy, w.copied = nil, nil
+	}
+	return c
 }
 
 // sharedOrder returns every shared variable of the design in the

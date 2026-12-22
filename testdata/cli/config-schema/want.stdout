@@ -314,6 +314,20 @@
           }
         }
       }
+    },
+    "debug": {
+      "description": "The simulation debugger (`gohard dap`, #74).",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "checkpoint_bytes": {
+          "description": "Memory `gohard dap` may use for the checkpoints it steps back from, one every 64 kernel cycles. When they need more, older ones are dropped, so a long step back replays more. The start of the run and the newest checkpoint always stay.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807,
+          "default": 1073741824
+        }
+      }
     }
   }
 }

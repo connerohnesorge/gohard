@@ -337,6 +337,7 @@ type cont struct {
 func (m *machine) clone() *machine {
 	c := *m
 	c.ctx, c.b = nil, nil
+	c.at = At{} // it would hold the machine and world of m
 	c.w = m.w.fork(m.idx)
 	c.w.register(&c)
 	c.ev = m.ev.WithDynamic(&c)

@@ -1,0 +1,3 @@
+same: 2 signals compared (settled)
+only in c.trace (1):
+  tb.r

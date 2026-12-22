@@ -213,12 +213,19 @@ func (d *differ) index() error {
 		func(p *pair) bool { return !p.rev })
 	d.rep.OnlyB = only(d.b.t, d.ofB, d.openB, wideB,
 		func(p *pair) bool { return p.rev })
-	if len(d.pairs)+len(d.wide) == 0 && d.o.Mode != Exact &&
-		len(d.ofA)+len(d.ofB) > 0 {
+	if len(d.pairs)+len(d.wide) == 0 && (d.o.Mode != Exact ||
+		len(d.ofA)+len(d.ofB) == 0 && !d.bare()) {
 		return errors.New("the traces have no signal in common; relate " +
 			"their names with a map file")
 	}
 	return nil
+}
+
+// bare reports whether Exact has something to compare in two traces
+// without any signal: their processes and events.
+func (d *differ) bare() bool {
+	return d.o.Mode == Exact && len(d.ofA)+len(d.ofB) == 0 &&
+		len(d.a.t.Processes) > 0 && len(d.b.t.Processes) > 0
 }
 
 // uncovered returns the elements of s that none of its pairs compares;

@@ -192,15 +192,9 @@ func lineOf(t *testing.T, path, text string) int {
 	return 0
 }
 
-// startDAP starts `gohard dap` in a copy of the corpus design dir over
-// real OS pipes, runs nvim-dap's initialize handshake, launches args
-// and sets the breakpoints of file (relative to the design's folder)
-// at lines, which must all verify. It returns the client, the copied
-// folder and a function that disconnects and checks that gohard
-// exits 0.
-func startDAP(t *testing.T, bin, design string, args map[string]any,
-	file string, lines []int,
-) (*dapClient, string, func()) {
+// copyDesign copies the VHDL and text files of the corpus design to a
+// new folder.
+func copyDesign(t *testing.T, design string) string {
 	t.Helper()
 	dir := t.TempDir()
 	src := filepath.Join("..", "..", "testdata", "corpus", design)
@@ -218,6 +212,14 @@ func startDAP(t *testing.T, bin, design string, args map[string]any,
 			}
 		}
 	}
+	return dir
+}
+
+// dialDAP starts `gohard dap` in dir over real OS pipes and returns
+// the client and a function that disconnects and checks that gohard
+// exits 0.
+func dialDAP(t *testing.T, bin, dir string) (*dapClient, func()) {
+	t.Helper()
 	cmd := exec.Command(bin, "dap")
 	cmd.Dir = dir
 	in, err := cmd.StdinPipe()
@@ -248,6 +250,36 @@ func startDAP(t *testing.T, bin, design string, args map[string]any,
 		}
 	}()
 	d := &dapClient{io: c}
+	return d, func() {
+		t.Helper()
+		d.request("disconnect", map[string]any{"restart": false,
+			"terminateDebuggee": true}, nil)
+		_ = in.Close()
+		waited := make(chan error, 1)
+		go func() { waited <- cmd.Wait() }()
+		select {
+		case err := <-waited:
+			if err != nil {
+				t.Fatalf("gohard dap: %v\n%s", err, stderr.Bytes())
+			}
+		case <-time.After(30 * time.Second):
+			t.Fatal("gohard dap did not exit after disconnect")
+		}
+	}
+}
+
+// startDAP starts `gohard dap` in a copy of the corpus design dir over
+// real OS pipes, runs nvim-dap's initialize handshake, launches args
+// and sets the breakpoints of file (relative to the design's folder)
+// at lines, which must all verify. It returns the client, the copied
+// folder and a function that disconnects and checks that gohard
+// exits 0.
+func startDAP(t *testing.T, bin, design string, args map[string]any,
+	file string, lines []int,
+) (*dapClient, string, func()) {
+	t.Helper()
+	dir := copyDesign(t, design)
+	d, done := dialDAP(t, bin, dir)
 	var caps struct {
 		SupportsConfigurationDoneRequest, SupportsStepBack bool
 	}
@@ -284,22 +316,6 @@ func startDAP(t *testing.T, bin, design string, args map[string]any,
 	d.request("setExceptionBreakpoints", map[string]any{
 		"filters": []string{}}, nil)
 	d.request("configurationDone", map[string]any{}, nil)
-	done := func() {
-		t.Helper()
-		d.request("disconnect", map[string]any{"restart": false,
-			"terminateDebuggee": true}, nil)
-		_ = in.Close()
-		waited := make(chan error, 1)
-		go func() { waited <- cmd.Wait() }()
-		select {
-		case err := <-waited:
-			if err != nil {
-				t.Fatalf("gohard dap: %v\n%s", err, stderr.Bytes())
-			}
-		case <-time.After(30 * time.Second):
-			t.Fatal("gohard dap did not exit after disconnect")
-		}
-	}
 	return d, path, done
 }
 

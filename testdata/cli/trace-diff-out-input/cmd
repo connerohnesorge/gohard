@@ -1,0 +1,1 @@
+gohard trace diff -o ./in/../a.trace a.trace c.trace

@@ -106,6 +106,7 @@ func (d *differ) changes(at trace.Time, delta uint32, a, b *cycle) error {
 		if !inA && !inB {
 			continue
 		}
+		d.compared = true
 		v := Divergence{Kind: Value, Time: at, Delta: delta,
 			Approx: p.approx}
 		v.A.Signal = d.a.t.Signals[p.a].Path

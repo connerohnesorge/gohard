@@ -26,7 +26,11 @@
 // in the traces have been applied (package tracemap). The names go from
 // one trace to the other in whichever direction fits. In Exact, a signal
 // that only one trace has is a difference; in any other mode the report
-// lists it. Two traces without a common signal cannot be compared.
+// lists it, and with Options.Strict it is a difference too. Two traces of
+// which no value was compared are not the same but an error: they have
+// no signal in common, or none that has a value in both. Only in Exact,
+// which also compares the processes, events and end times, can two
+// traces with processes that declare no signal at all be the same.
 //
 // Run reads both traces once, chunk by chunk, and holds one value per
 // signal and the entries of one time step.
@@ -82,6 +86,9 @@ type Options struct {
 	Clock   string
 	Falling bool // sample at falling edges
 	Map     *tracemap.Map
+	// Strict makes every signal, or part of one, that only one trace has
+	// a difference (Only).
+	Strict bool
 	// Max is the number of divergences to report: 0 is the first one,
 	// a negative number all of them. Run stops when it has them.
 	Max int
@@ -106,10 +113,12 @@ const (
 	// so none of its values agree (every mode but Exact, where each
 	// change is a difference).
 	Width
+	// Only: one trace has no such signal, or not all of it (Strict).
+	Only
 )
 
 var kindNames = [...]string{Value: "value", Driver: "driver",
-	Event: "event", End: "end", Width: "width"}
+	Event: "event", End: "end", Width: "width", Only: "only"}
 
 func (k Kind) String() string { return kindNames[k] }
 
@@ -186,6 +195,8 @@ type differ struct {
 	openA, openB [][]int
 	// wide are the signals with the same name that differ in width.
 	wide [][2]int
+	// compared says that some value was compared.
+	compared bool
 }
 
 // pair is two signals to compare. conv takes the value of b to a's type,
@@ -219,8 +230,9 @@ func Run(a, b *trace.Reader, o Options) (*Report, error) {
 	if err := d.match(); err != nil {
 		return nil, err
 	}
-	var err error
+	err := d.only()
 	switch {
+	case err != nil:
 	case o.Mode == Exact:
 		err = d.exact()
 	case o.Clock != "":
@@ -233,7 +245,31 @@ func Run(a, b *trace.Reader, o Options) (*Report, error) {
 	if err != nil && !errors.Is(err, errStop) {
 		return nil, err
 	}
+	if d.rep.Same() && !d.compared && !d.bare() {
+		return nil, errors.New("no signal has a value in both, so nothing " +
+			"was compared")
+	}
 	return d.rep, nil
+}
+
+// only reports the signals without a partner as differences.
+func (d *differ) only() error {
+	if !d.o.Strict {
+		return nil
+	}
+	for _, p := range d.rep.OnlyA {
+		if err := d.report(Divergence{Kind: Only,
+			A: Side{Signal: p}}); err != nil {
+			return err
+		}
+	}
+	for _, p := range d.rep.OnlyB {
+		if err := d.report(Divergence{Kind: Only,
+			B: Side{Signal: p}}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Traces is Run of traces in memory.
@@ -321,7 +357,12 @@ func (d *differ) compare(at trace.Time, sample uint64) error {
 		p := &d.pairs[i]
 		ca, cb := &d.a.cur[p.a], &d.b.cur[p.b]
 		if !ca.set || !cb.set || !ca.Value.Observed() ||
-			!cb.Value.Observed() || d.equal(p, ca.Value, cb.Value) {
+			!cb.Value.Observed() {
+			p.bad = false
+			continue
+		}
+		d.compared = true
+		if d.equal(p, ca.Value, cb.Value) {
 			p.bad = false
 			continue
 		}
