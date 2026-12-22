@@ -63,8 +63,10 @@ func (an *Analysis) Provable() []server.Testbench {
 		if !slices.ContainsFunc(files, proofWords.Match) {
 			continue
 		}
+		// It depends on the tops of the targets too.
+		_, rule := check.Model(cfg, short, an.Result)
 		b := server.Testbench{Name: short,
-			Deps: hash(append(files, keys)...)}
+			Deps: hash(append(files, keys, []byte(rule))...)}
 		if uri, ok := an.URI(u.File.Path); ok {
 			b.URI, b.Span = uri, Span(u.Decl.Span)
 		}
@@ -76,8 +78,7 @@ func (an *Analysis) Provable() []server.Testbench {
 	return out
 }
 
-// maxEditorBudget bounds the work of one slice of a proof, in which the
-// server answers nothing else.
+// maxEditorBudget bounds the work of each engine for a property.
 const maxEditorBudget = 10_000_000
 
 // Prove implements server.Prover.
@@ -111,7 +112,7 @@ func (an *Analysis) prove(top string, quick bool, o Options,
 	sim := simrun.Options{Result: res, Sim: cfg.Simulation, Env: w}
 	text := func(path string) []byte { return texts[path] }
 	d, ds := synth.Elaborate(res, synth.Options{Top: top,
-		Properties: true, BlackBoxes: cfg.Synth.BlackBoxes,
+		Properties: true, Antecedents: true, BlackBoxes: cfg.Synth.BlackBoxes,
 		StepBudget: cfg.Synth.StepBudget, Text: text,
 		Env: simrun.Constants(sim)})
 	if d == nil || slices.ContainsFunc(ds, isError) {
@@ -124,12 +125,54 @@ func (an *Analysis) prove(top string, quick bool, o Options,
 	}
 	// The certificates of gohard check --formal are not used: a recorded
 	// session is replayed without the files it had (#29).
+	return inSlices(func(pause func(server.Report) bool,
+	) server.ProofResult {
+		return an.decide(co, quick, pause)
+	})
+}
+
+// decide proves the properties of co. pause is called now and then, and
+// ends the work if it returns false.
+func (an *Analysis) decide(co check.Options, quick bool,
+	pause func(server.Report) bool,
+) server.ProofResult {
+	at := server.Report{Message: co.Top + ": the assumptions"}
+	gone := false
+	co.Stop = func() bool {
+		gone = !pause(at)
+		return gone
+	}
+	co.Sim.Cancelled = co.Stop
+	fail := func(err error) server.ProofResult {
+		return server.ProofResult{Report: server.NewProofReport(co.Top, nil,
+			[]diag.Diagnostic{diag.New(diag.FormalInternal, co.Top,
+				err.Error())})}
+	}
 	r, err := check.Start(co)
 	if err != nil {
-		return failed([]diag.Diagnostic{diag.New(diag.FormalInternal, top,
-			err.Error())})
+		return fail(err)
 	}
-	return proofTask{an: an, top: top, quick: quick, r: r}
+	for i := range r.Len() {
+		at = server.Report{Message: co.Top + ": property " +
+			strconv.Itoa(i+1) + " of " + strconv.Itoa(r.Len()),
+			Percentage: 100 * i / (r.Len() + 1)}
+		if co.Stop() {
+			return server.ProofResult{}
+		}
+		if err := r.Settle(i); err != nil {
+			return fail(err)
+		}
+	}
+	if gone {
+		return server.ProofResult{}
+	}
+	at = server.Report{Message: co.Top + ": the runs in the simulator",
+		Percentage: 100 * r.Len() / (r.Len() + 1)}
+	rep, err := r.Report()
+	if err != nil {
+		return fail(err)
+	}
+	return an.proved(co.Top, quick, rep)
 }
 
 func isError(d diag.Diagnostic) bool { return d.Severity == diag.Error }
@@ -162,42 +205,6 @@ func (an *Analysis) stripped(o Options) (*sema.Result,
 	return sema.Analyze(in), texts
 }
 
-// proofTask decides one property in each slice. A step gives the same
-// however often it is done, so a forked server state may share it.
-type proofTask struct {
-	an    *Analysis
-	top   string
-	quick bool
-	r     *check.Running
-	i     int
-}
-
-func (t proofTask) Run(int) server.Slice[server.ProofResult] {
-	if t.i < t.r.Len() {
-		if err := t.r.Decide(t.i); err != nil {
-			return t.fail(err)
-		}
-		t.i++
-		return server.Slice[server.ProofResult]{Next: t,
-			Report: &server.Report{Message: t.top + ": property " +
-				strconv.Itoa(t.i) + " of " + strconv.Itoa(t.r.Len()),
-				Percentage: 100 * t.i / (t.r.Len() + 1)}}
-	}
-	rep, err := t.r.Report()
-	if err != nil {
-		return t.fail(err)
-	}
-	return server.Slice[server.ProofResult]{Done: true,
-		Value: t.result(rep)}
-}
-
-func (t proofTask) fail(err error) server.Slice[server.ProofResult] {
-	x := diag.New(diag.FormalInternal, t.top, err.Error())
-	return server.Slice[server.ProofResult]{Done: true,
-		Value: server.ProofResult{Report: server.NewProofReport(t.top, nil,
-			[]diag.Diagnostic{x})}}
-}
-
 // topSignals are the signals that the unit of a run declares itself.
 func topSignals(t *trace.Trace) []string {
 	var out []string
@@ -209,7 +216,9 @@ func topSignals(t *trace.Trace) []string {
 	return out
 }
 
-func (t proofTask) result(rep *check.Report) server.ProofResult {
+// proved is what the editor shows of a check.
+func (an *Analysis) proved(top string, quick bool, rep *check.Report,
+) server.ProofResult {
 	out := server.ProofResult{Ran: true}
 	for _, f := range rep.Files {
 		out.Files = append(out.Files,
@@ -219,7 +228,7 @@ func (t proofTask) result(rep *check.Report) server.ProofResult {
 		p := server.ProvedProperty{ProofState: server.ProofState{
 			Name: f.Name, Status: f.Status.String(), Trace: f.Trace}}
 		if f.Placed {
-			if uri, ok := t.an.URI(f.At.Path); ok {
+			if uri, ok := an.URI(f.At.Path); ok {
 				p.URI = uri
 				p.Span = server.Span{Start: int(f.Srcs[0].Start),
 					End: int(f.Srcs[0].End)}
@@ -245,6 +254,10 @@ func (t proofTask) result(rep *check.Report) server.ProofResult {
 		switch f.Status {
 		case prove.Proved:
 			p.Lens = "✓ proved"
+			if f.Vacuous {
+				p.Lens = "✓ proved, but its left side is never met"
+				break
+			}
 			x := diag.New(diag.FormalProved, f.Name)
 			if f.Placed {
 				x.Path, x.Line, x.Col = f.At.Path, f.At.Line, f.At.Col
@@ -266,7 +279,7 @@ func (t proofTask) result(rep *check.Report) server.ProofResult {
 					p.Lens = "not hit in " + strconv.Itoa(f.Safe) +
 						" steps"
 				}
-				if t.quick {
+				if quick {
 					d = nil // the search was short on purpose
 				}
 			}
@@ -276,8 +289,9 @@ func (t proofTask) result(rep *check.Report) server.ProofResult {
 		}
 		out.Properties = append(out.Properties, p)
 	}
-	out.Report = server.NewProofReport(t.top, out.Properties, out.Run)
+	out.Report = server.NewProofReport(top, out.Properties, out.Run)
 	out.Report.InitialValues = rep.Initial
+	out.Report.Resets = rep.Resets
 	if rep.Ends {
 		out.Report.Assumptions = check.MayEnd
 	}

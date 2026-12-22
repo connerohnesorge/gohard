@@ -1,2 +1,3 @@
 gohard: formal power: declared initial values are used where they are written, but for latches (iCE40 target board)
+gohard: formal power: resets: none found
 gohard: formal power: 1 proved, 1 refuted

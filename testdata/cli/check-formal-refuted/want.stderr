@@ -1,2 +1,3 @@
 gohard: formal arb: declared initial values are free (no target is configured)
+gohard: formal arb: resets: rst active first
 gohard: formal arb: 1 proved, 2 refuted, 1 unreachable, 1 covered

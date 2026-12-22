@@ -301,7 +301,8 @@ func Chain[A, B any](t Task[A], f func(A) Task[B]) Task[B] {
 		if sl.Done || sl.Next == nil {
 			return Slice[B]{Next: f(sl.Value), Report: sl.Report}
 		}
-		return Slice[B]{Next: Chain(sl.Next, f), Report: sl.Report}
+		return Slice[B]{Next: Chain(sl.Next, f), Drop: sl.Drop,
+			Report: sl.Report}
 	})
 }
 
@@ -313,7 +314,8 @@ func mapTask[A, B any](t Task[A], f func(A) B) Task[B] {
 			return Slice[B]{Done: true, Value: f(sl.Value),
 				Report: sl.Report}
 		}
-		return Slice[B]{Next: mapTask(sl.Next, f), Report: sl.Report}
+		return Slice[B]{Next: mapTask(sl.Next, f), Drop: sl.Drop,
+			Report: sl.Report}
 	})
 }
 

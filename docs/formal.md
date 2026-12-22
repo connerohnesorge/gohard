@@ -16,10 +16,17 @@ gohard: formal arb: 1 proved, 1 refuted, 1 covered
 | --- | --- |
 | an assertion is proved | only counted; the certificate is `.gohard/proofs/<top>-<property>.proof` |
 | an assertion is refuted | error `formal/refuted`; the counterexample is `.gohard/traces/<top>-<property>.trace` |
+| an implication is proved, but nothing meets its left side | also hint `formal/vacuous` |
 | a cover is hit | only counted; its trace is in the same place |
 | nothing can hit a cover | warning `formal/cover-unreachable` |
 | neither | warning `formal/unknown` with the reason |
 | the simulator does not repeat a counterexample | `formal/replay-mismatch`, a bug of GoHard, exit 2 |
+
+`formal/vacuous` is about PSL assertions of the forms `a -> p`,
+`{s} |-> p` and `{s} |=> p`, under `always` and `abort` or not. Such an
+assertion says nothing: often a value in it is wrong, or an assumption
+forbids too much. Whether its left side is met is asked only after the
+proof, with the same budget; without an answer nothing is said.
 
 A proof is only reported after a separate checker accepted its
 certificate. A certificate from an earlier run is checked again and
@@ -64,10 +71,22 @@ The rules are in [semantics.md](semantics.md). In short:
   it sets. Where it clears single bits only it looks like any other
   gate and is not found; the run of a refuted assertion then starts in a
   state that the reset would have left.
+* Any input that alone decides whether a register is loaded with a
+  constant is such a reset, whatever its name is: `if clear = '1' then
+  n <= 0` makes one of `clear`. No run starts without it then, so a proof
+  does not cover hardware that starts before its first `clear`; and with
+  `formal.reset: once` no run has a `clear` later. So each run lists the
+  resets, and says which are not named like one (`rst` or `reset`):
+  `resets: clear active first; no run starts without clear, though the
+  name does not say reset`. `formal.reset: free` takes no input for a
+  reset. An assumption that reads the input does the same for that one.
 * A register without a reset or a declared value starts with any value
   of its type. A declared value counts only if the hardware loads it. By
   default the `targets` of the project say so: those whose `top` is the
-  unit, or else all of them. If all are iCE40 parts, registers and
+  unit or may contain it, or else all of them. A top may contain what its
+  source names, directly or not, whatever the generics and the binding
+  are, and one that the project does not have may contain anything. If
+  all those targets are iCE40 parts, registers and
   memories start with the value that their declaration writes. Latches,
   which cannot be loaded, start with any value, and so does what has only
   the default of its type, such as the first literal of an enumeration:
@@ -112,7 +131,8 @@ the traces of all covers that can be hit, to be committed and run with
 A design top with something to prove has the lens "Prove properties of".
 Then each property has one: "proved", "refuted: open counterexample",
 "covered: open witness", "unreachable (proved)", or how many steps are
-known to be safe. Opening shows the simulation of the counterexample in
+known to be safe. The answer of "Prove properties of" and the log also
+have the resets and the rule for initial values. Opening shows the simulation of the counterexample in
 the waveform viewer, in Surfer with the cursor at the violation, and
 "Debug this run" opens it in the debugger, to step back from there
 ([editors.md](editors.md#proofs)). The outcomes are diagnostics with the
@@ -122,8 +142,24 @@ budget for each property.
 
 `formal.on_save: true` proves the changed tops on every save,
 `formal.on_save_depth` steps deep; what is left undecided then is only in
-the lens. `gohard lsp prove` and `gohard lsp counterexample` do the same
+the lens. The server goes on answering while it proves: the
+engines stop for other work every few million steps, about a tenth of a
+second on a free machine, also in the check of the assumptions. `gohard lsp prove` and `gohard lsp counterexample` do the same
 from a shell.
+
+Proofs on save are off by default, as they do not meet the bound of #85
+(95% of the saves below 1 s) on a large design. `go test ./internal/server
+-run xxx -bench ProofOnSave` measures both, from the save to the last
+verdict, and the longest time without an answer in it. On 2026-12-22, on
+4 shared virtual CPUs at 2.3 GHz with a 1-minute load average of 41, so
+about ten programs for each CPU:
+
+| Design | Properties | Saves | Median | 95% | Longest slice, median | 95% |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `arb`, one register | 5 | 100 | 18 ms | 66 ms | 8 ms | 28 ms |
+| `neorv32_cpu`, default generics | 6 and 2 assumptions | 20 | 3.4 s | 4.2 s | 0.54 s | 0.69 s |
+
+The longest slice of the second is the synthesis, which is not divided.
 
 ## Other tools
 

@@ -167,6 +167,7 @@ wording is locked when v1.0 ships. Codes are `area/kebab-name`:
 | `format/` | #32 | `format/would-change` |
 | `sim/` | #35, #29 | `sim/budget-exceeded`, `sim/assert-error`, `sim/race` |
 | `synth/` | #75, #77, #97, #99 | `synth/unsupported`, `synth/latch`, `synth/comb-loop`, `synth/multi-driver`, `synth/delay-ignored`, `synth/budget-exceeded`, and the hints `synth/unreachable-state`, `synth/dead-end-state`, `synth/bad-encoding` and `synth/reset-mismatch`; with `--map` also `synth/init-ignored`, `synth/memory-as-logic` |
+| `formal/` | #85, #93, #96 | `formal/refuted`, `formal/unknown`, `formal/cover-unreachable`, `formal/unsupported`, `formal/internal`, `formal/replay-mismatch`, and the hints `formal/vacuous` and, in the editor, `formal/proved` |
 | `import/` | #2, #64 | `import/ignored`, `import/missing-file`, `import/standard`, `import/unresolved-dependency` |
 | `constraint/` | #82, #83 | `constraint/unknown-port`, `constraint/duplicate-pin`, `constraint/unconstrained-port`, `constraint/unknown-part` |
 | `coverage/` | #62 | `coverage/invalid` |

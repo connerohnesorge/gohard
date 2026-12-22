@@ -153,6 +153,7 @@ const (
 	FormalReplayMismatch   Code = "formal/replay-mismatch"
 	FormalUnknown          Code = "formal/unknown"
 	FormalUnsupported      Code = "formal/unsupported"
+	FormalVacuous          Code = "formal/vacuous"
 
 	// sim: elaboration and simulation (#35, #29).
 	SimAssertError      Code = "sim/assert-error"
@@ -483,6 +484,12 @@ var table = []Info{
 		Owner:   93,
 		Summary: "a design has no formal model",
 		Message: "{top} has no formal model: {reason}",
+	}, {
+		Code: FormalVacuous, Severity: Hint, Class: Design, Owner: 85,
+		Summary: "an implication is proved since nothing meets its left " +
+			"side",
+		Message: "{property} is proved, but no run of the design meets " +
+			"the left side of its implication",
 	},
 	{
 		Code: FormatNotParsed, Severity: Error, Class: Design,

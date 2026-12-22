@@ -24,6 +24,10 @@ type Directive struct {
 	// Builtins are the built-in calls in Bools, inner calls first.
 	Builtins []Builtin
 	Monitor  *Monitor
+	// Antecedent, for an assert that is an implication, is the cover of
+	// its left side, without what may abort it; else nil. If nothing hits
+	// it the assert never has anything to check.
+	Antecedent *Monitor
 }
 
 // DirectiveKind is the keyword of a directive.
@@ -132,7 +136,21 @@ func Compile(d *elab.Design, p *elab.Proc) (*Directive, error) {
 	}
 	var err error
 	out.Monitor, err = x.monitor(out.Kind == Restrict)
+	if err == nil && out.Kind == Assert && x.ante != nil {
+		// Without it only a warning is missing.
+		out.Antecedent, _ = x.antecedentMonitor()
+	}
 	return out, err
+}
+
+func (d *directive) antecedentMonitor() (*Monitor, error) {
+	b := &monitors{index: map[string]int{}, bools: len(d.bools)}
+	if d.anteAll {
+		b.add(neverP(d.ante, nil))
+	} else {
+		b.add(suffixP([]*sere{d.ante}, true, pF))
+	}
+	return b.build(true)
 }
 
 func (d *directive) monitor(restrict bool) (*Monitor, error) {
@@ -150,6 +168,11 @@ func (d *directive) monitor(restrict bool) (*Monitor, error) {
 			}
 		}
 	}
+	return b.build(d.kind == dCover)
+}
+
+// build makes the automaton of the obligations at the first tick.
+func (b *monitors) build(cover bool) (*Monitor, error) {
 	for i, o := range b.obls {
 		b.out.States[i].Init = true
 		b.out.First = b.out.First || o.k != pAlways && o.k != pNever
@@ -159,7 +182,7 @@ func (d *directive) monitor(restrict bool) (*Monitor, error) {
 			return nil, err
 		}
 	}
-	if d.kind != dCover {
+	if !cover {
 		b.out.Liveness = b.liveness()
 	}
 	return &b.out, nil

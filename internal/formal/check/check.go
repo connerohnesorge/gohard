@@ -15,14 +15,11 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/config"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/proof"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/prove"
-	"github.com/connerohnesorge/gohard/v2/internal/parts"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
 	"github.com/connerohnesorge/gohard/v2/internal/span"
-	"github.com/connerohnesorge/gohard/v2/internal/target"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
 
@@ -74,85 +71,6 @@ func Texts(d *rtl.Design, text func(path string) []byte) rtl.Texts {
 	}
 }
 
-// Model returns the options of a model of the unit top under a
-// configuration, and what they say of declared initial values.
-func Model(cfg config.Config, top string) (o model.Options,
-	rule string,
-) {
-	o.KeepInit, o.FreeLatches, rule = initialValues(cfg, top)
-	o.FreeImplied = o.FreeLatches
-	switch cfg.Formal.Reset {
-	case "once":
-		o.Reset = model.ResetOnce
-	case "free":
-		o.Reset = model.ResetFree
-	}
-	return o, rule
-}
-
-// initialValues decides whether a proof may rely on the initial values
-// that the declarations of top give (docs/semantics.md, Q3): what
-// formal.initial_values says or, by default, whether the targets load
-// them. Those with this top count, or else all: the unit may be a part
-// of any. Only iCE40 parts are known to do it. Their registers power up
-// at 0 and the mapper inverts one that starts at 1; a latch is a LUT and
-// cannot be loaded (docs/techmap.md, synth/init-ignored). Of the front
-// ends of gohard impl, GHDL drops the value of a signal that only its
-// type gives, so on a target only written values count.
-func initialValues(cfg config.Config, top string) (keep, real bool,
-	rule string,
-) {
-	const key = " (formal.initial_values)"
-	switch cfg.Formal.InitialValues {
-	case "declared":
-		return true, false, "used" + key
-	case "free":
-		return false, false, "free" + key
-	}
-	ts := slices.DeleteFunc(slices.Clone(cfg.Targets),
-		func(t config.Target) bool { return !sameUnit(t.Top, top) })
-	if len(ts) == 0 {
-		ts = cfg.Targets
-	}
-	if len(ts) == 0 {
-		return false, false, "free (no target is configured)"
-	}
-	var names []string
-	for _, t := range ts {
-		p, _, err := target.Resolve(t)
-		if err != nil {
-			return false, false, "free (the part of target " + t.Name +
-				" is not known)"
-		}
-		if p.Family != parts.ICE40 {
-			return false, false, "free (target " + t.Name +
-				" is not known to load them)"
-		}
-		names = append(names, t.Name)
-	}
-	what := "target "
-	if len(names) > 1 {
-		what = "targets "
-	}
-	return true, true, "used where they are written, but for latches " +
-		"(iCE40 " + what + strings.Join(names, ", ") + ")"
-}
-
-// sameUnit compares two unit names, of which either may lack the
-// library.
-func sameUnit(a, b string) bool {
-	la, na, oka := strings.Cut(a, ".")
-	lb, nb, okb := strings.Cut(b, ".")
-	if !oka {
-		la, na = "", la
-	}
-	if !okb {
-		lb, nb = "", lb
-	}
-	return strings.EqualFold(na, nb) &&
-		(la == "" || lb == "" || strings.EqualFold(la, lb))
-}
-
 // File is a file to be kept. The name is a slash path below the root.
 type File struct {
 	Name string
@@ -173,6 +91,9 @@ type Finding struct {
 	// and When the time of the violation or hit in it.
 	Replayed *trace.Trace
 	When     trace.Time
+	// Vacuous: an implication is proved since nothing meets its left
+	// side.
+	Vacuous bool
 	// Diagnostic is nil for a property that is as it should be.
 	Diagnostic *diag.Diagnostic
 }
@@ -190,6 +111,9 @@ type Report struct {
 	// Initial says whether the proofs relied on declared initial values
 	// and why: "free (no target is configured)".
 	Initial string
+	// Resets says which inputs were taken for resets, "" without a
+	// model: "rst active first".
+	Resets string
 	// Ends: it is not known whether the assumptions let a run go on for
 	// ever (prove.Result).
 	Ends bool
@@ -229,7 +153,7 @@ func Run(o Options) (*Report, error) {
 	if jobs == nil {
 		jobs = env.Sequential{}
 	}
-	jobs.Run(o.Limit, r.Len(), func(i int) { errs[i] = r.Decide(i) })
+	jobs.Run(o.Limit, r.Len(), func(i int) { errs[i] = r.Settle(i) })
 	for _, err := range errs {
 		if err != nil {
 			return nil, err
@@ -246,10 +170,11 @@ type Running struct {
 	rule  string // Report.Initial
 }
 
-// Start begins a check. Then come the steps of prove.Running and Report.
+// Start begins a check. Then come the steps of prove.Running, by Settle,
+// and Report.
 func Start(o Options) (*Running, error) {
 	c := o.Config.Formal
-	mo, rule := Model(o.Config, o.Top)
+	mo, rule := Model(o.Config, o.Top, o.Sim.Result)
 	po := prove.Options{Model: mo, Depth: int(c.Depth),
 		Budget: c.StepBudget, Stop: o.Stop}
 	if o.Depth > 0 {
@@ -282,10 +207,19 @@ func (r *Running) Report() (*Report, error) {
 	res := r.Result()
 	out := &Report{Initial: r.rule,
 		Ends: res.Model != nil && !res.Endless}
+	if res.Model != nil {
+		out.Resets = resets(res.Model, r.o.Config.Formal.Reset)
+	}
 	count := map[prove.Status]int{}
 	for i := range res.Props {
 		p := &res.Props[i]
 		if !r.o.only(p, r.texts) {
+			continue
+		}
+		if p.Antecedent() {
+			if p.Proof != nil {
+				out.keep(r.o.Top, ProofDir, p.Name, ".proof", p.Proof)
+			}
 			continue
 		}
 		count[p.Status]++
@@ -311,14 +245,19 @@ func (r *Running) Report() (*Report, error) {
 	return out, nil
 }
 
+// keep adds a file about a property and returns its name.
+func (r *Report) keep(top, dir, prop, ext string, data []byte) string {
+	x := File{dir + "/" + FileName(top, prop, ext), data}
+	r.Files = append(r.Files, x)
+	return x.Name
+}
+
 func (r *Running) finding(res *prove.Result, f *Finding,
 	out *Report,
 ) error {
 	p, top := f.Property, r.o.Top
 	keep := func(dir, name, ext string, data []byte) string {
-		x := File{dir + "/" + FileName(top, name, ext), data}
-		out.Files = append(out.Files, x)
-		return x.Name
+		return out.keep(top, dir, name, ext, data)
 	}
 	say := func(c diag.Code, args ...string) *diag.Diagnostic {
 		x := diag.New(c, args...)
@@ -344,6 +283,9 @@ func (r *Running) finding(res *prove.Result, f *Finding,
 		say(diag.FormalCoverUnreachable, p.Name)
 		return nil
 	case prove.Proved:
+		if f.Vacuous = res.Vacuous(p); f.Vacuous {
+			say(diag.FormalVacuous, p.Name)
+		}
 		return nil
 	}
 	job := fmt.Sprintf("%x", sha256.Sum256([]byte("gohard-formal 1\n"+

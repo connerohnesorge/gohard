@@ -44,6 +44,11 @@ const (
 // AliveSuffix ends the name of a net with AttrAlive.
 const AliveSuffix = "$alive"
 
+// AntecedentSuffix ends the path of a cover of the left side of an
+// implication: the rest is the path of the assertion. No name in VHDL
+// ends like this.
+const AntecedentSuffix = "$if"
+
 // NoteUnchecked is the Kind of a Note about a property in the source
 // that the design does not have; its attribute AttrSafety says why.
 const NoteUnchecked = "unchecked"

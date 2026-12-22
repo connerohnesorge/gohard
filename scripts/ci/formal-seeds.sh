@@ -16,4 +16,7 @@ group "proofs of $DESIGNS random designs"
 go test -count=1 -timeout 60m -run '^TestRunsReplay$' \
 	./internal/formal/prove -args -prove.designs="$DESIGNS"
 endgroup
+# With and without the hardware that synthesis infers (#77).
+go test -count=1 -timeout 60m -run '^TestInferred$' \
+	./internal/formal/prove -args -prove.infer="$((DESIGNS / 10))"
 summary "- proofs of $DESIGNS random designs: the simulator agrees"

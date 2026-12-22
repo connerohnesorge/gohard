@@ -369,7 +369,11 @@ func (p *proc) psl(d *psl.Directive) error {
 			return err
 		}
 	}
-	p.automaton(d, letter, e)
+	p.automaton(d, letter, e, "")
+	if d.Antecedent != nil && p.m.d.o.Antecedents {
+		p.automaton(&psl.Directive{Kind: psl.Cover,
+			Monitor: d.Antecedent}, letter, e, rtl.AntecedentSuffix)
+	}
 	return nil
 }
 
@@ -489,8 +493,11 @@ func (p *proc) truth(v eval.Value) (bit, error) {
 	return norm(b), nil
 }
 
-// automaton builds the registers and the property of a directive.
-func (p *proc) automaton(d *psl.Directive, letter []bit, e edge) {
+// automaton builds the registers and the property of a directive. The
+// name of the property ends with extra.
+func (p *proc) automaton(d *psl.Directive, letter []bit, e edge,
+	extra string,
+) {
 	g, m := p.g, d.Monitor
 	kind, suffix := rtl.Assert, "$assert"
 	switch d.Kind {
@@ -502,7 +509,7 @@ func (p *proc) automaton(d *psl.Directive, letter []bit, e edge) {
 		kind, suffix = rtl.Cover, "$cover"
 	}
 	// The cell comes first: its name is the prefix of the others.
-	id := g.Property(kind, p.path+suffix, rtl.C("1"), rtl.C("1"))
+	id := g.Property(kind, p.path+extra+suffix, rtl.C("1"), rtl.C("1"))
 	name := g.M.Cell(id).Name
 	active := make([]rtl.NetID, len(m.States))
 	for i := range m.States {

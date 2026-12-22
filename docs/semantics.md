@@ -128,8 +128,8 @@ nobody drives.
   | none | `U`, unknown | free |
 
 * **Whether the target loads a declared value** is what the project's
-  `targets` say: those whose `top` is the unit, or else all. If every
-  one is an iCE40 part the value counts: registers start at 0 there, the
+  `targets` say: those that may build the unit, since their `top` is it
+  or contains it, or else all. If every one is an iCE40 part the value counts: registers start at 0 there, the
   mapper inverts one that starts at 1, and block RAM has contents. The
   value of a latch is lost (`synth/init-ignored`,
   [techmap.md](techmap.md)) and stays free. So does a value that no

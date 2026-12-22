@@ -57,6 +57,9 @@ type Options struct {
 	// Properties also lowers assertions and PSL directives, to property
 	// cells and the registers that watch them (property.go).
 	Properties bool
+	// Antecedents adds a cover of the left side of each implication to
+	// them (rtl.AntecedentSuffix).
+	Antecedents bool
 
 	plain bool // leaves out package infer's Run, for tests
 }

@@ -259,6 +259,12 @@ func compileFor(d *elab.Design, p *elab.Proc, formal bool) *directive {
 	}
 	if dir.kind == dAssert {
 		dir.prop = b.prop(body)
+		if formal {
+			for body.Kind() == cst.KindPSLParenProp ||
+				body.Kind() == cst.KindPSLAbort {
+				body = firstKid(body)
+			}
+		}
 		dir.ante, dir.anteAll = b.antecedent(body)
 	} else {
 		dir.seq = b.sere(body)

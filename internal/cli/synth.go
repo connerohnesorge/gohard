@@ -298,8 +298,8 @@ type synthesis struct {
 	in       simInput
 	res      *sema.Result
 	generics []hier.Override
-	// properties: see synth.Options.
-	properties bool
+	// properties and antecedents: see synth.Options.
+	properties, antecedents bool
 }
 
 // newSynthesis analyzes the project without the regions its pragmas
@@ -405,9 +405,10 @@ func (s synthesis) texts(d *rtl.Design) rtl.Texts {
 // run synthesizes one top and adds its diagnostics to r.
 func (s synthesis) run(r *diag.Report, top string) *rtl.Design {
 	d, ds := synth.Elaborate(s.res, synth.Options{Top: top,
-		Properties: s.properties,
-		BlackBoxes: s.in.cfg.Synth.BlackBoxes,
-		StepBudget: s.in.cfg.Synth.StepBudget, Generics: s.generics,
+		Properties:  s.properties,
+		Antecedents: s.antecedents,
+		BlackBoxes:  s.in.cfg.Synth.BlackBoxes,
+		StepBudget:  s.in.cfg.Synth.StepBudget, Generics: s.generics,
 		Env: simrun.Constants(simrun.Options{Result: s.res,
 			Sim: s.in.cfg.Simulation, Env: simrun.Env{
 				ToolVersion: Version, Root: s.in.root,
