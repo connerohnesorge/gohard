@@ -238,7 +238,8 @@ func (f *flow) misrouted() (string, error) {
 
 func (n *netlist) misrouted() string {
 	at := map[string]jsonCell{}
-	for _, c := range n.top.Cells {
+	for _, name := range sortedKeys(n.top.Cells) {
+		c := n.top.Cells[name]
 		if bel, _ := c.Attributes["NEXTPNR_BEL"].(string); bel != "" {
 			at[bel] = c
 		}
