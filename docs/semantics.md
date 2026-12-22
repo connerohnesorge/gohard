@@ -180,9 +180,12 @@ and the design settles; there are no delta cycles and no delays.
   released together with the edge, the register loads D, as the VHDL
   process does (measured in GoHard and GHDL). Yosys's `async2sync`
   keeps the reset value instead. Real hardware violates its recovery
-  time there, so a design must not depend on it.
-* Proof with one clock: one step is one active edge. With several, or
-  with asynchronous resets that matter between edges, one step is one
+  time there, so a design must not depend on it. What is true
+  only if the reset input changes before or after an edge is unknown to
+  a proof, with that as its reason (`TestResetAtEdge`).
+* Proof with one clock: one step is one active edge, if that is shown
+  to lose nothing. With several clocks, latches, or state that changes
+  between edges by more than the pulse of a reset, one step is one
   instant and the clocks are free inputs with constraints: SymbiYosys's
   [`multiclock on`](https://yosyshq.readthedocs.io/projects/sby/en/latest/reference.html).
   Declared ratios only add constraints. This is the default when more

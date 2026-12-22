@@ -65,10 +65,13 @@ const (
 	Pulse
 	// Power is the free first value of a state; see Determined.
 	Power
+	// Start is the value of a port at time 0, before that of step 0.
+	Start
 )
 
 func (k InputKind) String() string {
-	return [...]string{"port", "unknown", "box", "pulse", "power"}[k]
+	return [...]string{"port", "unknown", "box", "pulse", "power",
+		"start"}[k]
 }
 
 // Var is an input or a state.

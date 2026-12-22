@@ -3,14 +3,20 @@ testbench directives
 end 70000000
 source formal
 property refuted directives.hold_short directives.vhd:61.3-62.21
-input formal-job directives.hold_short c97954507f20d4264f662514f7811746ad67a330f306d2673448e258cac1621f
+input formal-job directives.hold_short 28086513253778cd705b4df3a11801115472ff0b9a4df656f87c2cf502715fa2
 stream 0 directives.clk 10000000 0
 type std_ulogic logic
+type std_ulogic_vector array std_ulogic
+type unresolved_unsigned array std_ulogic
 signal directives.a std_ulogic in
 signal directives.b std_ulogic in
+signal directives.n unresolved_unsigned signal 2 downto 0
+signal directives.past std_ulogic_vector signal 3 downto 0
 signal directives.rst std_ulogic in
 0 0 directives.a 0 -
 0 0 directives.b 0 -
+0 0 directives.n 000 -
+0 0 directives.past 0000 -
 0 0 directives.rst 1 -
 10000000 0 directives.a 1 -
 10000000 0 directives.rst 0 -

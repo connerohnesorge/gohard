@@ -3,6 +3,7 @@ package model_test
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
@@ -233,6 +234,7 @@ func (p *pair) run(steps int) error {
 		return nil
 	}
 	for i := range steps {
+		edge := map[string]rtl.Const{} // what changes with the clock
 		if p.m.Encoding == model.Instant {
 			if err := change(i, "", "01"); err != nil {
 				return err
@@ -256,8 +258,11 @@ func (p *pair) run(steps int) error {
 				after[k] = v
 			}
 			for _, v := range p.m.Inputs {
-				if v.Kind == ts.Pulse {
-					n := v.Name[:len(v.Name)-len(".pulse")]
+				if n, ok := strings.CutSuffix(v.Name, ".edge"); ok {
+					edge[n] = p.r.Const(1, "01")
+					val[v.Name] = edge[n]
+				} else if v.Kind == ts.Pulse {
+					n := strings.TrimSuffix(v.Name, ".pulse")
 					c := p.r.Const(1, "01")
 					val[v.Name] = c
 					if err := p.port(n, c); err != nil {
@@ -303,6 +308,11 @@ func (p *pair) run(steps int) error {
 			for _, c := range []rtl.Const{"1", "0"} {
 				if err := p.port(p.m.Clock, c); err != nil {
 					return err
+				}
+				for n, v := range edge {
+					if err := p.port(n, v); err != nil {
+						return err
+					}
 				}
 				if err := settle(); err != nil {
 					return err

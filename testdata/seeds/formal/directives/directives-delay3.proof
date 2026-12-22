@@ -1,5 +1,5 @@
 gohard-proof 1
-model 96b9228aeccce8cd58a9039d320970c6bed4c624186cb29f7c09040c72cd832e
+model dcf4c8b8cc626946df2f4c22cd23f06f37f9777eec8e3d450bfa5835e620bf9d
 property 6 "delay3$assert"
 depth 3
 clause "delay3$assert$s0"

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/formal/ts"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
@@ -46,6 +45,11 @@ type Options struct {
 	// FreeImplied those that no declaration writes but only the type
 	// gives (rtl.AttrImplied), which some synthesizers drop.
 	KeepInit, FreeLatches, FreeImplied bool
+
+	// Still leaves out the runs in which the input of an asynchronous
+	// reset changes at the same moment as a clock edge and a register
+	// samples it there: see Model.Still.
+	Still bool
 
 	Reset    Reset
 	Clocking Clocking
@@ -122,6 +126,10 @@ type Model struct {
 	// edges.
 	Resets     []ResetInput
 	ResetSteps int
+	// Still are the asynchronous reset inputs that registers sample. If
+	// one is released at the very moment of a clock edge they see its
+	// old value, and the registers that it resets the new one.
+	Still []string
 	// Free are the memories that are not modelled.
 	Free []string
 	// InputNet and StateNet give the net behind an input and a state,
@@ -174,7 +182,7 @@ func Build(d *rtl.Design, top string, o Options) (*Model, error) {
 		if o.Clocking != Instant && pl.cycle {
 			var err error
 			x := newBuilder(p.Design(), o, outer)
-			x.never(pl.reset)
+			x.never()
 			x.capped = pl.capped
 			m, err = x.cycle(pl)
 			if err == nil || !errors.Is(err, errCycle) {
@@ -185,7 +193,7 @@ func Build(d *rtl.Design, top string, o Options) (*Model, error) {
 			return errCycle
 		}
 		x := newBuilder(p.Design(), o, outer)
-		x.never(pl.reset)
+		x.never()
 		x.capped = pl.capped
 		m = x.instant(pl)
 		return nil
@@ -415,26 +423,24 @@ func (b *builder) loads(at rtl.Meta) bool {
 	return b.o.KeepInit && !(implied && b.o.FreeImplied)
 }
 
-// never takes the reset value away from the registers that no reset
-// sequence resets (reset says which it does): unless the target loads
-// it, nothing brings them there.
-func (b *builder) never(reset map[rtl.NetID]bool) {
+// never takes the reset value away from the registers, unless the
+// target loads it. The reset sequence brings them there itself, but only
+// those that it reaches: not one whose enable gates the reset, or whose
+// clock stands still meanwhile.
+func (b *builder) never() {
 	for i := range b.elems {
 		e := &b.elems[i]
 		n := b.m.Net(e.net)
 		_, exact := n.Attr(rtl.AttrExact)
-		if exact || e.restart || reset[e.net] || b.loads(n.Meta) ||
-			!strings.Contains(string(e.init), "0") &&
-				!strings.Contains(string(e.init), "1") {
+		if exact || e.restart || b.loads(n.Meta) {
 			continue
 		}
 		e.init = rtl.Fill(len(e.init), rtl.X)
 		b.s.SetInit(b.regs[i], e.init)
 	}
 	for i, id := range b.latches {
-		c := b.m.Cell(id)
-		if n := b.m.Net(c.Y); !reset[c.Y] &&
-			(b.o.FreeLatches || !b.loads(n.Meta)) {
+		n := b.m.Net(b.m.Cell(id).Y)
+		if b.o.FreeLatches || !b.loads(n.Meta) {
 			b.s.SetInit(b.hold[i], rtl.Fill(n.Width, rtl.X))
 		}
 	}

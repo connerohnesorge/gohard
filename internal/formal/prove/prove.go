@@ -135,10 +135,27 @@ type Running struct {
 	// doubt and unsettled say why no result means anything, and ends
 	// why no proof does.
 	doubt, unsettled, ends string
+	// strict has the runs that c leaves out (model.Options.Still), nil
+	// if there are none that matter.
+	strict *Running
 }
 
 // Start builds the model and checks what every property rests on.
+//
+// The model leaves out that a reset changes at the very moment of a
+// clock edge, as a run in which it does shows nobody what is wrong with
+// the design. But what is proved has to hold in such runs too.
 func Start(d *rtl.Design, o Options) (*Running, error) {
+	o.Model.Still = true
+	r, err := start(d, o)
+	if err == nil && r.c != nil && len(r.c.m.Still) > 0 {
+		o.Model.Still, o.Known = false, nil
+		r.strict, err = start(d, o)
+	}
+	return r, err
+}
+
+func start(d *rtl.Design, o Options) (*Running, error) {
 	flat, err := rtl.Flatten(d, d.Top, flatLimit)
 	if err != nil {
 		return nil, err
@@ -218,9 +235,25 @@ func (r *Running) Decide(i int) error {
 		*p = r.c.describe(i)
 		p.Reason = r.unsettled
 	}
-	if r.ends != "" && (p.Status == Proved || p.Status == Unreachable) {
+	if p.Status != Proved && p.Status != Unreachable {
+		return err
+	}
+	if r.ends != "" {
 		*p = r.c.describe(i)
 		p.Reason = r.ends
+	}
+	if r.strict == nil || err != nil {
+		return err
+	}
+	x := r.strict
+	if x.c != nil {
+		err = x.Decide(i)
+	}
+	if x.c == nil || x.out.Props[i].Status != p.Status {
+		*p = r.c.describe(i)
+		p.Reason = "it is proved only for runs in which " +
+			strings.Join(r.c.m.Still, " and ") + " does not change at " +
+			"the very moment of a clock edge"
 	}
 	return err
 }

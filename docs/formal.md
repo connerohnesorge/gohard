@@ -75,9 +75,14 @@ The rules are in [semantics.md](semantics.md). In short:
   free. `formal.initial_values: free` or `declared` decides it for every
   target. Each run says which rule applied and why:
   `declared initial values are free (no target is configured)`.
-* The reset value of a register counts as declared too if the reset that
-  sets it is not one that is active first, for example since an `assume`
-  keeps it off or logic is in front of it.
+* The reset value of a register counts as declared too if the reset does
+  not bring it there first, for example since an `assume` keeps it off,
+  logic is in front of it, an enable gates it or the register's clock
+  stands still during the reset.
+* An asynchronous reset may be released at the very moment of a clock
+  edge. A register that samples the reset then sees its old value, while
+  one that it resets already loads. What is true but for such runs is
+  `formal/unknown`, and the reason says so.
 * A trace cannot hold the first contents of a memory. If a violation
   needs them it is reported with the note that a simulation does not
   show it.

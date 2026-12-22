@@ -26,24 +26,57 @@ type plan struct {
 	cycle  bool // the Cycle encoding loses nothing
 	clock  int  // the input that is the clock
 	resets []reset
-	reset  map[rtl.NetID]bool // what resets reaches: see never
-	pulses []bit              // the asynchronous resets that are inputs
-	edge   bool               // every property is a register: see Prop.Edge
-	pad    bool               // see ErrPad
-	early  bool               // see early
-	capped bool               // registers may clock or reset each other in a loop
+	pulses []bit // the asynchronous resets that are inputs
+	still  []bit // those of the asynchronous resets that edges sample
+	edge   bool  // every property is a register: see Prop.Edge
+	pad    bool  // see ErrPad
+	early  bool  // see early
+	start  bool  // samples need the inputs of time 0: see origin
+	capped bool  // registers may clock or reset each other in a loop
 }
 
-// plan looks at the design with every input and state symbolic.
+// plan looks at the design with every input and state symbolic, and
+// decides on the encoding. Cycle is for designs of which this shows that
+// it loses nothing; all others get Instant. What has to hold:
+//
+//  1. One input bit is in every clock, and no unknown value.
+//  2. There is no latch. So the state is that of registers and memories,
+//     and an instant changes it only by an edge or an asynchronous
+//     reset.
+//  3. One direction of the clock makes no edge at all, whatever the
+//     state: that instant changes nothing, also if it is the first.
+//  4. The edges that registers make in the other direction sample no
+//     input (early). So the next state is a function of the state and of
+//     the inputs before the edge, which are those of a step.
+//  5. An asynchronous reset is an input or depends on registers only,
+//     and a loaded value depends on registers only. No clock depends on
+//     a register with such a reset, and, if there are several inputs,
+//     no such reset or value does (races). So between two edges
+//     the state depends on the inputs only by which resets were active
+//     and which are now: a pulse and the value of the step. If one
+//     changes at the very moment of an edge, that is the same as before
+//     it (released) or after it (activated), unless the edge samples
+//     the input (still): then the edge has its own value of it.
+//  6. No property reads the clock. So every value it has between two
+//     edges it has in a step with the inputs of that moment.
+//
+// A run is then one of the Cycle encoding, with a step for each edge
+// that changes the state and the last inputs before it, or, for the
+// step of the violation, the inputs of that. Where fewer moments are
+// looked at, fewer have to meet the assumptions.
 func (b *builder) plan() plan {
 	f := b.start(b.in)
 	p := plan{
 		clock: -1, cycle: len(b.doms) > 0, capped: !b.chained(f),
 	}
 	need := func(ok bool) { p.cycle = p.cycle && ok }
+	// 1.
 	several := false
+	clocks := map[int]bool{}
 	for i := range b.doms {
-		for _, in := range slices.Sorted(maps.Keys(b.reads(f.level(i)))) {
+		in := b.reads(f.level(i))
+		maps.Copy(clocks, in)
+		for _, in := range slices.Sorted(maps.Keys(in)) {
 			several = several || p.clock >= 0 && p.clock != in
 			need(!several)
 			p.clock = in
@@ -52,40 +85,60 @@ func (b *builder) plan() plan {
 		}
 	}
 	need(p.clock >= 0)
-	p.pad = b.padded(f)
-	// only reports whether nodes read no input but the clock.
-	only := func(clock bool, ns ...ts.Node) bool {
-		for in := range b.reads(ns...) {
-			if !clock || in != p.clock {
-				return false
+	// 2.
+	need(len(b.latches) == 0)
+	// 3.
+	if p.cycle {
+		up, down := false, false
+		for i := range b.doms {
+			at := b.levels(p.clock, i)
+			fires := func(from, to ts.Node) bool {
+				return !b.s.False(b.s.And(b.s.Not(from), to))
 			}
+			up = up || fires(at[0], at[1])
+			down = down || fires(at[1], at[0])
 		}
-		return true
+		need(!up || !down)
 	}
+	// 4.
+	clock := p.clock
+	if several {
+		clock = -1
+	}
+	p.early = b.early(f, clock)
+	need(!p.early)
+	// 5.
+	p.pad = b.padded(f)
+	none := func(ns ...ts.Node) bool { return len(b.reads(ns...)) == 0 }
 	for i := range b.elems {
 		e := &b.elems[i]
 		if e.read >= 0 {
 			continue
 		}
 		r := b.m.Cell(e.cell).Reg
-		switch r.Reset {
-		case rtl.ResetAsync:
-			rst := f.active(e.cell)
-			if in, _, ok := b.direct(rst); ok && in.input != p.clock {
-				if !slices.Contains(p.pulses, in) {
-					p.pulses = append(p.pulses, in)
-				}
-			} else {
-				need(only(false, rst))
-			}
-		case rtl.ResetLoad:
-			need(only(false, f.active(e.cell),
-				f.sig(r.Load, e.cell, "load")))
+		if r.Reset != rtl.ResetAsync && r.Reset != rtl.ResetLoad {
+			continue
+		}
+		rst := f.active(e.cell)
+		in, _, direct := b.direct(rst)
+		if direct && !clocks[in.input] &&
+			!slices.Contains(p.still, in) {
+			p.still = append(p.still, in)
+		}
+		if r.Reset == rtl.ResetLoad {
+			need(none(rst, f.sig(r.Load, e.cell, "load")))
+		} else if !direct || clocks[in.input] {
+			need(none(rst))
+		} else if !slices.Contains(p.pulses, in) {
+			p.pulses = append(p.pulses, in)
 		}
 	}
-	for i := range b.latches {
-		need(only(true, f.latch(i)))
-	}
+	need(!p.cycle || !b.races(f, p.clock, len(p.pulses) > 1))
+	sampled := b.reads(b.operands(f, func(int) bool { return true })...)
+	p.still = slices.DeleteFunc(p.still, func(x bit) bool {
+		return !sampled[x.input]
+	})
+	// 6.
 	p.edge = len(b.props) > 0
 	for _, id := range b.props {
 		c := b.m.Cell(id)
@@ -99,18 +152,49 @@ func (b *builder) plan() plan {
 		p.edge = false
 	}
 	if b.o.Reset != ResetFree {
-		p.resets, p.reset = b.resets(f, p.clock)
+		p.resets = b.resets(f, p.clock)
 	}
-	clock := p.clock
-	if several {
-		clock = -1
-	}
-	p.early = b.early(f, clock)
-	need(!p.early)
-	if p.cycle && len(p.pulses) > 0 && b.o.Reset != ResetOnce {
-		need(!b.races(f, p.clock, len(p.pulses) > 1))
+	if p.cycle && b.samples {
+		p.start = b.late(f, p)
+		for in := range b.reads(b.samplesOf(f)...) {
+			// The start has another unknown value and level of the clock
+			// than the first edge.
+			need(!p.start || in != p.clock &&
+				b.s.Inputs[in].Kind == ts.Port)
+		}
 	}
 	return p
+}
+
+// samplesOf returns the operands of the samples.
+func (b *builder) samplesOf(f *frame) (out []ts.Node) {
+	for i, e := range b.elems {
+		if e.sample {
+			out = append(out, b.sampled(f, i))
+		}
+	}
+	return out
+}
+
+// late reports whether a sample may be read before an edge has set it:
+// it then has the value of time 0, when the inputs need not be what they
+// are at the first edge. After a reset sequence every register that the
+// clock itself clocks had an edge.
+func (b *builder) late(f *frame, p plan) bool {
+	for _, e := range b.elems {
+		if !e.sample {
+			continue
+		}
+		if len(p.resets) == 0 || e.dom < 0 {
+			return true
+		}
+		at := b.levels(p.clock, e.dom)
+		if !b.s.False(b.s.And(at[0], at[1])) ||
+			!b.s.True(b.s.Or(at[0], at[1])) {
+			return true
+		}
+	}
+	return false
 }
 
 // soft reports whether nodes depend on a register that can change
@@ -171,7 +255,14 @@ func (b *builder) early(f *frame, clock int) bool {
 		late[i] = b.registers(func(int) bool { return true },
 			b.levels(clock, i)...)
 	}
-	is := func(dom int) bool { return dom >= 0 && late[dom] }
+	return len(b.reads(b.operands(f, func(dom int) bool {
+		return late[dom]
+	})...)) > 0
+}
+
+// operands returns what the edges of the clock domains sample.
+func (b *builder) operands(f *frame, of func(dom int) bool) []ts.Node {
+	is := func(dom int) bool { return dom >= 0 && of(dom) }
 	var ns []ts.Node
 	mems := map[int]bool{}
 	for i := range b.elems {
@@ -193,24 +284,20 @@ func (b *builder) early(f *frame, clock int) bool {
 			})
 		}
 	}
-	return len(b.reads(ns...)) > 0
+	return ns
 }
 
 // races reports whether it matters when between two clock edges an
 // asynchronous reset is active: the Cycle encoding has only one moment
 // for it, with the clock idle and all of them at once. It matters if the
 // reset makes the edge of a derived clock and, with several resets, if
-// their order decides what a latch or another reset sees. For latches
-// that are open after the edge see cycle.
+// their order decides what another reset sees.
 func (b *builder) races(f *frame, clock int, several bool) bool {
 	var ns []ts.Node
 	for i := range b.doms {
 		ns = append(ns, b.levels(clock, i)...)
 	}
 	if several {
-		for i := range b.latches {
-			ns = append(ns, f.latch(i))
-		}
 		for i := range b.elems {
 			e := &b.elems[i]
 			if e.read >= 0 {
@@ -305,6 +392,12 @@ func (b *builder) monitor(c *rtl.Cell, en, a ts.Node) bool {
 	return i >= 0 && b.elems[i].restart && b.elems[i].init == want
 }
 
+// watches is monitor for the cell itself, whatever the frame.
+func (b *builder) watches(id rtl.CellID) bool {
+	f, c := b.start(b.in), b.m.Cell(id)
+	return b.monitor(c, f.sig(c.S, id, "s"), f.sig(c.A, id, "a"))
+}
+
 // buses returns the tri nets that several cells inside the design
 // drive.
 func (b *builder) buses() []rtl.NetID {
@@ -329,21 +422,16 @@ const maxDepth = 8
 
 // resets finds the inputs that reset registers, directly or through a
 // chain of registers. One that an assumption reads is left to it, and
-// so is one that is active at both levels. nets are the registers and
-// latches that they reset.
-func (b *builder) resets(f *frame, clock int) (out []reset,
-	nets map[rtl.NetID]bool,
-) {
+// so is one that is active at both levels.
+func (b *builder) resets(f *frame, clock int) (out []reset) {
 	bad := map[bit]bool{}
-	by := map[rtl.NetID]bit{}
-	add := func(net rtl.NetID, n ts.Node) {
+	add := func(n ts.Node) {
 		for depth := 0; depth <= maxDepth; depth++ {
 			in, neg, ok := b.direct(n)
 			if ok {
 				if in.input == clock {
 					return
 				}
-				by[net] = in
 				i := slices.IndexFunc(out, func(r reset) bool {
 					return r.bit == in
 				})
@@ -384,25 +472,20 @@ func (b *builder) resets(f *frame, clock int) (out []reset,
 	for i := 1; i < len(b.m.Cells); i++ {
 		c, id := &b.m.Cells[i], rtl.CellID(i)
 		if c.Reg != nil && c.Reg.Reset != rtl.ResetNone {
-			add(c.Y, f.active(id))
+			add(f.active(id))
 		}
 		if c.Mem != nil {
 			for j, r := range c.Mem.Reads {
 				if len(r.Rst) > 0 {
-					add(r.Data, f.sig(r.Rst, id,
-						fmt.Sprintf("read%d.rst", j)))
+					add(f.sig(r.Rst, id, fmt.Sprintf("read%d.rst", j)))
 				}
 			}
 		}
 	}
 	assumed := b.support(f)
-	nets = map[rtl.NetID]bool{}
-	for net, in := range by {
-		nets[net] = !bad[in] && !assumed[in.input]
-	}
 	return slices.DeleteFunc(out, func(r reset) bool {
 		return bad[r.bit] || assumed[r.input]
-	}), nets
+	})
 }
 
 // support returns the inputs that the assumptions depend on, now or in
@@ -530,39 +613,46 @@ func (b *builder) cycle(p plan) (*Model, error) {
 	clock := bit{input: p.clock}
 	b.out.Encoding, b.out.Clock = Cycle, s.Inputs[p.clock].Name
 	b.out.ClockInputs = []int{p.clock}
+	b.out.Still = b.bitNames(p.still)
 	started := b.reset(p.resets, []ts.Node{s.Bool(true)})
 	low := b.set(b.in, clock, s.Bool(false))
 	b.legal()
-	b.presample(low)
+	// A reset that is never active again has no pulse either.
+	pulses := slices.DeleteFunc(slices.Clone(p.pulses), func(x bit) bool {
+		return b.o.Reset == ResetOnce && slices.ContainsFunc(p.resets,
+			func(r reset) bool { return r.bit == x })
+	})
+	in := low
+	pulse := map[bit]ts.Node{}
+	for _, x := range pulses {
+		v := &s.Inputs[x.input]
+		pulse[x] = b.input(ts.BitName(v.Name, x.bit,
+			s.Width(v.Node))+".pulse", 1, ts.Pulse, v.Srcs, 0)
+		in = b.set(in, x, pulse[x])
+	}
+	if p.start {
+		b.presample(b.origin(low, p, pulse))
+	} else {
+		b.presample(low)
+	}
 	f := b.start(low)
-	if len(p.pulses) > 0 && b.o.Reset != ResetOnce {
-		in := low
-		for _, x := range p.pulses {
-			v := &s.Inputs[x.input]
-			in = b.set(in, x, b.input(ts.BitName(v.Name, x.bit,
-				s.Width(v.Node))+".pulse", 1, ts.Pulse, v.Srcs, 0))
-		}
+	if len(pulses) > 0 {
 		g, _ := b.settle(nil, 0, b.start(in))
 		f = b.after(g, low)
 	}
 	always := s.Bool(true)
 	idle, _ := b.settle(nil, 0, f)
+	// The resets at the moment of the edge and after it.
+	at := b.in
+	if !b.o.Still {
+		at = b.change(p, started)
+	}
 	high, _ := b.settle(idle, always,
-		b.after(idle, b.set(b.in, clock, always)))
-	end, _ := b.settle(high, always, b.after(high, low))
+		b.after(idle, b.set(at, clock, always)))
+	end, _ := b.settle(high, always,
+		b.after(high, b.set(at, clock, s.Bool(false))))
 	if !same(idle, high) && !same(high, end) {
 		return nil, errCycle // the properties would miss a state
-	}
-	if len(p.pulses) > 0 && b.o.Reset != ResetOnce {
-		// A latch that is open after the edge sees a reset then, which
-		// it would not see while the clock is idle.
-		g := b.start(b.set(b.in, clock,
-			s.Bool(!same(idle, high))))
-		for i := range b.latches {
-			if b.soft(g.latch(i)) {
-				return nil, errCycle
-			}
-		}
 	}
 	if p.edge {
 		b.properties(end, started, true)
@@ -573,9 +663,77 @@ func (b *builder) cycle(p plan) (*Model, error) {
 	return b.out, nil
 }
 
+// change returns the inputs with other values for the resets that change
+// at the clock edge itself.
+func (b *builder) change(p plan, started ts.Node) []ts.Node {
+	s, in := b.s, b.in
+	for _, x := range p.still {
+		v := &s.Inputs[x.input]
+		name := ts.BitName(v.Name, x.bit, s.Width(v.Node)) + ".edge"
+		y := b.input(name, 1, ts.Pulse, v.Srcs, 0)
+		was := s.Slice(v.Node, x.bit, 1)
+		in = b.set(in, x, y)
+		if slices.ContainsFunc(p.resets, func(r reset) bool {
+			return r.bit == x
+		}) {
+			// The reset sequence says what it is: see reset.
+			free := started
+			if b.o.Reset == ResetOnce {
+				free = s.Bool(false)
+			}
+			s.Constraints = append(s.Constraints, ts.Named{
+				Name: name, Srcs: v.Srcs, Node: s.Or(free, s.Eq(y, was)),
+			})
+		}
+	}
+	return in
+}
+
+// origin returns the inputs at time 0, which samples see: those that
+// they read may be other ones than in the first step, whose values are
+// those at the edge. The level of an asynchronous reset is one of the
+// two that the first step has for it.
+func (b *builder) origin(low []ts.Node, p plan,
+	pulse map[bit]ts.Node,
+) []ts.Node {
+	s, first := b.s, b.firstStep()
+	in := slices.Clone(low)
+	reads := b.reads(b.samplesOf(b.start(low))...)
+	for id, n := range b.in {
+		if n == 0 {
+			continue
+		}
+		i := s.Expr(n).Lo
+		if !reads[i] {
+			continue
+		}
+		v, net := s.Inputs[i], b.m.Net(rtl.NetID(id))
+		w := s.Width(n)
+		x := b.input(v.Name+".start", w, ts.Start, v.Srcs, 0)
+		in[id] = x
+		need := []ts.Node{b.inType(x, net.Type)}
+		for j := range w {
+			at := bit{input: i, bit: j}
+			now, was := s.Slice(n, j, 1), s.Slice(x, j, 1)
+			first := slices.ContainsFunc(p.resets, func(r reset) bool {
+				return r.bit == at
+			})
+			if m, ok := pulse[at]; ok && !first {
+				need = append(need, s.Or(s.Eq(was, now), s.Eq(was, m)))
+			} else if slices.Contains(p.pulses, at) || first {
+				need = append(need, s.Eq(was, now))
+			}
+		}
+		s.Constraints = append(s.Constraints, ts.Named{
+			Name: v.Name + " starts", Srcs: v.Srcs,
+			Node: s.Or(s.Not(first), s.AndAll(need...)),
+		})
+	}
+	return in
+}
+
 // presample gives the samples the values that they have in the first
-// step: the inputs have their first values from the start, so those are
-// the operands' before the first edge.
+// step: the operands' at time 0, when the inputs are in.
 func (b *builder) presample(in []ts.Node) {
 	if !b.samples {
 		return
@@ -611,6 +769,7 @@ func (b *builder) after(f *frame, in []ts.Node) *frame {
 func (b *builder) instant(p plan) *Model {
 	s := b.s
 	b.out.Encoding, b.out.Early = Instant, p.early
+	b.out.Still = b.bitNames(p.still)
 	b.presample(b.in)
 	f := b.start(b.in)
 	prev := &remembered{frame: f, ports: map[portKey]ts.Node{}}
@@ -645,6 +804,9 @@ func (b *builder) instant(p plan) *Model {
 	first := b.firstStep()
 	b.legal()
 	end, edges := b.settle(prev, s.Not(first), f)
+	if b.o.Still {
+		b.still(p.still, edges)
+	}
 	for i, n := range prev.levels {
 		s.SetNext(n, end.level(i))
 	}
@@ -680,6 +842,31 @@ func (b *builder) instant(p plan) *Model {
 	}
 	b.finish(end, started)
 	return b.out
+}
+
+func (b *builder) bitNames(in []bit) (out []string) {
+	for _, x := range in {
+		v := b.s.Inputs[x.input]
+		out = append(out, ts.BitName(v.Name, x.bit, b.s.Width(v.Node)))
+	}
+	return out
+}
+
+// still says that the input bits, which are asynchronous resets, change
+// just before or after a clock edge and not at the same moment.
+func (b *builder) still(in []bit, edges []ts.Node) {
+	s := b.s
+	for _, x := range in {
+		v := s.Inputs[x.input]
+		now := s.Slice(v.Node, x.bit, 1)
+		name := ts.BitName(v.Name, x.bit, s.Width(v.Node))
+		was := b.state("$before."+name, "0", nil, 0)
+		s.SetNext(was, now)
+		s.Constraints = append(s.Constraints, ts.Named{
+			Name: name + " keeps its value at an edge", Srcs: v.Srcs,
+			Node: s.Not(s.And(s.OrAll(edges...), s.Xor(was, now))),
+		})
+	}
 }
 
 // fromInputs reports whether n depends on inputs only.
@@ -746,7 +933,7 @@ func (b *builder) properties(f *frame, started ts.Node, edge bool) {
 			add(p, s.And(en, a))
 		case c.Kind == rtl.Assume && top:
 			ok := s.Or(s.Not(en), a)
-			if edge {
+			if edge || b.watches(id) {
 				// A monitor has not begun before the reset is over.
 				ok = s.Or(s.Not(started), ok)
 			}

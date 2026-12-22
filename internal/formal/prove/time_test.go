@@ -122,7 +122,8 @@ func timedDesign(seed uint64) string {
 		if i >= 2 {
 			clk = r.pick("clk", "clk", "g", "q0", "q1")
 		}
-		if i > 0 && r.pick("a", "b", "c") == "a" {
+		// A latch rules out the encoding with cycles.
+		if i > 0 && seed%2 == 0 && r.pick("a", "b", "c") == "a" {
 			en := r.pick("clk", "not clk", "g")
 			fmt.Fprintf(&b, "process (all) begin\n  if (%s) = '1' then "+
 				"%s <= %s; end if;\nend process;\n", en, q,

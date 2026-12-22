@@ -1,5 +1,5 @@
 gohard-proof 1
-model ab6b089920e6dba026fad1ea8baea1b3c35e64c27704b39d22090a148f86ade5
+model f9d64ddc140a5a8a086279ecd91975c0802c1b31ac1822bc2c25ee9d53ea5a81
 property 0 "fell_was_high$assert"
 depth 1
 clause "fell_was_high$assert$s0"
