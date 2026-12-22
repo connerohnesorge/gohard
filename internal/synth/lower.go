@@ -27,6 +27,7 @@ type lowering struct {
 	domains []domain
 	claims  map[int][]claim
 	latches map[string]site
+	regs    map[string]*object // by cell
 	// registers names the arrays that are no memory, wanted those a
 	// restart adds.
 	registers map[string]bool
@@ -192,6 +193,7 @@ func (m *lowering) signal(in *hier.Instance, x *sema.Decl,
 		o.net = m.g.Net(o.name, w)
 	}
 	m.g.M.Net(o.net).Type = m.d.typeOf(x.Type, v)
+	m.annotate(in, x, m.g.M.Net(o.net))
 	m.g.Srcs = nil
 }
 
@@ -699,7 +701,7 @@ func (m *lowering) output(o *object, c claim, n rtl.NetID) {
 		m.latches[g.M.Cell(id).Name] = c.src
 		m.d.latchName[m.latchKey(id)] = o.name
 	} else {
-		g.Dff(n, *c.reg)
+		m.regs[g.M.Cell(g.Dff(n, *c.reg)).Name] = o
 	}
 	g.Srcs, g.Scope = nil, ""
 }

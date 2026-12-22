@@ -93,7 +93,9 @@ func Elaborate(r *sema.Result, o Options) (*rtl.Design,
 		procs: map[*hier.Instance][]*elab.Proc{},
 		seen:  map[string]bool{}, latchName: map[string]string{},
 		diags: ds, consts: map[constKey]constant{},
-		typeIDs: map[*sema.Type]int{}}
+		typeIDs:  map[*sema.Type]int{},
+		attrs:    map[*sema.Decl][]attrSpec{},
+		attrRead: map[*sema.Unit]bool{}, codes: map[string]string{}}
 	for _, p := range ed.Procs {
 		d.procs[p.Inst] = append(d.procs[p.Inst], p)
 	}
@@ -105,6 +107,7 @@ func Elaborate(r *sema.Result, o Options) (*rtl.Design,
 	if d.loops(d.out.Top); hasError(d.diags) {
 		return nil, d.diags
 	}
+	d.infer()
 	return d.out, d.diags
 }
 

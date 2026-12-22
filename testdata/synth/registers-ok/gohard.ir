@@ -96,4 +96,11 @@ cell xor $xor$g(0)._p0 a=d[0] b=d[4] y=$xor$g(0)._p0_y scope=g(0)._p0 @1:2577-26
 cell xor $xor$g(1)._p0 a=d[1] b=d[5] y=$xor$g(1)._p0_y scope=g(1)._p0 @1:2577-2603
 cell xor $xor$g(2)._p0 a=d[2] b=d[6] y=$xor$g(2)._p0_y scope=g(2)._p0 @1:2577-2603
 cell xor $xor$g(3)._p0 a=d[3] b=d[7] y=$xor$g(3)._p0_y scope=g(3)._p0 @1:2577-2603
+note counter c @1:1181-1182
+  attr step "+1"
+  attr width "4"
+note shift _p7.v @1:2256-2257
+  attr direction "left"
+  attr stages "8"
+  attr width "1"
 end

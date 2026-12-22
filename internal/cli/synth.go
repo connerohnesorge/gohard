@@ -10,8 +10,10 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl/infer"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
+	"github.com/connerohnesorge/gohard/v2/internal/span"
 	"github.com/connerohnesorge/gohard/v2/internal/synth"
 	"github.com/connerohnesorge/gohard/v2/internal/workspace"
 )
@@ -21,14 +23,49 @@ func init() { lookup("synth").Run = runSynth }
 // A synthFormat is a netlist format of `gohard synth --format`.
 type synthFormat struct {
 	Name  string
-	Write func(*rtl.Design) ([]byte, error)
+	Write func(synthOutput) ([]byte, error)
+}
+
+// A synthOutput is what a format can write: the design and the line
+// indexes and texts of its files.
+type synthOutput struct {
+	Design *rtl.Design
+	Texts  rtl.Texts
+	text   func(path string) []byte
+}
+
+// source returns the text of an origin, "" if it is not at hand.
+func (o synthOutput) source(s rtl.Span) string {
+	x := o.Texts(s.File)
+	if x == nil || s.Start < 0 || s.End < s.Start || s.End > x.Len() {
+		return ""
+	}
+	return string(o.text(o.Design.FilePath(s.File))[s.Start:s.End])
+}
+
+// place returns the path, line and column of an origin.
+func (o synthOutput) place(s rtl.Span) string {
+	x := o.Texts(s.File)
+	if x == nil || s.Start < 0 || s.Start > x.Len() {
+		return ""
+	}
+	l, c := x.LineCol(s.Start)
+	return o.Design.FilePath(s.File) + ":" + strconv.Itoa(l) + ":" +
+		strconv.Itoa(c)
 }
 
 // synthFormats are the netlist formats; the first is the default. An
 // exporter registers here and needs nothing else (#92).
 var synthFormats = []synthFormat{
-	{"ir", func(d *rtl.Design) ([]byte, error) {
-		return rtl.Encode(d), nil
+	{"ir", func(o synthOutput) ([]byte, error) {
+		return rtl.Encode(o.Design), nil
+	}},
+	{"report", func(o synthOutput) ([]byte, error) {
+		r, err := infer.Collect(o.Design, o.source)
+		if err != nil {
+			return nil, err
+		}
+		return r.Format(o.place), nil
 	}},
 }
 
@@ -57,7 +94,7 @@ func runSynth(inv *Invocation) Result {
 			sub.values[f] = v
 		}
 	}
-	var out *rtl.Design
+	var out synthOutput
 	sub.analyzed = func(r *diag.Report, in simInput) {
 		s, ok := newSynthesis(inv, r, in)
 		if !ok {
@@ -78,10 +115,10 @@ func runSynth(inv *Invocation) Result {
 			}
 			top = tops[0]
 		}
-		out = s.run(r, top)
+		out = s.output(s.run(r, top))
 	}
 	res := runCheck(&sub)
-	if out == nil || res.Report.Exit() != diag.ExitClean {
+	if out.Design == nil || res.Report.Exit() != diag.ExitClean {
 		return res
 	}
 	name := inv.String("format")
@@ -230,6 +267,22 @@ func (s synthesis) text(path string) []byte {
 		}
 	}
 	return nil
+}
+
+// output returns what a format needs to write d.
+func (s synthesis) output(d *rtl.Design) synthOutput {
+	index := map[span.FileID]*span.Index{}
+	return synthOutput{Design: d, text: s.text,
+		Texts: func(id span.FileID) *span.Index {
+			x, ok := index[id]
+			if !ok {
+				if t := s.text(d.FilePath(id)); t != nil {
+					x = span.NewIndex(t)
+				}
+				index[id] = x
+			}
+			return x
+		}}
 }
 
 // run synthesizes one top and adds its diagnostics to r.

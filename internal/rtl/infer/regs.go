@@ -1,67 +1,21 @@
-package synth
+package infer
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 )
 
-// infer names the hardware shapes that logic around a register spells
-// (#77): a synchronous reset and the output register of a memory. Each
-// rewrite keeps the behavior, also for unknown values: a register is as
-// before at every edge.
-type infer struct {
-	m      *rtl.Module
-	driver []rtl.CellID // of each net: the cell whose Y or read port
-	uses   []int        // of each net
-}
+// registers names the shapes that logic around a register spells: a
+// synchronous reset and the output register of a memory. Each rewrite
+// keeps the behavior, also for unknown values: a register is as before
+// at every edge.
+type registers struct{ *index }
 
-func inferRegs(m *rtl.Module) {
-	f := &infer{m: m, driver: make([]rtl.CellID, len(m.Nets)),
-		uses: make([]int, len(m.Nets))}
-	use := func(s rtl.Sig) {
-		for _, c := range s {
-			f.uses[c.Net]++
-		}
-	}
-	for i := 1; i < len(m.Nets); i++ {
-		use(m.Nets[i].Assign)
-	}
-	for _, p := range m.Ports {
-		f.uses[p.Net]++
-	}
-	for i := 1; i < len(m.Cells); i++ {
-		c := &m.Cells[i]
-		if c.Y != 0 {
-			f.driver[c.Y] = rtl.CellID(i)
-		}
-		for _, s := range []rtl.Sig{c.A, c.B, c.C, c.S, c.Bus} {
-			use(s)
-		}
-		if r := c.Reg; r != nil {
-			for _, s := range []rtl.Sig{r.Clock, r.D, r.En, r.Rst,
-				r.Load} {
-				use(s)
-			}
-		}
-		if c.Mem != nil {
-			for _, r := range c.Mem.Reads {
-				f.driver[r.Data] = rtl.CellID(i)
-				use(r.Addr)
-			}
-			for _, w := range c.Mem.Writes {
-				for _, s := range []rtl.Sig{w.Addr, w.Data, w.En,
-					w.Clock} {
-					use(s)
-				}
-			}
-		}
-		if c.Inst != nil {
-			for _, x := range c.Inst.Conns {
-				use(x.Sig)
-			}
-		}
-	}
+// Registers infers the synchronous resets and read ports of m.
+func Registers(m *rtl.Module) {
+	f := &registers{newIndex(m)}
 	for i := 1; i < len(m.Cells); i++ {
 		if c := &m.Cells[i]; c.Kind == rtl.Dff {
 			f.syncReset(c.Reg)
@@ -72,7 +26,7 @@ func inferRegs(m *rtl.Module) {
 
 // from returns the cell that drives all of s and nothing else, through
 // the names of s; nil if there is none of kind k.
-func (f *infer) from(s rtl.Sig, k rtl.Kind) *rtl.Cell {
+func (f *registers) from(s rtl.Sig, k rtl.Kind) *rtl.Cell {
 	n, ok := f.net(s)
 	if !ok {
 		return nil
@@ -83,7 +37,7 @@ func (f *infer) from(s rtl.Sig, k rtl.Kind) *rtl.Cell {
 	return nil
 }
 
-func (f *infer) net(s rtl.Sig) (rtl.NetID, bool) {
+func (f *registers) net(s rtl.Sig) (rtl.NetID, bool) {
 	n, ok := f.m.Whole(s)
 	for range f.m.Nets { // an assignment loop ends too
 		if !ok || f.m.Net(n).Assign == nil {
@@ -94,7 +48,7 @@ func (f *infer) net(s rtl.Sig) (rtl.NetID, bool) {
 	return n, ok
 }
 
-func (f *infer) same(a, b rtl.Sig) bool {
+func (f *registers) same(a, b rtl.Sig) bool {
 	x, ok := f.net(a)
 	y, ok2 := f.net(b)
 	return ok && ok2 && x == y ||
@@ -107,7 +61,7 @@ func (f *infer) same(a, b rtl.Sig) bool {
 //	if rst = '1' then q <= "0000"; elsif en = '1' then q <= d; end if;
 //
 // is rst or en: the reset has priority then.
-func (f *infer) syncReset(r *rtl.Reg) {
+func (f *registers) syncReset(r *rtl.Reg) {
 	if r.Reset != rtl.ResetNone {
 		return
 	}
@@ -145,6 +99,10 @@ func (f *infer) syncReset(r *rtl.Reg) {
 	}
 }
 
+func unknown(c rtl.Const) bool {
+	return strings.Trim(string(c), "x") == ""
+}
+
 func constSig(s rtl.Sig) (rtl.Const, bool) {
 	s = s.Norm()
 	if len(s) != 1 || s[0].Net != 0 {
@@ -155,7 +113,7 @@ func constSig(s rtl.Sig) (rtl.Const, bool) {
 
 // readReg makes the register id the output register of the read port at
 // its data input, which nothing else reads.
-func (f *infer) readReg(id rtl.CellID) {
+func (f *registers) readReg(id rtl.CellID) {
 	reg := f.m.Cell(id)
 	r := reg.Reg
 	if r.Reset == rtl.ResetAsync || r.Reset == rtl.ResetLoad ||
@@ -207,7 +165,7 @@ func (f *infer) readReg(id rtl.CellID) {
 
 // forwards reports whether x picks the word that the memory's only write
 // port writes at the clock edge of r, if it is the one read into n.
-func (f *infer) forwards(x *rtl.Cell, m *rtl.Memory, n rtl.NetID,
+func (f *registers) forwards(x *rtl.Cell, m *rtl.Memory, n rtl.NetID,
 	r *rtl.Reg,
 ) bool {
 	if len(m.Writes) != 1 {

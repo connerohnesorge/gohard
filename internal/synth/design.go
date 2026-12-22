@@ -13,6 +13,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl/infer"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/span"
 )
@@ -45,6 +46,11 @@ type design struct {
 	typeIDs map[*sema.Type]int
 	// latchName is the object of each latch cell.
 	latchName map[string]string
+	// attrs are the attribute specifications of the units in attrRead.
+	attrs    map[*sema.Decl][]attrSpec
+	attrRead map[*sema.Unit]bool
+	// codes are the enum_encoding attributes, by IR type.
+	codes map[string]string
 }
 
 func (d *design) fileID(f *sema.File) span.FileID {
@@ -507,7 +513,8 @@ func (d *design) module(in *hier.Instance) *unit {
 		g := newGates(rtl.NewBuilder(d.out, mod))
 		m := &lowering{d: d, in: in, g: g, vs: newValues(g),
 			sigs: map[sigKey]int{}, claims: map[int][]claim{},
-			latches: map[string]site{}, registers: registers}
+			latches: map[string]site{}, regs: map[string]*object{},
+			registers: registers}
 		m.run()
 		if m.wanted && !d.stop {
 			for _, x := range d.diags[mark:] {
@@ -532,9 +539,10 @@ func (d *design) module(in *hier.Instance) *unit {
 			for _, id := range m.order {
 				keep = append(keep, m.objs[id].net)
 			}
-			inferRegs(mod)
+			infer.Registers(mod)
 			sweep(mod, keep)
 			d.latchWarnings(m)
+			d.resetMismatch(m)
 			d.out.Modules = append(d.out.Modules, mod)
 		}
 		return u
