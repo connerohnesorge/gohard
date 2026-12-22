@@ -139,3 +139,43 @@ func TestStateHasNoZ(t *testing.T) {
 	want(t, m, "q", "0x")
 	want(t, m, "r", "x1")
 }
+
+// TestMemoryDerivedClock: a clocked read port is an asynchronous read
+// and a register, also when its clock is a register that changes with
+// the write.
+func TestMemoryDerivedClock(t *testing.T) {
+	d := design(func(b *rtl.Builder, m *rtl.Module) {
+		clk, in := b.Port("clk", rtl.In, 1), b.Port("d", rtl.In, 4)
+		q1, q2 := b.Port("q1", rtl.Out, 4), b.Port("q2", rtl.Out, 4)
+		div, now := b.Net("div", 1), b.Net("now", 4)
+		b.Dff(div, rtl.Reg{
+			D: b.Not(m.Sig(div)), Clock: m.Sig(clk),
+			Init: "0", InitFrom: rtl.InitDecl,
+		})
+		b.Memory("mem", rtl.Memory{
+			Depth: 1, Width: 4,
+			Init: []rtl.Word{{Data: "0001"}}, InitFrom: rtl.InitDecl,
+			Writes: []rtl.WritePort{{
+				Addr: rtl.C("0"), Data: m.Sig(in), En: rtl.C("1111"),
+				Clock: m.Sig(clk),
+			}},
+			Reads: []rtl.ReadPort{
+				{
+					Addr: rtl.C("0"), Data: q1, Clock: m.Sig(div),
+					Collide: []rtl.Collision{rtl.ReadOld},
+				},
+				{Addr: rtl.C("0"), Data: now},
+			},
+		})
+		b.Dff(q2, rtl.Reg{D: m.Sig(now), Clock: m.Sig(div)})
+	})
+	p := compile(t, d, cycle.Options{})
+	m := p.New()
+	m.SetUint(p.Net("d"), 7)
+	if err := m.Tick(p.Net("clk")); err != nil {
+		t.Fatal(err)
+	}
+	want(t, m, "now", "0111")
+	want(t, m, "q1", "0001")
+	want(t, m, "q2", "0001")
+}

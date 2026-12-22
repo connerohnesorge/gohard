@@ -1,6 +1,7 @@
 package cycle_test
 
 import (
+	"maps"
 	"math/big"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
@@ -536,6 +537,7 @@ func (r *ref) settle(set map[rtl.NetID]rtl.Const) bool {
 		}
 		old := make(nets, len(r.val))
 		copy(old, r.val) // the bit slices are never written in place
+		oldMem := maps.Clone(r.mem)
 		change()
 		r.settleComb(false)
 		edge := func(s rtl.Sig, neg bool) bool {
@@ -546,7 +548,7 @@ func (r *ref) settle(set map[rtl.NetID]rtl.Const) bool {
 			return a == rtl.Zero && b == rtl.One
 		}
 		next := map[rtl.NetID][]rtl.Bit{}
-		wrote := false
+		wrote := map[rtl.CellID][][]rtl.Bit{}
 		for i := range r.m.Cells {
 			c := &r.m.Cells[i]
 			if c.Kind == rtl.Dff {
@@ -574,46 +576,54 @@ func (r *ref) settle(set map[rtl.NetID]rtl.Const) bool {
 					next[c.Y] = q
 				}
 			}
-			if c.Mem != nil && r.memory(rtl.CellID(i), c.Mem, old, edge, next) {
-				wrote = true
+			if c.Mem != nil {
+				id := rtl.CellID(i)
+				r.reads(oldMem[id], c.Mem, old, edge, next)
+				if w, ok := r.writes(r.mem[id], c.Mem, old, edge); ok {
+					wrote[id] = w
+				}
 			}
 		}
-		if len(next) == 0 && !wrote {
+		if len(next) == 0 && len(wrote) == 0 {
 			return true
 		}
 		change = func() {
 			for n, b := range next {
 				r.val[n] = b
 			}
+			maps.Copy(r.mem, wrote)
 		}
 	}
 }
 
-func (r *ref) memory(
-	id rtl.CellID, m *rtl.Memory, old nets,
-	edge func(rtl.Sig, bool) bool, next map[rtl.NetID][]rtl.Bit,
-) (wrote bool) {
-	words := r.mem[id]
-	same := func(a, b []rtl.Bit) rtl.Bit {
-		// Addresses of different widths compare as numbers.
-		for len(a) < len(b) {
-			a = append(a[:len(a):len(a)], rtl.Zero)
-		}
-		for len(b) < len(a) {
-			b = append(b[:len(b):len(b)], rtl.Zero)
-		}
-		for i := range a {
-			if a[i] == rtl.X || b[i] == rtl.X {
-				return rtl.X // one unknown bit makes all unknown
-			}
-		}
-		for i := range a {
-			if a[i] != b[i] {
-				return rtl.Zero
-			}
-		}
-		return rtl.One
+// same compares addresses of any two widths as numbers. One unknown bit
+// makes all unknown.
+func same(a, b []rtl.Bit) rtl.Bit {
+	for len(a) < len(b) {
+		a = append(a[:len(a):len(a)], rtl.Zero)
 	}
+	for len(b) < len(a) {
+		b = append(b[:len(b):len(b)], rtl.Zero)
+	}
+	for i := range a {
+		if a[i] == rtl.X || b[i] == rtl.X {
+			return rtl.X
+		}
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return rtl.Zero
+		}
+	}
+	return rtl.One
+}
+
+// reads runs the clocked read ports. words is the memory as the
+// registers see it: before the last round.
+func (r *ref) reads(
+	words [][]rtl.Bit, m *rtl.Memory, old nets,
+	edge func(rtl.Sig, bool) bool, next map[rtl.NetID][]rtl.Bit,
+) {
 	outside := func(a []rtl.Bit) bool {
 		n, ok := number(a, false)
 		return ok && n.Cmp(big.NewInt(int64(len(words)))) >= 0
@@ -655,6 +665,13 @@ func (r *ref) memory(
 			next[p.Data] = d
 		}
 	}
+}
+
+// writes returns words after the write ports, and whether they differ.
+func (r *ref) writes(
+	words [][]rtl.Bit, m *rtl.Memory, old nets,
+	edge func(rtl.Sig, bool) bool,
+) (after [][]rtl.Bit, wrote bool) {
 	out := make([][]rtl.Bit, len(words))
 	for a := range words {
 		addr := fromNumber(big.NewInt(int64(a)), 64)
@@ -688,8 +705,7 @@ func (r *ref) memory(
 			wrote = true
 		}
 	}
-	r.mem[id] = out
-	return wrote
+	return out, wrote
 }
 
 func sameClock(m *rtl.Module, a, b *rtl.WritePort) bool {

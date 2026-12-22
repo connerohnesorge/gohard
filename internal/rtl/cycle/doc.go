@@ -34,12 +34,13 @@
 //     reset is active at the end of the instant holds the reset value.
 //   - A clock may be derived: gated, or a register's output. It is
 //     looked at only once the logic has settled, so there are no
-//     glitches, and its registers see the values from before the
-//     registers that made the edge changed.
+//     glitches, and its registers and memory ports see the values from
+//     before the registers and memories that made the edge changed.
 //
 // A latch passes its input while enabled; before the first Settle all
-// latches hold their power-up value. A z in a power-up value is x. Logic in a combinational loop
-// settles to the values that do not depend on its history and is x
-// where there are none; a loop never hangs. A chain of registers that
-// clock each other in a ring is cut off with ErrUnsettled (P7).
+// latches hold their power-up value. A z in a power-up value is x.
+// Logic in a combinational loop settles to the values that do not
+// depend on its history and is x where there are none; a loop never
+// hangs. A chain of registers that clock each other in a ring is cut
+// off with ErrUnsettled (P7).
 package cycle

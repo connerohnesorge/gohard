@@ -20,8 +20,11 @@ type Machine struct {
 	dirty []uint64
 	mem   [][]word
 	memIn []memInputs
-	// changed: a memory was written, so its asynchronous reads and the
-	// clocks behind them must be looked at although nothing is staged.
+	// memNew holds the memory words to be written with the staged slots.
+	memNew []memWrite
+	// changed: a memory is to be written, so its asynchronous reads and
+	// the clocks behind them must be looked at although nothing is
+	// staged.
 	changed bool
 	cand    []int32 // domains whose edge is not decided yet
 	fire    []int32 // domains with an edge at this instant
@@ -43,6 +46,13 @@ type memInputs struct {
 type capturedRead struct {
 	addr    int   // -1 if unknown
 	en, rst uint8 // 0, 1 or 2 for x
+	data    []word
+}
+
+// memWrite is a new value of one machine word of a memory.
+type memWrite struct {
+	mem, at int
+	w       word
 }
 
 type capturedWrite struct {
@@ -76,6 +86,9 @@ func (p *Program) New() *Machine {
 		m.mem[i] = slices.Clone(x.init)
 		m.memIn[i].reads = make([]capturedRead, len(x.reads))
 		m.memIn[i].writes = make([]capturedWrite, len(x.writes))
+		for j := range x.reads {
+			m.memIn[i].reads[j].data = make([]word, x.words)
+		}
 		for j := range x.writes {
 			w := &m.memIn[i].writes[j]
 			w.data, w.en = make([]word, x.words), make([]word, x.words)
@@ -94,6 +107,7 @@ func (m *Machine) Clone() *Machine {
 	copy(c.isIn, m.isIn)
 	copy(c.dirty, m.dirty)
 	c.stage = slices.Clone(m.stage)
+	c.memNew = slices.Clone(m.memNew)
 	c.changed, c.steps, c.fresh = m.changed, m.steps, m.fresh
 	for i := range m.mem {
 		copy(c.mem[i], m.mem[i])
@@ -330,7 +344,7 @@ func (m *Machine) drop() {
 	for _, s := range m.stage {
 		m.isIn[s] = false
 	}
-	m.stage, m.changed = m.stage[:0], false
+	m.stage, m.memNew, m.changed = m.stage[:0], m.memNew[:0], false
 }
 
 // level returns 0, 1 or 2 (x or z) for a one-bit operand.
@@ -393,6 +407,13 @@ func (m *Machine) round() {
 		}
 		m.changed = false
 	}
+	for i, w := range m.memNew {
+		m.mem[w.mem][w.at] = w.w
+		if i == 0 || m.memNew[i-1].mem != w.mem {
+			m.mark(p.mems[w.mem].asyncs)
+		}
+	}
+	m.memNew = m.memNew[:0]
 	for _, s := range m.stage {
 		x := &p.slots[s]
 		n := (x.width + 63) / 64
@@ -528,6 +549,7 @@ func (m *Machine) captureMem(i int, d *domain) {
 		if r.hasReset {
 			c.rst = m.level(&r.rst)
 		}
+		m.load(i, c.addr, c.data)
 	}
 	for j := range x.writes {
 		w, c := &x.writes[j], &in.writes[j]
@@ -600,7 +622,7 @@ func (m *Machine) commitMem(i int) {
 		}
 		y := &m.p.slots[r.y]
 		out := m.pend[y.off : int(y.off)+x.words]
-		m.load(i, c.addr, out)
+		copy(out, c.data)
 		for k := range x.writes {
 			w := &in.writes[k]
 			if r.collide[k] == rtl.ReadOld || !fires(x.writes[k].domain) ||
@@ -629,24 +651,28 @@ func (m *Machine) commitMem(i int) {
 		}
 		m.push(r.y)
 	}
-	wrote := false
+	first := len(m.memNew)
+	set := func(at int, w word) {
+		if old := m.mem[i][at]; old != w {
+			m.memNew = append(m.memNew, memWrite{i, at, old})
+			m.mem[i][at] = w
+		}
+	}
 	for j := range x.writes {
 		w := &in.writes[j]
 		if !fires(x.writes[j].domain) || !w.any || w.addr >= x.depth {
 			continue
 		}
-		wrote = true
 		if w.addr >= 0 {
-			at := m.mem[i][w.addr*x.words:]
+			at := w.addr * x.words
 			for n := range w.en {
-				at[n] = muxBits(w.en[n], w.data[n], at[n])
+				set(at+n, muxBits(w.en[n], w.data[n], m.mem[i][at+n]))
 			}
 		} else {
 			for a := 0; a < len(m.mem[i]); a += x.words {
 				for n := range w.en {
 					e := word{x: w.en[n].v | w.en[n].x}
-					at := &m.mem[i][a+n]
-					*at = muxBits(e, w.data[n], *at)
+					set(a+n, muxBits(e, w.data[n], m.mem[i][a+n]))
 				}
 			}
 		}
@@ -666,14 +692,18 @@ func (m *Machine) commitMem(i int) {
 			for a := lo; a < hi; a++ {
 				for n := range w.en {
 					u := (w.en[n].v | w.en[n].x) & (v.en[n].v | v.en[n].x)
-					at := &m.mem[i][a*x.words+n]
-					*at = word{at.v &^ u, at.x | u}
+					at := a*x.words + n
+					old := m.mem[i][at]
+					set(at, word{old.v &^ u, old.x | u})
 				}
 			}
 		}
 	}
-	if wrote && len(x.asyncs) > 0 {
-		m.mark(x.asyncs)
+	// The memory changes with the staged registers, in the next round:
+	// take the writes back and keep the new values.
+	for k := len(m.memNew) - 1; k >= first; k-- {
+		w := &m.memNew[k]
+		m.mem[i][w.at], w.w = w.w, m.mem[i][w.at]
 		m.changed = true
 	}
 }

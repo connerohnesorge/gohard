@@ -40,7 +40,7 @@ type Program struct {
 	clkOf [][]int32 // per slot, the domains whose clock it can change
 	props []rtl.CellID
 	latch []int32 // the ops that compute latches
-	wide  int // words of the widest operand
+	wide  int     // words of the widest operand
 	// rounds bounds Settle. A register loading itself shifted can take
 	// one round per bit, so the bits of loaded registers count.
 	rounds int

@@ -178,9 +178,11 @@ and the design settles; there are no delta cycles and no delays.
   delay, `wait for`, and processes that need more than one edge per
   step.
 
-A clock made from other signals is looked at once the logic is at rest,
-and its registers see the values from before the instant. VHDL can
-differ: every signal assignment in a clock path adds one delta cycle.
+A clock made from other signals is looked at once the logic is at rest.
+Its registers and memory ports see the values from before the registers
+and memories that made the edge changed; with a clock gated from inputs
+that is the state before the instant. VHDL can differ: every signal
+assignment in a clock path adds one delta cycle.
 
 ```vhdl
 clk_copy <= clk;                                -- q4_delta.vhd

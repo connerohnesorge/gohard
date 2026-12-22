@@ -165,7 +165,10 @@ words. It maps to one `$mem_v2`.
   collision masks of `$mem_v2`.
 * Write enables are per bit. At one edge the later write port wins
   (all bits set in `WR_PRIORITY_MASK`). Two ports with different clocks
-  that write one bit at the same instant leave x.
+  that write one bit at the same instant leave x. A clock that a
+  register makes from the other one is later, so it is not the same
+  instant, and `rdw` does not apply: the read gives the old word and the
+  later write wins.
 * A read outside the depth gives x, a write outside does nothing.
 
 ### Instances
