@@ -127,7 +127,14 @@ func (s site) lookup(k constraint.Constraint) (constraint.Match,
 	if m.Port < 0 {
 		return m, nil
 	}
-	return m, target.PortDecl(s.t.Entity, m.Port)
+	return m, target.PortDecl(s.t.Entity,
+		s.t.Top.Ports[m.Port].Decl)
+}
+
+// ident is the length of the VHDL identifier in a name: what is left
+// without the index and the record element.
+func (s site) ident(m constraint.Match) int {
+	return m.Base - len(s.top().Ports[m.Port].Field)
 }
 
 func spanOf(s constraint.Span) server.Span {
@@ -358,7 +365,7 @@ func (an *Analysis) constraintName(q server.Query) *server.Span {
 	if d == nil {
 		return nil
 	}
-	return &server.Span{Start: k.Port.Start, End: k.Port.Start + m.Base}
+	return &server.Span{Start: k.Port.Start, End: k.Port.Start + s.ident(m)}
 }
 
 // renamePort is RenameAt with the constraint files: it starts from
@@ -386,7 +393,7 @@ func (an *Analysis) renamePort(q server.Query, newName string,
 		}
 		uri := an.consURI[u.f.Path]
 		e := server.Edit{Span: server.Span{Start: u.k.Port.Start,
-			End: u.k.Port.Start + u.m.Base}, NewText: name}
+			End: u.k.Port.Start + u.ident(u.m)}, NewText: name}
 		if !slices.Contains(at[uri], e) {
 			at[uri] = append(at[uri], e)
 		}

@@ -13,7 +13,7 @@ type Shape uint8
 
 // Shapes.
 const (
-	// Unknown is a type GoHard has no naming rule for (a record), or
+	// Unknown is a type GoHard has no naming rule for, or
 	// bounds that are not static; the port is not checked.
 	Unknown Shape = iota
 	// Scalar is one net named as the port.
@@ -29,6 +29,12 @@ type Port struct {
 	// Ident is the identifier as its declaration writes it, with the
 	// backslashes of an extended identifier.
 	Ident string
+	// Field selects one element of a record port as the netlist names
+	// it, "[deep][lo]"; such a port has one Port per element.
+	Field string
+	// Decl is the place of the port in the entity's declaration, from
+	// 0; elements of one record share it.
+	Decl  int
 	Shape Shape
 	// Width is the number of bits of a Vector.
 	Width int
@@ -66,13 +72,16 @@ func NetName(ident string) string {
 	return in
 }
 
+// Name is the name of the port without an index.
+func (p Port) Name() string { return NetName(p.Ident) + p.Field }
+
 // Net is the name of one net: bit counts from 0 at the right end of a
 // vector and is ignored for a scalar.
 func (p Port) Net(bit int) string {
 	if p.Shape != Vector && !(p.VHDL && p.Indexed) {
-		return NetName(p.Ident)
+		return p.Name()
 	}
-	return NetName(p.Ident) + "[" + strconv.FormatInt(p.index(bit),
+	return p.Name() + "[" + strconv.FormatInt(p.index(bit),
 		10) + "]"
 }
 
@@ -115,14 +124,16 @@ func (p Port) Nets() []string {
 
 // Element is the VHDL name of bit: "x(3)" for x[0] of x(0 to 3).
 func (p Port) Element(bit int) string {
+	name := p.Ident + strings.NewReplacer("[", ".", "]", "").Replace(
+		p.Field)
 	if p.Shape != Vector || !p.Indexed {
-		return p.Ident
+		return name
 	}
 	i := p.Right + int64(bit)
 	if p.Left < p.Right {
 		i = p.Right - int64(bit)
 	}
-	return p.Ident + "(" + strconv.FormatInt(i, 10) + ")"
+	return name + "(" + strconv.FormatInt(i, 10) + ")"
 }
 
 // Top is the entity a constraint file is about.
@@ -146,7 +157,11 @@ func (t Top) For(f Format, fam parts.Family) *Top {
 	}
 	t.Ports = slices.Clone(t.Ports)
 	for i := range t.Ports {
-		t.Ports[i].VHDL = true
+		p := &t.Ports[i]
+		p.VHDL = true
+		if p.Field != "" { // each vendor names elements its own way
+			p.Field, p.Shape = "", Unknown
+		}
 	}
 	return &t
 }
@@ -180,7 +195,8 @@ type Match struct {
 	Port int
 	// Bit is the bit the name selects, or -1.
 	Bit int
-	// Base is the length of the name without its index.
+	// Base is the length of the name without its index; it ends in the
+	// Port.Field.
 	Base int
 }
 
@@ -221,8 +237,8 @@ func (p Port) part(sel string) bool {
 }
 
 func (t Top) match(i, base, bit int, folded bool) Match {
-	m := Match{Port: i, Bit: bit, Base: base}
 	p := t.Ports[i]
+	m := Match{Port: i, Bit: bit, Base: base}
 	if bit >= 0 && p.VHDL && p.Indexed {
 		bit = p.bit(bit)
 		m.Bit = max(bit, 0)
@@ -255,9 +271,9 @@ func (t Top) port(name string, fold bool) int {
 	return slices.IndexFunc(t.Ports, func(p Port) bool {
 		if fold {
 			return !strings.HasPrefix(p.Ident, `\`) &&
-				strings.EqualFold(p.Ident, name)
+				strings.EqualFold(p.Name(), name)
 		}
-		return NetName(p.Ident) == name
+		return p.Name() == name
 	})
 }
 
@@ -284,8 +300,11 @@ func (t Top) Suggest(name string) string {
 	}
 	best, dist := -1, 0
 	for i, p := range t.Ports {
-		d := distance(strings.ToLower(base),
-			strings.ToLower(NetName(p.Ident)))
+		n := strings.ToLower(p.Name())
+		d := distance(strings.ToLower(base), n)
+		if p.Field != "" {
+			d = min(d, distance(strings.ToLower(name), n))
+		}
 		if d <= len(base)/2 && (best < 0 || d < dist) {
 			best, dist = i, d
 		}
@@ -302,7 +321,7 @@ func (t Top) Suggest(name string) string {
 		}
 		return p.Net(0)
 	}
-	return NetName(p.Ident)
+	return p.Name()
 }
 
 // distance is the edit distance between two short names.

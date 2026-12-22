@@ -7,6 +7,7 @@
 package target
 
 import (
+	"crypto/sha256"
 	"errors"
 	"path"
 	"path/filepath"
@@ -57,11 +58,24 @@ type Loader struct {
 	// dbs are the chip databases read so far, so that a language
 	// server decompresses each once.
 	dbs map[string]*parts.ChipDB
+	// bad are the files that are no chip database: the hash of what
+	// was read and the error, so that each is decompressed once too.
+	bad map[string]badDB
+}
+
+type badDB struct {
+	hash [sha256.Size]byte
+	err  error
 }
 
 // Target is a resolved target.
 type Target struct {
 	Config config.Target
+	// Generics are the overrides "NAME=VALUE" of the top's generics
+	// (gohard impl --generic), and AllowUnconstrained lets the tool
+	// place ports without a pin. Set them before Bind and Check.
+	Generics           []string
+	AllowUnconstrained bool
 	// Board is set when the configuration names one.
 	Board *parts.Board
 	// Part is the zero Part when it is not known.
@@ -160,9 +174,18 @@ func (l *Loader) pins(t *Target) error {
 		if err != nil {
 			return err
 		}
+		h := sha256.Sum256(src)
+		if b, ok := l.bad[name]; ok && b.hash == h {
+			return b.err
+		}
 		if db, err = parts.ReadChipDB(src); err != nil {
+			if l.bad == nil {
+				l.bad = map[string]badDB{}
+			}
+			l.bad[name] = badDB{h, err}
 			return err
 		}
+		delete(l.bad, name)
 		if l.dbs == nil {
 			l.dbs = map[string]*parts.ChipDB{}
 		}
@@ -191,8 +214,8 @@ func (t *Target) Bind(res *sema.Result) []diag.Diagnostic {
 		}
 		t.Entity = u
 		if u.Decl != nil && !u.Opaque {
-			t.Top = Ports(res, u)
-			t.notClock = notClock(res, u)
+			t.Top = Ports(res, u, t.Generics...)
+			t.notClock = notClock(res, u, t.Top)
 		}
 		return nil
 	}
@@ -205,7 +228,8 @@ func (t *Target) Bind(res *sema.Result) []diag.Diagnostic {
 func (t *Target) Check() []diag.Diagnostic {
 	return constraint.Check(constraint.Input{Target: t.Config.Name,
 		Files: t.Files, Incomplete: t.incomplete, Top: t.Top,
-		Part: t.Part, NotClock: t.notClock})
+		Part: t.Part, NotClock: t.notClock,
+		AllowUnconstrained: t.AllowUnconstrained})
 }
 
 // Check loads, binds and checks every target of cfg.

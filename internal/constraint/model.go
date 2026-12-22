@@ -193,7 +193,24 @@ func Parse(path string, format Format, src []byte) *File {
 		f.item(Verbatim, 0, len(src))
 	}
 	f.item(Trivia, f.end(), len(src))
+	for i := range f.Problems {
+		p := &f.Problems[i]
+		p.Message = f.bom(p.Span, p.Message)
+	}
 	return f
+}
+
+const bom = "\ufeff"
+
+// bom adds the cause to a message about the start of a file that has a
+// byte order mark, which nobody sees and no tool here skips.
+func (f *File) bom(at Span, msg string) string {
+	if !strings.HasPrefix(f.Text, bom) || at.Start > len(bom) {
+		return msg
+	}
+	return strings.ReplaceAll(msg, bom, "") + "; the file starts with " +
+		"a UTF-8 byte order mark (BOM), which is read as part of the " +
+		"first word"
 }
 
 // end is where the next item starts.

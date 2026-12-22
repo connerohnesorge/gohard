@@ -62,7 +62,7 @@ end;
 	got := Ports(res, top)
 	var lines []string
 	for i, p := range got.Ports {
-		if PortDecl(top, i).Text != p.Ident {
+		if PortDecl(top, p.Decl).Text != p.Ident {
 			t.Errorf("PortDecl(%d) is not %s", i, p.Ident)
 		}
 		ns := p.Nets()
@@ -77,7 +77,8 @@ end;
 		"in Clk Clk Clk Clk", "in b b b b",
 		"in Up[3] Up(0) Up[0] Up(3)", "out dn[1] dn(3) dn[0] dn(2)",
 		"out one one one one", `in Lo \Lo\ Lo \Lo\`,
-		`in \a-b\ \a-b\ \a-b\ \a-b\`, "in ar[3] ar ar[0] ar", "in ?",
+		`in \a-b\ \a-b\ \a-b\ \a-b\`, "in ar[3] ar ar[0] ar",
+		"in r[a] r.a r[a] r.a",
 		"in e[1] e e[0] e", "in f f f f", "in i[31] i i[0] i",
 		"in n[2] n n[0] n", "in s[3] s s[0] s", "in ?"}
 	if got.Name != "Top" || !slices.Equal(lines, want) {
@@ -122,7 +123,7 @@ end;
 		if u.Kind != sema.UnitEntity || u.Name != "top" {
 			continue
 		}
-		not := notClock(res, u)
+		not := notClock(res, u, Ports(res, u))
 		var got []string
 		for i, p := range Ports(res, u).Ports {
 			if not(i) {
@@ -224,5 +225,30 @@ func TestCheck(t *testing.T) {
 	if _, _, err := Resolve(config.Target{Part: "iCE40"}); !errors.Is(
 		err, parts.ErrDevice) {
 		t.Errorf("Resolve: %v", err)
+	}
+}
+
+// TestInvalidChipDB: a file that is no chip database is decoded once,
+// and again only when it changes.
+func TestInvalidChipDB(t *testing.T) {
+	src := []byte("\xfd7zXZ junk")
+	l := &Loader{Read: func(string) ([]byte, error) { return src, nil }}
+	c := config.Target{Name: "a", Part: "GW1N-LV1QN48C6/I5",
+		ChipDB: config.Folder{Path: "x.xz"}}
+	var first error
+	for i := range 3 {
+		if i == 2 {
+			src = []byte("\xfd7zXZ other")
+		}
+		_, ds := l.Load(c)
+		if len(ds) != 1 || ds[0].Code != diag.ConstraintUnreadable {
+			t.Fatalf("load %d: %v", i, ds)
+		}
+		switch err := l.bad["x.xz"].err; {
+		case i == 0:
+			first = err
+		case (err == first) != (i == 1):
+			t.Errorf("load %d decoded: %v", i, err != first)
+		}
 	}
 }

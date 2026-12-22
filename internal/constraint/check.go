@@ -23,6 +23,9 @@ type Input struct {
 	Top *Top
 	// Part is the zero Part when none is given.
 	Part parts.Part
+	// AllowUnconstrained is for a build that lets the tool place the
+	// ports without a pin, which are then no error.
+	AllowUnconstrained bool
 	// NotClock reports that the design never uses the port as a
 	// clock; nil checks no clocks.
 	NotClock func(port int) bool
@@ -86,9 +89,9 @@ type checker struct {
 	// near are the nets a constraint names in another letter case or
 	// form, already reported.
 	near map[netKey]bool
-	// unchecked are the ports of which a constraint places a part that
+	// unchecked are the ports (Port.Ident) of which a constraint places a part that
 	// GoHard cannot name.
-	unchecked map[int]bool
+	unchecked map[string]bool
 	// placed reports that some file places a port.
 	placed bool
 }
@@ -117,9 +120,10 @@ func (c *checker) problems(f *File) {
 	if nextpnr {
 		f.nextpnrSDC(func(at Span, msg string) {
 			c.report(f.Diagnostic(at, diag.ConstraintSyntax,
-				f.Format.String(), msg))
+				f.Format.String(), f.bom(at, msg)))
 		}, func(at Span, msg string) {
-			c.report(f.Diagnostic(at, diag.ConstraintIgnored, msg))
+			c.report(f.Diagnostic(at, diag.ConstraintIgnored,
+				f.bom(at, msg)))
 		})
 	}
 	for _, p := range f.Problems {
@@ -181,14 +185,14 @@ func (c *checker) nets(f *File, k *Constraint) (out []netKey,
 	if k.Pattern {
 		for i, p := range top.Ports {
 			for bit, n := range p.Nets() {
-				if glob(name, n) || glob(name, NetName(p.Ident)) {
+				if glob(name, n) || glob(name, p.Name()) {
 					out = append(out, netKey{i, bit})
 				}
 			}
 			lit := name[:strings.IndexAny(name, "*?")]
 			known = known || p.Shape == Unknown && (strings.HasPrefix(
-				lit, NetName(p.Ident)) || strings.HasPrefix(
-				NetName(p.Ident), lit))
+				lit, p.Name()) || strings.HasPrefix(
+				p.Name(), lit))
 		}
 		if len(out) > 0 || known || k.Net {
 			return out, true
@@ -211,14 +215,14 @@ func (c *checker) nets(f *File, k *Constraint) (out []netKey,
 	case Unchecked:
 		if k.Kind == Location && !k.Dropped {
 			if c.unchecked == nil {
-				c.unchecked = map[int]bool{}
+				c.unchecked = map[string]bool{}
 			}
-			c.unchecked[m.Port] = true
+			c.unchecked[top.Ports[m.Port].Ident] = true
 		}
 		return nil, true
 	case Whole:
 		p := top.Ports[m.Port]
-		if NetName(p.Ident) == name && (f.Format.Tcl() || k.Net) {
+		if p.Name() == name && (f.Format.Tcl() || k.Net) {
 			for bit := range p.Width {
 				out = append(out, netKey{m.Port, bit})
 			}
@@ -232,7 +236,7 @@ func (c *checker) nets(f *File, k *Constraint) (out []netKey,
 				"one, such as "+p.Net(0))
 	case NotVector:
 		if m.Bit == 0 && f.Format != PCF && f.Format != CST &&
-			NetName(top.Ports[m.Port].Ident) == name[:m.Base] {
+			top.Ports[m.Port].Name() == name[:m.Base] {
 			// nextpnr-ecp5 reads x[0] as x when x is one bit.
 			return []netKey{{m.Port, 0}}, true
 		}
@@ -257,7 +261,8 @@ func (c *checker) nets(f *File, k *Constraint) (out []netKey,
 		d := f.Diagnostic(k.Port.Span, diag.ConstraintPortCase, name,
 			want).WithRelated(top.Ports[m.Port].related())
 		if k.Kind != Location || f.Format != c.native ||
-			c.located[n] != nil || c.laterExact(want) {
+			c.located[n] != nil || c.in.AllowUnconstrained ||
+			c.laterExact(want) {
 			d.Severity = diag.Warning
 		}
 		if k.Quiet {
@@ -418,7 +423,8 @@ func (c *checker) unconstrained() {
 	native := slices.ContainsFunc(c.in.Files, func(f *File) bool {
 		return c.native != FormatNone && f.Format == c.native
 	})
-	if c.in.Top == nil || c.in.Incomplete || !native && !c.placed {
+	if c.in.Top == nil || c.in.Incomplete || c.in.AllowUnconstrained ||
+		!native && !c.placed {
 		return
 	}
 	top := c.in.Top
@@ -430,7 +436,7 @@ func (c *checker) unconstrained() {
 		}
 	}
 	for i, p := range top.Ports {
-		if c.unchecked[i] {
+		if c.unchecked[p.Ident] {
 			continue
 		}
 		var free []int
@@ -444,7 +450,7 @@ func (c *checker) unconstrained() {
 		if len(free) == 0 {
 			continue
 		}
-		name := NetName(p.Ident)
+		name := p.Name()
 		if len(free) < p.Width {
 			name += "[" + ranges(free) + "]"
 		}

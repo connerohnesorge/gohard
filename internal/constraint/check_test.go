@@ -348,3 +348,42 @@ func TestRanges(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+// TestByteOrderMark: the message names the mark nobody sees.
+func TestByteOrderMark(t *testing.T) {
+	for _, c := range []struct {
+		path, src string
+		note      bool
+	}{
+		{"a.pcf", "\ufeffset_io clk 35\n", true},
+		{"a.pcf", "\ufeff# comment\nset_io clk 35\n", true},
+		{"a.lpf", "\ufeffLOCATE COMP \"clk\" SITE \"P3\";\n", true},
+		{"a.cst", "\ufeffIO_LOC \"clk\" 52;\n", true},
+		{"a.sdc", "\ufeffcreate_clock -period 10 [get_ports clk]\n",
+			true},
+		{"a.pcf", "set_iox clk 35\n", false},
+		{"a.pcf", "set_io clk 35\nset_iox\ufeff clk 35\n", false},
+	} {
+		part, err := parts.Resolve(map[string]string{
+			"a.lpf": "LFE5U-25F-6BG381C", "a.cst": "GW1N-LV1QN48C6/I5",
+		}[c.path], "")
+		if part.Name == "" {
+			part, err = parts.Resolve("up5k-sg48", "")
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := Parse(c.path, FormatOf(c.path), []byte(c.src))
+		note := false
+		for _, d := range Check(Input{Files: []*File{f}, Part: part}) {
+			note = note || strings.Contains(d.Message,
+				"byte order mark")
+			if note && strings.Contains(d.Message, "\ufeff") {
+				t.Errorf("%q: %q shows the mark", c.src, d.Message)
+			}
+		}
+		if note != c.note {
+			t.Errorf("%q: note %v", c.src, note)
+		}
+	}
+}
