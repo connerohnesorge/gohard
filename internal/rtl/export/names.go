@@ -23,6 +23,8 @@ import (
 // Name is its inverse, and no two names have the same identifier.
 func ID(name string) string {
 	switch {
+	case name == "$":
+		return loneDollar
 	case strings.HasPrefix(name, "$."):
 		return "$%2E" + escape(name[2:])
 	case strings.HasPrefix(name, "$"):
@@ -37,6 +39,9 @@ func ID(name string) string {
 // identifier that ID cannot have made, as Yosys invents them, gives a
 // name too; ok is then false.
 func Name(id string) (name string, ok bool) {
+	if id == loneDollar {
+		return "$", true
+	}
 	rest, public := strings.CutPrefix(id, `\`)
 	if !public && strings.HasPrefix(id, "$.") {
 		rest = id[2:]
@@ -44,6 +49,10 @@ func Name(id string) (name string, ok bool) {
 	name = unescape(rest)
 	return name, name != "" && ID(name) == id
 }
+
+// loneDollar stands for the name $, as Yosys has no identifier of one
+// character. ID makes it of no other name: a $ is never escaped.
+const loneDollar = "$%24"
 
 func special(c byte) bool {
 	return c <= ' ' || c > '~' || strings.IndexByte(`%\"#=[]`, c) >= 0

@@ -289,7 +289,11 @@ func readSimVCD(r *rtlRun, data []byte) ([][]rtl.Const, error) {
 	return out, nil
 }
 
-func verilogName(id string) string { return `\` + strings.TrimPrefix(id, `\`) + " " }
+func verilogName(
+	id string,
+) string {
+	return `\` + strings.TrimPrefix(id, `\`) + " "
+}
 
 // testbench drives the Verilog of case i. Clocks change one time unit
 // before the other inputs. After the first settling the state is set to

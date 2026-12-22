@@ -1,0 +1,108 @@
+[options]
+mode prove
+
+[engines]
+abc pdr
+
+[script]
+ghdl --std=08 counter.vhd -e counter
+hierarchy -check -top counter
+proc
+flatten
+memory_map
+opt_clean
+async2sync
+dffunmap
+xprop -formal -split-outputs -assume-def-inputs
+opt_clean
+rename counter gold
+design -stash gold
+read_rtlil gate.il
+hierarchy -check -top counter
+proc
+flatten
+memory_map
+opt_clean
+async2sync
+dffunmap
+setundef -undriven -anyseq
+opt_clean
+rename counter gate
+design -stash gate
+design -copy-from gold -as gold gold
+design -copy-from gate -as gate gate
+read_rtlil miter.il
+hierarchy -check -top miter
+flatten
+opt_clean
+
+[files]
+counter.vhd
+gate.il
+
+[file miter.il]
+autoidx 1
+module \miter
+  wire input 1 \clk
+  wire input 2 \rst_n
+  wire input 3 \en
+  wire width 4 $gold$count
+  wire width 4 $unknown$count
+  wire width 4 $gate$count
+  wire width 4 $xor$count_y
+  wire width 4 $not$count_y
+  wire width 4 $and$count_y
+  wire $logic_not$count_y
+  cell \gold \u_gold
+    connect \clk \clk
+    connect \rst_n \rst_n
+    connect \en \en
+    connect \count_d $gold$count
+    connect \count_x $unknown$count
+  end
+  cell \gate \u_gate
+    connect \clk \clk
+    connect \rst_n \rst_n
+    connect \en \en
+    connect \count $gate$count
+  end
+  cell $xor $xor$count
+    parameter \A_SIGNED 0
+    parameter \A_WIDTH 4
+    parameter \B_SIGNED 0
+    parameter \B_WIDTH 4
+    parameter \Y_WIDTH 4
+    connect \A $gold$count
+    connect \B $gate$count
+    connect \Y $xor$count_y
+  end
+  cell $not $not$count
+    parameter \A_SIGNED 0
+    parameter \A_WIDTH 4
+    parameter \Y_WIDTH 4
+    connect \A $unknown$count
+    connect \Y $not$count_y
+  end
+  cell $and $and$count
+    parameter \A_SIGNED 0
+    parameter \A_WIDTH 4
+    parameter \B_SIGNED 0
+    parameter \B_WIDTH 4
+    parameter \Y_WIDTH 4
+    connect \A $xor$count_y
+    connect \B $not$count_y
+    connect \Y $and$count_y
+  end
+  cell $logic_not $logic_not$count
+    parameter \A_SIGNED 0
+    parameter \A_WIDTH 4
+    parameter \Y_WIDTH 1
+    connect \A $and$count_y
+    connect \Y $logic_not$count_y
+  end
+  cell $assert \same.count
+    connect \A $logic_not$count_y
+    connect \EN 1'1
+  end
+end
+

@@ -322,9 +322,23 @@ func rtlMemories() []rtlCase {
 		if writes == 3 {
 			c.noBLIF = "words with two clocks"
 		}
-		out = append(out, c)
+		out = append(out, busy(c))
 	}
 	return out
+}
+
+// busy gives c inputs with which its outputs are known at times: a
+// memory without power-up values has to be written first.
+func busy(c rtlCase) rtlCase {
+	for range 20 {
+		if r, err := runRTL(c, c.d, false); err == nil {
+			if n, _ := compareRTL(r, r.res, false); n.bits > 40 {
+				break
+			}
+		}
+		c.seed += 1000
+	}
+	return c
 }
 
 // settling leaves out designs with registers that clock or reset each
@@ -342,11 +356,11 @@ func settling(cases []rtlCase) []rtlCase {
 
 // resetFromPort drives every asynchronous reset from the port rst, takes
 // load values from in0, and reports whether there are any. Instances
-// get the clk, rst and in0 of their parent. It opens
-// latches while clk is 1: with an enable from any logic, what a latch
-// keeps when its data changes in the instant it closes is a hazard, and
-// simulators differ. Random designs also have some that depend on their own register,
-// and those may oscillate for ever in a simulator without x.
+// get the clk, rst and in0 of their parent. Latches are open while clk
+// is 1. Without that a random design may have a reset that depends on
+// its own register, which oscillates for ever in a simulator without x,
+// or a latch whose data changes in the instant it closes, where
+// simulators differ.
 func resetFromPort(d *rtl.Design) (loads bool) {
 	fit := func(s rtl.Sig, w int) rtl.Sig {
 		return rtl.Repeat(s, (w+s.Width()-1)/s.Width()).Slice(0, w)

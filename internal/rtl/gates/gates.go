@@ -13,6 +13,7 @@ package gates
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 )
@@ -29,15 +30,30 @@ func rewrite(
 		n.Nets, n.Cells = slices.Clone(m.Nets), slices.Clone(m.Cells)
 		out.Modules[i] = &n
 		b := rtl.NewBuilder(&out, &n)
-		for c := 1; c < len(m.Cells); c++ {
+		for _, c := range ByName(m) {
 			x := &m.Cells[c]
 			b.Scope, b.Srcs, b.Hint = x.Scope, x.Srcs, x.Name
-			if err := f(b, rtl.CellID(c)); err != nil {
+			if err := f(b, c); err != nil {
 				return nil, fmt.Errorf("%s: %s: %w", m.Name, x.Name, err)
 			}
 		}
 	}
 	return &out, nil
+}
+
+// ByName returns the cells of m in the order of their names, so that
+// what is made of them does not depend on the order they were made in.
+func ByName(m *rtl.Module) []rtl.CellID {
+	var out []rtl.CellID
+	for i := 1; i < len(m.Cells); i++ {
+		if m.Cells[i].Name != "" {
+			out = append(out, rtl.CellID(i))
+		}
+	}
+	slices.SortFunc(out, func(a, b rtl.CellID) int {
+		return strings.Compare(m.Cells[a].Name, m.Cells[b].Name)
+	})
+	return out
 }
 
 // Split replaces every combinational operator by not, and, or, xor and

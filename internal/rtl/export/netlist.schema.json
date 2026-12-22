@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The netlist of yosys write_json, from 'help write_json' of Yosys 0.72, without the AIG models and memories GoHard never writes.",
+  "type": "object",
+  "required": ["creator", "modules"],
+  "additionalProperties": false,
+  "properties": {
+    "creator": {"type": "string"},
+    "modules": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/module"}
+    }
+  },
+  "$defs": {
+    "flag": {"type": "integer", "minimum": 0, "maximum": 1},
+    "direction": {"enum": ["input", "output", "inout"]},
+    "values": {
+      "type": "object",
+      "additionalProperties": {"type": "string"}
+    },
+    "bits": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {"type": "integer", "minimum": 2},
+          {"enum": ["0", "1", "x", "z"]}
+        ]
+      }
+    },
+    "module": {
+      "type": "object",
+      "required": ["attributes", "ports", "cells", "netnames"],
+      "additionalProperties": false,
+      "properties": {
+        "attributes": {"$ref": "#/$defs/values"},
+        "parameter_default_values": {"$ref": "#/$defs/values"},
+        "ports": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["direction", "bits"],
+            "additionalProperties": false,
+            "properties": {
+              "direction": {"$ref": "#/$defs/direction"},
+              "bits": {"$ref": "#/$defs/bits"},
+              "offset": {"type": "integer"},
+              "upto": {"$ref": "#/$defs/flag"},
+              "signed": {"$ref": "#/$defs/flag"}
+            }
+          }
+        },
+        "cells": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "hide_name", "type", "parameters", "attributes", "connections"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "hide_name": {"$ref": "#/$defs/flag"},
+              "type": {"type": "string"},
+              "parameters": {"$ref": "#/$defs/values"},
+              "attributes": {"$ref": "#/$defs/values"},
+              "port_directions": {
+                "type": "object",
+                "additionalProperties": {"$ref": "#/$defs/direction"}
+              },
+              "connections": {
+                "type": "object",
+                "additionalProperties": {"$ref": "#/$defs/bits"}
+              }
+            }
+          }
+        },
+        "netnames": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["hide_name", "bits", "attributes"],
+            "additionalProperties": false,
+            "properties": {
+              "hide_name": {"$ref": "#/$defs/flag"},
+              "bits": {"$ref": "#/$defs/bits"},
+              "offset": {"type": "integer"},
+              "upto": {"$ref": "#/$defs/flag"},
+              "signed": {"$ref": "#/$defs/flag"},
+              "attributes": {"$ref": "#/$defs/values"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

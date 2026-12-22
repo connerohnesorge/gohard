@@ -1,0 +1,136 @@
+# Netlist exports
+
+`internal/rtl/export` writes the [RTL IR](rtl-ir.md) for other tools and
+reads their netlists back (#92). Every function is pure: the same design
+gives the same bytes, in whatever order it was built.
+
+| Format | Write, read | For | Holds |
+| --- | --- | --- | --- |
+| RTLIL | `RTLIL`, `ReadRTLIL` | Yosys, SymbiYosys | everything below |
+| Yosys JSON | `JSON`, `ReadJSON` | `read_json`; nextpnr with `Mapped` | the same; `-` becomes x |
+| BLIF | `BLIF`, `ReadBLIF` | ABC, `read_blif -wideports` | single bits only |
+
+`Options.Texts` adds `src` attributes, `Options.Root` is the trace path
+of the top module, and `Options.Mapped` rejects a design that has
+anything but primitives and black boxes.
+
+## Names
+
+`ID` is the one rule from IR names to netlist names, and `Name` its
+inverse. `Names` lists every net and cell with its IR name, trace path
+and netlist name, for port checks and reports.
+
+| IR name | Netlist | |
+| --- | --- | --- |
+| `gen(3).q` | `\gen(3).q` | an object of the VHDL keeps its text |
+| `$add$q` | `$add$q` | generated: private to Yosys |
+| `u0.$add$q` | `$.u0.$add$q` | generated in an instance |
+| `a b` | `\a%20b` | blanks, control and non-ASCII bytes and `% \ " # = [ ]` |
+
+The top module is called like its entity, and other modules by their IR
+name. In BLIF, bit 2 of `q` is `q[2]` (`BitName`).
+
+## Attributes
+
+| Attribute | On | Value |
+| --- | --- | --- |
+| `src` | everything | `rtl/a.vhd:3.5-3.9`, joined with a bar |
+| `init` | a register's net | the power-up value |
+| `fsm_encoding` = `user` | a state register | Yosys must not encode it again |
+| `gohard.path` | nets, cells | the trace path of the object or of its process |
+| `gohard.type` | nets | the VHDL type |
+| `gohard.module`, `.unit`, `.kind` | modules | the IR name, the VHDL unit, black box or primitive |
+| `gohard.generic.*`, `gohard.generics` | modules | the generics and their order |
+| `gohard.init_from` | registers | `declaration` or `reset` (rtl-ir.md) |
+| `gohard.readN`, `gohard.writeN` | memories | the origin of a port |
+| `gohard.tri` | nets | a bus with tribufs |
+| `gohard.attr.*` | everything | an attribute whose name Yosys would take for its own |
+
+An attribute of the VHDL, such as `keep`, has its own name.
+
+Not in a netlist: the type table, aliases, notes other than state
+machines, and file hashes.
+
+## What changes on the way
+
+`Normalize` first makes a design that every format can hold. All tribufs
+of a net become one (`$pmux` for the data, `$reduce_or` for the enable);
+instances that drive a common bus must be flattened first. A read port
+that has to see the new data of a write port with **another clock** is an
+error: no netlist cell does that.
+
+BLIF needs `gates.Memories` and `gates.Split` (`internal/rtl/gates`):
+memories become registers (up to 65,536 bits, one write clock) and
+operators become gates of at most three inputs. Besides:
+
+* x and z constants become 0.
+* A register with an asynchronous reset or load is a `.subckt` of
+  Yosys's gate, such as `$_DFF_PN0_`, and BLIF cannot say its power-up
+  value: a comment gives it. ABC does not read those gates.
+* Tribufs are `.subckt $_TBUF_`. Properties become comments.
+
+## Checks
+
+`CheckJSON` checks a netlist against
+`internal/rtl/export/netlist.schema.json`, written from Yosys's `help
+write_json`, and then ports, directions and drivers. `CheckBLIF` checks
+the grammar, that models exist and fit, and that each net has one driver.
+Both are pure Go and run on every export in the tests, which also pin
+the examples in `internal/rtl/export/testdata`
+(`go test ./internal/rtl/export -run Golden -update`).
+
+What a netlist **does** is checked in two ways:
+
+* In every test run, random designs are written, read back and run on the
+  cycle evaluator against the original, under the
+  [agreement law](semantics.md#q6-the-agreement-law).
+* `go run ./tools/oracle --update rtl` runs the exports in Yosys's `sim`
+  and in Icarus Verilog with Yosys's `simlib.v` and records the result in
+  `testdata/rtl/oracle`. CI checks the hashes.
+
+The law needs known clocks. A register ignores a change of its clock from
+x, but a gate that chose 0 for that x sees an edge.
+
+Things the tools do that a reader of the recordings should know (Yosys
+0.72):
+
+* `sim` cannot run `$macc_v2`, `$tribuf` or clocked read ports, and never
+  returns if two write ports write one word at one edge. Yosys's own
+  passes rewrite those first; the Verilog route runs the cells as they
+  are.
+* `sim` gives a register with an asynchronous load the value of one step
+  ago, so every step is there twice.
+* `simlib.v` loads such a register only at the edge of ALOAD, not while
+  it is active, so that route holds the value still.
+* `simlib.v`'s `$mem_v2` returns the new word on some collisions that must
+  give the old one, a race in its own block, unless `SIMLIB_MEMDELAY` is
+  set.
+* What a latch keeps if its data changes in the instant it closes is a
+  hazard, and simulators differ. The random designs avoid it.
+
+## Equivalence
+
+`SBY` writes a SymbiYosys file that proves with ABC's `pdr` that one
+netlist refines another: where `Gold` is 0 or 1, `Gate` is the same, and
+where `Gold` is x, `Gate` may be anything. Yosys's `xprop` gives the x
+bits of `Gold`; unknown bits of `Gate` are free. With one clock a step is
+one clock edge; with several, latches or `MultiClock` it is one instant.
+Memories become registers, so it is for small ones.
+
+`testdata/rtl/oracle/equiv.txt` has the proofs for the examples against
+`yosys -m ghdl`, each with a fault that must fail, and the other way
+round. There `fsm` fails, rightly: GoHard gives the state register the
+reset value at power-up and GHDL leaves it x. `ice40.txt` has the proofs
+of the netlists `synth_ice40` makes.
+
+`EQY` writes the same check for EQY, with `nomatch` rules for state
+registers and `bind` for outputs that are also read inside (#94). It is
+**not tested**: EQY is not among the tools of this project.
+
+## iCE40
+
+`testdata/rtl/oracle/ice40.txt` records the examples from RTLIL alone
+through `synth_ice40`, `nextpnr-ice40 --seed 1 --threads 1` and
+`icepack`, with equal bytes in three runs, and how many mapped cells and
+nets on critical paths still have a `src` in the VHDL. For `ram` no cell
+has one: Yosys's memory passes drop it.

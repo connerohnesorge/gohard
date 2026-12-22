@@ -24,7 +24,8 @@ import (
 //
 // The rule is the agreement law (docs/semantics.md, Q6): where the
 // reference is 0, 1 or z the tool gives the same or x, and x is
-// counted. Only the last route can show a z. Any other value is a mismatch and is never recorded.
+// counted. Only the last route can show a z. Any other value is a
+// mismatch and is never recorded.
 //
 // A recording has a line per case with the hash of the exported files
 // and of the inputs and outputs. CI computes the hash again without any
@@ -84,6 +85,7 @@ var rtlRuns = []struct {
 	check  func(x *ctx, data []byte) []string
 }{
 	{"equiv", recordEquiv, checkEquiv},
+	{"ice40", recordICE40, checkICE40},
 }
 
 // hasRTL is false in the repositories of the oracle's own tests.

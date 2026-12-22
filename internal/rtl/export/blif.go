@@ -77,7 +77,7 @@ func plainRegs(d *rtl.Design) *rtl.Design {
 		n.Nets, n.Cells = slices.Clone(m.Nets), slices.Clone(m.Cells)
 		out.Modules[i] = &n
 		b := rtl.NewBuilder(&out, &n)
-		for k := range m.Cells {
+		for _, k := range gates.ByName(m) {
 			c := &m.Cells[k]
 			if c.Kind != rtl.Dff || c.Reg.Reset == rtl.ResetAsync ||
 				c.Reg.Reset == rtl.ResetLoad {

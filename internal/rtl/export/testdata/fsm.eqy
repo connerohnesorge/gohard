@@ -1,0 +1,22 @@
+# From gohard; not tested with EQY.
+[gold]
+ghdl --std=08 fsm.vhd -e fsm
+prep -flatten -top fsm
+memory_map
+
+[gate]
+read_rtlil gate.il
+prep -flatten -top fsm
+memory_map
+
+[match fsm]
+gold-nomatch state
+gate-nomatch state
+
+[strategy sat]
+use sat
+depth 5
+
+[strategy pdr]
+use sby
+engine abc pdr

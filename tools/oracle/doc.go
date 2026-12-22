@@ -107,6 +107,19 @@
 //     nvc-differs. Start a recording by creating the file empty. No
 //     hash: the source hash inside each recording makes it stale.
 //
+//   - rtl (#92): the netlists internal/rtl/export writes behave like
+//     the design. The reference is the cycle evaluator. Yosys's sim runs
+//     the RTLIL, JSON and BLIF of every cell kind, register, latch and
+//     memory shape and of random designs, and Icarus Verilog runs them
+//     with Yosys's simlib.v; testdata/rtl/oracle/<group>.txt has the
+//     bits compared and unknown. equiv.txt has SymbiYosys proofs that
+//     the examples of internal/rtl/testdata refine what yosys -m ghdl
+//     makes of the same VHDL, each with a fault that must fail.
+//     ice40.txt has their way to a bitstream. Every line has the hash of
+//     the exports, inputs and outputs, which the check computes again.
+//     It needs yosys (with ghdl), iverilog, sby, nextpnr-ice40 and
+//     icepack. No corpus.yaml hash.
+//
 // Several sections may feed one hash field (oracle_sha256 covers the
 // GHDL/NVC traces and the --disp-tree output): the
 // field is the hash over every golden file of every section that names

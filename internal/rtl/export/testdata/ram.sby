@@ -1,0 +1,111 @@
+[options]
+mode prove
+
+[engines]
+abc pdr
+
+[script]
+ghdl --std=08 ram.vhd -e ram
+hierarchy -check -top ram
+proc
+flatten
+memory_map
+opt_clean
+async2sync
+dffunmap
+xprop -formal -split-outputs -assume-def-inputs
+opt_clean
+rename ram gold
+design -stash gold
+read_rtlil gate.il
+hierarchy -check -top ram
+proc
+flatten
+memory_map
+opt_clean
+async2sync
+dffunmap
+setundef -undriven -anyseq
+opt_clean
+rename ram gate
+design -stash gate
+design -copy-from gold -as gold gold
+design -copy-from gate -as gate gate
+read_rtlil miter.il
+hierarchy -check -top miter
+flatten
+opt_clean
+
+[files]
+ram.vhd
+gate.il
+
+[file miter.il]
+autoidx 1
+module \miter
+  wire input 1 \clk
+  wire input 2 \we
+  wire width 4 input 3 \addr
+  wire width 8 input 4 \din
+  wire width 8 $gold$dout
+  wire width 8 $unknown$dout
+  wire width 8 $gate$dout
+  wire width 8 $xor$dout_y
+  wire width 8 $not$dout_y
+  wire width 8 $and$dout_y
+  wire $logic_not$dout_y
+  cell \gold \u_gold
+    connect \clk \clk
+    connect \we \we
+    connect \addr \addr
+    connect \din \din
+    connect \dout_d $gold$dout
+    connect \dout_x $unknown$dout
+  end
+  cell \gate \u_gate
+    connect \clk \clk
+    connect \we \we
+    connect \addr \addr
+    connect \din \din
+    connect \dout $gate$dout
+  end
+  cell $xor $xor$dout
+    parameter \A_SIGNED 0
+    parameter \A_WIDTH 8
+    parameter \B_SIGNED 0
+    parameter \B_WIDTH 8
+    parameter \Y_WIDTH 8
+    connect \A $gold$dout
+    connect \B $gate$dout
+    connect \Y $xor$dout_y
+  end
+  cell $not $not$dout
+    parameter \A_SIGNED 0
+    parameter \A_WIDTH 8
+    parameter \Y_WIDTH 8
+    connect \A $unknown$dout
+    connect \Y $not$dout_y
+  end
+  cell $and $and$dout
+    parameter \A_SIGNED 0
+    parameter \A_WIDTH 8
+    parameter \B_SIGNED 0
+    parameter \B_WIDTH 8
+    parameter \Y_WIDTH 8
+    connect \A $xor$dout_y
+    connect \B $not$dout_y
+    connect \Y $and$dout_y
+  end
+  cell $logic_not $logic_not$dout
+    parameter \A_SIGNED 0
+    parameter \A_WIDTH 8
+    parameter \Y_WIDTH 1
+    connect \A $and$dout_y
+    connect \Y $logic_not$dout_y
+  end
+  cell $assert \same.dout
+    connect \A $logic_not$dout_y
+    connect \EN 1'1
+  end
+end
+

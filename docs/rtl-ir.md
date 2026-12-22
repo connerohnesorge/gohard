@@ -272,6 +272,8 @@ path goes in the attribute `gohard.path`, never in `src`.
 
 ## Notes for exporters
 
+[export.md](export.md) describes the exporters.
+
 * The example RTLIL in `internal/rtl/testdata/*.il` shows the cell
   shapes. All cell types of the table pass Yosys 0.72
   `read_rtlil; check -assert`.

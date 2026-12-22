@@ -1,0 +1,7 @@
+# Recorded by go run ./tools/oracle --update rtl
+# yosys 0.72+post, nextpnr-ice40 0.11.1, seed 1, hx1k-tq144
+# design, sha256, cells with src, critical-path nets with src,
+# three equal runs, netlist written again
+counter 63f86a8a0f90aecf2f0a565eb3f78c2ce5ea99f5d1062fb266c339446a1eb003 9/11 5/7 same placed,PASS
+fsm fa939a4af84ade5fcd2536c6af673bec22829b20c4e02e1a8d4f8b5f0008f620 2/6 3/7 same placed,PASS
+ram 3ac333aa363fdd7081366e561b98d98e09264b6ed2183fa6705f31e7a2c93b18 0/36 1/6 same placed,PASS
