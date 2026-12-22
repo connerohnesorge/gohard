@@ -263,14 +263,13 @@ architecture sim of tb is
   type state_t is (idle, run, done);
   type ints_t is array (0 to 2) of integer;
   signal q  : std_logic_vector(3 downto 0) := "0000";
-  signal b  : std_logic := 'U';
+  signal b  : std_logic := 'U'; signal z : std_logic_vector(1 to 0);
   signal n  : integer := 0;
   signal st : state_t := idle;
   signal ok : boolean := false;
   signal t  : time := 0 ns;
   signal r  : real := 0.0;
   signal v  : ints_t := (0, 0, 0);
-  signal z  : std_logic_vector(1 to 0);
 begin
   process
   begin
