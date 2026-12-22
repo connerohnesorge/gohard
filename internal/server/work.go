@@ -31,6 +31,9 @@ type work struct {
 	edits  uint64
 	// sim marks simulation work (sim.go).
 	sim *simJob
+	// wave marks a request that waits for the waveform viewer
+	// (wave.go): it has no slice.
+	wave *waveWait
 }
 
 // runner is a Task with its result converted to the value the server

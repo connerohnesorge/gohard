@@ -309,6 +309,10 @@ func RunAction(e env.Env, o Options, jobs int, folder string, a Action,
 		if err := d.Deliver(Send{m}.Body()); err != nil {
 			return nil, err
 		}
+		// Only then may the next message shut the server down.
+		if err := d.Settle(); err != nil {
+			return nil, err
+		}
 		if diags && i == 2 {
 			got = diagnosticsResponse(published, uri)
 		}

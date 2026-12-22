@@ -229,6 +229,13 @@ type simRun struct {
 	diags []diag.Diagnostic
 	// asserts are the run's assert counts (nil: none recorded).
 	asserts *SimAsserts
+	// n numbers the runs of the session from 1. files, waves and snap
+	// are the trace (nil without one), what relates it to the source,
+	// and the text that ran: the values in the editor (wave.go).
+	n     uint64
+	files *trace.Files
+	waves *Waves
+	snap  *Snapshot
 }
 
 // Results of simulation work, handled by simFinished.
@@ -316,6 +323,7 @@ func (s *State) features() Features {
 	}
 	f.Set |= FeatureCodeLens | FeatureCodeActions | FeatureCommands
 	f.Commands = append(slices.Clone(f.Commands), SimCommands...)
+	f.Commands = append(f.Commands, WaveCommands...)
 	slices.Sort(f.Commands)
 	f.Commands = slices.Compact(f.Commands)
 	return f
@@ -468,6 +476,8 @@ func (s *State) simFinished(o *out, w work, res any) bool {
 		s.openWaveform(o, w, s.runs[r.tb])
 	case simPlan:
 		s.autoStart(o, r.benches)
+	case wavePick:
+		s.wavePicked(o, w, r)
 	default:
 		return false
 	}
@@ -487,13 +497,30 @@ func (s *State) simDone(o *out, w work, d simDone) {
 		}
 		return
 	}
+	run := s.recordRun(o, d)
+	switch {
+	case !w.isReq:
+	case d.open:
+		s.openWaveform(o, w, run)
+	default:
+		s.respond(o, w.reqID, rep)
+	}
+}
+
+// recordRun makes d the last run of its testbench: it writes the trace
+// and the repro file, publishes the diagnostics and updates the waveform
+// viewer.
+func (s *State) recordRun(o *out, d simDone) simRun {
+	rep := d.res.Report
 	seed := uint64(0)
 	if rep.Seed != nil {
 		seed = *rep.Seed
 	}
+	s.runCount++
 	run := simRun{seed: seed, deps: d.deps, uri: d.uri,
 		diags: d.res.Run, repro: repro.FileName(d.tb, seed),
-		asserts: rep.Asserts}
+		asserts: rep.Asserts, n: s.runCount, files: d.res.Trace,
+		waves: d.res.Waves, snap: s.snap}
 	if d.res.Write && s.root != "" {
 		var files trace.Files
 		if d.res.Trace != nil {
@@ -510,13 +537,14 @@ func (s *State) simDone(o *out, w work, d simDone) {
 		strconv.FormatUint(seed, 10)+"): "+rep.Status)
 	s.publishAll(o)
 	s.refreshLenses(o)
-	switch {
-	case !w.isReq:
-	case d.open:
-		s.openWaveform(o, w, run)
-	default:
-		s.respond(o, w.reqID, rep)
+	if s.cursor != nil && s.cursor.Testbench == d.tb {
+		s.refreshHints(o)
 	}
+	if s.wave.phase == waveOpen && s.wave.tb == d.tb && run.trace != "" {
+		// The viewer reads the new run.
+		s.exportWave(o, 0, d.tb, run, nil)
+	}
+	return run
 }
 
 // openWaveform exports the trace of run to FST and opens it (#36), in the

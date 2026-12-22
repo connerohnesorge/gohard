@@ -255,6 +255,7 @@ func Replay(s repro.Session, fsys env.FS, o Options, name string,
 	if len(proj.rereads) > 0 {
 		d.loadFiles = feedFiles(sim.Env(), proj.rereads)
 	}
+	d.wave.off = true
 	mark := -1
 	step := func() {
 		if mark >= 0 {
@@ -270,6 +271,10 @@ func Replay(s repro.Session, fsys env.FS, o Options, name string,
 		}
 		if err != nil {
 			return r, err
+		}
+		if in.wave != nil {
+			d.PushWave(*in.wave)
+			continue
 		}
 		step()
 		if in.reject != nil {

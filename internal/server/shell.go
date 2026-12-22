@@ -31,6 +31,9 @@ import (
 // is queued whole before the first step (P1). When the core is idle
 // Serve waits for input.
 //
+// What the waveform viewer sends (#76) is taken between steps in the
+// same way, and recorded too (Arrival.Wave).
+//
 // Every gohard.yaml read is passed to record too (Arrival.Config), so
 // a session that reloads its configuration replays byte for byte. A
 // frame the transport skips is logged on stderr; when it was a request
@@ -78,6 +81,11 @@ func Serve(ctx context.Context, e env.Env, o Options, jobs int,
 			return w
 		}
 	}
+	if record != nil {
+		d.wave.record = func(e WaveEvent) {
+			_ = record(Arrival{Step: d.Steps(), Wave: &e})
+		}
+	}
 	arrive := func(a Arrival) {
 		a.Step, a.Busy = d.Steps(), !d.Idle()
 		if record != nil {
@@ -94,15 +102,22 @@ func Serve(ctx context.Context, e env.Env, o Options, jobs int,
 	}
 	ended := false
 	for {
-		var wake <-chan time.Time
-		if !d.Idle() {
-			wake = ready
+		// While there is work the wake is always ready. Idle, the server
+		// also waits for the waveform viewer.
+		wake, idle := (<-chan time.Time)(ready), d.Idle()
+		if idle {
+			wake = d.Wake()
 		}
 		var err error
 		switch ev := conn.Next(wake, ctx.Done()); ev.Kind {
 		case jsonrpc2.EventDone:
 			return 0
 		case jsonrpc2.EventWake:
+			if idle {
+				d.Woke()
+				break
+			}
+			d.receive()
 			err = d.Step()
 		case jsonrpc2.EventClosed:
 			if !ended {
