@@ -876,6 +876,11 @@ func TestCursorFollow(t *testing.T) {
 	if r := stop(0, "1 ns"); r != (result{}) {
 		t.Errorf("without a run: %+v", r)
 	}
+	// Neither does one that removes the cursor and names a signal.
+	if e := c.command(server.CmdCursor, server.WaveArgs{Signal: "tb.b",
+		Follow: true}, nil); e != "" {
+		t.Error(e)
+	}
 	if _, err := c.sim.Env().FS.Stat(".gohard/traces"); err == nil {
 		t.Error("the cursor ran the testbench")
 	}

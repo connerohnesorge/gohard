@@ -172,7 +172,7 @@ func (s *State) waveCommand(cmd string, raw []json.RawMessage,
 	}
 	ident := func(v any) any { return v }
 	job := &simJob{tb: strings.ToLower(a.Testbench)}
-	follow := a.Follow && cmd == CmdCursor && a.Time != ""
+	follow := a.Follow && cmd == CmdCursor
 	if follow {
 		job = nil // it runs nothing
 	}
