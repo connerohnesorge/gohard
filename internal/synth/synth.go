@@ -54,6 +54,9 @@ type Options struct {
 	// Text returns the text of a file as it is on disk, for its hash in
 	// the IR; nil: as analyzed, which Strip may have changed.
 	Text func(path string) []byte
+	// Properties also lowers assertions and PSL directives, to property
+	// cells and the registers that watch them (property.go).
+	Properties bool
 }
 
 // DefaultSteps is the step budget of an elaboration.

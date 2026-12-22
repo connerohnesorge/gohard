@@ -52,6 +52,7 @@ type state struct {
 	vals   map[slot]eval.Value
 	keys   []slot // in order of first assignment
 	writes []memWrite
+	checks []check
 	// objs is the number of objects when the state was forked: later
 	// ones are local to it.
 	objs int
@@ -116,6 +117,13 @@ type proc struct {
 	at     []site // the statements being executed, innermost last
 	// wrote are the first assignments of each object.
 	wrote map[slot]write
+	// calls are the values of the PSL built-in calls (property.go).
+	calls map[*sema.Expr]eval.Value
+	// sens are the objects in the sensitivity list, nil if there is none
+	// or it says all.
+	sens map[int]bool
+	// quiet switches assertions off.
+	quiet bool
 	n     int
 }
 
@@ -155,6 +163,7 @@ func (p *proc) located(err error, n cst.Node) error {
 func (m *lowering) newProc(in *hier.Instance, path string,
 	file *sema.File,
 ) *proc {
+	m.vs.meta = false
 	p := &proc{values: m.vs, m: m, in: in, b: m.d.budget, path: path,
 		st: &state{}, wrote: map[slot]write{}}
 	p.frames = []*frame{{file: file, ret: -1, done: -1,
@@ -343,6 +352,10 @@ func (p *proc) join(conds []bit, ss []*state, def *state) error {
 	}
 	none := b1
 	for i, s := range ss {
+		for _, x := range s.checks {
+			x.cond = p.g.and(conds[i], x.cond)
+			p.st.checks = append(p.st.checks, x)
+		}
 		for _, w := range s.writes {
 			if w.cond = p.g.and(conds[i], w.cond); w.cond != b0 {
 				p.st.writes = append(p.st.writes, w)
@@ -351,6 +364,10 @@ func (p *proc) join(conds []bit, ss []*state, def *state) error {
 		none = p.g.and(none, p.g.not(conds[i]))
 	}
 	if def != nil {
+		for _, x := range def.checks {
+			x.cond = p.g.and(none, x.cond)
+			p.st.checks = append(p.st.checks, x)
+		}
 		for _, w := range def.writes {
 			if w.cond = p.g.and(none, w.cond); w.cond != b0 {
 				p.st.writes = append(p.st.writes, w)
@@ -498,7 +515,10 @@ func (p *proc) stmt(s *sema.SeqStmt) error {
 	}
 	p.n++
 	switch s.Kind {
-	case sema.SeqNull, sema.SeqAssert, sema.SeqReport:
+	case sema.SeqNull:
+		return nil
+	case sema.SeqAssert, sema.SeqReport:
+		p.assertion(s)
 		return nil
 	case sema.SeqVarAssign:
 		v, err := p.valueFor(s.Value, s.Target)

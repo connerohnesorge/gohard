@@ -25,6 +25,15 @@ import (
 func Replay(
 	t *trace.Trace, dut string, p *cycle.Program, a *rtl.Agreement,
 ) error {
+	return ReplaySteps(t, dut, p, a, nil)
+}
+
+// ReplaySteps is Replay that also calls after, if not nil, with the
+// settled machine of each time step.
+func ReplaySteps(
+	t *trace.Trace, dut string, p *cycle.Program, a *rtl.Agreement,
+	after func(at trace.Time, m *cycle.Machine),
+) error {
 	f, d := p.Module(), p.Design()
 	parts := map[int]part{} // by trace signal
 	for i := range f.Nets {
@@ -76,6 +85,9 @@ func Replay(
 		}
 		if err := m.Settle(); err != nil {
 			return err
+		}
+		if after != nil {
+			after(step.Time, m)
 		}
 		for s := range t.Signals {
 			v, ok := now[s]

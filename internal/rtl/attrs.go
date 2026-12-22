@@ -1,0 +1,36 @@
+package rtl
+
+// The annotations that connect the properties of a design with the
+// formal model (internal/formal/model). They change nothing for anyone
+// else.
+const (
+	// AttrMonitor is on the net of a register that watches a property.
+	// It keeps its power-up value until the reset of the design is over.
+	AttrMonitor = "gohard.monitor"
+	// AttrSample is on the net of a register that holds the value which
+	// its D had at the last clock edge. Before the first edge it is the
+	// value that D had at the start.
+	AttrSample = "gohard.sample"
+	// AttrAlive is on a net that is 1 for ever, from some step on, on a
+	// run that violates a liveness property. The net has the name of the
+	// property with AliveSuffix.
+	AttrAlive = "gohard.alive"
+	// AttrRestrict is on an Assume that does not apply when its module
+	// is used inside another design.
+	AttrRestrict = "gohard.restrict"
+	// AttrSafety is on a property of which the cell is only the part
+	// that fails at a clock edge; the value is why the rest is missing.
+	AttrSafety = "gohard.safety"
+	// AttrMessage and AttrSeverity are the report text and the severity
+	// of a property, and AttrPSL is on those that are PSL directives.
+	AttrMessage  = "gohard.message"
+	AttrSeverity = "gohard.severity"
+	AttrPSL      = "gohard.psl"
+)
+
+// AliveSuffix ends the name of a net with AttrAlive.
+const AliveSuffix = "$alive"
+
+// NoteUnchecked is the Kind of a Note about a property in the source
+// that the design does not have; its attribute AttrSafety says why.
+const NoteUnchecked = "unchecked"

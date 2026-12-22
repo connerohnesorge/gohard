@@ -3,6 +3,7 @@ package model
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/formal/ts"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
@@ -392,6 +393,7 @@ func (b *builder) cycle(p plan) (*Model, error) {
 	b.out.Encoding, b.out.Clock = Cycle, s.Inputs[p.clock].Name
 	started := b.reset(p.resets, []ts.Node{s.Bool(true)})
 	low := b.set(b.in, clock, s.Bool(false))
+	b.presample(low)
 	f := b.start(low)
 	if len(p.pulses) > 0 && b.o.Reset != ResetOnce {
 		in := low
@@ -418,6 +420,32 @@ func (b *builder) cycle(p plan) (*Model, error) {
 	}
 	b.finish(end, started)
 	return b.out, nil
+}
+
+// presample gives the samples the values that they have in the first
+// step: the inputs have their first values from the start, so those are
+// the operands' before the first edge.
+func (b *builder) presample(in []ts.Node) {
+	if !b.samples {
+		return
+	}
+	s := b.s
+	first := b.state("$first", "1", nil, 0)
+	s.SetNext(first, s.Bool(false))
+	f := b.start(in)
+	begin := slices.Clone(b.regs)
+	for i, e := range b.elems {
+		if e.sample {
+			begin[i] = s.Ite(first, b.sampled(f, i), b.regs[i])
+		}
+	}
+	b.begin = begin
+}
+
+// sampled returns the D operand of a register.
+func (b *builder) sampled(f *frame, i int) ts.Node {
+	id := b.elems[i].cell
+	return f.sig(b.m.Cell(id).Reg.D, id, "d")
 }
 
 // after returns the state of a settled frame with other inputs.
@@ -465,6 +493,7 @@ func (b *builder) instant(p plan) *Model {
 	// level is none.
 	first := b.state("$first", "1", nil, 0)
 	s.SetNext(first, s.Bool(false))
+	b.first = first
 	end, edges := b.settle(prev, s.Not(first), f)
 	for i, n := range prev.levels {
 		s.SetNext(n, end.level(i))
@@ -487,14 +516,14 @@ func (b *builder) instant(p plan) *Model {
 			})
 		}
 	}
-	if len(b.o.Live) == 0 {
-		s.Fairness = nil
-	}
 	if len(free) == 0 {
 		free = []ts.Node{s.Bool(true)}
 	}
 	started := b.reset(p.resets, free)
 	b.properties(end, started, false)
+	if len(s.Justice) == 0 {
+		s.Fairness = nil
+	}
 	b.finish(end, started)
 	return b.out
 }
@@ -539,8 +568,12 @@ func (b *builder) ports(i int, f func(name string, x rtl.Sig)) {
 // f is the design after the clock edge of the step.
 func (b *builder) properties(f *frame, started ts.Node, edge bool) {
 	s := b.s
+	live := b.justice(f)
 	add := func(p Prop, bad ts.Node) {
-		p.Edge = edge
+		p.Edge, p.Live = edge, -1
+		if i, ok := live[p.Name]; ok && p.Kind == rtl.Assert {
+			p.Live = i
+		}
 		b.out.PropInfo = append(b.out.PropInfo, p)
 		s.Props = append(s.Props, ts.Prop{
 			Name: p.Name, Cover: p.Kind == rtl.Cover,
@@ -550,8 +583,9 @@ func (b *builder) properties(f *frame, started ts.Node, edge bool) {
 	for _, id := range b.props {
 		c := b.m.Cell(id)
 		en, a := f.sig(c.S, id, "s"), f.sig(c.A, id, "a")
-		p := Prop{Name: c.Name, Kind: rtl.Assert, Srcs: c.Srcs}
-		_, restrict := c.Attr(AttrRestrict)
+		p := Prop{Name: c.Name, Kind: rtl.Assert, Srcs: c.Srcs,
+			Meta: c.Meta}
+		_, restrict := c.Attr(rtl.AttrRestrict)
 		switch top := b.outer[c.Name]; {
 		case c.Kind == rtl.Cover:
 			p.Kind = rtl.Cover
@@ -577,13 +611,6 @@ func (b *builder) properties(f *frame, started ts.Node, edge bool) {
 			Name: n.Name + ".drivers", Kind: rtl.Assert, Srcs: n.Srcs,
 		}, conflict)
 	}
-	for _, l := range b.o.Live {
-		net := b.m.FindNet(l.Net)
-		s.Justice = append(s.Justice, ts.Named{
-			Name: l.Name, Node: f.sig(b.m.Sig(net), 0, ""),
-			Srcs: b.m.Net(net).Srcs,
-		})
-	}
 	for _, name := range b.o.Watch {
 		if net := b.m.FindNet(name); net != 0 {
 			s.Outputs = append(s.Outputs, ts.Named{
@@ -593,7 +620,7 @@ func (b *builder) properties(f *frame, started ts.Node, edge bool) {
 	}
 	if len(b.unsettled) > 0 {
 		b.out.PropInfo = append(b.out.PropInfo, Prop{
-			Name: "$settles", Kind: rtl.Assert, Settles: true,
+			Name: "$settles", Kind: rtl.Assert, Settles: true, Live: -1,
 		})
 		s.Props = append(s.Props, ts.Prop{
 			Name: "$settles", Bad: s.OrAll(b.unsettled...),
@@ -605,11 +632,33 @@ func (b *builder) properties(f *frame, started ts.Node, edge bool) {
 	})
 }
 
+// justice adds the conditions of infinite counterexamples and returns
+// their indices by the name of the property.
+func (b *builder) justice(f *frame) map[string]int {
+	out := map[string]int{}
+	for i := 1; i < len(b.m.Nets); i++ {
+		n := &b.m.Nets[i]
+		if _, ok := n.Attr(rtl.AttrAlive); !ok {
+			continue
+		}
+		name := strings.TrimSuffix(n.Name, rtl.AliveSuffix)
+		out[name] = len(b.s.Justice)
+		b.s.Justice = append(b.s.Justice, ts.Named{
+			Name: name, Srcs: n.Srcs,
+			Node: f.sig(b.m.Sig(rtl.NetID(i)), 0, ""),
+		})
+	}
+	return out
+}
+
 // finish makes the state of f the next state.
 func (b *builder) finish(f *frame, started ts.Node) {
 	s := b.s
 	for i, e := range b.elems {
 		n := f.elem[i]
+		if e.sample && b.first != 0 {
+			n = s.Ite(b.first, b.sampled(f, i), n)
+		}
 		if e.restart && e.init.Defined() {
 			n = s.Ite(started, n, s.Const(e.init))
 		}

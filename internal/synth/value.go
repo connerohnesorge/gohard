@@ -58,6 +58,9 @@ type values struct {
 	parts []part
 	pidx  map[part2]int
 	key   []byte
+	// meta is set when an expression asks whether a signal is U, X, Z,
+	// W or -: the answer here is no, whatever a simulation says.
+	meta bool
 }
 
 type part2 struct {

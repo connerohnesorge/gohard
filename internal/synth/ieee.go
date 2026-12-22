@@ -221,6 +221,7 @@ func (c *ieeeCall) logic1164() (eval.Value, bool, error) {
 		return c.vec(y, oneTo(n))
 	case "is_x":
 		_, meta := clean(x)
+		c.vs.meta = c.vs.meta || !meta
 		return c.one(boolBit(meta))
 	case "??":
 		return c.one(norm(x[0]))
@@ -338,6 +339,7 @@ func (c *ieeeCall) numeric() (eval.Value, bool, error) {
 		return no, false, nil // of the std_logic_1164 function
 	case "is_x":
 		_, meta := clean(c.bits(0))
+		c.vs.meta = c.vs.meta || !meta
 		return c.one(boolBit(meta))
 	case "std_match", "?=", "?/=":
 		if c.kinds != "uu" && c.kinds != "ss" && c.kinds != "vv" &&

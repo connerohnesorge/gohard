@@ -280,7 +280,7 @@ func (c *comparison) add(x, y eval.Value) error {
 	if pok && qok {
 		// A signal is never equal to a metavalue in hardware.
 		if xk == 0 && !p.known() || yk == 0 && !q.known() {
-			c.differ = true
+			c.differ, c.vs.meta = true, true
 		}
 		c.a, c.b = append(c.a, p), append(c.b, q)
 		return nil

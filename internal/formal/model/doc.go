@@ -51,7 +51,7 @@
 // The inputs that reset registers are found and are active in the first
 // step, or, in the Instant encoding, until every clock had an edge.
 // Assertions and covers do not count before that, and the registers of
-// Options.Restart keep their power-up value: monitors begin when the
-// reset ends. Afterwards the resets are free inputs (Reset). A reset
+// monitors (rtl.AttrMonitor) keep their power-up value: they begin when
+// the reset ends. Afterwards the resets are free inputs (Reset). A reset
 // that an assumption reads is left to that assumption.
 package model

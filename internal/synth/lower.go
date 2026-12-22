@@ -9,6 +9,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/elab"
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
+	"github.com/connerohnesorge/gohard/v2/internal/elab/psl"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
@@ -30,8 +31,10 @@ type lowering struct {
 	// registers names the arrays that are no memory, wanted those a
 	// restart adds.
 	registers map[string]bool
-	wanted    bool
-	failed    bool
+	// keep are nets that are read by nothing but still wanted.
+	keep   []rtl.NetID
+	wanted bool
+	failed bool
 }
 
 type domain struct {
@@ -247,9 +250,18 @@ func (m *lowering) process(ep *elab.Proc, by int) {
 	at := site{ep.File, ep.Stmt.Node}
 	m.g.Scope, m.g.Hint = path, path
 	defer func() { m.g.Scope, m.g.Hint = "", "" }()
+	if psl.IsDirective(ep.Stmt.Node) {
+		if m.d.o.Properties {
+			m.directive(ep, p)
+		}
+		return
+	}
 	ss := ep.Stmt.Seq
 	if ep.Stmt.Kind == sema.StmtProcess {
 		if idle(ss) {
+			if m.d.o.Properties {
+				m.passive(ep, p)
+			}
 			return
 		}
 		if err := p.declare(ep.Stmt.Region); err != nil {
@@ -278,7 +290,9 @@ func (m *lowering) process(ep *elab.Proc, by int) {
 	}
 	if err := p.finish(by); err != nil {
 		m.report(err, at)
+		return
 	}
+	m.finishChecks(ep, p)
 }
 
 func (p *proc) body(ep *elab.Proc, ss []*sema.SeqStmt) error {

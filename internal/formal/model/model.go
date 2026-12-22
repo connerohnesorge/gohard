@@ -44,11 +44,6 @@ type Options struct {
 	KeepInit bool
 	Reset    Reset
 	Clocking Clocking
-	// Restart are the registers of monitors, by the net they drive.
-	Restart []string
-	// Live are liveness properties. Net is a bit that is 1 for ever on
-	// a counterexample from some step on.
-	Live []Live
 	// Watch are nets that become outputs of the system: their values in
 	// the state the properties are read in.
 	Watch []string
@@ -58,18 +53,11 @@ type Options struct {
 	Limit, MemBits int
 }
 
-// Live is a liveness property.
-type Live struct{ Name, Net string }
-
 // The defaults of Options.
 const (
 	DefaultLimit   = 1 << 22
 	DefaultMemBits = 1 << 16
 )
-
-// AttrRestrict on an assume cell makes it a PSL restrict: it does not
-// apply when its module is used inside another design.
-const AttrRestrict = "gohard.restrict"
 
 // Prop describes the property of System.Props with the same index.
 type Prop struct {
@@ -85,6 +73,10 @@ type Prop struct {
 	// Settles: it says that registers which clock or reset each other
 	// in a loop come to rest. Unless it is proved no other property is.
 	Settles bool
+	// Live is the index in System.Justice of the infinite violations of
+	// an assertion, -1 if it has none. Unless both are proved it is not.
+	Live int
+	Meta rtl.Meta // of the cell
 }
 
 // ResetInput is a reset that was found.
@@ -189,6 +181,7 @@ type element struct {
 	dom     int
 	init    rtl.Const // with x where it is free
 	restart bool
+	sample  bool // rtl.AttrSample
 }
 
 // domain is one edge of one clock bit; -1 is a constant clock.
@@ -224,9 +217,15 @@ type builder struct {
 
 	capped    bool // see plan
 	unsettled []ts.Node
+	// samples: there are elements with sample. first is 1 in the first
+	// step, if the encoding has a use for it.
+	samples bool
+	first   ts.Node
 
-	// in, regs, hold and words are the inputs and states.
+	// in, regs, hold and words are the inputs and states. begin is regs
+	// except that a sample has its first value in the first step.
 	in, regs, hold []ts.Node
+	begin          []ts.Node
 	words          [][]ts.Node
 }
 
@@ -366,7 +365,9 @@ func (b *builder) drivers() {
 }
 
 func (b *builder) element(e element) {
-	e.restart = slices.Contains(b.o.Restart, b.m.Nets[e.net].Name)
+	_, e.restart = b.m.Nets[e.net].Attr(rtl.AttrMonitor)
+	_, e.sample = b.m.Nets[e.net].Attr(rtl.AttrSample)
+	b.samples = b.samples || e.sample && e.read < 0
 	b.drv[e.net] = driver{kind: byElem, idx: len(b.elems), loop: -1}
 	b.elems = append(b.elems, e)
 }
@@ -472,6 +473,7 @@ func (b *builder) variables() {
 		n := m.Net(e.net)
 		b.regs = append(b.regs, b.state(n.Name, e.init, n.Srcs, e.net))
 	}
+	b.begin = b.regs
 	for _, id := range b.latches {
 		r, n := m.Cell(id).Reg, m.Net(m.Cell(id).Y)
 		b.hold = append(b.hold, b.state(n.Name,
@@ -539,5 +541,5 @@ func (b *builder) constant(c rtl.Const, id rtl.CellID,
 
 // start returns the frame of the present states with inputs in.
 func (b *builder) start(in []ts.Node) *frame {
-	return b.frame(in, b.regs, b.hold, b.words)
+	return b.frame(in, b.begin, b.hold, b.words)
 }

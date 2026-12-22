@@ -528,7 +528,7 @@ func (d *design) module(in *hier.Instance) *unit {
 				dir: o.dir, width: o.width, shape: o.shape})
 		}
 		if !u.failed {
-			var keep []rtl.NetID
+			keep := m.keep
 			for _, id := range m.order {
 				keep = append(keep, m.objs[id].net)
 			}

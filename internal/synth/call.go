@@ -166,6 +166,10 @@ func (p *proc) Index(_ *eval.Budget, a eval.Value, idx []eval.Value,
 func (p *proc) Lower(ev *sema.Evaluator, e *sema.Expr, b *eval.Budget,
 ) (eval.Expr, bool, error) {
 	switch e.Kind {
+	case sema.ExprUnknown:
+		if v, ok := p.calls[e]; ok {
+			return &eval.Const{V: v}, true, nil
+		}
 	case sema.ExprName:
 		if e.Decl == nil {
 			return nil, true, errors.New("an external name")
