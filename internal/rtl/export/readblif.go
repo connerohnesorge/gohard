@@ -13,6 +13,10 @@ import (
 // maxCover bounds the inputs of a .names: its table has 2^n bits.
 const maxCover = 16
 
+// maxTables bounds the entries of all tables that one file may fill or
+// visit (P7).
+const maxTables = 1 << 27
+
 // ReadBLIF reads BLIF with .names, .latch, .subckt, .gate, .blackbox
 // and Yosys's .param, .attr and .cname. Names of the form q[0] to q[n]
 // become one wire q. A .names becomes a $lut. Everything else is an
@@ -55,6 +59,8 @@ type blifReader struct {
 	// state is what continuation lines belong to: 'n' the cover of a
 	// .names, 'c' the last cell, 0 nothing.
 	state byte
+	// work counts towards maxTables.
+	work int
 }
 
 // blifModel collects a model by bit names; finish makes the wires.
@@ -148,6 +154,9 @@ func (r *blifReader) line(s string) error {
 		}
 		r.use(args...)
 		n := len(args) - 1
+		if r.work += 1 << n; r.work > maxTables {
+			return errors.New("the tables are too large")
+		}
 		c := blifCell{in: n, table: make([]byte, 1<<n)}
 		c.c.Type, c.c.ID = "$lut", "$names$"+itoa(len(r.m.cells))
 		for i, a := range args[:n] {
@@ -244,6 +253,9 @@ func (r *blifReader) cover(f []string) error {
 		c.phase = out[0]
 	} else if c.phase != out[0] {
 		return errors.New("a table with both 0 and 1 outputs")
+	}
+	if r.work += len(c.table); r.work > maxTables {
+		return errors.New("the tables are too large")
 	}
 	mask, want := 0, 0
 	for i := range len(in) {

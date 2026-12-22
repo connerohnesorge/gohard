@@ -268,6 +268,11 @@ func TestCheckBLIFFinds(t *testing.T) {
 			t.Errorf("%q: got %q, want %q", c.body, got, c.want)
 		}
 	}
+	wide := ".names" + strings.Repeat(" a", 16) + " y\n"
+	_, err := export.ReadBLIF([]byte(head + strings.Repeat(wide, 3000)))
+	if err == nil || !strings.Contains(err.Error(), "too large") {
+		t.Errorf("3000 tables of 65536 entries: %v", err)
+	}
 	if p := export.CheckBLIF([]byte(".names a\n")); len(p) != 1 {
 		t.Errorf("a command outside a model: %v", p)
 	}
@@ -470,4 +475,46 @@ func FuzzReadJSON(f *testing.F) {
 func FuzzReadBLIF(f *testing.F) {
 	seeds(f, "blif")
 	fuzzRead(f, export.ReadBLIF)
+}
+
+// TestGHDL reads the netlists GHDL makes of the examples, as Yosys 0.72
+// writes them:
+//
+//	yosys -m ghdl -p "ghdl --std=08 X.vhd -e X; memory_collect;
+//	    write_rtlil X.ghdl.il"
+//
+// GoHard's design must refine them, and a changed one must not.
+func TestGHDL(t *testing.T) {
+	for _, name := range examples {
+		b, err := os.ReadFile("testdata/" + name + ".ghdl.il")
+		fatal(t, err)
+		n, err := export.ReadRTLIL(b)
+		fatal(t, err)
+		gold, err := n.Design(name, export.ReadOptions{})
+		fatal(t, err)
+		gate, _ := example(t, name)
+		bits := 0
+		for seed := range uint64(20) {
+			n, unknown, err := rtltest.Refines(gold, gate, seed, 200)
+			if err != nil || unknown > 0 {
+				t.Fatalf("%s: seed %d: %d unknown, %v", name, seed,
+					unknown, err)
+			}
+			bits += n
+		}
+		if bits < 1000 {
+			t.Errorf("%s: only %d bits compared", name, bits)
+		}
+	}
+	b, err := os.ReadFile("testdata/counter.ghdl.il")
+	fatal(t, err)
+	bad := bytes.Replace(b, []byte("4'0001"), []byte("4'0011"), 1)
+	n, err := export.ReadRTLIL(bad)
+	fatal(t, err)
+	gold, err := n.Design("counter", export.ReadOptions{})
+	fatal(t, err)
+	gate, _ := example(t, "counter")
+	if _, _, err := rtltest.Refines(gold, gate, 1, 200); err == nil {
+		t.Error("a counter by 3 is refined by one by 1")
+	}
 }
