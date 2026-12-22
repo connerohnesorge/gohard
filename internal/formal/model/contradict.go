@@ -1,6 +1,7 @@
 package model
 
 import (
+	"fmt"
 	"math"
 	"math/bits"
 	"slices"
@@ -38,7 +39,13 @@ type keeper struct {
 	// rst is a reset without a clock, on the same in bits, and gate one
 	// that an enable gates, or else False.
 	rst, gate ts.Node
-	on        aig.Lit
+	on, gated aig.Lit
+	// read says that it is the register of a read port. What it reads may
+	// be anything: loads is when it does, and next is empty.
+	read  bool
+	loads aig.Lit
+	// own says that rst is the input asked about, at the right level.
+	own bool
 }
 
 // source is an input bit, or a bit of a register that has its value or
@@ -76,15 +83,29 @@ func (b *builder) keepers(f *frame) (*constants, []keeper,
 ) {
 	s := *b.s
 	var ks []keeper
-	var nexts []ts.Node
+	var nexts []ts.Node // when it reads for a read port
 	add := func(node, next, rst, gate ts.Node) {
 		ks = append(ks, keeper{node: node, rst: rst, gate: gate})
 		nexts = append(nexts, next)
 	}
-	no := b.s.Bool(false)
+	no, yes := b.s.Bool(false), b.s.Bool(true)
 	for i := range b.elems {
 		e := &b.elems[i]
-		if e.read >= 0 || b.m.Watches(b.m.Cell(e.cell).Y) {
+		if e.read >= 0 {
+			r := &b.m.Cell(e.cell).Mem.Reads[e.read]
+			n := fmt.Sprintf("read%d.", e.read)
+			rst, en := no, yes
+			if len(r.Rst) > 0 {
+				rst = f.sig(r.Rst, e.cell, n+"rst")
+			}
+			if len(r.En) > 0 {
+				en = f.sig(r.En, e.cell, n+"en")
+			}
+			add(b.regs[i], b.s.And(en, b.s.Not(rst)), rst, no)
+			ks[len(ks)-1].read = true
+			continue
+		}
+		if b.m.Watches(b.m.Cell(e.cell).Y) {
 			continue
 		}
 		rst, gate := no, no
@@ -130,7 +151,7 @@ func (b *builder) keepers(f *frame) (*constants, []keeper,
 	s.Props, s.Outputs, s.Constraints = nil, nil, types
 	s.Justice, s.Fairness = nil, nil
 	for i := range ks {
-		for _, n := range []ts.Node{ks[i].rst, nexts[i]} {
+		for _, n := range []ts.Node{ks[i].rst, ks[i].gate, nexts[i]} {
 			s.Outputs = append(s.Outputs, ts.Named{Name: "$", Node: n})
 		}
 	}
@@ -151,8 +172,10 @@ func (b *builder) keepers(f *frame) (*constants, []keeper,
 		return ls
 	}
 	for i := range ks {
-		ks[i].on = take(1)[0]
-		ks[i].next = take(s.Width(nexts[i]))
+		ks[i].on, ks[i].gated = take(1)[0], take(1)[0]
+		if ks[i].next = take(s.Width(nexts[i])); ks[i].read {
+			ks[i].loads, ks[i].next = ks[i].next[0], nil
+		}
 	}
 	at := map[ts.Node][]aig.Lit{}
 	ins, regs := map[ts.Node][]int{}, map[ts.Node][]int{}
@@ -200,26 +223,52 @@ func (b *builder) agrees(c *constants, ks []keeper,
 				return 0, false
 			}
 			if on == always && off != always {
-				deep = max(deep, depth)
+				deep, sure = max(deep, depth), sure || q.read
 			}
-			if b.dependsOn(q.rst, in, x.node) {
+			if k == 0 {
+				q.own = on == always && off == never
+			}
+			if q.read {
+				// It gets a constant or nothing if it never loads.
+				with := c.value(q.loads, x.lit, high)
+				without := c.value(q.loads, x.lit, !high)
+				other = other || off != never && on != always &&
+					(without == never || without == unknown) && with != never
+				continue
+			}
+			if q.own || on == always && off == never {
 				continue // it is in the other branch of that reset
 			}
-			with := c.differs(q.next, x.lit, high)
-			without := c.differs(q.next, x.lit, !high)
-			if with != sat.Unsat && without != sat.Sat {
+			// While an own reset is active it does not load.
+			free := q.on.Not()
+			if q.on != 0 && c.contradicts(q.next, x.lit, high, free) {
 				return 0, false
 			}
-			if with == sat.Unsat && without == sat.Sat {
-				sure, deep = true, max(deep, depth)
+			if !c.reads(q.on, from[0].lit) && !c.reads(q.on, x.lit) {
+				if c.contradicts(q.next, x.lit, high) {
+					return 0, false
+				}
+				if c.differs(q.next, x.lit, high) == sat.Unsat &&
+					c.differs(q.next, x.lit, !high) == sat.Sat {
+					sure, deep = true, max(deep, depth)
+				}
 			}
-			if gate := b.dependsOn(q.gate, in, x.node); gate || !sure {
-				with = c.loads(q.next, at[q.node], x.lit, high)
-				without = c.loads(q.next, at[q.node], x.lit, !high)
+			if gate := c.reads(q.gated, from[0].lit) ||
+				c.reads(q.gated, x.lit); gate || !sure {
+				was := at[q.node]
+				with := c.loads(q.next, was, x.lit, high)
+				without := c.loads(q.next, was, x.lit, !high)
 				if gate && with == sat.Unsat && without == sat.Sat {
 					gated, deep = true, max(deep, depth)
 				}
-				other = other || without != sat.Sat && with != sat.Unsat
+				for j := range q.next {
+					if other {
+						break
+					}
+					l, w := q.next[j:j+1], was[j:j+1]
+					other = c.loads(l, w, x.lit, !high) != sat.Sat &&
+						c.loads(l, w, x.lit, high) != sat.Unsat
+				}
 			}
 			if depth == maxDepth {
 				continue
@@ -244,13 +293,41 @@ func (b *builder) agrees(c *constants, ks []keeper,
 	return deep, sure || gated && !other
 }
 
-// dependsOn reports whether n reads one of two inputs or states.
-func (b *builder) dependsOn(n ts.Node, x, y ts.Node) bool {
-	found := false
-	b.s.Leaves(func(v *ts.Var, _ bool) {
-		found = found || v.Node == x || v.Node == y
-	}, n)
-	return found
+// contradicts reports whether some bit of next is a constant while x
+// has the other level than the one that resets, and not always while it
+// has that, all of it if the literals in also are 1. A part of a register
+// is one, like a field of a record.
+func (c *constants) contradicts(next []aig.Lit, x aig.Lit, high bool,
+	also ...aig.Lit,
+) bool {
+	for i := range next {
+		l := next[i : i+1]
+		if c.differs(l, x, !high, also...) != sat.Sat &&
+			c.differs(l, x, high, also...) != sat.Unsat {
+			return true
+		}
+	}
+	return false
+}
+
+// reads reports whether l depends on x, an input or a latch.
+func (c *constants) reads(l, x aig.Lit) bool {
+	seen := map[int]bool{}
+	todo := []int{l.Node()}
+	for len(todo) > 0 {
+		n := todo[len(todo)-1]
+		todo = todo[:len(todo)-1]
+		if n == x.Node() {
+			return true
+		}
+		if seen[n] || !c.g.IsAnd(n) {
+			continue
+		}
+		seen[n] = true
+		p, q := c.g.Fanins(n)
+		todo = append(todo, p.Node(), q.Node())
+	}
+	return false
 }
 
 // constants asks which literals have one value whatever the inputs and
@@ -340,27 +417,48 @@ func (c *constants) redraw(sim *run, at func(n int) uint64) bool {
 }
 
 // differs reports whether some of ls has both values while on, for which
-// force was called, has the level: Unsat says that all are constant.
-func (c *constants) differs(ls []aig.Lit, on aig.Lit, level bool) sat.Status {
+// force was called, has the level and all of also are 1: Unsat says that
+// all are constant.
+func (c *constants) differs(ls []aig.Lit, on aig.Lit, level bool,
+	also ...aig.Lit,
+) sat.Status {
 	at := 0
 	if level {
 		at = 1
 	}
+	assume := []sat.Lit{c.lit(on) ^ sat.Lit(1-at)}
+	for _, l := range also {
+		assume = append(assume, c.lit(l))
+	}
+	lanes, some := make([]uint64, len(c.sims[at])), uint64(0)
+	for i, sim := range c.sims[at] {
+		lanes[i] = sim.ok
+		for _, l := range also {
+			lanes[i] &= sim.Value(l)
+		}
+		some |= lanes[i]
+	}
+	if some == 0 {
+		// No random state is one of those, but others may be.
+		for _, l := range ls {
+			c.lit(l)
+		}
+		if st := c.s.Solve(assume...); st != sat.Sat {
+			return st
+		}
+	}
 	var differ []sat.Lit
 	for _, l := range ls {
 		var seen [2]bool
-		for _, sim := range c.sims[at] {
-			seen[0] = seen[0] || sim.ok&^sim.Value(l) != 0
-			seen[1] = seen[1] || sim.ok&sim.Value(l) != 0
+		for i, sim := range c.sims[at] {
+			seen[0] = seen[0] || lanes[i]&^sim.Value(l) != 0
+			seen[1] = seen[1] || lanes[i]&sim.Value(l) != 0
 		}
 		if seen[0] && seen[1] {
 			return sat.Sat
 		}
-		if !seen[0] && !seen[1] {
-			return sat.Unknown // no state was legal
-		}
 		v := 0
-		if seen[1] {
+		if seen[1] || some == 0 && c.s.Value(c.peek(l)) {
 			v = 1
 		}
 		if n := l.Node(); n != 0 {
@@ -369,7 +467,7 @@ func (c *constants) differs(ls []aig.Lit, on aig.Lit, level bool) sat.Status {
 	}
 	any := sat.MkLit(c.s.NewVar(), false)
 	c.s.AddClause(append(differ, any.Not())...)
-	return c.s.Solve(any, c.lit(on)^sat.Lit(1-at))
+	return c.s.Solve(append([]sat.Lit{any}, assume...)...)
 }
 
 // loads returns Unsat if next, which a register with the state was has
@@ -400,25 +498,37 @@ func (c *constants) loads(next, was []aig.Lit, on aig.Lit, level bool,
 			found = true
 		}
 	}
-	if !found {
-		// It keeps its value, as far as the simulation shows.
-		return sat.Sat
-	}
-	// Some bit is not that of the constant, and some not the old one.
-	other := []sat.Lit{sat.MkLit(c.s.NewVar(), true)}
+	// Some bit is not the old one, and some not that of the constant.
 	moved := []sat.Lit{sat.MkLit(c.s.NewVar(), true)}
 	for i := range next {
 		n, w := c.lit(next[i]), c.lit(was[i])
-		other = append(other, n^sat.Lit(val[i]))
 		d := sat.MkLit(c.s.NewVar(), false) // only if n and w differ
 		c.s.AddClause(d.Not(), n, w)
 		c.s.AddClause(d.Not(), n.Not(), w.Not())
 		moved = append(moved, d)
 	}
-	c.s.AddClause(other...)
 	c.s.AddClause(moved...)
-	return c.s.Solve(other[0].Not(), moved[0].Not(),
-		c.lit(on)^sat.Lit(1-at))
+	assume := c.lit(on) ^ sat.Lit(1-at)
+	if !found {
+		// The enable may be one that no random state has.
+		switch c.s.Solve(moved[0].Not(), assume) {
+		case sat.Unsat:
+			return sat.Sat // it keeps its value
+		case sat.Unknown:
+			return sat.Unknown
+		}
+		for i := range next {
+			if c.s.Value(c.peek(next[i])) {
+				val[i] = 1
+			}
+		}
+	}
+	other := []sat.Lit{sat.MkLit(c.s.NewVar(), true)}
+	for i := range next {
+		other = append(other, c.lit(next[i])^sat.Lit(val[i]))
+	}
+	c.s.AddClause(other...)
+	return c.s.Solve(other[0].Not(), moved[0].Not(), assume)
 }
 
 // What value returns.
@@ -441,12 +551,16 @@ func (c *constants) value(l, on aig.Lit, level bool) int {
 	if level {
 		at = 1
 	}
+	v := unknown // unless some random state is legal
 	for _, sim := range c.sims[at] {
-		if sim.ok&sim.Value(l) != 0 {
+		switch {
+		case sim.ok&sim.Value(l) != 0:
 			return always
+		case sim.ok != 0:
+			v = never
 		}
 	}
-	return never
+	return v
 }
 
 // lit returns the literal of the solver for l, with its cone.

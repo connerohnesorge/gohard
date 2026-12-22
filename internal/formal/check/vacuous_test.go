@@ -258,6 +258,68 @@ func TestResetRules(t *testing.T) {
 	}
 }
 
+// TestResetRulesMore: contradictions that no single register of one bit
+// shows, each of which was overlooked once.
+func TestResetRulesMore(t *testing.T) {
+	const clocked = "process (clk) begin if rising_edge(clk) then "
+	const end = " end if; end process; "
+	const plain = clocked +
+		"if rst(0) = '1' then q <= '0'; else q <= a; end if;" + end
+	for _, c := range []struct{ name, decl, body, resets string }{
+		{"only one bit is a reset", "", plain, "rst[0] active first"},
+		{"in the other branch of another bit", "signal r : std_logic;",
+			plain + "process (all) begin if rst(1) = '1' then r <= '0'; " +
+				"elsif rising_edge(clk) then if rst(0) = '0' then " +
+				"r <= '0'; else r <= b; end if; end if; end process; " +
+				"y <= r;", "rst[1] active first"},
+		{"where a part of it resets", "signal r : std_logic;",
+			plain + "process (all) begin if rst(0) = '1' and b = '1' " +
+				"then r <= '1'; elsif rising_edge(clk) then if rst(0) = " +
+				"'0' then r <= '0'; else r <= e(1); end if; end if; " +
+				"end process; y <= r;", "none found"},
+		{"as its own reset is released", "signal r : std_logic;",
+			plain + "process (all) begin if b = '1' then r <= '0'; " +
+				"elsif rising_edge(clk) then if rst(0) = '0' then " +
+				"r <= b; end if; end if; end process; y <= r;",
+			"b active first; no run starts without b, though the name " +
+				"does not say reset"},
+		{"a field of a record", "type r_t is record x, z : std_logic; " +
+			"end record; signal r : r_t;", plain + clocked +
+			"r.z <= b; if rst(0) = '0' then r.x <= '0'; else " +
+			"r.x <= a; end if;" + end + "y <= r.x xor r.z;", "none found"},
+		{"behind an enable that is rare", "signal r : std_logic; " +
+			"signal n : std_logic_vector(1 downto 0);",
+			clocked + "if a = '1' then if rst(0) = '1' then n <= \"01\"; " +
+				"else n <= b & n(1); end if; end if; if e = x\"5A5A3C\" then " +
+				"if rst(0) = '0' then r <= '0'; else r <= b; end if; " +
+				"end if;" + end + "y <= r xor n(0) xor n(1);", "none found"},
+		{"in the register of a memory", "type m_t is array (0 to 15) of " +
+			"std_logic_vector(7 downto 0); signal m : m_t; " +
+			"signal r : std_logic_vector(7 downto 0);", plain + clocked +
+			"if a = '1' then m(to_integer(unsigned(e(3 downto 0)))) <= " +
+			"e(11 downto 4); end if; if rst(0) = '0' or b = '1' then " +
+			"r <= x\"00\"; else r <= m(to_integer(unsigned(e(3 downto " +
+			"0)))); end if;" + end + "y <= r(0) xor r(7);", "none found"},
+	} {
+		r, err := check.Run(sourceOptions(t, "library ieee; "+
+			"use ieee.std_logic_1164.all; use ieee.numeric_std.all;\n"+
+			"entity top is port (clk, a, b : in std_logic; "+
+			"rst : in std_logic_vector(1 downto 0); "+
+			"e : in std_logic_vector(23 downto 0); "+
+			"y, z : out std_logic); end;\n"+
+			"architecture rtl of top is signal q : std_logic; "+c.decl+
+			" default clock is rising_edge(clk); begin\n"+c.body+
+			"z <= q;\n p : assert always q = '0'; end;",
+			config.Defaults()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Resets != c.resets {
+			t.Errorf("%s: %q, want %q", c.name, r.Resets, c.resets)
+		}
+	}
+}
+
 // TestReleaseAtEdge: a register that is released at the moment of an edge
 // reads what released it as it is by then, although s samples its old
 // value. A simulation shows each of these if clk reaches s one delta

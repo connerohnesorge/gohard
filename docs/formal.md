@@ -78,6 +78,10 @@ The rules are in [semantics.md](semantics.md). In short:
   left. An input that does it at one level for one register or latch and
   at the other for another is no reset, also if only the values of the
   logic show it, and neither is one for which that is too hard to decide.
+  Against a reset each bit counts as a register, so a field of a record
+  does, and so does the register of a memory's read port. What a register
+  loads counts for the time in which its own asynchronous reset is not
+  active.
 * A reset that an enable gates, as in `if en then if rst then ...`,
   counts if nothing else is a reset, gated or not, at the other level.
   If the synthesis folds it into the other gates it is not found.
