@@ -40,6 +40,9 @@ func synthFormatNames() []string {
 	return out
 }
 
+// The technology mapper (--map ice40, #107) is a pass from rtl.Design to
+// rtl.Design: it belongs in runSynth, before the format is written.
+
 // runSynth is `gohard synth [PATH...] --top NAME` (#75): it checks the
 // project as `gohard check` does, lowers the top to the RTL IR and
 // writes it in the chosen format to standard output or --out. With an
