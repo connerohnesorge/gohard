@@ -65,7 +65,9 @@ func TestCutBlocks(t *testing.T) {
 		m := map[string]yosysCell{}
 		for _, c := range systemMemories {
 			m[c.name] = yosysCell{Parameters: map[string]any{
-				"INIT": "x", "WIDTH": "1"}}
+				"INIT": "x", "WIDTH": "1", "RD_CLK_ENABLE": "1",
+				"RD_CLK_POLARITY": "1", "RD_TRANSPARENCY_MASK": "0",
+				"RD_COLLISION_X_MASK": "0"}}
 		}
 		m["imem"].Parameters["INIT"] = string(rom)
 		return m
@@ -102,6 +104,10 @@ func TestCutBlocks(t *testing.T) {
 		sameMemories(memories(), m))
 	m["dmem1"].Parameters["WIDTH"] = "10"
 	wrong("another shape", "dmem1: ", sameMemories(m, memories()))
+	m = memories()
+	m["dmem1"].Parameters["RD_TRANSPARENCY_MASK"] = "1"
+	wrong("a read that sees the write", "dmem1: RD_TRANSPARENCY_MASK",
+		sameContents(m, blocks))
 	delete(m, "regfile")
 	wrong("no memory", "no memory regfile", sameMemories(m, memories()))
 	blocks["dmem2_1"].Parameters["READ_MODE"] = "0"
@@ -133,6 +139,11 @@ func TestCutBlocks(t *testing.T) {
 		func(cells map[string]any, id string) {
 			pins := cells[id].(map[string]any)["connections"]
 			pins.(map[string]any)["WCLK"] = []any{99}
+		}))
+	wrong("no write clock", "has another clock", edit(
+		func(cells map[string]any, id string) {
+			pins := cells[id].(map[string]any)["connections"]
+			pins.(map[string]any)["WCLK"] = []any{"0"}
 		}))
 	wrong("no block", "the netlist has the blocks", edit(
 		func(cells map[string]any, id string) { delete(cells, id) }))

@@ -20,6 +20,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
 	"github.com/connerohnesorge/gohard/v2/internal/span"
 	"github.com/connerohnesorge/gohard/v2/internal/techmap"
+	"github.com/connerohnesorge/gohard/v2/internal/techmap/ice40"
 )
 
 // The unbounded target of the rtl section has the proofs of the designs
@@ -28,10 +29,11 @@ import (
 // clock cycles, and each has one of a design with a fault, which must be
 // refuted. Every proof takes something for granted:
 //
-//   - All of them: one clock, whose falling edge nobody uses, and
-//     Yosys's reading of RTLIL, JSON and cells_sim.v. An unknown bit of
-//     the IR is a free input for macc and bram, and 0 on both sides for
-//     the system.
+//   - All of them: Yosys's reading of RTLIL, JSON and cells_sim.v. An
+//     unknown bit of the IR is a free input for macc and bram, and 0 on
+//     both sides for the system. That every register and memory has the
+//     rising edge of the one clock is checked (oneClock, cutCells), as
+//     no step here has a clock any more.
 //   - macc and bram compare one step from any state in which the
 //     registers of the same name are equal. The start is the power-up
 //     value of the registers, which the icesim section compares.
@@ -85,6 +87,7 @@ type variants struct {
 	src              []byte // of a design in one file
 	ir, badIR        []byte // RTLIL
 	netlist, badList []byte // JSON
+	edgeList         []byte // with a register of the falling edge
 	d, mapped        *rtl.Design
 }
 
@@ -126,8 +129,32 @@ func newVariants(files map[string][]byte, top string,
 		return nil, err
 	}
 	breakLUT(broken)
-	v.badList, err = export.JSON(broken, o)
+	if v.badList, err = export.JSON(broken, o); err != nil {
+		return nil, err
+	}
+	if !fallingEdge(v.mapped) {
+		return nil, errors.New("the netlist has no register")
+	}
+	v.edgeList, err = export.JSON(v.mapped, o)
 	return v, err
+}
+
+// fallingEdge gives the last register of a netlist the other edge.
+func fallingEdge(d *rtl.Design) bool {
+	for _, c := range slices.Backward(d.Module(d.Top).Cells) {
+		if c.Inst == nil {
+			continue
+		}
+		if s, ok := strings.CutPrefix(c.Inst.Of, "SB_DFF"); ok {
+			c.Inst.Of = "SB_DFFN" + s
+			if d.Module(c.Inst.Of) == nil {
+				d.Modules = append(d.Modules,
+					ice40.Primitive(c.Inst.Of))
+			}
+			return true
+		}
+	}
+	return false
 }
 
 // yosysScript runs a script and expects it to end.
@@ -162,16 +189,29 @@ const readNetlist = `delete =A:blackbox
 read_verilog -defer -D NO_ICE40_DEFAULT_ASSIGNMENTS +/ice40/cells_sim.v
 `
 
+// oneClock stops unless every register is one of the rising edge of
+// clk. What follows it drops the clocks, and so would hide another.
+const oneClock = `simplemap t:$dff
+select -assert-none t:$_*DFF* t:$_DFF_P_ %d t:$*dff*
+select -assert-none t:$_DFF_P_ w:clk %co1:+[C] %d
+`
+
+// notOneClock reports whether a script stopped at oneClock.
+func notOneClock(err error) bool {
+	return err != nil && strings.Contains(err.Error(),
+		"selection is not empty: t:$_")
+}
+
 // --- macc ---
 
 // maccEquiv pairs the registers of GHDL's netlist with those of the IR
 // by name; the logic between them has to be the same.
 const maccEquiv = `read_rtlil ghdl.il
 hierarchy -top macc; proc; flatten; opt_clean; dffunmap; opt_clean
-rename macc gold; design -stash gold
+` + oneClock + `rename macc gold; design -stash gold
 read_rtlil gohard.il
 hierarchy -top macc; proc; flatten; opt_clean; dffunmap; opt_clean
-rename macc gate; design -stash gate
+` + oneClock + `rename macc gate; design -stash gate
 design -copy-from gold gold
 design -copy-from gate gate
 equiv_make gold gate equiv
@@ -192,27 +232,33 @@ module _eq (input A, input B, output Y);
   assign Y = s;
   \$assert a (.A(A ~^ B), .EN(1'b1));
 endmodule
-(* techmap_celltype = "$dff" *)
-module _ff (CLK, D, Q);
-  parameter WIDTH = 1;
-  parameter CLK_POLARITY = 1;
-  input CLK;
-  input [WIDTH-1:0] D;
-  output [WIDTH-1:0] Q;
+`
+
+// maccPaired and maccFree are the two kinds of registers of maccStep.
+const (
+	maccPaired = `(* techmap_celltype = "$_DFF_P_" *)
+module _ff (input C, input D, output Q);
   assign Q = D;
 endmodule
 `
+	maccFree = `(* techmap_celltype = "$_DFF_P_" *)
+module _ff (input C, input D, output Q);
+  \$anyseq #(.WIDTH(1)) f (.Y(Q));
+endmodule
+`
+)
 
 // maccMiter: 54 pairs are all 18 bits of the sum and of its copy at the
-// outputs, the two operands of 8 bits and 2 controls. No register may be
-// left over.
+// outputs, the two operands of 8 bits and 2 controls. A register without
+// a pair has any value: those are the 14 upper bits of the accumulator
+// of SB_MAC16.
 const maccMiter = `read_rtlil gohard.il
 hierarchy -top macc; proc; flatten; opt_clean; dffunmap; opt_clean
-rename macc gold; design -stash gold
+` + oneClock + `rename macc gold; design -stash gold
 read_json good.json
 ` + readNetlist + `hierarchy -top macc; proc; flatten; opt -full
 dffunmap; opt_clean -purge
-setundef -undriven -anyseq
+` + oneClock + `setundef -undriven -anyseq
 rename macc gate; design -stash gate
 design -copy-from gold gold
 design -copy-from gate gate
@@ -220,6 +266,13 @@ equiv_make gold gate equiv
 hierarchy -top equiv
 opt_clean
 delete gold gate
+splitnets
+select -set paired t:$_DFF_P_ t:$equiv %ci2 %i
+select -assert-count 108 @paired
+select -assert-count 14 t:$_DFF_P_ @paired %d
+select -assert-none @paired %co2 c:* %i @paired %d t:$equiv %d
+techmap -map free.v t:$_DFF_P_ @paired %d
+techmap -map paired.v @paired
 techmap -map step.v
 opt_clean
 select -assert-none t:*dff* t:$equiv
@@ -251,6 +304,8 @@ func maccProofs(x *ctx) ([]unboundedProof, error) {
 		return unboundedProof{equivRun{"macc " + name, want,
 			[]namedFile{{"gohard.il", v.ir}, {"good.json", list},
 				{"step.v", []byte(maccStep)},
+				{"paired.v", []byte(maccPaired)},
+				{"free.v", []byte(maccFree)},
 				{"miter.ys", []byte(maccMiter)}}}, proveMiter}
 	}
 	return []unboundedProof{
@@ -258,6 +313,7 @@ func maccProofs(x *ctx) ([]unboundedProof, error) {
 		front("ghdl>fault", "FAIL", v.badIR),
 		step("gohard>netlist", "PASS", v.netlist),
 		step("gohard>fault", "FAIL", v.badList),
+		step("gohard>edge", "FAIL", v.edgeList),
 	}, nil
 }
 
@@ -276,7 +332,9 @@ func proveEquivalence(dir string, tl *toolset) (string, error) {
 // proveMiter shows that the outputs of an AIGER file are always 0. The
 // multiplier makes it slow: some minutes.
 func proveMiter(dir string, tl *toolset) (string, error) {
-	if err := yosysScript(dir, tl, "miter.ys"); err != nil {
+	if err := yosysScript(dir, tl, "miter.ys"); notOneClock(err) {
+		return "FAIL", nil
+	} else if err != nil {
 		return "", err
 	}
 	out, err := abc(dir, tl, "read miter.aig; orpos; strash; &get; "+
@@ -298,14 +356,14 @@ func proveMiter(dir string, tl *toolset) (string, error) {
 const bramSMT = `read_rtlil gohard.il
 hierarchy -top bram; proc; flatten; memory_collect; memory_nordff
 opt_clean; dffunmap; opt_clean
-rename bram gold
+` + oneClock + `rename bram gold
 write_smt2 -wires gold.smt2
 design -reset
 read_json good.json
 ` + readNetlist + `hierarchy -top bram; proc; flatten
 memory_collect; memory_nordff
 opt -full; dffunmap; opt_clean -purge
-setundef -undriven -anyseq
+` + oneClock + `setundef -undriven -anyseq
 rename bram gate
 write_smt2 -wires gate.smt2
 `
@@ -386,6 +444,7 @@ func bramProofs(x *ctx) ([]unboundedProof, error) {
 	return []unboundedProof{
 		proof("gohard>netlist", "PASS", v.netlist),
 		proof("gohard>fault", "FAIL", v.badList),
+		proof("gohard>edge", "FAIL", v.edgeList),
 	}, nil
 }
 
@@ -394,7 +453,9 @@ func proveBRAM(dir string, tl *toolset) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := yosysScript(dir, tl, "smt.ys"); err != nil {
+	if err := yosysScript(dir, tl, "smt.ys"); notOneClock(err) {
+		return "FAIL", nil
+	} else if err != nil {
 		return "", err
 	}
 	q := []byte(bramHead)
@@ -468,13 +529,13 @@ var systemMemories = func() []cutMemory {
 const systemRead = `hierarchy -top soc; proc; flatten
 opt -full; memory -nomap; opt -full; opt_clean
 memory_map c:*fifo*; opt -full; async2sync; dffunmap; opt_clean
-rename soc side
+` + oneClock + `rename soc side
 `
 
 const systemNetlist = `read_json cut.json
 ` + readNetlist + `hierarchy -top soc; proc; flatten; opt_clean
 async2sync; dffunmap; opt_clean -purge
-rename soc gate
+` + oneClock + `rename soc gate
 write_json gate.json
 `
 
@@ -509,18 +570,16 @@ func (t *topModule) free(name string, width int) {
 	t.in = append(t.in, fmt.Sprintf("input [%d:0] %s", width-1, name))
 }
 
-// same demands a == b whenever the condition holds. Nothing counts
-// before the first clock edge.
+// same demands a == b whenever the condition holds, from power-up on:
+// the first clock edge writes the memories too.
 func (t *topModule) same(a, b, when string) {
-	t.bad = append(t.bad, fmt.Sprintf("run && %s && (%s) != (%s)", when,
-		a, b))
+	t.bad = append(t.bad, fmt.Sprintf("%s && (%s) != (%s)", when, a, b))
 }
 
 func (t *topModule) text() []byte {
 	var b strings.Builder
 	fmt.Fprintf(&b, "module top(%s, output [%d:0] bad);\n",
 		strings.Join(t.in, ", "), len(t.bad)-1)
-	b.WriteString("reg run = 0;\nalways @(posedge clk) run <= 1;\n")
 	b.WriteString(strings.Join(t.wires, "\n") + "\n")
 	b.WriteString(strings.Join(t.body, "\n") + "\n")
 	for i, x := range t.bad {
@@ -764,6 +823,16 @@ type yosysCell struct {
 	Connections map[string][]any `json:"connections"`
 }
 
+// off reports whether one of the pins that c has is always 0.
+func (c yosysCell) off(pins ...string) bool {
+	return slices.ContainsFunc(pins, func(p string) bool {
+		bits, ok := c.Connections[p]
+		return ok && !slices.ContainsFunc(bits, func(b any) bool {
+			return b != "0"
+		})
+	})
+}
+
 // cutCells takes the cells that name accepts out of the only module with
 // cells of a JSON netlist, and makes their pins ports called <name>_<pin>.
 // It returns the cells by name.
@@ -798,8 +867,8 @@ func cutCells(text []byte, pins []string, data string,
 			for _, p := range sortedKeys(c.Connections) {
 				if strings.HasSuffix(p, "CLK") {
 					for _, b := range c.Connections[p] {
-						if len(clk) != 1 || b != clk[0] && b != "0" &&
-							b != "x" {
+						if len(clk) != 1 || b != clk[0] &&
+							(p[0] != 'W' || !c.off("WE", "WR_EN")) {
 							return nil, nil, fmt.Errorf("%s has another "+
 								"clock", n)
 						}
@@ -911,6 +980,14 @@ func sameContents(mem, blocks map[string]yosysCell) error {
 		if !m.rom && strings.Trim(init, "x") != "" {
 			return fmt.Errorf("%s has contents", m.name)
 		}
+		for _, p := range [][2]string{{"RD_CLK_ENABLE", "1"},
+			{"RD_CLK_POLARITY", "1"}, {"RD_TRANSPARENCY_MASK", "0"},
+			{"RD_COLLISION_X_MASK", "0"}} {
+			s := fmt.Sprint(mem[m.name].Parameters[p[0]])
+			if s == "" || strings.Trim(s, p[1]) != "" {
+				return fmt.Errorf("%s: %s is %q", m.name, p[0], s)
+			}
+		}
 		for i := range m.reads * m.chunks() {
 			p := blocks[fmt.Sprintf("%s_%d", m.name, i)].Parameters
 			for _, k := range []string{"READ_MODE", "WRITE_MODE"} {
@@ -978,6 +1055,7 @@ func systemProofs(x *ctx) ([]unboundedProof, error) {
 		front("ghdl>fault", "FAIL", v.badIR),
 		back("gohard>netlist", "PASS", v.netlist),
 		back("gohard>fault", "FAIL", v.badList),
+		back("gohard>edge", "FAIL", v.edgeList),
 	}, nil
 }
 
@@ -1067,7 +1145,9 @@ func proveSystemNetlist(dir string, tl *toolset) (string, error) {
 		0o644); err != nil {
 		return "", err
 	}
-	if err := yosysScript(dir, tl, "gate.ys"); err != nil {
+	if err := yosysScript(dir, tl, "gate.ys"); notOneClock(err) {
+		return "FAIL", nil
+	} else if err != nil {
 		return "", err
 	}
 	return proveSystem(dir, tl)
