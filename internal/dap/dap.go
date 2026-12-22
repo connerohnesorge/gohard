@@ -1,5 +1,5 @@
 // Package dap is the Debug Adapter Protocol side of the simulation
-// debugger (#68): `gohard dap` serves a simdbg.Session to an editor
+// debugger (#68, #74): `gohard dap` serves a simdbg.Session to an editor
 // (Neovim's nvim-dap first) over stdio.
 //
 // Server is a state machine: Handle takes the body of one message
@@ -12,13 +12,22 @@
 // request is read. A move cannot be paused; it ends at a stop or at
 // the end of the run, which the run's budgets bound (P7).
 //
-// Requests: initialize, launch (testbench, seed, stopOnEntry),
-// setBreakpoints, setExceptionBreakpoints (no filters),
-// configurationDone, threads (one per process the interpreter runs),
-// stackTrace, scopes (Locals and Signals of each frame), variables,
-// source (the text of a bundled std/ieee file a frame is in),
-// continue, next, stepIn, stepOut, stepBack, reverseContinue and
-// disconnect. Any other request fails with "not supported".
+// Requests: initialize, launch (LaunchArgs), setBreakpoints,
+// dataBreakpointInfo and setDataBreakpoints (events of a signal, with a
+// condition), setExceptionBreakpoints (reports by severity, glitches,
+// races), exceptionInfo, configurationDone, threads (one per process
+// the interpreter runs), stackTrace, scopes (Locals and Signals of
+// each frame), variables, evaluate (a variable or signal, and the
+// commands of the debug console, query.go), source (the text of a
+// bundled std/ieee file a frame is in), continue, next, stepIn,
+// stepOut, stepBack, reverseContinue and disconnect. gohard/why and
+// gohard/goto are GoHard's own. Any other request fails with "not
+// supported".
+//
+// The stepping granularity "instruction" is a delta cycle; "statement"
+// and "line" are what the launch or the console's granularity command
+// chose (LaunchArgs.Granularity), a statement at first. GoHard's own
+// names (simdbg.Granularity) are taken too.
 package dap
 
 import (
@@ -33,7 +42,9 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/elab"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v2/internal/sim"
 	"github.com/connerohnesorge/gohard/v2/internal/simdbg"
+	"github.com/connerohnesorge/gohard/v2/internal/simrun"
 	"github.com/connerohnesorge/gohard/v2/internal/stdlib"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
@@ -52,11 +63,49 @@ type LaunchArgs struct {
 	Seed json.RawMessage `json:"seed"`
 	// StopOnEntry stops at the run's first statement.
 	StopOnEntry bool `json:"stopOnEntry"`
+	// StopAtEnd stops at the end of the run, to go back from there,
+	// before the session ends.
+	StopAtEnd bool `json:"stopAtEnd"`
+	// Granularity is what a step goes by (simdbg.Granularity); empty
+	// means statement.
+	Granularity string `json:"granularity"`
+	// Trace opens a finished trace file instead of running a
+	// testbench (simdbg.Post).
+	Trace string `json:"trace"`
+	// Repro debugs the run a repro file records, a fork included, as
+	// `gohard check --sim --repro` runs it.
+	Repro string `json:"repro"`
 }
+
+// Debuggee is what the server debugs: a run (simdbg.Session) or a
+// finished trace (simdbg.Post).
+type Debuggee interface {
+	Entry() simdbg.Result
+	Last() simdbg.Result
+	Step(simdbg.Move, simdbg.Granularity) simdbg.Result
+	Goto(statement int64) simdbg.Result
+	GotoTime(at sim.Time, delta uint32) simdbg.Result
+	Outcome() (simrun.Outcome, bool)
+	Scopes() []trace.Scope
+	SetBreakpoints(path string, lines []int) []bool
+	Signal(name string, scopes []string) (simdbg.SignalRef, error)
+	NewWatch(id int, signal, condition string, scopes []string) (
+		*simdbg.Watch, error)
+	SetWatches([]*simdbg.Watch)
+	SetAlarms(simdbg.Alarms)
+	Why(simdbg.SignalRef) (simdbg.Cause, bool)
+	Cone(simdbg.SignalRef, int) (simdbg.Cause, bool)
+	Force(signal, value string, scopes []string) (simrun.Force, error)
+}
+
+var (
+	_ Debuggee = (*simdbg.Session)(nil)
+	_ Debuggee = (*simdbg.Post)(nil)
+)
 
 // Launched is a started session.
 type Launched struct {
-	Session *simdbg.Session
+	Session Debuggee
 	// Root is the absolute project root: the paths of the session are
 	// relative to it.
 	Root string
@@ -66,6 +115,20 @@ type Launched struct {
 	// Testbench and Seed name the run.
 	Testbench string
 	Seed      uint64
+	// Trace is the trace file opened; "" for a run.
+	Trace string
+	// Fork runs the testbench with more forces and writes the trace and
+	// the repro file of the fork, both named as the project's paths
+	// are; nil when forks are not possible.
+	Fork func([]simrun.Force) (Forked, error)
+}
+
+// Forked is what a fork gave.
+type Forked struct {
+	// Trace and Repro are its files, Base the trace of the run it was
+	// forked from, whether that exists or not.
+	Trace, Repro, Base string
+	Status             string
 }
 
 // Options configure a Server.
@@ -91,6 +154,28 @@ type Server struct {
 	// of thread i have the IDs base[i]+1 ... base[i+1].
 	stop *simdbg.Stop
 	base []int
+	// why is the result that made it.
+	why simdbg.Result
+	// gran is what a step goes by; atEnd is the launch's stopAtEnd,
+	// last is set while the run is stopped at its end and told once its
+	// report was output.
+	gran              simdbg.Granularity
+	atEnd, last, told bool
+	live              bool // a post-mortem session simulates now
+	// ids numbers the breakpoints; lines are the line breakpoints, data
+	// and console the data breakpoints of the client and the console.
+	ids           int
+	lines         []lineBreakpoint
+	data, console []watchpoint
+}
+
+// lineBreakpoint is one breakpoint of a setBreakpoints request.
+type lineBreakpoint struct {
+	id       int
+	path     string // project path
+	src      source
+	line     int
+	verified bool
 }
 
 // New returns a server.
@@ -178,8 +263,20 @@ func (s *Server) Handle(body []byte) [][]byte {
 		s.launch(o, req)
 	case "setBreakpoints":
 		s.setBreakpoints(o, req)
+	case "dataBreakpointInfo":
+		s.dataBreakpointInfo(o, req)
+	case "setDataBreakpoints":
+		s.setDataBreakpoints(o, req)
 	case "setExceptionBreakpoints":
-		o.reply(req, map[string]any{"breakpoints": []any{}})
+		s.setExceptionBreakpoints(o, req)
+	case "exceptionInfo":
+		s.exceptionInfo(o, req)
+	case "evaluate":
+		s.evaluate(o, req)
+	case "gohard/why":
+		s.whyRequest(o, req)
+	case "gohard/goto":
+		s.gotoRequest(o, req)
 	case "configurationDone":
 		s.configurationDone(o, req)
 	case "threads":
@@ -229,6 +326,11 @@ func (s *Server) initialize(o *out, req request) {
 	o.reply(req, map[string]any{
 		"supportsConfigurationDoneRequest": true,
 		"supportsStepBack":                 true,
+		"supportsSteppingGranularity":      true,
+		"supportsDataBreakpoints":          true,
+		"supportsExceptionInfoRequest":     true,
+		"supportsEvaluateForHovers":        true,
+		"exceptionBreakpointFilters":       filterList(),
 	})
 }
 
@@ -247,15 +349,29 @@ func (s *Server) launch(o *out, req request) {
 			return
 		}
 	}
+	g := simdbg.ByStatement
+	if a.Granularity != "" {
+		var ok bool
+		if g, ok = simdbg.ParseGranularity(a.Granularity); !ok {
+			o.fail(req, badGranularity(a.Granularity))
+			return
+		}
+	}
 	l, err := s.o.Launch(a)
 	if err != nil {
 		o.fail(req, err.Error())
 		return
 	}
-	s.l, s.entry = l, a.StopOnEntry
+	s.l, s.gran = l, g
+	s.entry, s.atEnd = a.StopOnEntry, a.StopAtEnd
 	o.reply(req, nil)
-	o.output("gohard: debugging " + l.Testbench + " (seed " +
-		strconv.FormatUint(l.Seed, 10) + ")\n")
+	what := "debugging " + l.Testbench + " (seed " +
+		strconv.FormatUint(l.Seed, 10) + ")"
+	if l.Trace != "" {
+		what = "opened " + l.Trace + ": step by delta or time; a step " +
+			"by statement or process simulates it again"
+	}
+	o.output("gohard: " + what + "\n")
 	o.event("initialized", nil)
 }
 
@@ -272,8 +388,9 @@ type source struct {
 }
 
 type breakpoint struct {
+	ID       int     `json:"id,omitempty"`
 	Verified bool    `json:"verified"`
-	Line     int     `json:"line"`
+	Line     int     `json:"line,omitempty"`
 	Source   *source `json:"source,omitempty"`
 	Message  string  `json:"message,omitempty"`
 }
@@ -309,9 +426,14 @@ func (s *Server) setBreakpoints(o *out, req request) {
 		ok = false
 	case ok:
 		verified = s.l.Session.SetBreakpoints(rel, ls)
+		s.lines = slices.DeleteFunc(s.lines, func(b lineBreakpoint,
+		) bool {
+			return b.path == rel
+		})
 	}
 	for i, l := range lines {
-		out[i] = breakpoint{Line: l, Source: &a.Source}
+		s.ids++
+		out[i] = breakpoint{ID: s.ids, Line: l, Source: &a.Source}
 		switch {
 		case s.l == nil:
 			out[i].Message = "no testbench launched"
@@ -322,9 +444,59 @@ func (s *Server) setBreakpoints(o *out, req request) {
 		default:
 			out[i].Message = "no statement the debugger stops at " +
 				"starts on this line"
+			if s.post() != nil {
+				out[i].Message = "a trace has no statements: step " +
+					"into code first"
+			}
+		}
+		if ok {
+			s.lines = append(s.lines, lineBreakpoint{id: s.ids,
+				path: rel, src: a.Source, line: ls[i],
+				verified: verified[i]})
 		}
 	}
 	o.reply(req, map[string]any{"breakpoints": out})
+}
+
+// post is the post-mortem session before it went on in a simulation;
+// nil for any other.
+func (s *Server) post() *simdbg.Post {
+	if p, ok := s.l.Session.(*simdbg.Post); ok && p.Live() == nil {
+		return p
+	}
+	return nil
+}
+
+// verify tells the client which line breakpoints a post-mortem session
+// can stop at now that it goes on in a simulation.
+func (s *Server) verify(o *out) {
+	done := map[string]bool{}
+	for _, b := range s.lines {
+		if done[b.path] {
+			continue
+		}
+		done[b.path] = true
+		var ls []int
+		for _, x := range s.lines {
+			if x.path == b.path {
+				ls = append(ls, x.line)
+			}
+		}
+		ok := s.l.Session.SetBreakpoints(b.path, ls)
+		for i := range s.lines {
+			x := &s.lines[i]
+			if x.path != b.path {
+				continue
+			}
+			x.verified, ok = ok[0], ok[1:]
+			if x.verified {
+				o.event("breakpoint", map[string]any{
+					"reason": "changed", "breakpoint": breakpoint{
+						ID: x.id, Verified: true,
+						Line: s.lineOut(x.line), Source: &x.src}})
+			}
+		}
+	}
 }
 
 // rel is p as a project path, slash-separated and relative to the
@@ -382,51 +554,137 @@ func (s *Server) configurationDone(o *out, req request) {
 		s.result(o, s.l.Session.Entry())
 		return
 	}
-	s.result(o, s.l.Session.Move(simdbg.Continue))
+	if s.l.Trace != "" {
+		// A trace opens where its run ended.
+		s.result(o, s.l.Session.Last())
+		return
+	}
+	s.result(o, s.l.Session.Step(simdbg.Continue, simdbg.ByStatement))
+}
+
+// movable reports whether the run can move, or fails req.
+func (s *Server) movable(o *out, req request) bool {
+	if s.l == nil {
+		o.fail(req, "no testbench launched")
+		return false
+	}
+	if _, ended := s.l.Session.Outcome(); ended {
+		o.fail(req, "the run has ended")
+		return false
+	}
+	return true
 }
 
 // move answers req, then runs m and reports where it ended.
 func (s *Server) move(o *out, req request, m simdbg.Move, body any) {
-	if s.l == nil {
-		o.fail(req, "no testbench launched")
+	if !s.movable(o, req) {
 		return
 	}
-	if _, ended := s.l.Session.Outcome(); ended {
-		o.fail(req, "the run has ended")
-		return
+	var a struct {
+		Granularity string `json:"granularity"`
+	}
+	_ = json.Unmarshal(req.Arguments, &a)
+	g := s.gran
+	switch a.Granularity {
+	case "", "statement", "line":
+	case "instruction":
+		g = simdbg.ByDelta
+	default:
+		var ok bool
+		if g, ok = simdbg.ParseGranularity(a.Granularity); !ok {
+			o.fail(req, badGranularity(a.Granularity))
+			return
+		}
 	}
 	o.reply(req, body)
-	s.result(o, s.l.Session.Move(m))
+	s.result(o, s.l.Session.Step(m, g))
 }
 
 // result reports where a move ended: a stopped event, or the end of
 // the run (its diagnostics as output, exited and terminated). A
 // cancelled move reports nothing: the shell is exiting.
 func (s *Server) result(o *out, r simdbg.Result) {
-	s.setStop(r.Stop)
+	if r.Cancelled {
+		s.setStop(r)
+		return
+	}
+	if r.Ended && s.atEnd && !s.last {
+		// Tell what the run gave, then stop at its end.
+		s.report(o)
+		if l := s.l.Session.Last(); l.Stop != nil || l.Cancelled {
+			s.last = true
+			s.stopped(o, l)
+			return
+		}
+	}
+	s.last = false
 	switch {
-	case r.Cancelled:
 	case r.Stop != nil:
-		o.event("stopped", map[string]any{"reason": r.Reason,
-			"description": stopText(r.Stop),
-			"threadId":    r.Stop.Process + 1, "allThreadsStopped": true})
+		s.stopped(o, r)
 	case r.Ended:
+		s.setStop(r)
 		s.end(o)
 	}
 }
 
+// stopped sends the stopped event of r.
+func (s *Server) stopped(o *out, r simdbg.Result) {
+	if p, ok := s.l.Session.(*simdbg.Post); ok {
+		if p.LiveErr() != nil {
+			o.output("gohard: " + p.LiveErr().Error() + "\n")
+			r.Reason = simdbg.ReasonStep
+		}
+		if p.Live() != nil && !s.live {
+			s.live = true
+			s.verify(o)
+		}
+	}
+	s.setStop(r)
+	if r.Stop == nil {
+		return
+	}
+	body := map[string]any{"reason": r.Reason,
+		"description": stopText(r.Stop),
+		"threadId":    r.Stop.Process + 1, "allThreadsStopped": true}
+	if r.Text != "" {
+		body["text"] = r.Text
+		body["description"] = r.Text + ", " + stopText(r.Stop)
+	}
+	ids := r.Watches
+	if r.Reason == simdbg.ReasonBreakpoint {
+		for _, b := range s.lines {
+			if b.path == r.Stop.Src.Path && b.line == r.Stop.Src.Line {
+				ids = append(ids, b.id)
+			}
+		}
+	}
+	if len(ids) > 0 {
+		body["hitBreakpointIds"] = ids
+	}
+	o.event("stopped", body)
+}
+
 // stopText describes where the run stopped: "at 30 ns, delta 0,
-// statement 120".
+// statement 120", or "at 30 ns, delta 0, end of the cycle".
 func stopText(st *simdbg.Stop) string {
-	return "at " + config.Time(st.Time).String() + ", delta " +
-		strconv.FormatUint(uint64(st.Delta), 10) + ", statement " +
-		strconv.FormatInt(st.Event, 10)
+	s := "at " + pointText(st.Time, st.Delta)
+	if st.Boundary {
+		return s + ", end of the cycle"
+	}
+	return s + ", statement " + strconv.FormatInt(st.Event, 10)
 }
 
 // end reports the end of the run: the report of `gohard check --sim`
 // for this testbench as output, the exit code it would have, and the
 // end of the session.
 func (s *Server) end(o *out) {
+	rep := s.report(o)
+	o.event("exited", map[string]any{"exitCode": rep.Exit()})
+	o.event("terminated", nil)
+}
+
+// report outputs the report of the run, once, and returns it.
+func (s *Server) report(o *out) *diag.Report {
 	rep := *s.l.Report
 	status := "not run"
 	if out, ok := s.l.Session.Outcome(); ok {
@@ -440,15 +698,22 @@ func (s *Server) end(o *out) {
 				config.Time(out.Trace.Header.End).String()
 		}
 	}
+	if s.told {
+		return &rep
+	}
+	s.told = true
 	o.output("gohard: simulated " + s.l.Testbench + " (seed " +
 		strconv.FormatUint(s.l.Seed, 10) + "): " + status + "\n")
 	o.output(string(diag.RenderText(&rep)))
-	o.event("exited", map[string]any{"exitCode": rep.Exit()})
-	o.event("terminated", nil)
+	return &rep
 }
 
-// setStop makes st the current stop and numbers its frames.
-func (s *Server) setStop(st *simdbg.Stop) {
+// setStop makes the stop of r the current one and numbers its frames.
+func (s *Server) setStop(r simdbg.Result) {
+	st := r.Stop
+	if !r.Cancelled {
+		s.why = r
+	}
 	s.stop, s.base = st, nil
 	if st == nil {
 		return
@@ -520,14 +785,7 @@ func (s *Server) stackTrace(o *out, req request) {
 		}
 		sf := stackFrame{ID: s.base[i] + k + 1, Name: f.Name,
 			Line: s.lineOut(f.Src.Line), Column: s.colOut(f.Src.Col)}
-		switch {
-		case f.Src.Path != "":
-			sf.Source = &source{Name: path.Base(f.Src.Path),
-				Path: filepath.Join(s.l.Root,
-					filepath.FromSlash(f.Src.Path))}
-		case f.Src.Bundled != "":
-			sf.Source = bundledSource(f.Src.Bundled)
-		}
+		sf.Source = s.sourceOf(f.Src)
 		fs = append(fs, sf)
 	}
 	o.reply(req, map[string]any{"stackFrames": fs,
@@ -610,11 +868,8 @@ func (s *Server) variables(o *out, req request) {
 	}
 	vs := []variable{}
 	add := func(name string, v elab.Value) {
-		val := v.Value
-		if len(val) > MaxValue {
-			val = val[:MaxValue] + "..."
-		}
-		vs = append(vs, variable{Name: name, Value: val, Type: v.Type})
+		vs = append(vs, variable{Name: name, Value: clip(v.Value),
+			Type: v.Type})
 	}
 	if a.Ref%2 == 1 {
 		for _, v := range f.Vars {
@@ -625,6 +880,8 @@ func (s *Server) variables(o *out, req request) {
 		for _, v := range s.stop.Signals {
 			if name, ok := inScope(scope, v.Name); ok {
 				add(name, v)
+			} else if len(scope) == 0 {
+				add(v.Name, v) // a trace of no known process
 			}
 		}
 	}
@@ -636,7 +893,7 @@ func (s *Server) variables(o *out, req request) {
 // to and including its design entity instance.
 func (s *Server) scopeOf(p string) []string {
 	var out []string
-	sc := s.l.Session.Model().Scopes
+	sc := s.l.Session.Scopes()
 	for {
 		i := strings.LastIndexByte(p, '.')
 		if i < 0 {
