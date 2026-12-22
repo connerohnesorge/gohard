@@ -48,6 +48,9 @@ type cut struct {
 	n    uint8
 	t    table // the node as a function of the leaves
 	sig  uint32
+	// apart: the LUT reads a carry but cannot sit beside the next cell
+	// of its chain.
+	apart bool
 }
 
 func (c *cut) leaves() []uint32 { return c.leaf[:c.n] }

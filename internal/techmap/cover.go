@@ -44,6 +44,12 @@ func newCover(g *graph, roots []lit, d delays, arr []int32, most int) *cover {
 	c.ref, c.arr, c.req = make([]int32, n), make([]int32, n), make([]int32, n)
 	c.est, c.flow = make([]int64, n), make([]int64, n)
 	copy(c.arr, arr)
+	next := g.chains(c.on)
+	for i := range c.cuts {
+		for k := range c.cuts[i] {
+			c.cuts[i][k].apart = g.apart(&c.cuts[i][k], next)
+		}
+	}
 	for i, x := range g.refs(roots, c.on) {
 		c.est[i] = int64(max(x, 1)) * 256
 	}
@@ -77,8 +83,58 @@ func (c *cover) carryArrival(n *node) int32 {
 	return max(t, c.arr[n.c>>1]+c.d.carryIn+c.d.carry)
 }
 
+// chains returns for every carry node the one that goes on from it, 0 if
+// there is none.
+func (g *graph) chains(on []bool) []uint32 {
+	next := make([]uint32, len(g.n))
+	for i := range g.n {
+		if on[i] && g.n[i].kind == kCarry {
+			next[g.n[i].c>>1] = uint32(i)
+		}
+	}
+	return next
+}
+
+// apart reports whether a LUT with this cut reads a carry without
+// reading what the next cell of the chain reads. The carry then has to
+// leave the chain, which takes one more logic cell, and that of the next
+// carry stays half empty.
+func (g *graph) apart(k *cut, next []uint32) bool {
+	for _, l := range k.leaves() {
+		if g.n[l].kind == kCarry && next[l] != 0 {
+			return !g.fits(k, next[l])
+		}
+	}
+	return false
+}
+
+// fits reports whether a LUT with this cut can share a logic cell with
+// the carry node i: its pins I1 to I3 are the inputs of the carry.
+func (g *graph) fits(k *cut, i uint32) bool {
+	n := &g.n[i]
+	free := int(k.n) - 1
+	for _, l := range [2]lit{n.a, n.b} {
+		if l.constant() {
+			continue
+		}
+		if !k.has(l.node()) {
+			return false
+		}
+		free--
+	}
+	return free <= 1 && k.has(n.c.node())
+}
+
+// cost is what the LUT itself takes, in flow units.
+func (c *cut) cost() int64 {
+	if c.apart {
+		return 3 * flowUnit
+	}
+	return flowUnit
+}
+
 func (c *cover) cutFlow(k *cut) int64 {
-	f := int64(flowUnit)
+	f := k.cost()
 	for _, l := range k.leaves() {
 		f += c.flow[l]
 	}
@@ -142,11 +198,11 @@ func (c *cover) use(i uint32, add int32) int64 {
 		return c.use(n.a.node(), add) + c.use(n.b.node(), add) +
 			c.use(n.c.node(), add)
 	}
-	return flowUnit + c.useCut(&c.cuts[i][c.best[i]], add)
+	return c.useCut(&c.cuts[i][c.best[i]], add)
 }
 
 func (c *cover) useCut(k *cut, add int32) int64 {
-	a := int64(0)
+	a := k.cost()
 	for _, l := range k.leaves() {
 		a += c.use(l, add)
 	}
@@ -154,7 +210,7 @@ func (c *cover) useCut(k *cut, add int32) int64 {
 }
 
 // count sets the uses of every net from the chosen cuts and returns the
-// number of LUTs.
+// number of logic cells for LUTs.
 func (c *cover) count() int {
 	clear(c.ref)
 	a := int64(0)
@@ -162,6 +218,17 @@ func (c *cover) count() int {
 		a += c.use(r.node(), 1)
 	}
 	return int(a / flowUnit)
+}
+
+// luts returns the number of LUTs of the cover.
+func (c *cover) luts() int {
+	n := 0
+	for i := range c.g.n {
+		if c.ref[i] > 0 && c.g.n[i].kind == kAnd {
+			n++
+		}
+	}
+	return n
 }
 
 // latest returns the arrival of the last root.

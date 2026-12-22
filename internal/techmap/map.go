@@ -3,6 +3,7 @@ package techmap
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 )
@@ -40,8 +41,25 @@ var usualTune = tune{
 type Report struct {
 	Device   Device
 	Memories []MemoryUse
+	// Cells counts the primitives by name; LUTs, Carries, FFs, BRAMs
+	// and DSPs are sums of it.
+	Cells                           []CellCount
+	LUTs, Carries, FFs, BRAMs, DSPs int
+	// LogicCells is the least number of logic cells that the LUTs,
+	// carries and registers fit in; clocks and controls that cannot
+	// share a tile may cost more.
+	LogicCells int
+	// Unsourced counts the cells without a source location.
+	Unsourced int
+	Timing    *Timing
 	// Properties counts the PSL directives left out of the netlist.
 	Properties int
+}
+
+// A CellCount is how often a primitive is used.
+type CellCount struct {
+	Name  string
+	Count int
 }
 
 // A MemoryUse is what became of one memory.
@@ -122,12 +140,11 @@ func mapFlat(d *rtl.Design, o Options) (*rtl.Design, *Report, error) {
 	if n.err != nil {
 		return nil, nil, n.err
 	}
-	c := newCover(n.g, n.rootList(), usualDelays, nil, 9)
+	c := newCover(n.g, n.rootList(), o.Device.usual(), nil, 9)
 	c.solve(o.tune.slack, 4)
-	return emit(n, c, lib), rep, nil
+	out := emit(n, c, lib)
+	return out, rep, rep.measure(out)
 }
-
-var usualDelays = delays{lut: 1200, carryIn: 700, carry: 280, carryOut: 600}
 
 // optimize infers the controls of the registers and makes the logic
 // small.
@@ -153,11 +170,88 @@ func (n *netlist) optimize(rounds int, t tune) {
 	n.move(balance(n.g, n.rootList()))
 }
 
-// A Device is a part the mapper knows.
-type Device uint8
-
-// The devices of decision #71.
-const (
-	UP5K Device = iota
-	HX1K
-)
+// measure fills in the counts and the timing of the netlist.
+func (r *Report) measure(d *rtl.Design) error {
+	m := d.Module(d.Top)
+	n := map[string]int{}
+	loads := map[rtl.SigBit]int{}
+	lut := map[rtl.SigBit]bool{}
+	res := rtl.NewResolver(m)
+	for i := range m.Cells {
+		c := &m.Cells[i]
+		if c.Inst == nil {
+			continue
+		}
+		n[c.Inst.Of]++
+		if len(c.Srcs) == 0 {
+			r.Unsourced++
+		}
+		for _, x := range c.Inst.Conns {
+			for _, b := range x.Sig.Bits() {
+				if x.Dir != rtl.Out {
+					loads[res.Bit(b)]++
+				} else if c.Inst.Of == "SB_LUT4" {
+					lut[b] = true
+				}
+			}
+		}
+	}
+	for _, p := range m.Ports {
+		if p.Dir != rtl.In {
+			for _, b := range m.Sig(p.Net).Bits() {
+				loads[res.Bit(b)]++
+			}
+		}
+	}
+	for name, k := range n {
+		r.Cells = append(r.Cells, CellCount{name, k})
+		switch {
+		case name == "SB_LUT4":
+			r.LUTs = k
+		case name == "SB_CARRY":
+			r.Carries = k
+		case name == "SB_MAC16":
+			r.DSPs = k
+		case isFF(name):
+			r.FFs += k
+		case strings.HasPrefix(name, "SB_RAM40_4K"):
+			r.BRAMs += k
+		}
+	}
+	slices.SortFunc(r.Cells, func(a, b CellCount) int {
+		return strings.Compare(a.Name, b.Name)
+	})
+	r.LogicCells = r.LUTs + r.FFs + r.Carries
+	beside := map[[3]rtl.SigBit]bool{}
+	pins := func(c *rtl.Instance, names ...string) (k [3]rtl.SigBit) {
+		for i, p := range names {
+			k[i] = res.Bit(conn(c, p).Bits()[0])
+		}
+		return k
+	}
+	for i := range m.Cells {
+		c := m.Cells[i].Inst
+		switch {
+		case c == nil:
+		case isFF(c.Of):
+			b := res.Bit(conn(c, "D").Bits()[0])
+			if lut[b] && loads[b] == 1 {
+				r.LogicCells--
+			}
+		case c.Of == "SB_LUT4":
+			beside[pins(c, "I1", "I2", "I3")] = true
+		}
+	}
+	for i := range m.Cells {
+		if c := m.Cells[i].Inst; c != nil && c.Of == "SB_CARRY" {
+			k := pins(c, "I0", "I1", "CI")
+			if beside[k] {
+				r.LogicCells--
+				beside[k] = false
+			}
+		}
+	}
+	var err error
+	r.Timing, err = Estimate(d, r.Device)
+	return err
+}

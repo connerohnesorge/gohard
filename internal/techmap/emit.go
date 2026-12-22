@@ -287,7 +287,7 @@ func (e *emitter) lut(i uint32) {
 	if e.hard[i] == 0 && e.names[i] != "" {
 		inv = e.name[i].neg()
 	}
-	var pin [4]int // the leaf at each pin, -1 for none
+	var pin [4]int // the leaf at each pin, -1: none, -2: a constant
 	var from [4]lit
 	e.place(k, &pin, &from)
 	t := table(0)
@@ -305,7 +305,7 @@ func (e *emitter) lut(i uint32) {
 	conns := []rtl.Conn{{Port: "O"}}
 	for p := range pin {
 		port := "I" + string(rune('0'+p))
-		if pin[p] < 0 {
+		if pin[p] == -1 {
 			conns = append(conns, zeroPin(port))
 			continue
 		}
@@ -341,8 +341,13 @@ func (e *emitter) place(k *cut, pin *[4]int, from *[4]lit) {
 		return l
 	}
 	put := func(p, j int, l lit) { pin[p], from[p] = j, l }
-	if c := e.beside(ls); c != 0 {
+	if c := e.beside(k); c != 0 {
 		n := &g.n[c]
+		for p, l := range [2]lit{n.a, n.b} {
+			if l.constant() {
+				pin[p+1], from[p+1] = -2, l
+			}
+		}
 		for j, l := range ls {
 			switch l {
 			case n.c.node():
@@ -378,18 +383,12 @@ func (e *emitter) place(k *cut, pin *[4]int, from *[4]lit) {
 }
 
 // beside returns a carry node whose cell can share its inputs with a LUT
-// with these leaves, 0 if there is none.
-func (e *emitter) beside(ls []uint32) uint32 {
-	g := e.n.g
-	for _, l := range ls {
-		if g.n[l].kind != kCarry || e.next[l] == 0 {
-			continue
-		}
-		c := e.next[l]
-		n := &g.n[c]
-		if e.c.ref[c] > 0 && slices.Contains(ls, n.a.node()) &&
-			(n.b.constant() || slices.Contains(ls, n.b.node())) {
-			return c
+// with this cut, 0 if there is none.
+func (e *emitter) beside(k *cut) uint32 {
+	for _, l := range k.leaves() {
+		if e.n.g.n[l].kind == kCarry && e.next[l] != 0 &&
+			e.n.g.fits(k, e.next[l]) {
+			return e.next[l]
 		}
 	}
 	return 0
