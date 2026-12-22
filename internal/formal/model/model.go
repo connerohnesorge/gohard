@@ -47,8 +47,8 @@ type Options struct {
 	KeepInit, FreeLatches, FreeImplied bool
 
 	// Still leaves out the runs in which the input of an asynchronous
-	// reset changes at the same moment as a clock edge and a register
-	// samples it there: see Model.Still.
+	// reset changes at the same moment as a clock edge. They matter if
+	// Model.Still is not empty.
 	Still bool
 
 	Reset    Reset
@@ -126,9 +126,10 @@ type Model struct {
 	// edges.
 	Resets     []ResetInput
 	ResetSteps int
-	// Still are the asynchronous reset inputs that registers sample. If
-	// one is released at the very moment of a clock edge they see its
-	// old value, and the registers that it resets the new one.
+	// Still are the asynchronous reset inputs for which it matters if
+	// they change at the very moment of a clock edge or next to it. If
+	// a register samples one it sees the old value then, and what the
+	// input resets the new one. An assumption may tie one to others.
 	Still []string
 	// Free are the memories that are not modelled.
 	Free []string

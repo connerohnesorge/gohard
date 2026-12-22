@@ -27,7 +27,8 @@ type plan struct {
 	clock  int  // the input that is the clock
 	resets []reset
 	pulses []bit // the asynchronous resets that are inputs
-	still  []bit // those of the asynchronous resets that edges sample
+	still  []bit // those of all asynchronous resets: see still
+	seen   []bit // those of still for which the moment matters
 	edge   bool  // every property is a register: see Prop.Edge
 	pad    bool  // see ErrPad
 	early  bool  // see early
@@ -56,7 +57,8 @@ type plan struct {
 //     and which are now: a pulse and the value of the step. If one
 //     changes at the very moment of an edge, that is the same as before
 //     it (released) or after it (activated), unless the edge samples
-//     the input (still): then the edge has its own value of it.
+//     the input or an assumption without a clock ties it to others
+//     (seen): then the edge has its own value of it.
 //  6. No property reads the clock. So every value it has between two
 //     edges it has in a step with the inputs of that moment.
 //
@@ -134,10 +136,19 @@ func (b *builder) plan() plan {
 		}
 	}
 	need(!p.cycle || !b.races(f, p.clock, len(p.pulses) > 1))
-	sampled := b.reads(b.operands(f, func(int) bool { return true })...)
-	p.still = slices.DeleteFunc(p.still, func(x bit) bool {
-		return !sampled[x.input]
-	})
+	at := b.operands(f, func(int) bool { return true })
+	for _, id := range b.props {
+		c := b.m.Cell(id)
+		if c.Kind == rtl.Assume && !b.watches(id) {
+			at = append(at, f.sig(c.S, id, "s"), f.sig(c.A, id, "a"))
+		}
+	}
+	seen := b.reads(at...)
+	for _, x := range p.still {
+		if seen[x.input] {
+			p.seen = append(p.seen, x)
+		}
+	}
 	// 6.
 	p.edge = len(b.props) > 0
 	for _, id := range b.props {
@@ -156,7 +167,8 @@ func (b *builder) plan() plan {
 	}
 	if p.cycle && b.samples {
 		p.start = b.late(f, p)
-		for in := range b.reads(b.samplesOf(f)...) {
+		reads := b.reads(b.samplesOf(f)...)
+		for _, in := range slices.Sorted(maps.Keys(reads)) {
 			// The start has another unknown value and level of the clock
 			// than the first edge.
 			need(!p.start || in != p.clock &&
@@ -613,7 +625,7 @@ func (b *builder) cycle(p plan) (*Model, error) {
 	clock := bit{input: p.clock}
 	b.out.Encoding, b.out.Clock = Cycle, s.Inputs[p.clock].Name
 	b.out.ClockInputs = []int{p.clock}
-	b.out.Still = b.bitNames(p.still)
+	b.out.Still = b.bitNames(p.seen)
 	started := b.reset(p.resets, []ts.Node{s.Bool(true)})
 	low := b.set(b.in, clock, s.Bool(false))
 	b.legal()
@@ -667,7 +679,7 @@ func (b *builder) cycle(p plan) (*Model, error) {
 // at the clock edge itself.
 func (b *builder) change(p plan, started ts.Node) []ts.Node {
 	s, in := b.s, b.in
-	for _, x := range p.still {
+	for _, x := range p.seen {
 		v := &s.Inputs[x.input]
 		name := ts.BitName(v.Name, x.bit, s.Width(v.Node)) + ".edge"
 		y := b.input(name, 1, ts.Pulse, v.Srcs, 0)
@@ -769,7 +781,7 @@ func (b *builder) after(f *frame, in []ts.Node) *frame {
 func (b *builder) instant(p plan) *Model {
 	s := b.s
 	b.out.Encoding, b.out.Early = Instant, p.early
-	b.out.Still = b.bitNames(p.still)
+	b.out.Still = b.bitNames(p.seen)
 	b.presample(b.in)
 	f := b.start(b.in)
 	prev := &remembered{frame: f, ports: map[portKey]ts.Node{}}

@@ -88,6 +88,50 @@ var shapes = []struct {
   p : assert always next[3] ((r = '0' and w = '1' and q = '1' and
     prev(r) = '0' and prev(r, 2) = '0') -> z = '1');`,
 		model.Options{Reset: model.ResetOnce}},
+	{"an input changes with the clock of a clock", `
+  process (clk) begin
+    if rising_edge(clk) then
+      if r = '1' then v2 <= "00"; else v2 <= (v2(0) & not v2(0)); end if;
+      z <= a;
+    end if;
+  end process;
+  process (all) begin if rising_edge(v2(0)) then q <= a; end if;
+  end process;
+  p : assert always next[3] (v2 = "01" -> q = z);`, model.Options{}},
+	{"a reset needs an input", `
+  process (clk) begin if rising_edge(clk) then w <= b; end if;
+  end process;
+  l <= w and a;
+  process (all) begin
+    if l = '1' then q <= '0'; elsif rising_edge(clk) then q <= '1'; end if;
+  end process;
+  process (clk) begin if rising_edge(clk) then z <= l; end if;
+  end process;
+  p : assert always next[3] ((w = '1' and prev(w) = '1' and z = '0' and
+    l = '0') -> q = '1');`,
+		model.Options{}},
+	{"a reset loads an input", `
+  process (all) begin
+    if r = '1' then q <= a; elsif rising_edge(clk) then q <= q; end if;
+  end process;
+  p : assert always next[3] (q = prev(q) or q = a);`,
+		model.Options{Reset: model.ResetFree}},
+	{"four resets that make a clock come one after the other", `
+  process (all) begin
+    if r = '1' then en <= '0'; elsif rising_edge(clk) then en <= '1';
+    end if;
+    if a = '1' then w <= '0'; elsif rising_edge(clk) then w <= '1'; end if;
+    if b = '1' then z <= '0'; elsif rising_edge(clk) then z <= '1'; end if;
+    if clk2 = '1' then l <= '0'; elsif rising_edge(clk) then l <= '1';
+    end if;
+  end process;
+  g <= en xor w xor z xor l;
+  process (g) begin
+    if rising_edge(g) then v1 <= (v1(1) xor v1(0)) & not v1(0); end if;
+  end process;
+  p : assert always next[3] ((prev(r) = '0' and prev(a) = '0' and
+    prev(b) = '0' and prev(clk2) = '0') -> not (v1 = "00" and
+    prev(v1) = "10"));`, model.Options{Reset: model.ResetFree}},
 	{"an assumption is broken during the reset", `
   process (clk) begin
     if rising_edge(clk) then

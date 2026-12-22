@@ -41,6 +41,8 @@ func bench(seed uint64, src string) string {
 			r.pick("0", "1") + "';"
 	})
 	src = strings.ReplaceAll(src, " : assume ", " : assert ")
+	src = strings.ReplaceAll(src, " : ram_t;",
+		" : ram_t := ("+r.pick("0 => \"1\", ", "")+"others => \"0\");")
 	const steps = 400
 	ins := []string{"clk", "r", "a"}
 	if strings.Contains(src, "clk2 : in") {
@@ -99,7 +101,7 @@ func bench(seed uint64, src string) string {
 // hit what is unreachable. The reset is not active first here, as a
 // simulation counts from its start.
 func TestBenches(t *testing.T) {
-	proofs, held, ran := 0, 0, 0
+	proofs, held, ran, seen := 0, 0, 0, 0
 	for seed := range uint64(*benches) {
 		src := oddDesign(seed, true)
 		x, why := analyze("top", text(src))
@@ -144,6 +146,7 @@ func TestBenches(t *testing.T) {
 			if why != "" {
 				t.Fatalf("seed %d: %s\n%s", seed, why, full)
 			}
+			y.cfg.Simulation.StopLevel = "failure" // go on after errors
 			out := simrun.Run(simrun.Options{Result: y.res,
 				Sim: y.cfg.Simulation, Testbench: "tb",
 				Code: simrun.DefaultCode})
@@ -155,6 +158,7 @@ func TestBenches(t *testing.T) {
 			// by a value out of range, fails then. It is no violation.
 			end := out.Trace.Header.End
 			for _, e := range out.Trace.Events {
+				seen++
 				if assumed[e.Line] && e.Severity >= trace.Error {
 					end = min(end, e.Time)
 				}
@@ -173,8 +177,8 @@ func TestBenches(t *testing.T) {
 			held += len(fine)
 		}
 	}
-	t.Logf("%d runs, %d proofs, %d checks of one in a run", ran, proofs,
-		held)
+	t.Logf("%d runs with %d events, %d proofs, %d checks of one in a run",
+		ran, seen, proofs, held)
 }
 
 func dump(t testing.TB, id uint64, src string, fine map[int]string,

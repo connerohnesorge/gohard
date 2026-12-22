@@ -29,8 +29,9 @@
 // see the inputs of time 0, those are free inputs of the first step too.
 //
 // An asynchronous reset may also change at the very moment of the edge.
-// If a register samples it there, its value at the edge is another free
-// input. With Options.Still both encodings leave such runs out.
+// If a register samples it there, or an assumption without a clock reads
+// it, its value at the edge is another free input. With Options.Still
+// both encodings leave such runs out.
 //
 // Within an instant, registers may clock or reset each other. Every
 // such round is a copy of the logic that it reaches. If they do so in a
