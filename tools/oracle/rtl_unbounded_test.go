@@ -67,7 +67,8 @@ func TestCutBlocks(t *testing.T) {
 			m[c.name] = yosysCell{Parameters: map[string]any{
 				"INIT": "x", "WIDTH": "1", "RD_CLK_ENABLE": "1",
 				"RD_CLK_POLARITY": "1", "RD_TRANSPARENCY_MASK": "0",
-				"RD_COLLISION_X_MASK": "0"}}
+				"RD_COLLISION_X_MASK": "0", "WR_CLK_ENABLE": "1",
+				"WR_CLK_POLARITY": "1"}}
 		}
 		m["imem"].Parameters["INIT"] = string(rom)
 		return m
@@ -107,6 +108,10 @@ func TestCutBlocks(t *testing.T) {
 	m = memories()
 	m["dmem1"].Parameters["RD_TRANSPARENCY_MASK"] = "1"
 	wrong("a read that sees the write", "dmem1: RD_TRANSPARENCY_MASK",
+		sameContents(m, blocks))
+	m = memories()
+	m["dmem1"].Parameters["WR_CLK_POLARITY"] = "0"
+	wrong("a write at the falling edge", "dmem1: WR_CLK_POLARITY",
 		sameContents(m, blocks))
 	delete(m, "regfile")
 	wrong("no memory", "no memory regfile", sameMemories(m, memories()))

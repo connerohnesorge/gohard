@@ -88,6 +88,7 @@ type variants struct {
 	ir, badIR        []byte // RTLIL
 	netlist, badList []byte // JSON
 	edgeList         []byte // with a register of the falling edge
+	stillList        []byte // with block RAMs that no clock writes
 	d, mapped        *rtl.Design
 }
 
@@ -132,11 +133,33 @@ func newVariants(files map[string][]byte, top string,
 	if v.badList, err = export.JSON(broken, o); err != nil {
 		return nil, err
 	}
+	still, err := rtl.Decode(rtl.Encode(v.mapped))
+	if err != nil {
+		return nil, err
+	}
+	noWriteClock(still)
+	if v.stillList, err = export.JSON(still, o); err != nil {
+		return nil, err
+	}
 	if !fallingEdge(v.mapped) {
 		return nil, errors.New("the netlist has no register")
 	}
 	v.edgeList, err = export.JSON(v.mapped, o)
 	return v, err
+}
+
+// noWriteClock ties the write clock of every block RAM to 0.
+func noWriteClock(d *rtl.Design) {
+	for _, c := range d.Module(d.Top).Cells {
+		if c.Inst == nil || !strings.HasPrefix(c.Inst.Of, "SB_RAM") {
+			continue
+		}
+		for i := range c.Inst.Conns {
+			if c.Inst.Conns[i].Port == "WCLK" {
+				c.Inst.Conns[i].Sig = rtl.C("0")
+			}
+		}
+	}
 }
 
 // fallingEdge gives the last register of a netlist the other edge.
@@ -199,7 +222,7 @@ select -assert-none t:$_DFF_P_ w:clk %co1:+[C] %d
 // notOneClock reports whether a script stopped at oneClock.
 func notOneClock(err error) bool {
 	return err != nil && strings.Contains(err.Error(),
-		"selection is not empty: t:$_")
+		"selection is not empty: t:$")
 }
 
 // --- macc ---
@@ -352,18 +375,25 @@ func proveMiter(dir string, tl *toolset) (string, error) {
 
 // --- bram ---
 
+// oneWriteClock is oneClock for the writes to memories.
+const oneWriteClock = `memory_unpack
+select -assert-none t:$memwr_v2 w:clk %co1:+[CLK] %d
+select -assert-none t:$memwr_v2 r:CLK_ENABLE=1 r:CLK_POLARITY=1 %i %d
+memory_collect
+`
+
 // bramSMT writes the step of the IR and of the netlist.
 const bramSMT = `read_rtlil gohard.il
 hierarchy -top bram; proc; flatten; memory_collect; memory_nordff
 opt_clean; dffunmap; opt_clean
-` + oneClock + `rename bram gold
+` + oneWriteClock + oneClock + `rename bram gold
 write_smt2 -wires gold.smt2
 design -reset
 read_json good.json
 ` + readNetlist + `hierarchy -top bram; proc; flatten
 memory_collect; memory_nordff
 opt -full; dffunmap; opt_clean -purge
-` + oneClock + `setundef -undriven -anyseq
+` + oneWriteClock + oneClock + `setundef -undriven -anyseq
 rename bram gate
 write_smt2 -wires gate.smt2
 `
@@ -445,6 +475,7 @@ func bramProofs(x *ctx) ([]unboundedProof, error) {
 		proof("gohard>netlist", "PASS", v.netlist),
 		proof("gohard>fault", "FAIL", v.badList),
 		proof("gohard>edge", "FAIL", v.edgeList),
+		proof("gohard>still", "FAIL", v.stillList),
 	}, nil
 }
 
@@ -982,7 +1013,11 @@ func sameContents(mem, blocks map[string]yosysCell) error {
 		}
 		for _, p := range [][2]string{{"RD_CLK_ENABLE", "1"},
 			{"RD_CLK_POLARITY", "1"}, {"RD_TRANSPARENCY_MASK", "0"},
-			{"RD_COLLISION_X_MASK", "0"}} {
+			{"RD_COLLISION_X_MASK", "0"}, {"WR_CLK_ENABLE", "1"},
+			{"WR_CLK_POLARITY", "1"}} {
+			if m.rom && p[0][0] == 'W' {
+				continue
+			}
 			s := fmt.Sprint(mem[m.name].Parameters[p[0]])
 			if s == "" || strings.Trim(s, p[1]) != "" {
 				return fmt.Errorf("%s: %s is %q", m.name, p[0], s)
