@@ -36,6 +36,11 @@ type lowering struct {
 	keep   []rtl.NetID
 	wanted bool
 	failed bool
+	// What drivers found so far (checks.go).
+	cellOf              map[rtl.NetID]rtl.CellID
+	signalOfNet         map[rtl.NetID]int
+	cellsSeen, objsSeen int
+	mems                []int // the objects that became memories
 }
 
 type domain struct {
@@ -259,6 +264,7 @@ func (m *lowering) process(ep *elab.Proc, by int) {
 		}
 		return
 	}
+	defer p.watchChecks()()
 	// Logic between the statements comes from the process.
 	defer p.enterStmt(ep.Stmt.Node)()
 	ss := ep.Stmt.Seq
@@ -298,6 +304,7 @@ func (m *lowering) process(ep *elab.Proc, by int) {
 		return
 	}
 	m.finishChecks(ep, p)
+	m.listCheck(ep, p, by)
 }
 
 func (p *proc) body(ep *elab.Proc, ss []*sema.SeqStmt) error {

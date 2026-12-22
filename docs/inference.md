@@ -48,7 +48,8 @@ A state is unreachable if no edges lead to it from the reset value and
 the initial value, and a dead end if it is reachable and no edge leaves
 it. `synth/unreachable-state` and `synth/dead-end-state` are hints. They
 are not reported in a unit with generics, where another value may need the
-state; the report lists them there.
+state; the report lists them there. `gohard check --synth --formal` decides
+more of them ([synth-checks.md](synth-checks.md)).
 
 ### Encodings
 

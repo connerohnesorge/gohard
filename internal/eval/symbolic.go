@@ -30,6 +30,28 @@ type Symbolic interface {
 	Choose(b *Budget, cond, x, y Value) (Value, error)
 }
 
+// Guarded is a Symbolic that wants to know which operands an execution
+// would not evaluate: with a symbolic condition the machine evaluates
+// both sides of a short-circuit operator and of a conditional.
+type Guarded interface {
+	// Under says that what comes next, until done is called, is
+	// evaluated only if the condition has the value holds.
+	Under(cond Value, holds bool) (done func())
+}
+
+// under tells the Symbolic that the next expression is only evaluated
+// if cond is holds.
+func (m *Machine) under(cond Value, holds bool) (done func()) {
+	if cond.F != 0 {
+		if g, ok := m.Sym.(Guarded); ok {
+			return g.Under(cond, holds)
+		}
+	}
+	return nothing
+}
+
+func nothing() {}
+
 // SymbolicScalar returns the scalar of type t whose value is the
 // symbolic handle id of kind kind (not 0; the owner's own). With an
 // array type and bounds it is an opaque array, whose elements only

@@ -108,10 +108,18 @@ func Supersedes(ds, found []diag.Diagnostic,
 ) []diag.Diagnostic {
 	return slices.DeleteFunc(slices.Clone(ds),
 		func(l diag.Diagnostic) bool {
-			return l.Code == diag.LintLatch && (covers(l) ||
+			by := diag.SynthLatch
+			switch l.Code {
+			case diag.LintLatch:
+			case diag.LintSensitivityList:
+				by = diag.SynthSensitivityList
+			default:
+				return false
+			}
+			return covers(l) ||
 				slices.ContainsFunc(found, func(g diag.Diagnostic) bool {
-					return g.Code == diag.SynthLatch && g.Path == l.Path &&
+					return g.Code == by && g.Path == l.Path &&
 						g.Line == l.Line && g.Col == l.Col
-				}))
+				})
 		})
 }

@@ -95,6 +95,56 @@ func Extract(d *rtl.Design, m *rtl.Module, steps int) []FSM {
 	return out
 }
 
+// A Loads says how a state register changes at its clock edge.
+type Loads struct {
+	*rtl.Reg
+	// Next adds the logic of the value that it has after an edge at
+	// which NoReset, if that is a signal, holds.
+	Next, NoReset func(b *rtl.Builder) rtl.Sig
+}
+
+// Register returns the register of f in m. Its resets that are
+// transitions of the machine are part of Next.
+func (f *FSM) Register(m *rtl.Module) *Loads {
+	c := m.Cell(f.at.reg)
+	if c.Kind != rtl.Dff {
+		return nil
+	}
+	r := c.Reg
+	cut := func(s rtl.Sig) rtl.Sig { return s.Slice(f.at.at, f.at.w) }
+	plain := r.Reset == rtl.ResetSync && !NamedReset(m, r.Rst) ||
+		OwnReset(m, f.at.reg)
+	active := func(b *rtl.Builder) rtl.Sig {
+		if r.RstLow {
+			return b.Not(r.Rst)
+		}
+		return r.Rst
+	}
+	return &Loads{Reg: r, Next: func(b *rtl.Builder) rtl.Sig {
+		v := cut(r.D)
+		reset := func() {
+			if plain {
+				v = b.Mux(active(b), cut(rtl.C(r.Value)), v)
+			}
+		}
+		if r.EnGatesReset {
+			reset()
+		}
+		if len(r.En) > 0 {
+			v = b.Mux(r.En, v, f.Sig)
+		}
+		if !r.EnGatesReset {
+			reset()
+		}
+		return v
+	}, NoReset: func(b *rtl.Builder) rtl.Sig {
+		if plain || r.Reset == rtl.ResetNone {
+			return nil
+		}
+		return b.Not(active(b))
+	}}
+}
+
 func codeIndex(t *rtl.Type, c rtl.Const) int {
 	return slices.IndexFunc(t.Literals,
 		func(l rtl.Literal) bool { return l.Code == c })

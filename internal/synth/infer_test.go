@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/infer"
 	"github.com/connerohnesorge/gohard/v2/internal/synth"
@@ -219,6 +220,71 @@ end architecture;
 		if len(fs) != 1 || len(fs[0].Edges) != x.edges ||
 			fs[0].Reset != 0 {
 			t.Errorf("%s: got %+v", x.name, fs)
+		}
+	}
+}
+
+// TestInitialValue: a reset of one bit is part of the logic of the
+// register, and still a reset. A value that is loaded again at each
+// clock edge is not kept.
+func TestInitialValue(t *testing.T) {
+	const design = `library ieee;
+use ieee.std_logic_1164.all;
+entity top is
+  port (clk, rst_n, clear, a, b : in std_ulogic; q, r : out std_ulogic);
+end entity;
+architecture rtl of top is
+  signal s : std_ulogic INIT;
+  signal t : std_ulogic := '0';
+begin
+  process (clk, rst_n)
+  begin
+    if rst_n = '0' then
+      t <= '0';
+    elsif rising_edge(clk) then
+      t <= t xor a;
+    end if;
+  end process;
+  process (clk)
+  begin
+    if rising_edge(clk) then
+      BODY
+    end if;
+  end process;
+  q <= s;
+  r <= t;
+end architecture;
+`
+	for _, x := range []struct {
+		init, body string
+		want       bool
+	}{
+		{":= '0'", "s <= s xor a;", true},
+		{"", "s <= s xor a;", false},
+		{":= '0'", "if a = '1' then s <= b; end if;", true},
+		{":= '0'", "s <= a xor b;", false},
+		{":= '0'", "s <= t;", false},
+		{":= '0'", "s <= (s xor a) and rst_n;", false},
+		{":= '0'", "if rst_n = '0' then s <= '1'; " +
+			"elsif a = '1' then s <= b; end if;", false},
+		{":= '0'", "if a = '1' then s <= b; end if; " +
+			"if rst_n = '0' then s <= '0'; end if;", false},
+		// The reset does not always win.
+		{":= '0'", "if rst_n = '0' and b = '1' then s <= '0'; " +
+			"else s <= s xor a; end if;", true},
+		// This is no reset by its name.
+		{":= '0'", "if clear = '1' then s <= '0'; " +
+			"else s <= s xor a; end if;", true},
+	} {
+		p := file(strings.NewReplacer("INIT", x.init, "BODY",
+			x.body).Replace(design))
+		d, ds := synth.Elaborate(analyze(t, p), p.options("top"))
+		if d == nil {
+			t.Fatal(show(ds))
+		}
+		got := len(ds) == 1 && ds[0].Code == diag.SynthInitialValue
+		if got != x.want || !got && len(ds) > 0 {
+			t.Errorf("%s %s: got %s", x.init, x.body, show(ds))
 		}
 	}
 }

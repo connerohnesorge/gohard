@@ -259,3 +259,48 @@ func NamedReset(m *rtl.Module, s rtl.Sig) bool {
 	}
 	return false
 }
+
+// Starts reports which of the registers ids get a constant from a net
+// that is called a reset, of whichever level: by their reset, or by
+// their logic, into which a reset of one bit disappears. steps bounds
+// the work; a register that it does not suffice for counts as started.
+func Starts(m *rtl.Module, ids []rtl.CellID, steps int) map[rtl.CellID]bool {
+	out := map[rtl.CellID]bool{}
+	var left []rtl.CellID
+	for _, id := range ids {
+		r := m.Cell(id).Reg
+		if r.Reset == rtl.ResetAsync || r.Reset == rtl.ResetLoad ||
+			r.Reset == rtl.ResetSync && NamedReset(m, r.Rst) {
+			out[id] = true
+		} else {
+			left = append(left, id)
+		}
+	}
+	if len(left) == 0 {
+		return out
+	}
+	x := newIndex(m)
+	for i := 1; i < len(m.Nets) && len(left) > 0; i++ {
+		s := m.Sig(rtl.NetID(i))
+		if m.Nets[i].Name == "" || m.Nets[i].Width != 1 ||
+			x.r.Sig(s).Bits()[0].Net == 0 || !NamedReset(m, s) {
+			continue
+		}
+		for _, on := range []tri{tri1, tri0} {
+			c := &cofactor{x: x, fixed: map[rtl.SigBit]tri{},
+				memo: map[rtl.SigBit]value{}, steps: &steps}
+			c.fix(s.Bits()[0], on)
+			for _, id := range left {
+				r := m.Cell(id).Reg
+				loads := len(r.En) == 0 || c.sig(r.En)[0].v == tri1
+				for _, v := range c.sig(r.D) {
+					loads = loads && (v.v == tri0 || v.v == tri1)
+				}
+				if loads || steps <= 0 {
+					out[id] = true
+				}
+			}
+		}
+	}
+	return out
+}

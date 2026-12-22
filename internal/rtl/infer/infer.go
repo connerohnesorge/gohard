@@ -56,6 +56,7 @@ type Finding struct {
 	Problem Problem
 	Module  *rtl.Module
 	Subject string // the state register
+	Type    string // of the register, as in FSM
 	State   string
 	Attr    string
 	Detail  string

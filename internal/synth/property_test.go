@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
@@ -20,6 +21,9 @@ func (p project) withProperties(tb testing.TB) *rtl.Design {
 	o := p.options("top")
 	o.Properties = true
 	d, ds := synth.Elaborate(analyze(tb, p), o)
+	ds = slices.DeleteFunc(ds, func(x diag.Diagnostic) bool {
+		return x.Code == diag.SynthInitialValue // the text relies on some
+	})
 	if d == nil || len(ds) > 0 {
 		tb.Fatalf("diagnostics\n%s", show(ds))
 	}

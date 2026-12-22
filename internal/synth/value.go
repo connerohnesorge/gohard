@@ -61,6 +61,12 @@ type values struct {
 	// meta is set when an expression asks whether a signal is U, X, Z,
 	// W or -: the answer here is no, whatever a simulation says.
 	meta bool
+	// oblige is told of each runtime check of VHDL that the interval of
+	// a word does not rule out; nil if nobody asks (checks.go).
+	oblige func(ok bit, what string)
+	// lost is told of each conversion to fewer bits that may change the
+	// number: it does not while ok holds.
+	lost func(ok bit, name string, from, to int)
 }
 
 type part2 struct {
