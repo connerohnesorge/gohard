@@ -9,9 +9,11 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/proof"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/prove"
+	"github.com/connerohnesorge/gohard/v2/internal/simrun"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
 
@@ -113,21 +115,19 @@ func (a *answer) put(d diag.Diagnostic) diag.Diagnostic {
 }
 
 // run repeats the run of a property in the simulator.
-func (r *Running) run(a *answer) (*prove.Witness, *trace.Trace,
-	[]diag.Diagnostic, error,
-) {
+func (r *Running) run(a *answer) (*prove.Witness, simrun.Outcome, error) {
 	job := fmt.Sprintf("%x", sha256.Sum256([]byte("gohard-check 1\n"+
 		proof.ModelHash(a.res.Bits.Graph)+"\n"+a.Name+"\n")))
 	w, err := a.res.Witness(a.Property, job, r.texts)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, simrun.Outcome{}, err
 	}
 	out, err := a.res.Simulate(a.Property, w, r.o.Sim)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, simrun.Outcome{}, err
 	}
 	a.found = a.res.Stale(a.Property, w, out)
-	return w, out.Trace, out.Diagnostics, nil
+	return w, out, nil
 }
 
 // decided is the part of a report that decides findings of synthesis.
@@ -242,7 +242,7 @@ func (r *Running) simulate(d *decided, out *Report) error {
 					c.Why
 			}
 		case a.Check.Code == diag.SynthRangeCheck:
-			w, _, ds, err := r.run(a)
+			w, ran, err := r.run(a)
 			if err != nil {
 				return err
 			}
@@ -250,7 +250,7 @@ func (r *Running) simulate(d *decided, out *Report) error {
 			in, _, _ := strings.Cut(a.Name, "$")
 			in = " in " + w.Trace.Header.Testbench + "." +
 				strings.ToLower(in)
-			for _, x := range ds {
+			for _, x := range ran.Diagnostics {
 				if byZero(&x) && problem(a.Check.Args) == "by zero" {
 					a.found, a.why = true, ""
 					a.note = "a simulation reports: " + x.Message +
@@ -260,8 +260,8 @@ func (r *Running) simulate(d *decided, out *Report) error {
 				if x.Code != diag.SimRuntimeError {
 					continue
 				}
-				if !within(x.Message, in) ||
-					!strings.Contains(x.Message, problem(a.Check.Args)) {
+				if !r.fails(a, &x, in) || !a.res.Counts(a.Property, w,
+					ran) {
 					a.why = "a run violates it, but a simulation of it " +
 						"stops before that with: " + x.Message
 					break
@@ -272,7 +272,7 @@ func (r *Running) simulate(d *decided, out *Report) error {
 				break
 			}
 		case strings.HasSuffix(a.Name, prove.ExampleSuffix):
-			w, _, _, err := r.run(a)
+			w, _, err := r.run(a)
 			if err != nil {
 				return err
 			}
@@ -287,14 +287,49 @@ func (r *Running) simulate(d *decided, out *Report) error {
 	return nil
 }
 
+// fails reports whether the runtime error x of the simulator is that of
+// a, a check in the process in. Others in the same process may stop the
+// same run first.
+func (r *Running) fails(a *answer, x *diag.Diagnostic, in string) bool {
+	port, ok := within(x.Message, in)
+	if !ok || !strings.Contains(x.Message, problem(a.Check.Args)) {
+		return false
+	}
+	return port || r.statement(a.first.Path, a.first.Line, a.first.Col) ==
+		r.statement(x.Path, x.Line, x.Col)
+}
+
+// statement returns the span of the innermost statement at a place of
+// the source, or the place if it is in none.
+func (r *Running) statement(path string, line, col int) cst.Range {
+	for _, u := range r.o.Sim.Result.Units {
+		if u.File == nil || u.File.Path != path {
+			continue
+		}
+		off, ok := u.File.Lines.OffsetOf(line, col)
+		if !ok {
+			break
+		}
+		n := u.File.Parse.Tree().Covering(off, off+1)
+		for ; !n.IsZero(); n = n.Parent() {
+			if (cst.SeqStmt{}).Accepts(n.Kind()) ||
+				(cst.ConcStmt{}).Accepts(n.Kind()) {
+				return n.Span()
+			}
+		}
+		return cst.Range{Start: off, End: off}
+	}
+	return cst.Range{Start: -line, End: -col}
+}
+
 // within reports whether the simulator says in message that a check
 // failed in the process or, for the actual of a port, the instance in.
-func within(message, in string) bool {
+func within(message, in string) (port, ok bool) {
 	_, rest, ok := strings.Cut(message, in)
-	port, _, _ := strings.Cut(rest, " at ")
-	formal, ok2 := strings.CutSuffix(port, ".actual")
-	return ok && (port == "" ||
-		ok2 && strings.LastIndex(formal, ".") == 0)
+	rest, _, _ = strings.Cut(rest, " at ")
+	formal, port := strings.CutSuffix(rest, ".actual")
+	port = port && strings.LastIndex(formal, ".") == 0
+	return port, ok && (port || rest == "")
 }
 
 // byZero reports whether x is what the packages of ieee say of a vector

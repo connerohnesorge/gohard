@@ -303,6 +303,19 @@ func (r *Result) Simulate(p *Property, w *Witness, o simrun.Options) (
 	return simrun.Run(o), nil
 }
 
+// Counts reports whether the simulation of the witness w of p ended where
+// a check counts: in the step of the violation, or after the reset. What
+// stops it before that is a first value that the model has made up.
+func (r *Result) Counts(p *Property, w *Witness, out simrun.Outcome) bool {
+	if out.Trace == nil {
+		return false
+	}
+	k, ok := out.Replay.Step(0, out.Trace.Header.End)
+	at, last := w.StepOf(k), w.Steps-1
+	return ok && (at > r.Model.ResetSteps || at == last ||
+		at == last-1 && !p.Edge)
+}
+
 // Stale reports whether a simulation of the witness w of an example (see
 // examples) shows it: the signals that the process drives, Group[1:] of
 // the check, have the same values in the last two steps. In the hardware
@@ -310,6 +323,11 @@ func (r *Result) Simulate(p *Property, w *Witness, o simrun.Options) (
 func (r *Result) Stale(p *Property, w *Witness, out simrun.Outcome) bool {
 	if out.Trace == nil || p.Check == nil || len(p.Check.Group) < 2 ||
 		w.Samples != parts || w.Steps < 2 {
+		return false
+	}
+	// A run that a runtime error ends keeps its last values too.
+	if k, ok := out.Replay.Step(0, out.Trace.Header.End); !ok ||
+		w.StepOf(k) < w.Steps-1 {
 		return false
 	}
 	settled := uint64(partRest)

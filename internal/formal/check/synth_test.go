@@ -244,6 +244,40 @@ func TestDecided(t *testing.T) {
 			clocked("s <= boot;", `case s is when boot => s <= i;
 			when i => if a = '1' then s <= r; end if;
 			when r => s <= i; end case;`), ""},
+		{"loop through a memory", `type m_t is array (0 to 15) of
+			unsigned(3 downto 0); signal m : m_t;
+			signal z : unsigned(3 downto 0); begin
+			process (clk) begin if rising_edge(clk) then
+			m(to_integer(d)) <= d; end if; end process;
+			z <= m(to_integer(z)) xor d; q <= z;`,
+			"error comb-loop … not proved: a combinational loop goes " +
+				"through a memory"},
+		// The reset is in the other gates of these.
+		{"machine whose reset is one of its choices",
+			`type s_t is (i, r, e); signal s : s_t; begin
+			x <= '1' when s = e else '0';` +
+				clocked("s <= i;", `case s is
+			when i => if a = '1' then s <= r; end if;
+			when r => if b = '1' then s <= i; end if;
+			when e => if c = '1' then s <= i; end if; end case;`),
+			"hint unreachable-state … e of s is never reached; it is " +
+				"proved, after a reset by rst"},
+		{"machine that only such a reset gets out of",
+			`type s_t is (i, r, e); signal s : s_t; begin
+			x <= '1' when s = e else '0';` +
+				clocked("s <= i;", `case s is
+			when i => if a = '1' then s <= r; end if;
+			when r => if b = '1' then s <= e; else s <= i; end if;
+			when e => if a = '1' then s <= e; end if; end case;`),
+			"hint dead-end-state … e of s is never left; it is proved"},
+		{"machine that an input called first starts",
+			`type s_t is (i, r, e); signal s : s_t; signal n : std_logic;
+			signal first : std_logic; begin first <= a;
+			x <= '1' when s = e else '0'; process (clk) begin
+			if rising_edge(clk) then if first = '1' then s <= i;
+			else case s is when i => s <= r; when r => s <= e;
+			when e => null; end case; end if; end if; end process;`,
+			""},
 		// Initial values.
 		{"register that an input loads", `signal s : std_logic := '0';
 			begin x <= s; process (clk) begin if rising_edge(clk) then
@@ -263,11 +297,18 @@ func TestDecided(t *testing.T) {
 			end process;` + clocked("n <= \"0000\";",
 			"n <= n(2 downto 0) & (n(0) or a);"), ""},
 		{"register without any reset that is found",
+			`signal s, m : std_logic := '0'; signal i_rst : std_logic;
+			begin i_rst <= rst and c;
+			x <= s and m; process (clk) begin if rising_edge(clk) then
+			if a = '1' then s <= b; m <= '1'; end if;
+			if i_rst = '1' then m <= '0'; end if; end if;
+			end process;`, "hint initial-value … no reset was found"},
+		{"register that a cleared bit hides",
 			`signal s, m : std_logic := '0';
 			begin x <= s and m; process (clk) begin if rising_edge(clk) then
 			if a = '1' then s <= b; m <= '1'; end if;
 			if rst = '1' then m <= '0'; end if; end if;
-			end process;`, "hint initial-value … no reset was found"},
+			end process;`, ""},
 		{"register behind another one", `signal s : std_logic := '0';
 			signal n : unsigned(3 downto 0); begin q <= n;
 			process (clk) begin if rising_edge(clk) then
@@ -293,6 +334,7 @@ func TestDecided(t *testing.T) {
 				}
 				ok = ok && (want[i] != "" || lines[i] == "") &&
 					(strings.Contains(want[i], "no reset") ||
+						strings.Contains(want[i], "not proved") ||
 						!strings.Contains(lines[i], "not proved"))
 			}
 			if !ok {

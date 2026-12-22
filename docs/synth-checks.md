@@ -22,9 +22,17 @@ initial values as in [formal.md](formal.md): the log lists them, and a
 finding that is proved names the reset, as in `it is proved, after a reset
 by rst`. An input that clears registers at a clock edge is a reset only if
 its name says `rst` or `reset`. If no reset is found, a proof holds for
-every first state. The work for each question is bounded, so the answer does not
-depend on the machine; a larger design says `not proved` more often. What a
-run shows is repeated in the simulator before it is an error.
+every first state. What a run shows is repeated in the simulator before it
+is an error.
+
+The work for each question is bounded, and that for all of them together
+to ten times `formal.step_budget` (once more for the initial values). It counts
+work and not time, so the answer does not depend on the machine; a larger
+design says `not proved` more often. What comes after the end of the
+common budget is not looked at: the line `synth top:` counts it, and a
+larger `formal.step_budget` goes further. Loops are decided in any case.
+The assertions and PSL directives have the budget of `formal.step_budget`
+each, however many there are.
 
 | Check | Code | Structure | Proof |
 |---|---|---|---|
@@ -56,7 +64,8 @@ run shows is repeated in the simulator before it is an error.
   them; a process in a `generate` that this top does not have, or one
   with nothing but assertions, keeps the lint rule. In a process that it
   does have, a branch that a generic switches off reads nothing.
-- **Loops.** Loops through a memory, a three-state bus, a unit without a
+- **Loops.** Loops through a transparent latch, as of a ring oscillator,
+  or through an asynchronous load are not reported. Loops through a memory, a three-state bus, a unit without a
   body or a vendor primitive are not decided, and a loop inside such a
   unit is not seen. A stand-in model has the loops of the model. *Never
   closes* means that each signal of the loop gets one value whatever value
@@ -73,8 +82,9 @@ run shows is repeated in the simulator before it is an error.
   processes, concurrent statements, port maps and the arguments of
   `ieee.numeric_std`. A signal that a port of a narrower subtype is
   connected to is only checked by the proof: the simulator does not stop
-  there, so the finding stays a hint. They are checked for the settled values of each cycle and
-  not between two delta cycles, where a simulation can stop too. A run
+  there, so the finding stays a hint. They are checked for the settled
+  values of each cycle and not between two delta cycles, where a
+  simulation can stop too. A run
   that violates two checks stops at the first, so the second one is `not
   proved` until that is repaired. Not covered: the exponent of `**`, the
   length checks of array assignments that elaboration decides, and the
@@ -86,8 +96,8 @@ run shows is repeated in the simulator before it is an error.
   does lead back: a machine that leaves its first state once and for all
   is meant to. The ways out of a state that no proof excludes count as
   possible, so a missing finding is no proof.
-  With a synchronous reset that no register shows as one
-  ([formal.md](formal.md)) a run may start in any state, and what the
+  With a synchronous reset that is not found, as it has logic in front
+  ([formal.md](formal.md)), a run may start in any state, and what the
   structure shows of unreachable states stays `not proved`.
 - **Initial values.** Registers whose initial value is written and that
   hold it, for want of an enable or by feedback; one that is loaded at each
