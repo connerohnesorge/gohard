@@ -29,6 +29,69 @@ type rewriter struct {
 	gone  []uint32 // stamp per new node: it goes away if this one does
 	stamp uint32
 	cone  []uint32
+	when  *clocked // of the new graph
+	req   []int32  // of the old one
+}
+
+// clocked knows when the nodes of a growing graph are stable. Before
+// mapping an and node counts as a part of a LUT.
+type clocked struct {
+	g   *graph
+	d   delays
+	and int32
+	arr []int32
+}
+
+func newClocked(g *graph, d delays) *clocked {
+	return &clocked{g: g, d: d, and: d.lut * 2 / 5}
+}
+
+func (c *clocked) at(l lit) int32 {
+	for int(l>>1) >= len(c.arr) {
+		n, t := &c.g.n[len(c.arr)], int32(0)
+		switch n.kind {
+		case kAnd:
+			t = c.and + max(c.arr[n.a>>1], c.arr[n.b>>1])
+		case kCarry:
+			t = max(c.arr[n.a>>1]+c.d.carryIn,
+				c.arr[n.b>>1]+c.d.carryIn, c.arr[n.c>>1]+c.d.carry)
+		}
+		c.arr = append(c.arr, t)
+	}
+	return c.arr[l>>1]
+}
+
+// required returns when each node must be stable for the last root to
+// come no later than now.
+func (g *graph) required(roots []lit, on []bool, d delays) []int32 {
+	c := newClocked(g, d)
+	last := int32(0)
+	for _, r := range roots {
+		last = max(last, c.at(r))
+	}
+	req := make([]int32, len(g.n))
+	for i := range req {
+		req[i] = last
+	}
+	for i := len(g.n) - 1; i > 0; i-- {
+		n := &g.n[i]
+		if !on[i] || n.kind < kAnd {
+			continue
+		}
+		t := req[i]
+		lower := func(l lit, d int32) {
+			req[l>>1] = min(req[l>>1], t-d)
+		}
+		if n.kind == kCarry {
+			lower(n.a, d.carryIn)
+			lower(n.b, d.carryIn)
+			lower(n.c, d.carry)
+		} else {
+			lower(n.a, c.and)
+			lower(n.b, c.and)
+		}
+	}
+	return req
 }
 
 // release takes away the use of the inputs of old node i and marks what
@@ -76,9 +139,17 @@ func (c *cut) has(n uint32) bool {
 }
 
 // try returns how many nodes a form would add to the new graph, or a
-// number above most.
-func (r *rewriter) try(f *form, at *[16]lit, most int) int {
+// number above most, also if the result would come after the time last.
+func (r *rewriter) try(f *form, at *[16]lit, most int, last int32) (
+	int, int32,
+) {
 	add := 0
+	var t [16]int32
+	for i := range 5 {
+		if at[i] != none {
+			t[i] = r.when.at(at[i])
+		}
+	}
 	for i, s := range f.step {
 		a, b := at[s[0]>>1], at[s[1]>>1]
 		x := none
@@ -98,11 +169,19 @@ func (r *rewriter) try(f *form, at *[16]lit, most int) int {
 			add++
 		}
 		if add > most {
-			return add
+			return add, 0
 		}
 		at[i+5] = x
+		if x != none {
+			t[i+5] = r.when.at(x)
+		} else {
+			t[i+5] = r.when.and + max(t[s[0]>>1], t[s[1]>>1])
+		}
 	}
-	return add
+	if t[f.out>>1] > last {
+		return most + 1, 0
+	}
+	return add, t[f.out>>1]
 }
 
 func (r *rewriter) make(f *form, at *[16]lit) lit {
@@ -112,15 +191,21 @@ func (r *rewriter) make(f *form, at *[16]lit) lit {
 	return at[f.out>>1] ^ f.out&1
 }
 
+// lateCost is how many nodes more a node on the longest path may cost if
+// it comes earlier. For neorv32_cpu it makes the netlist two levels
+// flatter for 2% more LUTs.
+const lateCost = 3
+
 // rewrite returns a smaller graph and the map from old to new literals.
 // With zero it also makes changes that gain nothing at once: they often
-// let a later pass gain.
-func rewrite(g *graph, roots []lit, lib *library, zero bool) (
+// let a later pass gain. No path gets longer than the longest is.
+func rewrite(g *graph, roots []lit, lib *library, d delays, zero bool) (
 	*graph, []lit,
 ) {
 	on := g.live(roots)
 	r := rewriter{g: g, lib: lib, ref: g.refs(roots, on)}
 	r.h, r.m = g.restart()
+	r.when, r.req = newClocked(r.h, d), g.required(roots, on, d)
 	cuts := smallCuts(g, on, 9)
 	for i := range g.n {
 		n := &g.n[i]
@@ -136,12 +221,16 @@ func rewrite(g *graph, roots []lit, lib *library, zero bool) (
 		if !g.isAnd(mk(uint32(i))) || len(cuts[i]) < 2 {
 			continue
 		}
+		last := max(r.req[i], r.when.at(r.m[i]))
 		var best *form
 		var bestAt [16]lit
 		gain := 0
 		if !zero {
 			gain = 1
 		}
+		// A node that is late may cost more if it comes earlier.
+		when := r.when.at(r.m[i])
+		late := when >= r.req[i]-r.when.and/2
 		cs := cuts[i]
 		for k := range cs[:len(cs)-1] {
 			c := &cs[k]
@@ -160,10 +249,21 @@ func rewrite(g *graph, roots []lit, lib *library, zero bool) (
 			fs := r.lib.of(c.t)
 			for j := range fs {
 				t := at
-				add := r.try(&fs[j], &t, saved-gain)
-				if saved-add >= gain && (saved-add > gain ||
-					best == nil) {
-					best, bestAt, gain = &fs[j], at, saved-add
+				least := gain
+				if late {
+					least = min(gain, -lateCost)
+				}
+				add, w := r.try(&fs[j], &t, saved-least, last)
+				g := saved - add
+				if g < least {
+					continue
+				}
+				better := g > gain || g == gain && (best == nil || w < when)
+				if late {
+					better = w < when || w == when && better
+				}
+				if better {
+					best, bestAt, gain, when = &fs[j], at, g, w
 				}
 			}
 			r.restore()
@@ -182,27 +282,12 @@ func rewrite(g *graph, roots []lit, lib *library, zero bool) (
 }
 
 // balance rebuilds every tree of ands with the early inputs deep and the
-// late ones near the root. arr gives the arrival of the inputs and
-// carries, in and levels.
-func balance(g *graph, roots []lit) (*graph, []lit) {
+// late ones near the root. An and node counts as a part of a LUT.
+func balance(g *graph, roots []lit, d delays) (*graph, []lit) {
 	on := g.live(roots)
 	ref := g.refs(roots, on)
 	h, m := g.restart()
-	level := make([]int32, 0, len(g.n))
-	lv := func(l lit) int32 {
-		for int(l>>1) >= len(level) {
-			k := uint32(len(level))
-			n, v := &h.n[k], int32(0)
-			switch n.kind {
-			case kAnd:
-				v = 1 + max(level[n.a>>1], level[n.b>>1])
-			case kCarry:
-				v = max(level[n.a>>1], level[n.b>>1], level[n.c>>1])
-			}
-			level = append(level, v)
-		}
-		return level[l>>1]
-	}
+	lv := newClocked(h, d).at
 	// inner nodes are part of the tree of the one that reads them.
 	inner := make([]bool, len(g.n))
 	for i := range g.n {

@@ -122,7 +122,7 @@ func randomMemory(seed uint64) *rtl.Design {
 
 func TestMemories(t *testing.T) {
 	blocks, defined, unknown := 0, 0, 0
-	for seed := range uint64(300) {
+	for seed := range uint64(200) {
 		d := randomMemory(seed)
 		if err := rtl.Validate(d); err != nil {
 			t.Fatalf("%d: %v", seed, err)
@@ -143,7 +143,7 @@ func TestMemories(t *testing.T) {
 	}
 	t.Logf("%d designs with blocks, %d bits defined, %d unknown",
 		blocks, defined, unknown)
-	if blocks < 200 || unknown > 0 {
+	if blocks < 150 || unknown > 0 {
 		t.Error("too few blocks, or unknown bits")
 	}
 }

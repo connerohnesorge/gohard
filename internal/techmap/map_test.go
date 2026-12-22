@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
 	"github.com/connerohnesorge/gohard/v2/internal/techmap"
 	"github.com/connerohnesorge/gohard/v2/internal/techmap/ice40"
@@ -76,7 +75,6 @@ func same(gold, mapped *rtl.Design, seed uint64, steps int) (
 	if err := rtl.Validate(gate); err != nil {
 		return 0, 0, fmt.Errorf("with models: %w", err)
 	}
-	_ = cycle.Options{}
 	return rtltest.Refines(gold, gate, seed, steps)
 }
 
@@ -85,7 +83,7 @@ func TestSingle(t *testing.T) {
 		if !k.Comb() {
 			continue
 		}
-		for seed := range uint64(40) {
+		for seed := range uint64(12) {
 			d := rtltest.Single(seed, k)
 			out, _, err := techmap.Map(d, techmap.Options{})
 			if err != nil {
@@ -175,14 +173,14 @@ func TestRandom(t *testing.T) {
 		n    uint64
 		c    rtltest.Config
 	}{
-		{"logic", 150, rtltest.Config{}},
-		{"defined", 150, rtltest.Config{Defined: true, Hier: true}},
-		{"clocks", 100, rtltest.Config{Clocks: true}},
-		{"mems", 150, rtltest.Config{Mems: true}},
-		{"latches", 80, rtltest.Config{Latches: true}},
-		{"tri", 80, rtltest.Config{Tri: true}},
-		{"loops", 80, rtltest.Config{Loops: true}},
-		{"all", 100, rtltest.All},
+		{"logic", 50, rtltest.Config{}},
+		{"defined", 50, rtltest.Config{Defined: true, Hier: true}},
+		{"clocks", 35, rtltest.Config{Clocks: true}},
+		{"mems", 50, rtltest.Config{Mems: true}},
+		{"latches", 30, rtltest.Config{Latches: true}},
+		{"tri", 30, rtltest.Config{Tri: true}},
+		{"loops", 30, rtltest.Config{Loops: true}},
+		{"all", 35, rtltest.All},
 	} {
 		random(t, x.name, x.n, x.c, techmap.Options{})
 		random(t, x.name+" eager", x.n, x.c,

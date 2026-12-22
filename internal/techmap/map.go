@@ -11,7 +11,8 @@ import (
 // Options selects the part and the effort.
 type Options struct {
 	Device Device
-	// DSP uses the SB_MAC16 blocks of the UP5K for multiplications.
+	// DSP uses the SB_MAC16 blocks of the UP5K for multiplications; it
+	// is an error for a device without them.
 	DSP bool
 	// Limit bounds the nets, cells and gates of the design; 0 is 1<<22.
 	Limit int
@@ -128,12 +129,18 @@ func mapFlat(d *rtl.Design, o Options) (*rtl.Design, *Report, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	if o.DSP {
+		if o.Device != UP5K {
+			return nil, nil, errNoDSP
+		}
+		multipliers(d, lib)
+	}
 	n, err := blast(d, o.Limit, o.tune.chain)
 	if err != nil {
 		return nil, nil, err
 	}
 	rep.Properties = n.props
-	n.optimize(o.Rounds, o.tune)
+	n.optimize(o.Rounds, o.tune, o.Device.usual())
 	if n.err == nil && n.g.full() {
 		n.err = errLimit
 	}
@@ -148,7 +155,7 @@ func mapFlat(d *rtl.Design, o Options) (*rtl.Design, *Report, error) {
 
 // optimize infers the controls of the registers and makes the logic
 // small.
-func (n *netlist) optimize(rounds int, t tune) {
+func (n *netlist) optimize(rounds int, t tune, d delays) {
 	n.tidy()
 	n.enables(t.enables)
 	n.tidy()
@@ -156,18 +163,18 @@ func (n *netlist) optimize(rounds int, t tune) {
 	n.legalize()
 	n.tidy()
 	if rounds == 0 {
-		rounds = 3
+		rounds = 5
 	}
 	lib := &library{}
 	for i := range rounds {
 		if n.g.full() || n.err != nil {
 			return
 		}
-		n.move(balance(n.g, n.rootList()))
-		n.move(rewrite(n.g, n.rootList(), lib, false))
-		n.move(rewrite(n.g, n.rootList(), lib, i%2 == 1))
+		n.move(balance(n.g, n.rootList(), d))
+		n.move(rewrite(n.g, n.rootList(), lib, d, false))
+		n.move(rewrite(n.g, n.rootList(), lib, d, i%2 == 1))
 	}
-	n.move(balance(n.g, n.rootList()))
+	n.move(balance(n.g, n.rootList(), d))
 }
 
 // measure fills in the counts and the timing of the netlist.
