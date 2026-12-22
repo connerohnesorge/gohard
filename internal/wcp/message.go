@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 // DefaultAddr is where Surfer listens unless its configuration says
@@ -17,6 +18,13 @@ const Version = "0"
 
 // MaxMessage bounds one message from the viewer.
 const MaxMessage = 1 << 20
+
+// maxText bounds the text of an error, and maxPath a signal's path: the
+// user sees them.
+const (
+	maxText = 1 << 10
+	maxPath = 1 << 12
+)
 
 // ID names an item the viewer displays. The viewer chooses it.
 type ID uint64
@@ -107,12 +115,19 @@ func Parse(body []byte) (Message, error) {
 		if t == "" {
 			t = w.Error
 		}
+		if len(t) > maxText {
+			t = strings.ToValidUTF8(t[:maxText], "") + "..."
+		}
 		return Message{Kind: Error, Name: w.Error, Text: t}, nil
 	case "event":
 		m := Message{Kind: Event, Name: w.Event, Source: w.Source,
 			Variable: w.Variable}
 		if m.Name == "" {
 			return Message{}, errors.New("an event without a name")
+		}
+		if len(m.Variable) > maxPath {
+			return Message{}, errors.New("an event with a path of more " +
+				"than " + strconv.Itoa(maxPath) + " bytes")
 		}
 		return m, nil
 	}

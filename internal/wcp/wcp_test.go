@@ -489,3 +489,45 @@ func FuzzReceive(f *testing.F) {
 		}
 	})
 }
+
+// TestAskedFlood: a viewer that asks for more but never answers cannot
+// fill the memory, and its events do not count as answers.
+func TestAskedFlood(t *testing.T) {
+	c, _, _, err := wcp.Client{}.Receive([]byte(wcptest.Greeting + "\x00"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, _, _ = c.Show(1, wcp.View{File: "/a"})
+	n := c.Answers()
+	ask := []byte(`{"type":"event","event":"add_drivers","variable":"q"}` +
+		"\x00")
+	for i := 0; ; i++ {
+		var hs []wcp.Happened
+		if c, _, hs, err = c.Receive(ask); err != nil {
+			break
+		}
+		if i > 100_000 {
+			t.Fatal("the queue has no bound")
+		}
+		for range hs {
+			c, _, _ = c.Show(0, wcp.View{File: "/a",
+				Variables: []string{"b"}})
+		}
+	}
+	if c.Answers() != n {
+		t.Error("an event counts as an answer")
+	}
+	for _, s := range []string{
+		`{"type":"event","event":"add_loads","variable":"` +
+			strings.Repeat("x", 5000) + `"}`,
+	} {
+		if _, err := wcp.Parse([]byte(s)); err == nil {
+			t.Error("took a path of 5000 bytes")
+		}
+	}
+	m, err := wcp.Parse([]byte(`{"type":"error","message":"` +
+		strings.Repeat("é", 5000) + `"}`))
+	if err != nil || len(m.Text) > 1100 {
+		t.Errorf("%d bytes of error text, %v", len(m.Text), err)
+	}
+}

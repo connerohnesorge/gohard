@@ -142,6 +142,9 @@ func (s State) WavePending() bool {
 	return s.wave.phase == waveOpen && s.wave.client.Pending()
 }
 
+// WaveAnswers is wcp.Client.Answers of the connection.
+func (s State) WaveAnswers() uint64 { return s.wave.client.Answers() }
+
 // wavePick is the result of finding the signals of a WaveArgs.
 type wavePick struct {
 	cmd     string

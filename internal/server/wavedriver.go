@@ -24,6 +24,15 @@ type waveShell struct {
 	// fires when the viewer owes an answer for too long.
 	wake  <-chan time.Time
 	timed bool
+	// due is when the viewer must have given the answer after the first
+	// answers ones, zero while it owes none. When it has passed, what
+	// has arrived is looked at once more (last).
+	due     time.Time
+	answers uint64
+	last    bool
+	// next is the number of steps before which a busy server takes no
+	// input of the viewer.
+	next uint64
 	// off is set in a replay: the recorded events are the viewer.
 	off bool
 	// record, when set, is told every event before the core.
@@ -49,6 +58,10 @@ const (
 	dialEvery = 250 * time.Millisecond
 	dialTries = 80
 )
+
+// waveEvery is how many steps a busy server runs for each input of the
+// viewer, so one that never stops sending cannot stop other work.
+const waveEvery = 8
 
 // surferScript is a Surfer command file: the server of its waveform
 // control protocol is off by default.
@@ -112,6 +125,7 @@ func (d *Driver) closeWave() {
 		_ = d.wave.conn.Close()
 	}
 	d.wave.conn, d.wave.wake, d.wave.tries = nil, nil, 0
+	d.wave.due = time.Time{}
 }
 
 // dial makes the connection and tells the core.
@@ -164,15 +178,62 @@ func (d *Driver) Wake() <-chan time.Time {
 	case w.conn == nil:
 		return nil
 	default:
+		if d.late() {
+			c := make(chan time.Time, 1)
+			c <- d.env.Clock.Now()
+			return c
+		}
 		if p := d.State.WavePending(); w.wake == nil || p != w.timed {
 			limit := time.Duration(0)
 			if p {
-				limit = WaveTimeout
+				limit = max(w.due.Sub(d.env.Clock.Now()), 1)
 			}
 			w.wake, w.timed = w.conn.Wake(limit), p
 		}
 	}
 	return w.wake
+}
+
+// late reports that the viewer owes an answer for more than WaveTimeout,
+// however much else it sends. The core has seen all that receive took.
+func (d *Driver) late() bool {
+	w := &d.wave
+	if w.conn == nil || !d.State.WavePending() {
+		w.due = time.Time{}
+		return false
+	}
+	now := d.env.Clock.Now()
+	if n := d.State.WaveAnswers(); w.due.IsZero() || n != w.answers {
+		w.due, w.answers, w.last = now.Add(WaveTimeout), n, false
+		return false
+	}
+	if now.Before(w.due) {
+		return false
+	}
+	if !w.last {
+		w.last = true
+		return false
+	}
+	return true
+}
+
+func (d *Driver) timeOut() {
+	d.closeWave()
+	d.waveEvent(WaveEvent{Err: "no answer for " + WaveTimeout.String()})
+}
+
+// busyWave takes the viewer's input between two steps.
+func (d *Driver) busyWave() {
+	w := &d.wave
+	if w.conn == nil || d.steps < w.next {
+		return
+	}
+	w.next = d.steps + waveEvery
+	if d.late() {
+		d.timeOut()
+		return
+	}
+	d.receive()
 }
 
 // Woke queues what the viewer sent, or that it owes an answer for too
@@ -188,10 +249,8 @@ func (d *Driver) Woke() {
 				"started, but it does not listen on " + wcp.DefaultAddr +
 				"; docs/editors.md has the setup"})
 		}
-	case w.conn != nil && !d.receive() && w.timed:
-		d.closeWave()
-		d.waveEvent(WaveEvent{Err: "no answer for " +
-			WaveTimeout.String()})
+	case w.conn != nil && (d.late() || !d.receive() && w.timed):
+		d.timeOut()
 	}
 }
 
@@ -249,6 +308,8 @@ func (d *Driver) Settle() error {
 				return err
 			}
 			d.Woke()
+		case d.late():
+			d.timeOut()
 		case d.receive():
 		case d.State.WavePending() && w.conn != nil:
 			<-d.Wake()

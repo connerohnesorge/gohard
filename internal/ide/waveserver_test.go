@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
@@ -766,4 +767,54 @@ func TestValuesMatchValueAt(t *testing.T) {
 		t.Fatal("nothing was compared")
 	}
 	t.Logf("%d hints, %d hovers, %d answers", hints, hovers, picked)
+}
+
+// chatter is a viewer that never answers and never stops sending events.
+type chatter struct {
+	clock *simenv.Clock
+	sent  bool // the greeting
+}
+
+func (c *chatter) Dial(string) (env.NetConn, error) { return c, nil }
+func (c *chatter) Send([]byte) error                { return nil }
+func (c *chatter) Close() error                     { return nil }
+
+func (c *chatter) Recv() ([]byte, error) {
+	c.clock.Advance(time.Millisecond)
+	if !c.sent {
+		c.sent = true
+		return []byte(wcptest.Greeting + "\x00"), nil
+	}
+	return []byte(`{"type":"event","event":"goto_declaration",` +
+		`"variable":"tb.b"}` + "\x00"), nil
+}
+
+func (c *chatter) Wake(time.Duration) <-chan time.Time {
+	w := make(chan time.Time, 1)
+	w <- c.clock.Now()
+	return w
+}
+
+// TestShowChatter: events are no answer, so a viewer that sends nothing
+// else is given up on.
+func TestShowChatter(t *testing.T) {
+	sim := clientEnv(project{"tb.vhd": []byte(waveSrc)},
+		simenv.Options{})
+	e := sim.Env()
+	e.Net = &chatter{clock: sim.Clock}
+	c := &editor{t: t, sim: sim}
+	c.d = server.NewDriver(options(), e, 1, func(s server.Send) error {
+		c.sent = append(c.sent, s.Msg)
+		return nil
+	})
+	c.deliver(initialize)
+	c.deliver(`{"jsonrpc":"2.0","method":"initialized","params":{}}`)
+	start := sim.Clock.Now()
+	msg := c.command(server.CmdShow, server.WaveArgs{Signal: "tb.b"}, nil)
+	if !strings.Contains(msg, "no answer for 15s") {
+		t.Errorf("message %q", msg)
+	}
+	if d := sim.Clock.Now().Sub(start); d > 2*server.WaveTimeout {
+		t.Errorf("it took %v", d)
+	}
 }

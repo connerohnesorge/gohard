@@ -86,6 +86,7 @@ func Serve(ctx context.Context, e env.Env, o Options, jobs int,
 			_ = record(Arrival{Step: d.Steps(), Wave: &e})
 		}
 	}
+	defer d.closeWave()
 	arrive := func(a Arrival) {
 		a.Step, a.Busy = d.Steps(), !d.Idle()
 		if record != nil {
@@ -117,7 +118,7 @@ func Serve(ctx context.Context, e env.Env, o Options, jobs int,
 				d.Woke()
 				break
 			}
-			d.receive()
+			d.busyWave()
 			err = d.Step()
 		case jsonrpc2.EventClosed:
 			if !ended {

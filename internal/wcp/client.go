@@ -50,6 +50,10 @@ type Happened struct {
 	Asked *Asked
 }
 
+// maxQueue bounds the operations that may wait for a viewer that asks
+// for more.
+const maxQueue = 4096
+
 type opKind uint8
 
 const (
@@ -96,6 +100,8 @@ type Client struct {
 	markers []ID
 
 	missing, errs []string // of the Show in progress
+
+	answers uint64
 }
 
 // Open returns the greeting to send first.
@@ -104,6 +110,11 @@ func (c Client) Open() (Client, []byte) { return c, EncodeGreeting() }
 // Pending reports whether c waits for the viewer: for its greeting or
 // for the answer to a command. A shell sets its timeout by it.
 func (c Client) Pending() bool { return !c.greeted || len(c.queue) > 0 }
+
+// Answers counts what the viewer has answered: its greeting and each
+// command, a load twice. Events do not count, so a shell can tell a
+// viewer that only talks from one that answers.
+func (c Client) Answers() uint64 { return c.answers }
 
 // File returns the file the viewer has open, "" when it is not known.
 func (c Client) File() string { return c.file }
@@ -246,6 +257,7 @@ func (c Client) message(m Message) (Client, *Happened, error) {
 				strconv.Quote(m.Version), Version)
 		}
 		c.greeted = true
+		c.answers++
 		return c, nil, nil
 	}
 	switch m.Kind {
@@ -254,10 +266,15 @@ func (c Client) message(m Message) (Client, *Happened, error) {
 		case WaveformsLoaded:
 			return c.fileLoaded(m.Source), nil, nil
 		case GotoDeclaration, AddDrivers, AddLoads:
+			if len(c.queue) > maxQueue {
+				return c, nil, errors.New("too many events before the " +
+					"answer to a command")
+			}
 			return c, &Happened{Asked: &Asked{Event: m.Name,
 				Variable: m.Variable}}, nil
 		}
 	case Response, Error:
+		c.answers++
 		if !c.waiting || c.acked {
 			return c, nil, errors.New("an answer to no command")
 		}
