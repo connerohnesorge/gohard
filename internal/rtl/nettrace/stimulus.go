@@ -2,6 +2,8 @@ package nettrace
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
@@ -113,6 +115,66 @@ func (s *Stimulus) Run(m *cycle.Machine, all bool,
 	return nil
 }
 
+// together returns the paths of Report.Together for clocks that are
+// inputs. The changes of a trace are in the order of their delta cycles.
+func (s *Stimulus) together(clocks []*clock) []string {
+	falling := map[rtl.NetID]bool{}
+	for _, c := range clocks {
+		falling[c.net] = c.falling
+	}
+	level := map[rtl.NetID]rtl.Const{}
+	found := map[string]bool{}
+	// The other inputs that change at this time, by delta cycle.
+	type early struct {
+		path  string
+		delta uint32
+	}
+	var inputs []early
+	var edge uint32
+	var at trace.Time
+	hasEdge := false
+	flush := func() {
+		for _, x := range inputs {
+			if hasEdge && x.delta <= edge {
+				found[x.path] = true
+			}
+		}
+		inputs, hasEdge = nil, false
+	}
+	for _, c := range s.t.Changes {
+		if c.Time != at {
+			flush()
+			at = c.Time
+		}
+		x, ok := s.parts[c.Signal]
+		if _, in := s.input[x.net]; !ok || !in {
+			continue
+		}
+		neg, isClock := falling[x.net]
+		if !isClock {
+			inputs = append(inputs, early{s.t.Signals[c.Signal].Path,
+				c.Delta})
+			continue
+		}
+		v, err := encode(s.t, s.p.Design(), s.t.SignalType(c.Signal),
+			c.Value, x.as, x.width)
+		if err != nil {
+			continue // Run reports it
+		}
+		to := rtl.Const("1")
+		if neg {
+			to = "0"
+		}
+		if old := level[x.net]; (old == "0" || old == "1") &&
+			old != to && v == to {
+			hasEdge, edge = true, c.Delta
+		}
+		level[x.net] = v
+	}
+	flush()
+	return slices.Sorted(maps.Keys(found))
+}
+
 // Compare calls f for each signal of the trace that is no input and has
 // a value, in order, with this value and the one of m.
 func (s *Stimulus) Compare(m *cycle.Machine,
@@ -182,9 +244,16 @@ func encode(
 		c, _ := rtl.FromStd(string(v.Logic()))
 		return c, nil
 	case trace.Enum:
-		if as != nil && as.Kind == rtl.EnumType &&
-			v.Int < int64(len(as.Literals)) {
-			return as.Literals[v.Int].Code, nil
+		if as != nil && as.Kind == rtl.EnumType {
+			// By name: the trace may be of an older text.
+			name := ty.Literals[v.Int]
+			for _, l := range as.Literals {
+				if l.Name == name || !strings.ContainsAny(name, `'\\`) &&
+					strings.EqualFold(l.Name, name) {
+					return l.Code, nil
+				}
+			}
+			return "", fmt.Errorf("%s has no value %s", as.Name, name)
 		}
 		if width == 1 && len(ty.Literals) == 2 { // bit, boolean
 			return rtl.Uint(1, uint64(v.Int)), nil

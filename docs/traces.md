@@ -87,6 +87,15 @@ does not know. `sampled` accepts neither.
   from none, such as an input, is on the first clock. If there is no
   clock, or its edges are not at equal distances, the trace has the
   settled values at every time: compare it without `--clock`.
+* The netlist has the generics of `--generic`, not those of the instance
+  in the testbench.
+* An input that changes in the same delta cycle as a clock edge is seen
+  by the registers of the VHDL and not by those of the netlist
+  ([semantics.md](semantics.md), Q4). `gohard synth` names such inputs.
+  Let the testbench change its inputs after the edge.
+* A trace file cut off between two lines cannot be told from a stimulus
+  that goes quiet. `gohard synth` says so if nothing changes for longer
+  before the end than anywhere before.
 * The `src` of a process is where the cells that drive the signal are in
   the VHDL.
 * Signals that the mapper took apart and arrays of anything but bits are

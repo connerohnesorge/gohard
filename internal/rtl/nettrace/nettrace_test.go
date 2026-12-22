@@ -250,3 +250,79 @@ func TestErrors(t *testing.T) {
 		t.Error("a netlist trace without the hash of its netlist")
 	}
 }
+
+// TestQuiet: a stimulus that goes quiet for longer than ever before its
+// end is reported, as one that was cut off between two lines.
+func TestQuiet(t *testing.T) {
+	w := map[string]string{"clk": "010101", "a": "000000", "d": "001100"}
+	if _, rep := record(t, w); rep.Quiet != 0 {
+		t.Errorf("a whole stimulus is quiet from %d on", rep.Quiet)
+	}
+	text := string(trace.Encode(wave(t, w)))
+	cut := text[:strings.Index(text, "\n15000000 ")+1]
+	tr, err := trace.Decode([]byte(cut))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rep, err := nettrace.Record(tr, design(t, divider),
+		nettrace.Options{DUT: "tb.u", Inputs: []trace.Input{
+			{Kind: trace.InputIR, Name: "x", SHA256: hash},
+		}})
+	if err != nil || rep.Quiet != 10000000 {
+		t.Errorf("a cut stimulus: quiet from %d on, %v", rep.Quiet, err)
+	}
+}
+
+// TestTogether: an input that changes with the active edge of a clock is
+// reported, one that changes with the other edge or after it is not.
+func TestTogether(t *testing.T) {
+	for _, x := range []struct {
+		clk, d string
+		want   []string
+	}{
+		{"0101010101", "0001000000", []string{"tb.u.d"}},
+		{"0101010101", "0011001100", nil},
+	} {
+		_, rep := record(t, map[string]string{"clk": x.clk,
+			"a": "0000000000", "d": x.d})
+		if !slices.Equal(rep.Together, x.want) {
+			t.Errorf("%+v: %q", x, rep.Together)
+		}
+	}
+	// A delta cycle after the edge: how a clocked testbench does it.
+	r := trace.NewRecorder(nil)
+	d := trace.Design{Types: []trace.Type{{Name: "std_ulogic",
+		Kind: trace.Logic}}}
+	for _, n := range []string{"a", "clk", "d"} {
+		d.Signals = append(d.Signals, trace.Signal{Path: "tb.u." + n,
+			Type: "std_ulogic", Dir: trace.In})
+	}
+	if err := r.Begin(trace.Header{Testbench: "tb"}, d); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []trace.Change{
+		{Signal: 0, Value: trace.LogicValue('0')},
+		{Signal: 1, Value: trace.LogicValue('0')},
+		{Signal: 2, Value: trace.LogicValue('0')},
+		{Time: 5, Signal: 1, Value: trace.LogicValue('1')},
+		{Time: 5, Delta: 1, Signal: 2, Value: trace.LogicValue('1')},
+	} {
+		if err := r.Change(c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := r.End(6); err != nil {
+		t.Fatal(err)
+	}
+	tr, err := r.Trace()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rep, err := nettrace.Record(tr, design(t, divider),
+		nettrace.Options{DUT: "tb.u", Inputs: []trace.Input{
+			{Kind: trace.InputIR, Name: "x", SHA256: hash},
+		}})
+	if err != nil || len(rep.Together) > 0 {
+		t.Errorf("after the edge: %v, %v", rep, err)
+	}
+}

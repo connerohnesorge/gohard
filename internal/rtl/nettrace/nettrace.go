@@ -49,6 +49,15 @@ type Report struct {
 	// Skipped are the signals that no std_logic_vector can show as the
 	// trace of a simulation has them, such as arrays of integers.
 	Skipped []string
+	// Quiet is when the last signal of the stimulus changes, if it takes
+	// longer from there to its end than ever between two changes, else 0:
+	// a text trace that was cut off between two lines looks so.
+	Quiet trace.Time
+	// Together are the inputs that change in the same delta cycle as a
+	// clock edge or before it, but at the same time. The registers of
+	// the VHDL load the new value and those of the netlist the old one
+	// (docs/semantics.md, Q4).
+	Together []string
 }
 
 const (
@@ -124,6 +133,14 @@ func Record(t *trace.Trace, d *rtl.Design, o Options) (*trace.Trace,
 	out, err := r.record(p)
 	if err != nil {
 		return nil, nil, err
+	}
+	var last, longest trace.Time
+	for i := range t.Changes {
+		at := t.Changes[i].Time
+		longest, last = max(longest, at-last), at
+	}
+	if t.Header.End-last > longest {
+		r.rep.Quiet = last
 	}
 	return out, &r.rep, nil
 }
@@ -360,6 +377,7 @@ func (r *recorder) findEdges(p *cycle.Program) error {
 		return err
 	}
 	m := p.New()
+	r.rep.Together = s.together(r.clocks)
 	last := make([]rtl.Const, len(r.clocks))
 	err = s.Run(m, false, func(n int, at trace.Time) error {
 		for i, c := range r.clocks {

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/connerohnesorge/gohard/v2/internal/config"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/nettrace"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
@@ -140,6 +141,16 @@ func netlistTrace(inv *Invocation, o synthOutput) ([]byte,
 		for _, s := range out.Header.Streams {
 			inv.Logf("sampled at the edges of %s", s.Name)
 		}
+	}
+	if rep.Quiet > 0 {
+		inv.Logf("no signal of the stimulus changes from %s to its end "+
+			"at %s; a trace file that was cut off looks the same",
+			config.Time(rep.Quiet), config.Time(t.Header.End))
+	}
+	if len(rep.Together) > 0 {
+		inv.Logf("these change together with a clock edge, which the "+
+			"registers of the netlist do not see and those of the VHDL "+
+			"may: %s", strings.Join(rep.Together, ", "))
 	}
 	if len(rep.Skipped) > 0 {
 		inv.Logf("not in the trace, as arrays of more than bits: %s",
