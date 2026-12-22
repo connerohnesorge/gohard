@@ -16,11 +16,14 @@ import (
 // mapper makes it, then rightly ends there.
 //
 // Raced reports true only if it finds a run of gold itself that has what
-// gate gives, bit by bit, up to and with the step of the mismatch. In
-// this run the wires to the asynchronous inputs are slow in one step, in
-// a random order, and the clock comes before or after some of them. Data
-// still goes to a register as it was before the edge. It is no race if
-// the search finds nothing: the caller then has a mismatch to explain.
+// gate gives, bit by bit, in every step, and at least one race in it. In
+// this run the wires to the asynchronous inputs are slow in some steps,
+// in a random order, and the clock comes before or after some of them.
+// Data still goes to a register as it was before the edge. What gold
+// knows without a race it has to know with one: an unknown bit explains
+// nothing. If a later step makes one unknown, the run ends there. It is
+// no race if the search finds nothing: the caller then has a mismatch to
+// explain.
 func Raced(gold, gate *rtl.Design, seed uint64, steps int) (bool, error) {
 	w, err := newWitness(gold)
 	if err != nil {
@@ -30,32 +33,47 @@ func Raced(gold, gate *rtl.Design, seed uint64, steps int) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	a, b := w.p.New(), g.New()
+	// a is the usual run of gold, e the one that explains gate's.
+	a, e, b := w.p.New(), w.p.New(), g.New()
 	w.set(a, w.hold, true)
-	var in []map[string]rtl.Const
-	var out [][]rtl.Const // of gate
+	w.set(e, w.hold, true)
 	r, old := NewRand(seed), map[string]rtl.Const{}
-	next := usual(r)
+	next, raced := usual(r), false
+	var run []raceStep
 	for range steps {
-		x := stimulus(w.m, nil, old, next)
-		in = append(in, x)
-		w.apply(a, x, nil)
-		for _, n := range slices.Sorted(maps.Keys(x)) {
-			b.Set(g.Net(n), x[n])
+		s := raceStep{in: stimulus(w.m, nil, old, next), before: e.Clone()}
+		w.apply(a, s.in, nil)
+		w.apply(e, s.in, nil)
+		for _, n := range slices.Sorted(maps.Keys(s.in)) {
+			b.Set(g.Net(n), s.in[n])
 		}
-		if a.Settle() != nil || b.Settle() != nil {
+		if a.Settle() != nil || e.Settle() != nil || b.Settle() != nil {
 			return false, nil
 		}
-		var o []rtl.Const
 		for _, n := range w.outs {
-			o = append(o, b.Get(g.Net(n)))
+			s.out = append(s.out, b.Get(g.Net(n)))
+			s.known = append(s.known, a.Get(w.p.Net(n)))
 		}
-		out = append(out, o)
-		if !w.agrees(a, o, nil) {
-			return w.search(in, out, w.wrong(a, o), r), nil
+		run = append(run, s)
+		if w.differs(e, &s) {
+			if e = w.search(run, r); e == nil {
+				return false, nil
+			}
+			raced = true
+		} else if !w.agrees(e, &s) {
+			break
 		}
 	}
-	return false, nil
+	return raced, nil
+}
+
+// raceStep is one step of the run: the inputs that change, what gate
+// gives, what gold gives without a race, and the run with races before
+// the step.
+type raceStep struct {
+	in         map[string]rtl.Const
+	out, known []rtl.Const
+	before     *cycle.Machine
 }
 
 // orders is how many orders search tries for each step.
@@ -238,71 +256,60 @@ func (w *witness) apply(a *cycle.Machine, x map[string]rtl.Const,
 	}
 }
 
-// wrong returns, for each output, which bits differ.
-func (w *witness) wrong(a *cycle.Machine, gate []rtl.Const) [][]bool {
-	out := make([][]bool, len(gate))
-	for i, y := range gate {
+// differs reports whether a has another output than gate in the step s.
+func (w *witness) differs(a *cycle.Machine, s *raceStep) bool {
+	for i, y := range s.out {
 		x := a.Get(w.p.Net(w.outs[i]))
-		out[i] = make([]bool, len(y))
 		for k := range y {
-			out[i][k] = x.Bit(k) != rtl.X && y.Bit(k) != rtl.X &&
-				x.Bit(k) != y.Bit(k)
-		}
-	}
-	return out
-}
-
-// agrees reports whether no bit differs and those of need are known.
-func (w *witness) agrees(a *cycle.Machine, gate []rtl.Const,
-	need [][]bool,
-) bool {
-	for i, bad := range w.wrong(a, gate) {
-		x := a.Get(w.p.Net(w.outs[i]))
-		for k, b := range bad {
-			if b || need != nil && need[i][k] && x.Bit(k) == rtl.X {
-				return false
-			}
-		}
-	}
-	return true
-}
-
-// search looks for a run that gives out; need are the bits of the last
-// step that the usual run has wrong.
-func (w *witness) search(in []map[string]rtl.Const, out [][]rtl.Const,
-	need [][]bool, r *Rand,
-) bool {
-	last := len(in) - 1
-	// from runs the steps from i on and reports whether all agree.
-	from := func(a *cycle.Machine, i int) bool {
-		for ; i <= last; i++ {
-			w.apply(a, in[i], nil)
-			if a.Settle() != nil || !w.agrees(a, out[i], nil) {
-				return false
-			}
-		}
-		return w.agrees(a, out[last], need)
-	}
-	a := w.p.New()
-	w.set(a, w.hold, true)
-	var before []*cycle.Machine
-	for _, x := range in {
-		before = append(before, a.Clone())
-		w.apply(a, x, nil)
-		if a.Settle() != nil {
-			return false
-		}
-	}
-	for i := last; i > 0; i-- {
-		for range orders {
-			b := before[i].Clone()
-			if w.slowly(b, in[i], r) && w.agrees(b, out[i], nil) &&
-				from(b, i+1) {
+			if x.Bit(k) != rtl.X && y.Bit(k) != rtl.X &&
+				x.Bit(k) != y.Bit(k) {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+// agrees reports whether a has the outputs of gate in the step s and
+// knows what gold knows.
+func (w *witness) agrees(a *cycle.Machine, s *raceStep) bool {
+	for i, y := range s.known {
+		x := a.Get(w.p.Net(w.outs[i]))
+		for k := range y {
+			if x.Bit(k) == rtl.X && y.Bit(k) != rtl.X {
+				return false
+			}
+		}
+	}
+	return !w.differs(a, s)
+}
+
+// search looks for a race in one step of run, the latest first, after
+// which gold gives what gate does up to the last. It returns the machine
+// after that and puts it into run, or returns nil.
+func (w *witness) search(run []raceStep, r *Rand) *cycle.Machine {
+	for i := len(run) - 1; i > 0; i-- {
+		for range orders {
+			b := run[i].before.Clone()
+			if !w.slowly(b, run[i].in, r) || !w.agrees(b, &run[i]) {
+				continue
+			}
+			var later []*cycle.Machine
+			ok := true
+			for k := i + 1; ok && k < len(run); k++ {
+				later = append(later, b.Clone())
+				w.apply(b, run[k].in, nil)
+				ok = b.Settle() == nil && w.agrees(b, &run[k])
+			}
+			if ok {
+				for k, x := range later {
+					run[i+1+k].before = x
+				}
+				return b
+			}
+		}
+	}
+	return nil
 }
 
 // slowly is a step in which the latches open one after the other, those

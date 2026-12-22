@@ -86,8 +86,9 @@ func same(gold, mapped *rtl.Design, seed uint64, steps int) (
 	return rtltest.Refines(gold, gate, seed, steps)
 }
 
-// stimuli is how many random stimuli a design with a race gets.
-const stimuli = 8
+// stimuli is how many random stimuli a design with a race gets. A fault
+// can look like a race in a few of them, but not in all that show it.
+const stimuli = 50
 
 // agree is same for a design in which changes of one instant can race
 // (rtltest.Raced). If the simulator and the netlist decide a race
@@ -117,6 +118,10 @@ func agree(gold, mapped *rtl.Design, seed uint64, steps int) (
 		case errors.Is(err, rtltest.ErrClockX):
 			clockX = true
 			continue
+		}
+		if _, _, err := rtltest.Refines(gold, gold, s,
+			steps); err != nil {
+			continue // a loop of the design that these inputs start
 		}
 		if race, bad := rtltest.Raced(gold, gate, s,
 			steps); bad != nil || !race {
@@ -178,6 +183,55 @@ func calm(d *rtl.Design, latch bool) {
 	}
 }
 
+// plain maps a copy of d that change has made simpler and compares it.
+// Only a clock that is still x excuses a mismatch.
+func plain(d *rtl.Design, o techmap.Options, seed uint64,
+	change func(*rtl.Reg),
+) error {
+	d, err := rtl.Decode(rtl.Encode(d))
+	if err != nil {
+		return err
+	}
+	for _, m := range d.Modules {
+		for i := range m.Cells {
+			if r := m.Cells[i].Reg; r != nil {
+				change(r)
+			}
+		}
+	}
+	out, _, err := techmap.Map(d, o)
+	if err != nil {
+		return err
+	}
+	if _, _, err = same(d, out, seed, 60); errors.Is(err,
+		rtltest.ErrClockX) {
+		return nil
+	}
+	return err
+}
+
+// started gives a register a power-up value, so that a clock it makes
+// is known.
+func started(r *rtl.Reg) {
+	r.InitFrom = rtl.InitDecl
+	r.Init = rtl.Fill(r.D.Width(), rtl.Zero)
+}
+
+// synchronous makes an asynchronous load or reset a synchronous reset.
+func synchronous(r *rtl.Reg) {
+	if r.Clock == nil || r.Reset != rtl.ResetAsync &&
+		r.Reset != rtl.ResetLoad {
+		return
+	}
+	if r.Reset == rtl.ResetLoad {
+		r.Load, r.Value = nil, rtl.Fill(r.D.Width(), rtl.One)
+		if r.InitFrom == rtl.InitReset {
+			r.InitFrom = rtl.InitDecl
+		}
+	}
+	r.Reset = rtl.ResetSync
+}
+
 func random(t *testing.T, name string, n uint64, c rtltest.Config,
 	o techmap.Options,
 ) {
@@ -212,9 +266,14 @@ func random(t *testing.T, name string, n uint64, c rtltest.Config,
 		if raced > 0 {
 			t.Logf("%s %d: %d stimuli with a race", name, seed, raced)
 			races++
+			// The same design without what can race has no excuse.
+			err = errors.Join(err, plain(d, o, seed, synchronous))
 		}
 		if errors.Is(err, rtltest.ErrClockX) {
 			clockX++
+			if err := plain(d, o, seed, started); err != nil {
+				t.Errorf("%s %d, from known values: %v", name, seed, err)
+			}
 			continue
 		}
 		if err != nil {
@@ -222,7 +281,7 @@ func random(t *testing.T, name string, n uint64, c rtltest.Config,
 		}
 		defined, unknown = defined+a, unknown+b
 	}
-	if uint64(races) > n/50+1 {
+	if uint64(races) > n/100 {
 		t.Errorf("%s: %d of %d designs have a race", name, races, n)
 	}
 	t.Logf("%s: %d designs, %d bits defined, %d unknown, "+
@@ -345,6 +404,27 @@ func TestRaces(t *testing.T) {
 		if caught < shown/2 || shown == 0 {
 			t.Errorf("%s: %d of %d faults found", x.name, caught, shown)
 		}
+	}
+}
+
+// TestRaceExcuse: this fault looks like a race of the design in the first
+// stimuli that show it, but the right netlist agrees in all.
+func TestRaceExcuse(t *testing.T) {
+	const seed = 22
+	d := rtltest.Random(seed, rtltest.Config{Defined: true, Hier: true})
+	rtltest.OneWriteClock(d)
+	calm(d, false)
+	out, _, err := techmap.Map(d, techmap.Eager(techmap.Options{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, raced, err := agree(d, out, seed, 60); raced > 0 ||
+		err != nil {
+		t.Fatalf("the right netlist: %d races, %v", raced, err)
+	}
+	invert(out, 6)
+	if _, _, raced, err := agree(d, out, seed, 60); err == nil {
+		t.Errorf("a fault passes as %d races", raced)
 	}
 }
 
