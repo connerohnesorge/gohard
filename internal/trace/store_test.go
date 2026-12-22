@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"io/fs"
 	"slices"
 	"strings"
 	"testing"
@@ -88,24 +89,121 @@ func TestPruneUnsure(t *testing.T) {
 	}
 }
 
-// TestSameFileTwice (#73): when another run of the same trace file ends
-// first and takes shared chunks with it, Commit fails and keeps the old
-// file; it never writes a trace without its chunks.
+// TestSameFileTwice (#73): when chunks of a run in progress are gone, as
+// an older gohard that ran the same trace file may leave it, Commit
+// fails and keeps the old file; it never writes a trace without its
+// chunks.
 func TestSameFileTwice(t *testing.T) {
 	fsys := newFS(t)
 	a := tracetest.Sample()
 	b := record(t, nil, tracetest.Random(3, 8, 30))
 	writeTrace(t, fsys, "a.trace", b)
-	w1 := chunked(t, fsys, "a.trace", a)
-	w2 := chunked(t, fsys, "a.trace", a)
-	w1.Abort()
-	if err := w2.Commit(); err == nil ||
+	w := chunked(t, fsys, "a.trace", a)
+	if err := fsys.Remove(root + "/objects/" +
+		w.Chunks()[0].Hash); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Commit(); err == nil ||
 		!strings.Contains(err.Error(), "another run") {
 		t.Errorf("Commit without its chunks: %v", err)
 	}
 	tr, err := trace.Read(fsys, root+"/a.trace")
 	if err != nil || !bytes.Equal(trace.Encode(tr), trace.Encode(b)) {
 		t.Errorf("the old trace is gone: %v", err)
+	}
+}
+
+// TestAbortKeepsOthers (#101): a run that is dropped never takes chunks
+// from another run in progress, of the same trace file or of another,
+// whichever started first; when the other ends, no mark is left.
+func TestAbortKeepsOthers(t *testing.T) {
+	a := tracetest.Sample()
+	b := record(t, nil, tracetest.Random(3, 8, 30))
+	for _, other := range []string{"a.trace", "b.trace"} {
+		for _, first := range []bool{true, false} {
+			fsys := newFS(t)
+			hb := writeTrace(t, fsys, "old.trace", b)
+			drop := chunked(t, fsys, "a.trace", a)
+			keep := chunked(t, fsys, other, a)
+			if !first {
+				drop, keep = keep, drop
+			}
+			name := root + "/" + other
+			if !first {
+				name = root + "/a.trace"
+			}
+			drop.Abort()
+			if err := keep.Commit(); err != nil {
+				t.Fatalf("%s, first %v: %v", other, first, err)
+			}
+			tr, err := trace.Read(fsys, name)
+			if err != nil || !bytes.Equal(trace.Encode(tr),
+				trace.Encode(a)) {
+				t.Errorf("%s, first %v: %v", other, first, err)
+			}
+			if _, err := trace.Read(fsys, root+
+				"/old.trace"); err != nil {
+				t.Error(err)
+			}
+			if got := len(stored(t, fsys)); got != len(hb)+
+				len(keep.Chunks()) {
+				t.Errorf("%d chunks", got)
+			}
+			es, err := fsys.ReadDir(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, e := range es {
+				if strings.HasSuffix(e.Name(), ".part") {
+					t.Errorf("%s, first %v: %s stays", other, first,
+						e.Name())
+				}
+			}
+		}
+	}
+}
+
+// meanwhileFS runs do right before the first chunk is removed.
+type meanwhileFS struct {
+	env.FS
+	do func()
+}
+
+func (m *meanwhileFS) ReadDir(name string) ([]fs.DirEntry, error) {
+	es, err := m.FS.ReadDir(name)
+	if do := m.do; do != nil {
+		m.do = nil
+		do()
+	}
+	return es, err
+}
+
+// TestPruneMeanwhile (#101): a run that starts, or starts and ends, while
+// chunks are being removed keeps the ones it uses.
+func TestPruneMeanwhile(t *testing.T) {
+	a := tracetest.Sample()
+	for _, ends := range []bool{false, true} {
+		plain := newFS(t)
+		m := &meanwhileFS{FS: plain}
+		w := chunked(t, m, "a.trace", a)
+		var w2 *trace.FileWriter
+		m.do = func() {
+			w2 = chunked(t, plain, "b.trace", a)
+			if ends {
+				if err := w2.Commit(); err != nil {
+					t.Error(err)
+				}
+			}
+		}
+		w.Abort()
+		if !ends {
+			if err := w2.Commit(); err != nil {
+				t.Error(err)
+			}
+		}
+		if _, err := trace.Read(plain, root+"/b.trace"); err != nil {
+			t.Errorf("ends %v: %v", ends, err)
+		}
 	}
 }
 

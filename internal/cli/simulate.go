@@ -269,6 +269,7 @@ func simulate(inv *Invocation, r *diag.Report, in simInput) {
 		file := trace.NewFileWriter(inv.Env.FS, filepath.Join(in.root,
 			filepath.FromSlash(name)),
 			trace.StreamOptions{DumpScope: opts.Sim.DumpScope})
+		file.CleanOn(uncancelled(inv.Env.FS))
 		opts.Stream = file.StreamWriter
 		out := simrun.Run(opts)
 		if out.Replay != nil && len(out.Replay.Driven()) == 0 {

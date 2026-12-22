@@ -337,10 +337,8 @@ func writeCrash(inv *Invocation, reason string, stack []byte) string {
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "gohard %s crashed in gohard %s\npanic: %s\n\n%s",
 		Version, inv.Command.Name, reason, stack)
-	fs := inv.Env.FS
-	if c, ok := fs.(cancelFS); ok {
-		fs = c.FS // a crash report is written even after a signal
-	}
+	// A crash report is written even after a signal.
+	fs := uncancelled(inv.Env.FS)
 	if err := fs.MkdirAll(filepath.Dir(filepath.FromSlash(rel)),
 		0o755); err != nil {
 		return "(not written: " + err.Error() + ")"
