@@ -149,7 +149,7 @@ func (s *sourcer) processes(in *Instance, u *sema.Unit, r *sema.Region,
 		if pslDecl(st.Node) {
 			continue
 		}
-		name := ""
+		var name string
 		if st.Label != nil {
 			name = string(st.Label.Name)
 		} else {

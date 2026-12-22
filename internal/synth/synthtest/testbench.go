@@ -247,7 +247,7 @@ func Testbench(d *rtl.Design, generics []hier.Override, seed uint64,
 	for i := range n {
 		for _, x := range drive {
 			ty := d.Type(x.Type)
-			v := ""
+			var v string
 			act, isRst := s.resets[x.Name]
 			switch {
 			case s.clocks[x.Name]:

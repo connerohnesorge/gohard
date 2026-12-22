@@ -284,7 +284,7 @@ func (p *proc) position(c *sema.Expr, v eval.Value) ([]int, error) {
 		}
 		return []int{c.Decl.Pos}, nil
 	}
-	r := eval.Range{}
+	var r eval.Range
 	if c.Kind == sema.ExprRange {
 		var err error
 		if r, err = p.ev.EvalRange(c.Range, p.b); err != nil {

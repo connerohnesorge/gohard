@@ -515,7 +515,7 @@ func logicModel(f fn, os []operand) (result, bool) {
 		if f.res == kL { // reduction
 			acc := o.bits.Bit(0)
 			for i := 1; i < o.n; i++ {
-				acc = uint(op(acc, o.bits.Bit(i)))
+				acc = op(acc, o.bits.Bit(i))
 			}
 			if f.name == "nand" || f.name == "nor" || f.name == "xnor" {
 				// op already negated each step: recompute plainly.
@@ -539,7 +539,7 @@ func logicModel(f fn, os []operand) (result, bool) {
 	}
 	r := new(big.Int)
 	for i := range v.n {
-		x, y := uint(0), uint(0)
+		var x, y uint
 		if a.k == kL {
 			x = uint(a.i)
 		} else {

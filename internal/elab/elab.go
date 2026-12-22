@@ -522,7 +522,7 @@ func (d *Design) body(in *hier.Instance, ss []*sema.Stmt, f *sema.File,
 			// (psl.comments) declares, it does not run: no process and
 			// no _pN number, as NVC numbers them.
 		case s.Kind == sema.StmtProcess, s.Kind == sema.StmtOther:
-			name := ""
+			var name string
 			if s.Label != nil {
 				name = string(s.Label.Name)
 			} else {

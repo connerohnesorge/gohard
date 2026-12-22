@@ -196,7 +196,7 @@ var (
 			"'L'", "'H'", "'-'"}, Range: eval.Range{Left: 0, Right: 8}}
 )
 
-// logic positions
+// Logic positions.
 const (
 	lU = iota
 	lX

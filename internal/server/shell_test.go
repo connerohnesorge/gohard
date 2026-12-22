@@ -178,9 +178,9 @@ func TestNonObjectBodies(t *testing.T) {
 		switch {
 		case c.code == "" && len(out) != 0:
 			t.Errorf("%q: answered %q", c.body, out)
-		case c.code != "" && (len(out) != 1 || !bytes.Contains(
-			[]byte(out[0]), []byte(`"id":null,"error":{"code":`+
-				c.code))):
+		case c.code != "" && (len(out) != 1 || !strings.Contains(
+			out[0], `"id":null,"error":{"code":`+
+				c.code)):
 			t.Errorf("%q: got %q, want one %s error with a null ID",
 				c.body, out, c.code)
 		}

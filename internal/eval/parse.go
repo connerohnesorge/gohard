@@ -80,7 +80,7 @@ func stringLiteral(s string) (string, bool) {
 		}
 		return strings.ReplaceAll(body, "\x00", `"`), true
 	}
-	digit := 0
+	var digit int
 	switch strings.ToLower(s[:q]) {
 	case "b":
 		digit = 1

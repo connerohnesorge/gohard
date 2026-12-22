@@ -136,7 +136,7 @@ func (p *proc) input(f formal, a *sema.Expr, parts []sema.Association,
 // span returns the bits a static place covers: the lowest and how many.
 func (p *proc) span(pl place) (lo, w int, err error) {
 	v := p.m.objs[pl.obj].shape
-	if w, err = widthOf(v); err != nil {
+	if _, err = widthOf(v); err != nil {
 		return 0, 0, err
 	}
 	for _, s := range pl.path {

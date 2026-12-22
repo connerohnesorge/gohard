@@ -156,7 +156,7 @@ func (p *pdr) stuck() bool { return false }
 // touchesReset reports whether a reset state is in the cube.
 func (p *pdr) touchesReset(c cube) bool {
 	for _, l := range c {
-		want := int8(1 - 2*int8(l&1))
+		want := 1 - 2*int8(l&1)
 		if r := p.reset[l>>1]; r != 0 && r != want {
 			return false
 		}

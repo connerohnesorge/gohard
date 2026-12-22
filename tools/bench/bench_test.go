@@ -306,7 +306,7 @@ func TestReport(t *testing.T) {
 		"| Inlay hints, full file neorv32_cpu_control.vhd, every kind, " +
 			"warm p95 < 100 ms | 1.0 ms | pass |",
 		"1 gate(s) missed"} {
-		if !bytes.Contains([]byte(out), []byte(want)) {
+		if !strings.Contains(out, want) {
 			t.Errorf("report lacks %q:\n%s", want, out)
 		}
 	}

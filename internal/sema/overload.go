@@ -1136,7 +1136,7 @@ func (r *Result) OverloadAt(path string, off int) (*Overload, cst.Range,
 	if best == nil {
 		return nil, cst.Range{}, false
 	}
-	return best.Overload, cst.Range(best.Node.Span()), true
+	return best.Overload, best.Node.Span(), true
 }
 
 // partType returns the type of the part of a formal of type t that the

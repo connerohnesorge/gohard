@@ -229,7 +229,7 @@ func randomEdit(s *session, rng *env.SplitMix64, rel string) {
 		return off
 	}
 	a := start(pick(len(text) + 1))
-	b := a
+	var b int
 	switch pick(3) {
 	case 0: // delete
 		b = start(min(len(text), a+1+pick(12)))

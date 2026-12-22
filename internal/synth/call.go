@@ -117,8 +117,8 @@ func (p *proc) loadPlace(pl place) (eval.Value, error) {
 		}
 		n := len(v.E)
 		if !s.slice {
-			off := eval.SymbolicScalar(eval.UniversalInteger, 0, 0)
-			off = p.word(eval.UniversalInteger, s.at)
+
+			off := p.word(eval.UniversalInteger, s.at)
 			a := v
 			a.B = []eval.Range{{Left: 0, Right: int64(n) - 1}}
 			if v.Kind() == eval.KindRecord {

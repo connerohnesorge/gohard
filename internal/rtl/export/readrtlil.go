@@ -375,7 +375,7 @@ func (r *rtlilReader) constant(t string) (Value, error) {
 			return Value{}, err
 		}
 		b := rtl.Zero
-		if len(c) > 0 && !rtl.Const(c[:1]).Defined() {
+		if len(c) > 0 && !c[:1].Defined() {
 			b = c.Bit(len(c) - 1)
 		}
 		c = rtl.Fill(fill, b) + c

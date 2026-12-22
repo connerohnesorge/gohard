@@ -327,7 +327,7 @@ func (p *condParser) fail(t tok, msg string) {
 
 var logical = []string{"and", "or", "xor", "xnor"}
 
-// expr := relation { logical_op relation }
+// expr parses expr := relation { logical_op relation }.
 func (p *condParser) expr() bool {
 	v := p.relation()
 	for {
@@ -351,7 +351,8 @@ func (p *condParser) expr() bool {
 	}
 }
 
-// relation := not primary | ( expr ) | identifier relop string
+// relation parses
+// relation := not primary | ( expr ) | identifier relop string.
 func (p *condParser) relation() bool {
 	t := p.sc.next()
 	if p.depth >= maxCondDepth {

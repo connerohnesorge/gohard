@@ -432,7 +432,7 @@ func bitString(t string) (string, error) {
 			}
 		case strings.IndexByte(trace.LogicChars, c&^0x20) >= 0 ||
 			c == '-':
-			c = byte(strings.ToUpper(string(c))[0])
+			c = strings.ToUpper(string(c))[0]
 			b.WriteString(strings.Repeat(string(c), n))
 		default:
 			return "", fmt.Errorf("bad digit %q in %s", c, t)

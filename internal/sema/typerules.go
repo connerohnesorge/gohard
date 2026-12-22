@@ -69,7 +69,7 @@ func (a *analyzer) genericOnly(n cst.Node, k DeclKind) {
 	if a.quiet || k == DeclGeneric {
 		return
 	}
-	what := ""
+	var what string
 	switch n.Kind() {
 	case cst.KindInterfaceTypeDecl:
 		what = "type"

@@ -507,7 +507,7 @@ func TestInputBeatsNextSlice(t *testing.T) {
 			h.drain()
 			rs := h.responses()["1"]
 			if len(rs) != 1 || rs[0].Error == nil ||
-				int64(rs[0].Error.Code) != c.code {
+				rs[0].Error.Code != c.code {
 				t.Errorf("%s, %d slices: got %+v, want error %d",
 					c.name, slices, rs, c.code)
 			}

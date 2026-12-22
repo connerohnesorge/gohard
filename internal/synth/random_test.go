@@ -66,7 +66,7 @@ func FuzzElaborate(f *testing.F) {
 		var p project
 		for _, x := range g.Files {
 			p.files = append(p.files, sema.Source{Path: x.Path,
-				Text: []byte(x.Text)})
+				Text: x.Text})
 		}
 		p.survey = true
 		r := analyze(t, p)

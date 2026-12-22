@@ -458,7 +458,7 @@ func TestShowInterrupted(t *testing.T) {
 			if r, ok := m.(*jsonrpc2.Response); ok {
 				code := int64(0)
 				if r.Error != nil {
-					code = int64(r.Error.Code)
+					code = r.Error.Code
 				}
 				got = append(got, fmt.Sprint(r.ID, " ", code))
 			}

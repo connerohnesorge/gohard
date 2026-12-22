@@ -622,7 +622,7 @@ func (p *parser) target(key string, n *yaml.Node, t *Target) bool {
 	if !ok || bad {
 		return ok && !bad
 	}
-	lacks := ""
+	var lacks string
 	switch {
 	case t.Top == "":
 		lacks = "a mapping without a top"

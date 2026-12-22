@@ -419,7 +419,7 @@ func decode(data []byte) (*Trace, int, error) {
 	}
 	lines := strings.Split(string(data[:len(data)-1]), "\n")
 	p := &parser{t: &Trace{}}
-	version := 0
+	var version int
 	switch n, ok := strings.CutPrefix(lines[0], "gohard-trace "); {
 	case lines[0] == Magic:
 		version = 1

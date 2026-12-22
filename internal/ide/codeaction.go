@@ -218,7 +218,7 @@ func (an *Analysis) addUse(path, uri string, text []byte, s, e int,
 		if c.lib == f.Library && !c.bundled {
 			lib = "work"
 		}
-		clause := "use " + lib + "." + string(c.pkg.Decl.Text) + ".all;"
+		clause := "use " + lib + "." + c.pkg.Decl.Text + ".all;"
 		if c.bundled {
 			clause = strings.ToLower(clause)
 		}

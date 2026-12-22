@@ -66,7 +66,7 @@ func testbench(e *sema.Unit, std token.Standard) (string, bool) {
 		if st.IsZero() {
 			return "", false
 		}
-		val := ""
+		var val string
 		if def := defaultOf(g.Node); !def.IsZero() {
 			val = flat(def)
 		} else if v, ok := placeholder(g.Type, st); ok {

@@ -196,7 +196,7 @@ func testbenches(inv *Invocation, in simInput) ([]string,
 		tb, ds := replayTop(inv, in, in.replay)
 		return []string{tb}, ds
 	}
-	want := ""
+	var want string
 	switch {
 	case in.repro.header != nil:
 		want = in.repro.header.Testbench

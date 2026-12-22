@@ -729,7 +729,8 @@ func (g *generator) field(parent string, p Property) (field, error) {
 	if err != nil {
 		return f, err
 	}
-	ptr, omit := false, ""
+	var ptr bool
+	var omit string
 	switch u := g.underlying(t); u.Kind {
 	case "or", "any":
 		omit = "omitzero"

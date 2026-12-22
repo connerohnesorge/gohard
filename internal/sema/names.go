@@ -1515,7 +1515,7 @@ func (a *analyzer) attrDeclType(n cst.Node, d *Decl) {
 	if a.quiet || a.u.File.Bundled || t.Unknown() {
 		return
 	}
-	what := ""
+	var what string
 	switch {
 	case t.Base().Class == TypeFile:
 		what = "a file type"

@@ -111,7 +111,7 @@ func (a *analyzer) semaError(rg cst.Range, problem string) {
 func (a *analyzer) newDecl(k DeclKind, tok cst.Token, node cst.Node,
 ) *Decl {
 	d := &Decl{Kind: k, Name: TokenKey(tok), Text: tok.Text(),
-		File: a.f, Span: cst.Range(tok.Span()), Full: node.Span(),
+		File: a.f, Span: tok.Span(), Full: node.Span(),
 		Node: node, Unit: a.u, Parent: a.cur, Pure: true}
 	if a.u.File.Bundled {
 		d.First = a.s.firstStd(d)
@@ -329,7 +329,7 @@ func (a *analyzer) primaryUnit() *Unit {
 		want = UnitPackage
 	}
 	if p.Kind != want {
-		a.semaError(tok.Span(), string(u.Of.Upper())+" is a "+
+		a.semaError(tok.Span(), u.Of.Upper()+" is a "+
 			p.Kind.String()+", not a "+want.String())
 		return nil
 	}

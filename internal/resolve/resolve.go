@@ -507,7 +507,7 @@ func regionPlace(reg *sema.Region) string {
 	if reg.Owner != nil {
 		name = reg.Owner.Text
 	}
-	word := ""
+	var word string
 	switch reg.Kind {
 	case sema.RegionProcess:
 		word = "process"

@@ -307,7 +307,10 @@ func (vs *values) eachLeaf(v, shape, hold eval.Value, end int,
 		w, err := widthOf(shape)
 		return end - w, err
 	}
-	w, err := 0, error(nil)
+	var (
+		w   int
+		err error
+	)
 	for i := range shape.E {
 		var h eval.Value
 		if hold.T != nil {
