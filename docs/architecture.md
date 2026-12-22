@@ -121,6 +121,48 @@ the homes for #35, #36 and #29. Tools live under `tools/`: `tools/detlint`
 `tools/constraintoracle` (#82), `tools/formalbench` (#85), `tools/implbench` (#89) and `tools/icesim` (#94, #107: does an
 iCE40 bitstream do what the simulator says), plus generators.
 
+### Import rules
+
+`.golangci.yml` states which package may import which, and depguard
+checks it on every pull request (`scripts/ci/lint.sh`). The layers there
+are coarser than the numbers above, and follow the direction in which the
+packages really depend on each other. A package may import its own layer
+and the ones below it:
+
+| Rule | Packages |
+| --- | --- |
+| 5, front ends | `cli`, `corpus`, `dap`, `ide`, `server` |
+| 4, engines | `coverage`, `elab`, `elab/psl`, `formal/check`, `formal/export`, `formal/model`, `formal/prove`, `formal/ts`, `impl`, `replay`, `resolve`, `sim`, `simdbg`, `simrun`, `synth`, `techmap` |
+| 3, analysis and data models | `elab/hier`, `lint`, `rtl`, `sema`, `target`, `trace` |
+| 2, syntax and project files | `cache`, `condanal`, `constraint`, `format`, `importer`, `lexer`, `parser`, `stdlib`, `workspace` |
+| 1, basics | every other package, so also a new one until it is given a layer |
+
+Some boundaries are inside a layer or cross them all:
+
+* Only the standard library, `go.yaml.in/yaml/v3` and, in `tools/` and
+  tests, `golang.org/x/tools` are imported from outside.
+* `internal/` never imports `cmd/` or `tools/`.
+* `net`, `os/exec`, `os/signal`, `syscall`, `unsafe`, `math/rand`, `log`
+  and `internal/env/realenv` itself stay out of `internal/`, except in
+  `internal/env/realenv` ([the env doors](#the-env-doors-29)). detlint
+  checks the functions of the packages that are allowed, such as `os` and
+  `time`.
+* `internal/env/simenv`, `corpus`, `gen` and the test helpers are for
+  tests and `tools/`. `internal/server/session.go` is the exception: a
+  recorded session replays on the simulated doors.
+* `server` reaches the analysis only through `server.Analyzer`, which
+  `ide` implements and `cli` hands over. `dap` and `ide` do not import
+  each other.
+* `rtl` and `trace` know no VHDL: no `cst`, `parser`, `sema`, `eval` or
+  `elab`.
+* `sim` runs a `sim.Model` and knows nothing of what made it.
+* `formal/aig`, `formal/proof` and `formal/sat`, which check a proof, do
+  not import the engine that found it.
+
+These rules are for code that ships; tests may import what they need,
+except new modules. To add a package to layers 2 to 5, add it to the
+`files` and the `deny` list of its layer.
+
 ## The env doors (#29)
 
 `env.Env` fields: `Clock` (now, sleep, timers), `Rand`, `FS` (read, write,
