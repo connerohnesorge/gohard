@@ -145,6 +145,16 @@
 //     It needs yosys (with ghdl), iverilog, sby, nextpnr-ice40 and
 //     icepack. No corpus.yaml hash.
 //
+//   - formal (#93): other provers agree with check --formal on the
+//     corpus designs with properties (golden/formal.txt), on
+//     testdata/formal/directives.vhd and on random designs
+//     (testdata/formal/oracle). ABC reads the exported AIGER file,
+//     Bitwuzla the exported BTOR2 file, unrolled here, and SymbiYosys
+//     what GHDL makes of the VHDL. A line has the verdicts and in which
+//     step each reaches the property; the check proves the properties
+//     again. It needs yosys, yosys-abc, bitwuzla, ghdl and sby. Hash:
+//     formal_sha256, for the corpus designs.
+//
 // The sections impl to icesim run the tools of the .#fpga shell and
 // refuse other versions than impl.Pinned:
 //

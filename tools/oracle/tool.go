@@ -37,8 +37,11 @@ func (s *toolset) get(name string) (*tool, error) {
 	}
 	t := &tool{name: name, path: p}
 	flag := "--version"
-	if name == "iverilog" {
+	switch name {
+	case "iverilog":
 		flag = "-V"
+	case "yosys-abc":
+		flag = "-h"
 	}
 	out, _, err := t.run("", flag)
 	if err != nil {
@@ -57,8 +60,16 @@ func (s *toolset) get(name string) (*tool, error) {
 
 // parseVersion reads the version from the first line of --version:
 // "GHDL 6.0.0 (...) [...]", "nvc 1.23.0 (...)", "Yosys 0.72 (...)" or
-// "Icarus Verilog version 12.0 (...)".
+// "Icarus Verilog version 12.0 (...)". Bitwuzla writes nothing else and
+// ABC names it in its usage.
 func parseVersion(name, out string) (string, error) {
+	switch name {
+	case "bitwuzla":
+		out = name + " " + out
+	case "yosys-abc":
+		_, v, _ := strings.Cut(out, "UC Berkeley, ABC ")
+		out = name + " " + v
+	}
 	line, _, _ := strings.Cut(out, "\n")
 	if name == "iverilog" {
 		line = strings.Replace(line, "Icarus Verilog version", name, 1)

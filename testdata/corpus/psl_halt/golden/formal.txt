@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update formal
+# yosys 0.72+post, yosys-abc 1.01, bitwuzla 0.10.0, ghdl 6.1.0, sby unknown
+# property | gohard | abc | bitwuzla | sby
+design psl_halt 3acd09a50be7289392d7e4a171c66995ebfef51994910bf011b4570d3aaa5ff4
+ack_next | at 12 | at 12 | at 12 | at 12
+req_ack | at 6 | at 6 | at 6 | at 6

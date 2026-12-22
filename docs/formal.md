@@ -94,3 +94,6 @@ states; the AIGER symbols of covers begin with `cover `. A register that
 starts with any value takes it from an input `NAME.init` in the first
 step, as some tools read free resets wrongly. The SMT-LIB file is in the
 form of Yosys' `write_smt2`, for `yosys-smtbmc`.
+
+`tools/oracle formal` records that ABC, Bitwuzla and SymbiYosys agree
+with the verdicts, and with the first two also on the length of each run.

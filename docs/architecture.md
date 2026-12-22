@@ -119,8 +119,7 @@ mapping (#34), which must also count those files before `check` reports
 the homes for #35, #36 and #29. Tools live under `tools/`: `tools/detlint`
 (#30) and the developer-only `tools/oracle` (#8, #88),
 `tools/constraintoracle` (#82) and `tools/icesim` (#94, #107: does an
-iCE40 bitstream do what the simulator says), plus generators.
-(#30) and the developer-only `tools/oracle` (#8) and `tools/formalbench`
+iCE40 bitstream do what the simulator says) and `tools/formalbench`
 (#85), plus generators.
 
 ## The env doors (#29)
@@ -875,6 +874,7 @@ with an NVC 1.23 recording where NVC supports it).
 | `testdata/libsguide/` | the `docs/libraries.md` examples as projects CI checks | #1 |
 | `internal/rtl/testdata/` | the examples of [rtl-ir.md](rtl-ir.md) as VHDL, canonical text (golden, `-update`) and RTLIL; `semantics/` holds those of [semantics.md](semantics.md) | #72, #78 |
 | `internal/rtl/export/testdata/` | those examples in every netlist format (golden, `-update`), what GHDL makes of them, and one netlist of `synth_ice40` | #92 |
+| `testdata/formal/` | `directives.vhd`, PSL directives of many forms, and in `oracle/` what ABC, Bitwuzla and SymbiYosys say of them and of random designs (`tools/oracle formal`) | #93 |
 | `testdata/rtl/oracle/` | how the exports behave in Yosys, Icarus Verilog, SymbiYosys and nextpnr (`tools/oracle rtl`) | #92, #94 |
 | `testdata/synth/<rule>/` | the examples of the synthesizable-subset rule list ([synth-subset.md](synth-subset.md)): `top.vhd`, its `ghdl --synth` recording `ghdl.txt` and, if GoHard accepts it, its IR `gohard.ir` (golden, `-update`); `neorv32/` holds the NEORV32 recordings; `record.sh` writes them all | #67, #75 |
 

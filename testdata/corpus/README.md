@@ -166,6 +166,7 @@ by `path`) so tools rewrite the file deterministically.
 | `variants` | list | Optional. Extra runs of the same design with other files or another standard, each with its own expected outcome (below). |
 | `trace_sha256` | hex \| `pending` | The root hash (`trace.Root`, #73) of `golden/trace.txt`: a Merkle root over its declarations and chunks, the same however the trace is stored. |
 | `coverage_sha256` | hex | sha256 of `golden/coverage.info` (#62), written by `tools/oracle` on the line after `trace_sha256`. |
+| `formal_sha256` | hex | sha256 of `golden/formal.txt` (#93), what other provers say of the properties of the design. Only in designs with properties outside the testbench; written by `tools/oracle` on the line after `coverage_sha256`. |
 | `oracle_sha256` | hex \| `pending` | sha256 over the recorded oracle files in `golden/` (GHDL/NVC traces, `--disp-tree`), or over the hand-checked files for `none, hand-checked`. |
 | `format_oracle_sha256` | hex | Formatter oracle (#32): hash over `golden/format.ghdl.txt` and `golden/format.nvc.txt` (see "Formatter oracle" below). Never `pending`; written by `tools/oracle` on the line after `oracle_sha256`. |
 | `semerr_sha256` | hex | Semantic-error oracle (#34): hash over `testdata/corpus/golden/semerr/corpus-<name>.txt` (see "Semantic-error oracle" below). Written by `tools/oracle` on the line after `format_oracle_sha256`. |

@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update formal
+# yosys 0.72+post, yosys-abc 1.01, bitwuzla 0.10.0, ghdl 6.1.0, sby unknown
+# property | gohard | abc | bitwuzla | sby
+design psl_vunit c72b12c812c3de25a875464424a9575419dc9295b189c8929af3fe685540b244
+psl_vunit_checks@work.ack_next | at 12 | at 12 | at 12 | at 12
+psl_vunit_checks@work.req_ack | at 6 | at 6 | at 6 | at 6
