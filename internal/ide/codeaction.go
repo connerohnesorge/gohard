@@ -1,6 +1,7 @@
 package ide
 
 import (
+	"bytes"
 	"cmp"
 	"slices"
 	"strconv"
@@ -301,7 +302,8 @@ func (an *Analysis) addDefault(path, uri string, text []byte, s int,
 			continue
 		}
 		ss := (cst.ProcessStmt{Node: n}).Stmts()
-		if ss.IsZero() || ss.Span().Start > s {
+		if ss.IsZero() || ss.Span().Start > s ||
+			drivenElsewhere(f, ref.Decl, n) {
 			return nil
 		}
 		at := ss.Span().Start
@@ -321,6 +323,30 @@ func (an *Analysis) addDefault(path, uri string, text []byte, s int,
 		}}
 	}
 	return nil
+}
+
+// drivenElsewhere reports whether the process assigns only parts of the
+// signal d and something else may drive the rest of it: a default for
+// all of d would be a second driver there.
+func drivenElsewhere(f *sema.File, d *sema.Decl, process cst.Node) bool {
+	other := false
+	in := process.Span()
+	for _, u := range f.Units {
+		for _, r := range u.Refs {
+			if r.Decl != d || !lint.Drives(r) {
+				continue
+			}
+			if r.Span.Start < in.Start || r.Span.End > in.End {
+				other = true
+				continue
+			}
+			rest := bytes.TrimLeft(f.Text[r.Span.End:], " \t\r\n")
+			if len(rest) == 0 || rest[0] != '(' && rest[0] != '.' {
+				return false // all of it
+			}
+		}
+	}
+	return other
 }
 
 // zeroSteps bounds the evaluation of the bounds of an integer type.

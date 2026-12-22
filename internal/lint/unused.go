@@ -182,6 +182,13 @@ func writes(root cst.Node, r sema.Ref) bool {
 			targeted(root, r.Span)
 }
 
+// Drives reports whether r names a signal that an assignment writes, or
+// that is passed on to an instance or a call, which may.
+func Drives(r sema.Ref) bool {
+	root := r.File.Root()
+	return writes(root, r) || associated(root, r.Span)
+}
+
 // targeted reports whether the name at rg begins an assignment
 // target (or an element of an aggregate target): the prefix of a
 // written record element, not a name read in the target's index.

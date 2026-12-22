@@ -11,6 +11,7 @@ import (
 
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/server"
 )
 
@@ -137,6 +138,86 @@ func TestHardwareStale(t *testing.T) {
 				(c.name == "same") {
 				t.Errorf("%s: lens %q", c.name, l.Title)
 			}
+		}
+	}
+}
+
+// TestHardwareShown: the hovers of an edited text show the hardware of
+// the last save without making it again, also after a request that
+// synthesized the edited text and for a save with an error.
+func TestHardwareShown(t *testing.T) {
+	text := synthExample(t, "fsm-ok")
+	runs := 0
+	a := New(Options{ToolVersion: "test", Probe: &sema.Probe{
+		Phase: func(name string) {
+			if name == "analyzed" || name == "synthesis" {
+				runs++
+			}
+		}}})
+	edit := func(s string) *server.Snapshot {
+		return snapshotOf(t, project{"top.vhd": append([]byte(s),
+			text...)}, nil)
+	}
+	for _, s := range []string{"", "error;\n"} {
+		saved := edit(s)
+		run(a.Synthesis(saved))
+		for i := range 4 {
+			now := edit(s + strings.Repeat("--\n", i+1))
+			q := server.Query{Snap: now, URI: uri("top.vhd"), Offset: -1}
+			run(a.StateMachines(q))
+			q.Offset = bytes.Index(text, []byte("case ctrl.state is")) +
+				10 + len(s) + 3*(i+1)
+			was := runs
+			ls, _ := run(a.HardwareHover(q, saved))
+			run(a.HardwareLenses(now, saved, q.URI))
+			if runs != was {
+				t.Errorf("%q, edit %d: %d analyses or syntheses", s, i,
+					runs-was)
+			}
+			if (len(ls) > 0) != (s == "") {
+				t.Errorf("%q, edit %d: hover %q", s, i, ls)
+			}
+		}
+	}
+}
+
+// TestLatchFixParts: no default for a signal of which something else
+// drives a part.
+func TestLatchFixParts(t *testing.T) {
+	const design = `library ieee;
+use ieee.std_logic_1164.all;
+entity top is
+  port (en : in std_ulogic; y : out std_ulogic_vector(3 downto 0));
+end entity;
+architecture rtl of top is
+begin
+  p : process (all) begin
+    if en = '1' then
+      TARGET;
+    end if;
+  end process;
+  REST
+end architecture;
+`
+	for _, c := range []struct {
+		target, rest string
+		fixes        int
+	}{
+		{`y <= x"1"`, "", 1},
+		{`y(1 downto 0) <= "01"`, "", 1},
+		{`y(1 downto 0) <= "01"`, "assert y(0) = '1';", 1},
+		{`y(1 downto 0) <= "01"`, `y(3 downto 2) <= "10";`, 0},
+	} {
+		text := []byte(strings.NewReplacer("TARGET", c.target, "REST",
+			c.rest).Replace(design))
+		a := New(Options{ToolVersion: "test"})
+		h, _ := run(a.Hardware(snapshotOf(t, project{"top.vhd": text},
+			nil)))
+		at := bytes.Index(text, []byte(c.target))
+		if n := len(h.addDefault("top.vhd", uri("top.vhd"), text,
+			at)); n != c.fixes {
+			t.Errorf("%s, %s: %d fixes, want %d", c.target, c.rest, n,
+				c.fixes)
 		}
 	}
 }
