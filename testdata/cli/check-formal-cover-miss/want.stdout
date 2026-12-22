@@ -1,0 +1,5 @@
+psl_simple.vhd:38:3: error[sim/assert-error]: assertion error: a and b high in the same cycle
+psl_simple.vhd:38:3: error[formal/refuted]: never_both can fail in step 1: "a and b high in the same cycle" (trace .gohard/traces/psl_simple-never_both.trace)
+psl_simple.vhd:41:3: hint[sim/cover-hit]: cover a_then_b (a then b) hit 1 times
+psl_simple.vhd:44:3: warning[formal/cover-unreachable]: no run of the design hits the cover b_twice
+summary: 2 errors, 1 warning, 1 hint, 2 files

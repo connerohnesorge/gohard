@@ -249,3 +249,35 @@ exit 0
 gohard.yaml:2:16: warning[config/redundant-default]: synth.step_budget is set to its default value 20000000
 summary: 0 errors, 1 warning, 0 hints, 1 file
 set synth.step_budget = 20000000
+
+== formal.depth
+| formal:
+|   depth: 0
+exit 0
+gohard.yaml:2:10: warning[config/redundant-default]: formal.depth is set to its default value 0
+summary: 0 errors, 1 warning, 0 hints, 1 file
+set formal.depth = 0
+
+== formal.initial_values
+| formal:
+|   initial_values: "free"
+exit 0
+gohard.yaml:2:19: warning[config/redundant-default]: formal.initial_values is set to its default value "free"
+summary: 0 errors, 1 warning, 0 hints, 1 file
+set formal.initial_values = "free"
+
+== formal.reset
+| formal:
+|   reset: "first"
+exit 0
+gohard.yaml:2:10: warning[config/redundant-default]: formal.reset is set to its default value "first"
+summary: 0 errors, 1 warning, 0 hints, 1 file
+set formal.reset = "first"
+
+== formal.step_budget
+| formal:
+|   step_budget: 200000000
+exit 0
+gohard.yaml:2:16: warning[config/redundant-default]: formal.step_budget is set to its default value 200000000
+summary: 0 errors, 1 warning, 0 hints, 1 file
+set formal.step_budget = 200000000

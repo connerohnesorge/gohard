@@ -107,6 +107,9 @@ func runCheck(inv *Invocation) Result {
 	if synthRequested(inv) {
 		checkSynth(inv, r, in)
 	}
+	if formalRequested(inv) {
+		checkFormal(inv, r, in)
+	}
 	return Result{Report: r}
 }
 

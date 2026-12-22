@@ -140,6 +140,14 @@ const (
 	FormatWouldChange Code = "format/would-change"
 	FormatWriteFailed Code = "format/write-failed"
 
+	// formal: proofs of properties (#85, #96).
+	FormalCoverUnreachable Code = "formal/cover-unreachable"
+	FormalInternal         Code = "formal/internal"
+	FormalRefuted          Code = "formal/refuted"
+	FormalReplayMismatch   Code = "formal/replay-mismatch"
+	FormalUnknown          Code = "formal/unknown"
+	FormalUnsupported      Code = "formal/unsupported"
+
 	// sim: elaboration and simulation (#35, #29).
 	SimAssertError      Code = "sim/assert-error"
 	SimAssertNote       Code = "sim/assert-note"
@@ -430,6 +438,40 @@ var table = []Info{
 		Code: CoverageInvalid, Severity: Error, Class: Tool, Owner: 62,
 		Summary: "a coverage file cannot be read",
 		Message: "invalid coverage file {path}: {reason}",
+	},
+	{
+		Code: FormalCoverUnreachable, Severity: Warning, Class: Design,
+		Owner:   96,
+		Summary: "nothing can hit a PSL cover directive",
+		Message: "no run of the design hits the cover {property}",
+	},
+	{
+		Code: FormalInternal, Severity: Error, Class: Tool, Owner: 85,
+		Summary: "a proof engine gave an answer that does not check",
+		Message: "internal error in the proofs of {top}: {reason}",
+	},
+	{
+		Code: FormalRefuted, Severity: Error, Class: Design, Owner: 85,
+		Summary: "an assertion can fail",
+		Message: "{property} can fail {when} (trace {file})",
+	},
+	{
+		Code: FormalReplayMismatch, Severity: Error, Class: Tool,
+		Owner:   96,
+		Summary: "the simulator does not repeat what a proof engine found",
+		Message: "internal error: the engines reach {property} on the " +
+			"run {file}, but {reason}",
+	},
+	{
+		Code: FormalUnknown, Severity: Warning, Class: Design, Owner: 85,
+		Summary: "a property is neither proved nor refuted",
+		Message: "{property} is neither proved nor refuted: {reason}",
+	},
+	{
+		Code: FormalUnsupported, Severity: Error, Class: Design,
+		Owner:   93,
+		Summary: "a design has no formal model",
+		Message: "{top} has no formal model: {reason}",
 	},
 	{
 		Code: FormatNotParsed, Severity: Error, Class: Design,

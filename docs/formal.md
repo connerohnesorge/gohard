@@ -1,0 +1,90 @@
+# Formal checks
+
+`gohard check --formal` decides, without a testbench, whether the
+assertions of a design can fail and whether its cover directives can be
+hit (#85). It takes the unit `--top`, with `--generic NAME=VALUE`, or
+every design top of the project.
+
+```console
+$ gohard check --formal --top arb
+arb.vhd:35:3: error[formal/refuted]: fair can fail in clock cycle 2:
+"port 1 starves" (trace .gohard/traces/arb-fair.trace)
+gohard: formal arb: 1 proved, 1 refuted, 1 covered
+```
+
+| Outcome | Report |
+| --- | --- |
+| an assertion is proved | only counted; the certificate is `.gohard/proofs/<top>-<property>.proof` |
+| an assertion is refuted | error `formal/refuted`; the counterexample is `.gohard/traces/<top>-<property>.trace` |
+| a cover is hit | only counted; its trace is in the same place |
+| nothing can hit a cover | warning `formal/cover-unreachable` |
+| neither | warning `formal/unknown` with the reason |
+| the simulator does not repeat a counterexample | `formal/replay-mismatch`, a bug of GoHard, exit 2 |
+
+A proof is only reported after a separate checker accepted its
+certificate. A certificate from an earlier run is checked again and
+saves the search; one of a changed design does not count. Every
+counterexample and cover trace is repeated in the simulator first. See
+one again with
+
+```sh
+gohard check --sim --tb arb --replay .gohard/traces/arb-fair.trace
+```
+
+## What is checked
+
+* PSL `assert`, `cover`, `assume` and `restrict` with a clock that is an
+  edge, in the subset that the simulator runs. Strong operators are
+  checked on runs without an end too: a counterexample is then a run that
+  repeats a part for ever.
+* VHDL assertions and reports of severity `error` or `failure`, in
+  processes that synthesis accepts and as concurrent statements. One at a
+  clock edge is checked at that edge, any other whenever the signals have
+  settled; a glitch between delta cycles does not count.
+
+An assumption of an instance inside the design is proved, not assumed,
+and a `restrict` there is ignored.
+
+What cannot be checked gives `formal/unknown`, never silence: a condition
+on `U`, `X` or another value that hardware does not have, an assertion in
+a function or in a process that does not run at every change, a clock
+that is no edge, a severity below `error` on a directive.
+
+## What a proof takes for granted
+
+The rules are in [semantics.md](semantics.md). In short:
+
+* An input has any value of its type in every cycle, from the start.
+* Reset inputs that registers use directly are active first; monitors and
+  verdicts begin after that. `formal.reset` changes it, and an `assume`
+  about the reset replaces it.
+* A register without a reset starts with any value of its type, also if
+  its declaration has one: `formal.initial_values: declared` trusts that.
+* An unknown value is any 0 or 1.
+* Memories over 65536 bits are not modelled: what a design reads from
+  them is any value, so a counterexample may not be real and is reported
+  as unknown.
+* Assumptions that contradict each other from the start are found. A set
+  that only later leaves no way to go on is not.
+
+`formal.depth` and `formal.step_budget` bound the search. The budget
+counts work and not time, so a verdict is the same on every machine and
+at every `-p`.
+
+## Covers
+
+`gohard check --sim --formal` answers each `sim/cover-miss`: the warning
+becomes a hint with a trace that hits the cover, or
+`formal/cover-unreachable`. `gohard formal gen-tests --out tests` writes
+the traces of all covers that can be hit, to be committed and run with
+`--replay`.
+
+## Other tools
+
+`gohard formal export --format aiger|btor2|smt2` writes the same model
+for other provers. Its symbols and comments carry the path of each input,
+register and property and its place in the source. Assertions are bad
+states; the AIGER symbols of covers begin with `cover `. A register that
+starts with any value takes it from an input `NAME.init` in the first
+step, as some tools read free resets wrongly. The SMT-LIB file is in the
+form of Yosys' `write_smt2`, for `yosys-smtbmc`.

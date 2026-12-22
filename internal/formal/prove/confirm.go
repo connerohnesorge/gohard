@@ -41,7 +41,7 @@ func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
 	c := &Confirmation{Outcome: simrun.Run(o)}
 	c.Excused = len(w.Hidden) > 0
 	last := w.Steps - 1
-	at, ok := r0(r.Model.Design, p.Srcs, texts)
+	at, ok := Place(r.Model.Design, p.Srcs, texts)
 	if c.Outcome.Trace == nil || !ok {
 		c.Why = "the simulation did not run"
 		for _, d := range c.Outcome.Diagnostics {

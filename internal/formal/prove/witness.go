@@ -2,6 +2,7 @@ package prove
 
 import (
 	"errors"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -102,12 +103,9 @@ func (r *Result) Witness(p *Property, job string, texts rtl.Texts) (
 		h.Property.Verdict = trace.Covered
 	}
 	d := trace.Design{}
-	for _, t := range w.types {
-		d.Types = append(d.Types, t)
+	for _, n := range slices.Sorted(maps.Keys(w.types)) {
+		d.Types = append(d.Types, w.types[n])
 	}
-	slices.SortFunc(d.Types, func(a, b trace.Type) int {
-		return strings.Compare(a.Name, b.Name)
-	})
 	for _, s := range w.sigs {
 		d.Signals = append(d.Signals, s.decl)
 	}
@@ -147,7 +145,7 @@ func (w *witness) event(rec *trace.Recorder, p *Property,
 	if p.Cover {
 		e.Kind, e.Severity = trace.CoverHit, trace.NoSeverity
 	}
-	loc, ok := r0(w.m.Design, p.Srcs, texts)
+	loc, ok := Place(w.m.Design, p.Srcs, texts)
 	if !ok {
 		return nil
 	}
@@ -155,8 +153,8 @@ func (w *witness) event(rec *trace.Recorder, p *Property,
 	return rec.Event(e)
 }
 
-// r0 returns the place of the first span.
-func r0(d *rtl.Design, srcs []rtl.Span, texts rtl.Texts) (
+// Place returns where the first span is in the source.
+func Place(d *rtl.Design, srcs []rtl.Span, texts rtl.Texts) (
 	rtl.SrcLoc, bool,
 ) {
 	if len(srcs) == 0 {
@@ -170,13 +168,6 @@ func r0(d *rtl.Design, srcs []rtl.Span, texts rtl.Texts) (
 	l.Line, l.Col = x.LineCol(srcs[0].Start)
 	l.EndLine, l.EndCol = x.LineCol(srcs[0].End)
 	return l, true
-}
-
-// Place returns where a property is in the source.
-func (r *Result) Place(d *rtl.Design, p *Property, texts rtl.Texts) (
-	rtl.SrcLoc, bool,
-) {
-	return r0(d, p.Srcs, texts)
 }
 
 func (r *Result) top() string {

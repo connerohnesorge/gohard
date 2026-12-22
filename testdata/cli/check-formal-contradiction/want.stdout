@@ -1,0 +1,4 @@
+arb.vhd:32:3: warning[formal/unknown]: one is neither proved nor refuted: the assumptions contradict each other or the reset, so there is no run to check
+arb.vhd:33:3: warning[formal/unknown]: both is neither proved nor refuted: the assumptions contradict each other or the reset, so there is no run to check
+arb.vhd:34:3: warning[formal/unknown]: first is neither proved nor refuted: the assumptions contradict each other or the reset, so there is no run to check
+summary: 0 errors, 3 warnings, 0 hints, 1 file

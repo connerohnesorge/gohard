@@ -1,0 +1,3 @@
+arb.vhd:33:3: warning[formal/cover-unreachable]: no run of the design hits the cover both
+arb.vhd:35:3: warning[formal/unknown]: known is neither proved nor refuted: it asks whether a signal is U, X, Z, W or -, and a model of the hardware has only 0 and 1
+summary: 0 errors, 2 warnings, 0 hints, 1 file

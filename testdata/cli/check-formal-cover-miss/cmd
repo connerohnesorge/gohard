@@ -1,0 +1,1 @@
+gohard check --sim --formal --top psl_simple

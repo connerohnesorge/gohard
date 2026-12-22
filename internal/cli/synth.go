@@ -113,9 +113,11 @@ func runSynth(inv *Invocation) Result {
 }
 
 func synthRequested(inv *Invocation) bool {
-	return inv.Command.Name == "check" && (inv.Bool("synth") ||
-		inv.IsSet("top") || inv.IsSet("generic") && !inv.IsSet("replay") &&
-		!inv.IsSet("repro"))
+	// check --formal synthesizes too.
+	return inv.Command.Name == "check" && !formalRequested(inv) &&
+		(inv.Bool("synth") ||
+			inv.IsSet("top") || inv.IsSet("generic") && !inv.IsSet("replay") &&
+			!inv.IsSet("repro"))
 }
 
 // checkSynth is check --synth: it synthesizes the --top unit, or every
@@ -153,6 +155,8 @@ type synthesis struct {
 	in       simInput
 	res      *sema.Result
 	generics []hier.Override
+	// properties: see synth.Options.
+	properties bool
 }
 
 // newSynthesis analyzes the project without the regions its pragmas
@@ -176,7 +180,7 @@ func newSynthesis(inv *Invocation, r *diag.Report, in simInput) (
 			newUsage("--generic needs --top"))
 		return s, false
 	}
-	if s.res == nil || anyError(r.Diagnostics) {
+	if s.res == nil || blocked(r.Diagnostics) {
 		return s, false
 	}
 	files, changed := stripped(in.files)
@@ -193,16 +197,16 @@ func newSynthesis(inv *Invocation, r *diag.Report, in simInput) (
 		}
 	}
 	r.Incomplete = append(r.Incomplete, sub.Incomplete...)
-	return s, !anyError(r.Diagnostics)
+	return s, !blocked(r.Diagnostics)
 }
 
-func anyError(ds []diag.Diagnostic) bool {
-	for _, d := range ds {
-		if d.Severity == diag.Error {
-			return true
-		}
-	}
-	return false
+// blocked reports whether an error keeps the design from being
+// synthesized: one of a simulation in the same run does not.
+func blocked(ds []diag.Diagnostic) bool {
+	return slices.ContainsFunc(ds, func(d diag.Diagnostic) bool {
+		return d.Severity == diag.Error &&
+			!strings.HasPrefix(string(d.Code), "sim/")
+	})
 }
 
 func stripped(srcs []workspace.Source) ([]workspace.Source, bool) {
@@ -236,6 +240,7 @@ func (s synthesis) text(path string) []byte {
 // run synthesizes one top and adds its diagnostics to r.
 func (s synthesis) run(r *diag.Report, top string) *rtl.Design {
 	d, ds := synth.Elaborate(s.res, synth.Options{Top: top,
+		Properties: s.properties,
 		BlackBoxes: s.in.cfg.Synth.BlackBoxes,
 		StepBudget: s.in.cfg.Synth.StepBudget, Generics: s.generics,
 		Env: simrun.Constants(simrun.Options{Result: s.res,

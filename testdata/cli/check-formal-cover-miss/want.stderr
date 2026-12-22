@@ -1,0 +1,3 @@
+gohard: simulated psl_simple_tb (seed 0): halted
+gohard: repro: gohard check --repro .gohard/traces/psl_simple_tb-0.repro.json
+gohard: formal psl_simple: 1 refuted, 1 unreachable, 1 covered

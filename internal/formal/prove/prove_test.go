@@ -25,13 +25,14 @@ type design struct {
 	res   *sema.Result
 	d     *rtl.Design
 	cfg   config.Config
+	seeds uint64 // to confirm a run with
 }
 
 func read(t testing.TB, top string, files ...sema.Source) *design {
 	t.Helper()
 	cfg := config.Defaults()
 	cfg.Standard = "2008"
-	x := &design{files: files, cfg: cfg}
+	x := &design{files: files, cfg: cfg, seeds: 1}
 	x.res = sema.Analyze(sema.Input{Config: cfg, Jobs: env.Sequential{},
 		Files: files})
 	for _, d := range x.res.Diagnostics {
@@ -93,14 +94,17 @@ func (x *design) confirm(t testing.TB, r *prove.Result,
 	if err != nil {
 		t.Fatalf("%s: %v", p.Name, err)
 	}
-	c, err := r.Confirm(p, w, simrun.Options{Result: x.res,
-		Sim: x.cfg.Simulation, Code: simrun.DefaultCode}, x.texts)
-	if err != nil {
-		t.Fatalf("%s: %v", p.Name, err)
-	}
-	if !c.OK && !c.Excused {
-		t.Errorf("%s: %s (hidden %q)\n%s\n%s", p.Name, c.Why, w.Hidden,
-			trace.Encode(w.Trace), text0(x))
+	for seed := range x.seeds {
+		c, err := r.Confirm(p, w, simrun.Options{Result: x.res,
+			Sim: x.cfg.Simulation, Seed: seed,
+			Code: simrun.DefaultCode}, x.texts)
+		if err != nil {
+			t.Fatalf("%s: %v", p.Name, err)
+		}
+		if !c.OK && !c.Excused {
+			t.Errorf("%s: %s at seed %d (hidden %q)\n%s\n%s", p.Name,
+				c.Why, seed, w.Hidden, trace.Encode(w.Trace), text0(x))
+		}
 	}
 }
 
@@ -313,6 +317,7 @@ func TestCorpus(t *testing.T) {
 		{"psl_vunit", ""},
 	} {
 		x := read(t, c.name, corpus(t, c.name)...)
+		x.seeds = 4
 		r := x.run(t, prove.Options{Depth: 20, Budget: 20_000_000})
 		t.Logf("%s:\n%s", c.name, statuses(r))
 		if !strings.Contains(statuses(r), c.want) || len(r.Props) == 0 {

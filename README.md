@@ -99,6 +99,9 @@ go go1.27.2
   `gohard synth --top NAME -o FILE` writes the netlist of one top
   ([docs/rtl-ir.md](docs/rtl-ir.md) is the format). The `synth/`
   diagnostics follow [docs/synth-subset.md](docs/synth-subset.md).
+* `gohard check --formal` proves or refutes the assertions and PSL cover
+  directives of a design without a testbench: see
+  [docs/formal.md](docs/formal.md).
 * `gohard trace export --format vcd|fst|ghw TRACE` converts a run's
   trace from `.gohard/traces/` for a waveform viewer.
 * `gohard impl --part NAME` builds a bitstream for iCE40, ECP5 or Gowin

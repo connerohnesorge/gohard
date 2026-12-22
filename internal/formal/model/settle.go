@@ -2,6 +2,8 @@ package model
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/connerohnesorge/gohard/v2/internal/formal/ts"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
@@ -68,7 +70,7 @@ func (b *builder) chained(f *frame) bool {
 				continue
 			}
 			free := true
-			for n := range deps[i] {
+			for _, n := range slices.Sorted(maps.Keys(deps[i])) {
 				free = free && gone[n]
 			}
 			if free {

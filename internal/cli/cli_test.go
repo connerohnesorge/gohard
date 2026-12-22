@@ -123,8 +123,8 @@ func TestParseArgs(t *testing.T) {
 }
 
 func TestCommandTable(t *testing.T) {
-	want := []string{"check", "config", "coverage", "dap", "fmt", "help",
-		"impl", "import", "libs", "lsp", "parse", "synth", "trace",
+	want := []string{"check", "config", "coverage", "dap", "fmt", "formal",
+		"help", "impl", "import", "libs", "lsp", "parse", "synth", "trace",
 		"version"}
 	var got []string
 	for _, c := range commands {

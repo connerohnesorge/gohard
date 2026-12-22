@@ -52,6 +52,7 @@ type Config struct {
 	InlayHints InlayHints
 	Simulation Simulation
 	Synth      Synth
+	Formal     Formal
 	// Targets are the FPGA targets, sorted by name.
 	Targets []Target
 
@@ -112,6 +113,19 @@ type Synth struct {
 	BlackBoxes []string
 	// StepBudget bounds the evaluation steps of one synthesis.
 	StepBudget int64
+}
+
+// Formal holds the formal.* keys (#85).
+type Formal struct {
+	// Depth bounds the steps that are searched for a violation, 0 is
+	// no bound.
+	Depth int64
+	// StepBudget bounds the work of each engine for each property.
+	StepBudget int64
+	// Reset is "first", "once" or "free".
+	Reset string
+	// InitialValues is "free" or "declared".
+	InitialValues string
 }
 
 // SimEnv holds the simulation.env.* keys (validated since v1.0, in
@@ -215,6 +229,8 @@ func Defaults() Config {
 			},
 		},
 		Synth: Synth{StepBudget: 20000000},
+		Formal: Formal{StepBudget: 200000000, Reset: "first",
+			InitialValues: "free"},
 	}
 }
 

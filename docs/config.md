@@ -73,6 +73,10 @@ that loads an invalid configuration exits 2.
 | [`simulation.env.vars`](#simulationenvvars) | map: name to string | `{}` |
 | [`synth.blackboxes`](#synthblackboxes) | list of `lib.unit` | `[]` |
 | [`synth.step_budget`](#synthstep_budget) | int >= 1 | `20000000` |
+| [`formal.depth`](#formaldepth) | int >= 0 | `0` |
+| [`formal.initial_values`](#formalinitial_values) | "declared"\|"free" | `"free"` |
+| [`formal.reset`](#formalreset) | "first"\|"free"\|"once" | `"first"` |
+| [`formal.step_budget`](#formalstep_budget) | int >= 1 | `200000000` |
 
 ### `standard`
 
@@ -306,3 +310,31 @@ Evaluation steps allowed per synthesized top.
 
 * Type: int >= 1
 * Default: `20000000`
+
+### `formal.depth`
+
+Steps (clock cycles) in which `check --formal` looks for a violation; 0 is no bound. A proof covers all steps whatever this says.
+
+* Type: int >= 0
+* Default: `0`
+
+### `formal.initial_values`
+
+The first values of registers without a reset: any value, or the one in the declaration, for a target that loads it.
+
+* Type: "declared"|"free"
+* Default: `"free"`
+
+### `formal.reset`
+
+The reset inputs that were found: active `first` and then like any other input, active only `once` at the start, or `free` all the time.
+
+* Type: "first"|"free"|"once"
+* Default: `"first"`
+
+### `formal.step_budget`
+
+Work allowed to each proof engine for each property.
+
+* Type: int >= 1
+* Default: `200000000`

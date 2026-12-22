@@ -40,7 +40,7 @@ func (b *builder) plan() plan {
 	}
 	need := func(ok bool) { p.cycle = p.cycle && ok }
 	for i := range b.doms {
-		for in := range b.reads(f.level(i)) {
+		for _, in := range slices.Sorted(maps.Keys(b.reads(f.level(i)))) {
 			need(p.clock < 0 || p.clock == in)
 			p.clock = in
 			v := &b.s.Inputs[in]
@@ -124,7 +124,7 @@ func (b *builder) padded(f *frame) bool {
 		}
 	}
 	reads := b.reads(ns...)
-	for id := range b.tris {
+	for _, id := range slices.Sorted(maps.Keys(b.tris)) {
 		if n := b.in[id]; n != 0 && reads[b.s.Expr(n).Lo] {
 			return true
 		}

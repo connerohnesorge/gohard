@@ -1,0 +1,2 @@
+gohard.yaml:2:10: error[config/enum]: formal.reset must be one of "first", "free" or "once", not never
+summary: 1 error, 0 warnings, 0 hints, 0 files

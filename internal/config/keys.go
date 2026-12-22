@@ -520,6 +520,25 @@ var keys = []Key{
 	intKey("synth.step_budget", 1, "20000000",
 		"Evaluation steps allowed per synthesized top.",
 		func(c *Config) *int64 { return &c.Synth.StepBudget }),
+	intKey("formal.depth", 0, "0",
+		"Steps (clock cycles) in which `check --formal` looks for a "+
+			"violation; 0 is no bound. A proof covers all steps "+
+			"whatever this says.",
+		func(c *Config) *int64 { return &c.Formal.Depth }),
+	enumKey("formal.initial_values", []string{"declared", "free"},
+		`"free"`,
+		"The first values of registers without a reset: any value, or "+
+			"the one in the declaration, for a target that loads it.",
+		func(c *Config) *string { return &c.Formal.InitialValues }),
+	enumKey("formal.reset", []string{"first", "free", "once"},
+		`"first"`,
+		"The reset inputs that were found: active `first` and then "+
+			"like any other input, active only `once` at the start, or "+
+			"`free` all the time.",
+		func(c *Config) *string { return &c.Formal.Reset }),
+	intKey("formal.step_budget", 1, "200000000",
+		"Work allowed to each proof engine for each property.",
+		func(c *Config) *int64 { return &c.Formal.StepBudget }),
 }
 
 func (p *parser) timestamp(key string, n *yaml.Node) (time.Time, bool) {
@@ -690,6 +709,7 @@ var groupDocs = map[string]string{
 	"inlay_hints":    inlayHintsDoc,
 	"simulation":     "Elaboration and simulation (#35).",
 	"simulation.env": "The deterministic `std.env` environment (v1.1).",
+	"formal":         "Proofs (`check --formal`, `gohard formal`; #85).",
 	"synth":          "Synthesis (`gohard synth`, `check --synth`; #75).",
 }
 

@@ -1,0 +1,4 @@
+arb.vhd:33:3: warning[formal/cover-unreachable]: no run of the design hits the cover both
+arb.vhd:35:3: error[formal/refuted]: fair can fail in clock cycle 2: "port 1 starves" (trace .gohard/traces/arb-fair.trace)
+arb.vhd:37:3: error[formal/refuted]: soon can fail on a run that repeats from clock cycle 3 for ever (trace .gohard/traces/arb-soon.trace)
+summary: 2 errors, 1 warning, 0 hints, 1 file

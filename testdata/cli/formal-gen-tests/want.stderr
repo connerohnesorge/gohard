@@ -1,0 +1,1 @@
+gohard: wrote tests/arb-first.trace: gohard check --sim --tb arb --replay tests/arb-first.trace

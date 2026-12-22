@@ -282,8 +282,8 @@ settled state while its enable is 1. A clocked PSL directive samples its
 operands like a register, from before the edge. On every finite trace
 the proof model must give the verdict of `internal/elab/psl`; what
 happens after the end of the trace is only the model checker's to say.
-No test covers this part of the law yet, because nothing lowers PSL to
-the IR so far.
+`TestPropertiesAgree` (`internal/synth`) and `TestMonitorIsRunner`
+(`internal/elab/psl`) check it.
 
 **As a test.** `TestAgreement` holds the law on the counter, FSM and RAM
 examples and pins where each example above breaks it.
