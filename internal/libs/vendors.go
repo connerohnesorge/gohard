@@ -96,6 +96,58 @@ var products = []product{
 			{rel: "active-hdl/vlib", each: true},
 		},
 	},
+	// The three below follow their vendors' installation and simulation
+	// guides (#90). Radiant and Libero have Verilog models only, so
+	// their libraries are found but not mapped.
+	{
+		id: "radiant", name: "Lattice Radiant",
+		bases: map[string][]string{
+			"linux": {"~/lscc/radiant", "/opt/lscc/radiant",
+				"/usr/local/radiant"},
+			"darwin": {"/Applications/lscc/radiant",
+				"/opt/lscc/radiant", "~/lscc/radiant"},
+			"windows": {"C:/lscc/radiant"},
+		},
+		layouts: []string{"*"},
+		envs:    []locator{{"FOUNDRY", 1}},
+		progs:   []locator{{"radiantc", 2}, {"radiant", 2}},
+		marker:  "cae_library",
+		libs: []libRule{
+			{rel: "cae_library/simulation/verilog", each: true},
+		},
+	},
+	{
+		id: "libero", name: "Microchip Libero SoC",
+		bases: map[string][]string{
+			"linux": {"/usr/local/microchip",
+				"/usr/local/microchip/libero", "/usr/local/microsemi",
+				"~/microchip"},
+			"darwin": {"/Applications/microchip",
+				"/usr/local/microchip", "~/microchip"},
+			"windows": {"C:/Microchip", "C:/Microsemi"},
+		},
+		layouts: []string{"*/Libero", "*/Designer"},
+		progs:   []locator{{"libero", 1}},
+		marker:  "lib/vlog",
+		libs: []libRule{
+			{name: "polarfire", rel: "lib/vlog"},
+			{name: "rtg4", rel: "lib/vlog"},
+			{name: "smartfusion2", rel: "lib/vlog"},
+		},
+	},
+	{
+		id: "gowin", name: "Gowin EDA",
+		bases: map[string][]string{
+			"linux":   {"/opt/gowin", "/usr/local/gowin", "~/gowin"},
+			"darwin":  {"/Applications/gowin", "/opt/gowin", "~/gowin"},
+			"windows": {"C:/Gowin"},
+		},
+		// The archive for Linux has no folder of its own around IDE.
+		layouts: []string{"*", "."},
+		progs:   []locator{{"gw_sh", 2}, {"gw_ide", 2}},
+		marker:  "IDE/simlib",
+		libs:    []libRule{{rel: "IDE/simlib", each: true}},
+	},
 }
 
 // ghdlBases are the usual GHDL library folders (lib/ghdl), whose

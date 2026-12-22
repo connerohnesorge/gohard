@@ -440,9 +440,9 @@ Restarts, by the command or by a change of `gohard.path`, run one at a
 time, and each waits until the server before it has answered
 `initialize`; a server that never answers holds them until the window
 reloads.
-The lenses run through the server's commands. The one thing the
-extension does with a command's result is "Copy repro": it copies the
-command the server returns to the clipboard.
+The lenses run through the server's commands. The extension copies the
+result of "Copy repro" to the clipboard and shows that of "Show critical
+path" ([Place and route](#place-and-route)) in a peek window.
 
 The extension declares the token types `signal`, based on `variable`,
 and `port`, based on `parameter`, and the modifier `inactive`. A theme
@@ -723,6 +723,64 @@ position; with a TITLE argument it applies that action instead,
 writing its edits and creating its file, and prints it.
 `--no-resource-operations` plays a client without the `create`
 resource operation.
+
+## Place and route
+
+After `gohard impl`, or [an import](impl.md#reports-of-other-tools), the
+server shows the records in `.gohard/impl/` on the VHDL. It never runs a
+tool, and it reads a new record when the client reports the file.
+
+* **Diagnostics** (source `gohard-impl`): `impl/timing-failed` for each
+  critical path that fails, at the register the path starts from, with
+  the steps of the path as related places; `impl/late-register` for each
+  register that gets its data too late, the worst 100 of a target.
+* **Lenses** above architectures, next to those with [what the hardware
+  is](#synthesis), and above instantiations: `impl up5k: 141 LUT4 · 49 FF
+  · fmax 26.10 MHz (target 100.00)`. Only what a build used starts with
+  `impl` and the target. The numbers are those of the record, with
+  everything below the entity; several instances are summed. `≥` says
+  that some cells of the netlist do not name their instance. Only
+  netlists of GoHard name it, so with the other front ends just the top
+  has a lens. The fmax is that of the whole design and is on the top.
+* **Hovers** on a signal or port add its fan-out and worst slack.
+* **Show critical path**: the command `gohard.criticalPath`
+  (`{"target": NAME}`, or all targets without one) answers the paths with
+  the name, delay and `location` of each step, or why it has none
+  (`missing`). It is the command of the top's lens and a code
+  action on every line the path goes through; `gohard lsp critical-path
+  --at FILE:1:1 [TARGET]` prints the same.
+
+`approximate` marks a place that was found by the name of a signal,
+which is all that the GHDL plugin of Yosys leaves.
+
+The record has the hash of every input, `gohard.yaml` included. Once one
+differs, also in an unsaved buffer, or a file that was added is part of
+the design, everything says `stale (edited since impl)`, and what
+points into the edited file is not shown at all. An input the server does
+not read, such as a constraint file outside the project, is named after
+`not compared:`.
+
+In Neovim, this puts the steps into the quickfix list:
+
+```lua
+vim.lsp.commands["gohard.criticalPath"] = function(cmd, ctx)
+  local client = vim.lsp.get_client_by_id(ctx.client_id)
+  client:request("workspace/executeCommand", { command = cmd.command,
+    arguments = cmd.arguments }, function(_, paths)
+    local items = {}
+    for _, p in ipairs(paths or {}) do
+      for _, h in ipairs(p.hops) do
+        items[#items + 1] = { text = ("%s %.2f ns %s"):format(h.name,
+          h.arrivalNs, h.missing or ""),
+          filename = h.location and vim.uri_to_fname(h.location.uri),
+          lnum = h.location and h.location.range.start.line + 1 }
+      end
+    end
+    vim.fn.setqflist(items)
+    vim.cmd.copen()
+  end)
+end
+```
 
 ## Waveforms in Surfer
 

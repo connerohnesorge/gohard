@@ -399,6 +399,33 @@
       "from": "posedge lanes_g[0]_u_lane.clk",
       "to": "posedge lanes_g[0]_u_lane.clk",
       "delay_ns": 4.963,
+      "clock": "lanes_g[0]_u_lane.clk",
+      "required_ns": 83.333,
+      "slack_ns": 78.37,
+      "start": {
+        "cell": "mode_DFFRE_Q",
+        "net": "mode[0]",
+        "signal": "mode",
+        "spans": [
+          {
+            "path": "tally.vhd",
+            "line": 38,
+            "column": 5
+          }
+        ]
+      },
+      "end": {
+        "cell": "mode_DFFRE_Q",
+        "net": "mode[0]",
+        "signal": "mode",
+        "spans": [
+          {
+            "path": "tally.vhd",
+            "line": 38,
+            "column": 5
+          }
+        ]
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -415,6 +442,7 @@
             "x": 8,
             "y": 26
           },
+          "signal": "mode",
           "spans": [
             {
               "path": "tally.vhd",
@@ -444,6 +472,7 @@
             "y": 26
           },
           "net": "mode[0]",
+          "signal": "mode",
           "spans": [
             {
               "path": "tally.vhd",
@@ -507,6 +536,7 @@
             "x": 9,
             "y": 25
           },
+          "signal": "mode",
           "spans": [
             {
               "path": "tally.vhd",
@@ -534,6 +564,7 @@
             "y": 25
           },
           "net": "mode_DFFRE_Q_CE_MUX2_LUT5_O_I1",
+          "signal": "mode",
           "spans": [
             {
               "path": "tally.vhd",
@@ -560,6 +591,7 @@
             "x": 9,
             "y": 25
           },
+          "signal": "mode",
           "spans": [
             {
               "path": "tally.vhd",
@@ -587,6 +619,7 @@
             "y": 26
           },
           "net": "mode_DFFRE_Q_CE",
+          "signal": "mode",
           "spans": [
             {
               "path": "tally.vhd",
@@ -613,6 +646,7 @@
             "x": 8,
             "y": 26
           },
+          "signal": "mode",
           "spans": [
             {
               "path": "tally.vhd",
@@ -622,6 +656,199 @@
           ]
         }
       ]
+    }
+  ],
+  "late_registers": [],
+  "instances": [
+    {
+      "path": "tally",
+      "entity": "work.tally",
+      "cells": [
+        {
+          "type": "ALU",
+          "count": 18
+        },
+        {
+          "type": "DFFR",
+          "count": 6
+        },
+        {
+          "type": "DFFRE",
+          "count": 14
+        },
+        {
+          "type": "GND",
+          "count": 1
+        },
+        {
+          "type": "IBUF",
+          "count": 5
+        },
+        {
+          "type": "LUT1",
+          "count": 3
+        },
+        {
+          "type": "LUT2",
+          "count": 4
+        },
+        {
+          "type": "LUT3",
+          "count": 13
+        },
+        {
+          "type": "LUT4",
+          "count": 6
+        },
+        {
+          "type": "MUX2_LUT5",
+          "count": 1
+        },
+        {
+          "type": "OBUF",
+          "count": 8
+        },
+        {
+          "type": "VCC",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "signal": "clk",
+      "span": {
+        "path": "tally.vhd",
+        "line": 12,
+        "column": 5,
+        "end_line": 12,
+        "end_column": 8
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "hit",
+      "span": {
+        "path": "tally.vhd",
+        "line": 14,
+        "column": 5,
+        "end_line": 14,
+        "end_column": 8
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "lane",
+      "span": {
+        "path": "tally.vhd",
+        "line": 23,
+        "column": 10,
+        "end_line": 23,
+        "end_column": 14
+      },
+      "fanout": 5,
+      "slack_ns": 80.349
+    },
+    {
+      "signal": "lanes_g(0).u_lane.clk",
+      "span": {
+        "path": "tally_lane.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 8
+      },
+      "fanout": 20
+    },
+    {
+      "signal": "lanes_g(0).u_lane.rst",
+      "span": {
+        "path": "tally_lane.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 8
+      },
+      "fanout": 20
+    },
+    {
+      "signal": "lanes_g(1).u_lane.clk",
+      "span": {
+        "path": "tally_lane.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 8
+      },
+      "fanout": 20
+    },
+    {
+      "signal": "lanes_g(1).u_lane.rst",
+      "span": {
+        "path": "tally_lane.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 8
+      },
+      "fanout": 20
+    },
+    {
+      "signal": "mode",
+      "span": {
+        "path": "tally.vhd",
+        "line": 22,
+        "column": 10,
+        "end_line": 22,
+        "end_column": 14
+      },
+      "fanout": 6,
+      "slack_ns": 78.37
+    },
+    {
+      "signal": "parity",
+      "span": {
+        "path": "tally.vhd",
+        "line": 17,
+        "column": 5,
+        "end_line": 17,
+        "end_column": 11
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "ready",
+      "span": {
+        "path": "tally.vhd",
+        "line": 16,
+        "column": 5,
+        "end_line": 16,
+        "end_column": 10
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "rst",
+      "span": {
+        "path": "tally.vhd",
+        "line": 13,
+        "column": 5,
+        "end_line": 13,
+        "end_column": 8
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "total",
+      "span": {
+        "path": "tally.vhd",
+        "line": 15,
+        "column": 5,
+        "end_line": 15,
+        "end_column": 10
+      },
+      "fanout": 1
     }
   ]
 }

@@ -1,0 +1,2 @@
+# A failing path is an error where it starts (#87).
+gohard lsp diagnostics --at mixer.vhd:1:1

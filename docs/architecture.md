@@ -71,7 +71,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 4 | `internal/importer` | `gohard import`: pure readers of ModelSim `.do`, Vivado `.xpr`, Quartus `.qsf`, FuseSoC `.core` and OSVVM `.pro` files (a Tcl word splitter that evaluates nothing, `encoding/xml`, `yaml.Node`; `.pro` if conditions over a fixed variable profile, under a command budget) giving each listed VHDL file with its library and standard, and the planner and writer of the resulting `gohard.yaml`; the other files a project file names (included scripts, `depend:` cores) come through the `importer.Files` interface; new formats add a row to `importer.Formats` | #2, #64 |
 | 5 | `internal/sema` | scopes, names, types, overloads, static evaluation (shared evaluator) | #34 |
 | 4 | `internal/ieeenative` | native Go bodies of the hottest `std_logic_1164` and `numeric_std` functions, which sema's evaluator runs in simulation instead of the vendored source (see [native-bodies.md](native-bodies.md)) | #59 |
-| 4 | `internal/libs` | `gohard libs detect`: the read-only search of vendor installs (Vivado, Quartus, Diamond), vendor variables, `PATH` and GHDL library indexes through `env.FS`/`Getenv`; the `gohard.yaml` edits shared with the "library not found" quick fix | #1 |
+| 4 | `internal/libs` | `gohard libs detect`: the read-only search of vendor installs (Vivado, Quartus, Diamond, Radiant, Libero, Gowin EDA), vendor variables, `PATH` and GHDL library indexes through `env.FS`/`Getenv`; the `gohard.yaml` edits shared with the "library not found" quick fix | #1 |
 | 5 | `internal/resolve` | queries over sema results: definition, references, hover data | #34 |
 | 6 | `internal/target` | the `targets` of `gohard.yaml` loaded and bound to the top entity, for `gohard check`, `gohard impl` and the server | #82 |
 | 5 | `internal/lint` | lint rules over a sema result, run by `gohard check` and the language server after `hier`; each unit's lint runs under a budget of 1,000,000 steps, past which the unit gets `sema/eval-limit` in place of its findings; `lint/clock-edge-style` looks at every unit, so when a unit over budget leaves it undecided, each other unit with a `'event` edge test gets `sema/eval-limit` for that rule | #54 |
@@ -96,7 +96,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 1 | `internal/formal/sat` | the deterministic, budgeted, incremental CDCL solver of the formal engine | #85 |
 | 2 | `internal/formal/proof` | proof certificates and the checker that validates them without trusting the engine or the solver; imports `aig` and `sat` | #85 |
 | 3 | `internal/formal/mc` | the model checker: BMC, k-induction and IC3/PDR as a portfolio of pure jobs | #85 |
-| 6 | `internal/impl` | `gohard impl`: the open FPGA flow (GHDL, Yosys, nextpnr, the packers) through `env.Executor` behind the `impl.Frontend` interface (VHDL, RTLIL or an already mapped netlist), and the implementation record; `impl/replay` records and replays the tool runs for tests; see [impl.md](impl.md) | #84 |
+| 6 | `internal/impl` | `gohard impl`: the open FPGA flow (GHDL, Yosys, nextpnr, the packers) through `env.Executor` behind the `impl.Frontend` interface (VHDL, RTLIL or an already mapped netlist), and the implementation record; `impl/replay` records and replays the tool runs for tests, `impl/reports` makes a record from the reports of Quartus or Gowin EDA (#90), `incremental.go` keeps places and wires of the build before (#89); see [impl.md](impl.md) | #84 |
 | 7 | `internal/simdbg` | the simulation debugger: breakpoints, data breakpoints, stepping forward and back by replay from `simrun.Checkpoint`s, causes, forks and finished traces; see [Debugger](#debugger-68-74) | #68, #74 |
 | 7 | `internal/dap` | the Debug Adapter Protocol state machine of `gohard dap` over a `simdbg.Session` or `simdbg.Post`, and its console commands | #68, #74 |
 | 7 | `internal/ide` | LSP features as pure functions of a snapshot | #25 |
@@ -116,7 +116,7 @@ mapping (#34), which must also count those files before `check` reports
 `elab`, `sim`, `trace` and `repro` are not in #4's package list; they are
 the homes for #35, #36 and #29. Tools live under `tools/`: `tools/detlint`
 (#30) and the developer-only `tools/oracle` (#8, #88),
-`tools/constraintoracle` (#82), `tools/formalbench` (#85) and `tools/icesim` (#94, #107: does an
+`tools/constraintoracle` (#82), `tools/formalbench` (#85), `tools/implbench` (#89) and `tools/icesim` (#94, #107: does an
 iCE40 bitstream do what the simulator says), plus generators.
 
 ## The env doors (#29)
@@ -165,7 +165,7 @@ wording is locked when v1.0 ships. Codes are `area/kebab-name`:
 | `import/` | #2, #64 | `import/ignored`, `import/missing-file`, `import/standard`, `import/unresolved-dependency` |
 | `constraint/` | #82, #83 | `constraint/unknown-port`, `constraint/duplicate-pin`, `constraint/unconstrained-port`, `constraint/unknown-part` |
 | `coverage/` | #62 | `coverage/invalid` |
-| `impl/` | #84 | `impl/tool-missing`, `impl/rejected`, `impl/timing-failed`, `impl/unconstrained` |
+| `impl/` | #84, #87 | `impl/tool-missing`, `impl/rejected`, `impl/timing-failed`, `impl/late-register`, `impl/unconstrained` |
 | `repro/`, `trace/`, `lsp/`, `libs/`, `internal/` | #29, #36, #26, #1, #20 | `repro/source-changed`, `internal/crash` |
 
 A `Diagnostic` has a project-relative `/` path, one-based line and
@@ -734,7 +734,10 @@ bounded slices (plan, parse, analyze), reuses parse trees and results
 across snapshots without changing slice counts or values, and its
 `ide.Analysis` is the query layer of every feature. `ide` implements
 the interface `server` defines, so it imports `server`; `server` never
-imports it. `gohard lsp <action>` runs the action as an in-memory
+imports it. The implementation records (`.gohard/impl/*/record.json`) are
+documents of the snapshot like the VHDL, so what `ide` shows of them is
+as reproducible as the rest and is stale with the edit that makes it so
+(#87). `gohard lsp <action>` runs the action as an in-memory
 session on the same code path (`server.RunAction`).
 
 The waveform viewer (#76) is a second peer of the state machine. The

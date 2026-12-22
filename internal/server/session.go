@@ -131,7 +131,7 @@ func SessionHeader(e env.Env, folder, version string) (repro.Header,
 			paths = append(paths, f.Path)
 		}
 	}
-	paths = append(paths, constraintFiles(e, LoadWorkspace{Root: l.Root,
+	paths = append(paths, otherFiles(e, LoadWorkspace{Root: l.Root,
 		Constraints: constraintPaths(l.Root, c)})...)
 	h.Sources, err = repro.HashFiles(e.FS, l.Root, paths)
 	return h, err
@@ -347,7 +347,8 @@ func feedFiles(e env.Env, reads []WorkspaceRead,
 			for _, p := range found(e, l.Root) {
 				_ = e.FS.Remove(p)
 			}
-			for _, p := range l.Constraints {
+			for _, p := range slices.Concat(l.Constraints,
+				recordFiles(e, l.Root)) {
 				_ = e.FS.Remove(filepath.Join(l.Root,
 					filepath.FromSlash(p)))
 			}

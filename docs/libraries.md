@@ -102,21 +102,29 @@ gohard libs detect --write            # add them to gohard.yaml
 gohard libs detect --write --version vivado=2024.1
 ```
 
-It is read-only. It looks in the usual Vivado, Quartus and Diamond
-install folders of your OS, in the folders the vendor variables name
+It is read-only. It looks in the usual install folders of the tools
+below on your OS, in the folders the vendor variables name
 (`XILINX_VIVADO`, `QUARTUS_ROOTDIR`, `FOUNDRY`, `GHDL_PREFIX`), next to
 the vendor programs on `PATH` (`vivado`, `quartus_sh`, `diamondc`,
-`pnmainc`, `ghdl`), and at GHDL library indexes (`*-obj*.cf`) in GHDL's
-`vendors` folder and in the project.
+`pnmainc`, `radiantc`, `radiant`, `libero`, `gw_sh`, `gw_ide`, `ghdl`),
+and at GHDL library indexes (`*-obj*.cf`) in GHDL's `vendors` folder and
+in the project.
 
 | Tool | Linux | macOS | Windows |
 | --- | --- | --- | --- |
 | Vivado | `/opt/Xilinx`, `/tools/Xilinx`, `~/Xilinx` | `/Applications/Xilinx`, `/opt/Xilinx`, `~/Xilinx` | `C:\Xilinx`, `C:\AMD` |
 | Quartus | `/opt/intelFPGA*`, `/opt/altera`, `~/intelFPGA*`, `~/altera` | `/Applications/intelFPGA*`, `~/intelFPGA*` | `C:\intelFPGA*`, `C:\altera*` |
 | Diamond | `/usr/local/diamond`, `/opt/lscc/diamond`, `~/lscc/diamond` | `/Applications/lscc/diamond`, `/opt/lscc/diamond`, `~/lscc/diamond` | `C:\lscc\diamond` |
+| Radiant | `~/lscc/radiant`, `/opt/lscc/radiant`, `/usr/local/radiant` | `/Applications/lscc/radiant`, `/opt/lscc/radiant`, `~/lscc/radiant` | `C:\lscc\radiant` |
+| Libero SoC | `/usr/local/microchip`, `/usr/local/microsemi`, `~/microchip` | `/Applications/microchip`, `/usr/local/microchip`, `~/microchip` | `C:\Microchip`, `C:\Microsemi` |
+| Gowin EDA | `/opt/gowin`, `/usr/local/gowin`, `~/gowin` | `/Applications/gowin`, `/opt/gowin`, `~/gowin` | `C:\Gowin` |
 | GHDL | `/usr/lib/ghdl`, `/usr/local/lib/ghdl`, `/opt/ghdl/lib/ghdl`, `~/.local/lib/ghdl` | `/opt/homebrew/lib/ghdl`, `/usr/local/lib/ghdl` | `C:\msys64\mingw64\lib\ghdl`, `C:\msys64\ucrt64\lib\ghdl`, `C:\Program Files\GHDL\lib\ghdl` |
 
-Vivado, Quartus and Diamond do not run on macOS. The macOS paths in
+Radiant and Libero come with Verilog simulation models only, so their
+libraries are listed but get no line. The layouts of Radiant, Libero and
+Gowin EDA are from the vendors' guides, not from a real install (#90).
+
+The vendor tools do not run on macOS. The macOS paths in
 this guide are for a copy of an install's library folders, or for a
 Linux install on a mounted disk; `gohard libs detect` also finds those
 through the variables and `PATH`.
@@ -292,6 +300,12 @@ begin
     );
 end architecture rtl;
 ```
+
+## Gowin (Gowin EDA)
+
+Gowin EDA keeps one folder per device family below `IDE/simlib`, with the
+models in `prim_sim.vhd`: `gw1n`, `gw2a`, `gw5a` and others.
+`gohard libs detect` maps each to the library of that name.
 
 ## Lattice (Diamond)
 

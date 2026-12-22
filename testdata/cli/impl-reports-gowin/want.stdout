@@ -1,0 +1,2 @@
+gohard: error[impl/timing-failed]: clock clk reaches 39.68 MHz, below its constraint of 50.00 MHz
+summary: 1 error, 0 warnings, 0 hints, 2 files

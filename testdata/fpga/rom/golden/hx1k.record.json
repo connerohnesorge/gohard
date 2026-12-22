@@ -187,6 +187,21 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 3.479,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "required_ns": 83.333,
+      "slack_ns": 79.854,
+      "start": {
+        "cell": "mem.0.0_WADDR_2_SB_DFF_Q",
+        "net": "mem.0.0_WADDR_2[0]",
+        "signal": "",
+        "spans": []
+      },
+      "end": {
+        "cell": "mem.0.0_RDATA_1_SB_DFF_Q",
+        "net": "mem.0.0_RDATA[1]",
+        "signal": "",
+        "spans": []
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -203,6 +218,7 @@
             "x": 1,
             "y": 3
           },
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -230,6 +246,7 @@
             "y": 3
           },
           "net": "mem.0.0_WADDR_2[0]",
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -256,6 +273,7 @@
             "x": 1,
             "y": 3
           },
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -283,6 +301,7 @@
             "y": 3
           },
           "net": "mem.0.0_WADDR_2_SB_LUT4_I2_O[2]",
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -309,6 +328,7 @@
             "x": 1,
             "y": 3
           },
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -336,6 +356,7 @@
             "y": 3
           },
           "net": "mem.0.0_WADDR_3_SB_LUT4_I1_O[1]",
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -362,6 +383,7 @@
             "x": 2,
             "y": 3
           },
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -379,6 +401,13 @@
       "from": "<async>",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 4.192,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "end": {
+        "cell": "mem.0.0_RDATA_1_SB_DFF_Q",
+        "net": "mem.0.0_RDATA[1]",
+        "signal": "",
+        "spans": []
+      },
       "hops": [
         {
           "type": "source",
@@ -395,6 +424,7 @@
             "x": 0,
             "y": 13
           },
+          "signal": "addr",
           "spans": [
             {
               "path": "rom.vhd",
@@ -422,6 +452,7 @@
             "y": 4
           },
           "net": "addr[1]$SB_IO_IN",
+          "signal": "addr",
           "spans": [
             {
               "path": "rom.vhd",
@@ -448,6 +479,7 @@
             "x": 2,
             "y": 4
           },
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -475,6 +507,7 @@
             "y": 4
           },
           "net": "mem.0.0_WADDR_1_SB_LUT4_I2_O[2]",
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -501,6 +534,7 @@
             "x": 2,
             "y": 4
           },
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -528,6 +562,7 @@
             "y": 3
           },
           "net": "mem.0.0_WADDR_3_SB_LUT4_I1_O[2]",
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -554,6 +589,7 @@
             "x": 2,
             "y": 3
           },
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -571,6 +607,12 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "<async>",
       "delay_ns": 5.226,
+      "start": {
+        "cell": "mem.0.0",
+        "net": "mem.0.0_RDATA_15[2]",
+        "signal": "",
+        "spans": []
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -587,6 +629,7 @@
             "x": 3,
             "y": 3
           },
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -614,6 +657,7 @@
             "y": 4
           },
           "net": "mem.0.0_RDATA_14[2]",
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -640,6 +684,7 @@
             "x": 1,
             "y": 4
           },
+          "signal": "dout",
           "spans": [
             {
               "path": "rom.vhd",
@@ -667,6 +712,7 @@
             "y": 6
           },
           "net": "dout[2]$SB_IO_OUT",
+          "signal": "dout",
           "spans": [
             {
               "path": "rom.vhd",
@@ -679,6 +725,84 @@
           "approximate": true
         }
       ]
+    }
+  ],
+  "late_registers": [],
+  "instances": [
+    {
+      "path": "rom",
+      "entity": "work.rom",
+      "cells": [
+        {
+          "type": "SB_DFF",
+          "count": 14
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 28
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "signal": "addr",
+      "span": {
+        "path": "rom.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 9
+      },
+      "fanout": 4
+    },
+    {
+      "signal": "clk",
+      "span": {
+        "path": "rom.vhd",
+        "line": 9,
+        "column": 5,
+        "end_line": 9,
+        "end_column": 8
+      },
+      "fanout": 16
+    },
+    {
+      "signal": "din",
+      "span": {
+        "path": "rom.vhd",
+        "line": 12,
+        "column": 5,
+        "end_line": 12,
+        "end_column": 8
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "dout",
+      "span": {
+        "path": "rom.vhd",
+        "line": 13,
+        "column": 5,
+        "end_line": 13,
+        "end_column": 9
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "we",
+      "span": {
+        "path": "rom.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 7
+      },
+      "fanout": 1
     }
   ]
 }

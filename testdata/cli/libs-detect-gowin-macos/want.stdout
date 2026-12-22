@@ -1,0 +1,4 @@
+libraries:
+  # Gowin EDA 1.9.11 at /Applications/gowin/1.9.11 (found via the usual install folder)
+  gw1n: ['/Applications/gowin/1.9.11/IDE/simlib/gw1n']
+  gw2a: ['/Applications/gowin/1.9.11/IDE/simlib/gw2a']

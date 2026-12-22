@@ -1,0 +1,2 @@
+gohard: warning[libs/unreadable]: ice40up at /home/u/lscc/radiant/2024.2/cae_library/simulation/verilog/iCE40UP is a folder with Verilog sources only and cannot be read
+gohard: warning[libs/unreadable]: lifcl at /home/u/lscc/radiant/2024.2/cae_library/simulation/verilog/lifcl is a folder with Verilog sources only and cannot be read

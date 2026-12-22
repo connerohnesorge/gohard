@@ -1,0 +1,2 @@
+# The record of a build from the reports of Gowin EDA (#90).
+gohard impl --target nano --reports slow_tr_content.html --reports slow.rpt.html

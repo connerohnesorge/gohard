@@ -2,6 +2,7 @@ package cli_test
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cli"
@@ -127,7 +128,8 @@ func TestLSPRegistersWatchers(t *testing.T) {
 				`{"globPattern":"**/*.cst"},{"globPattern":"**/*.lpf"},` +
 				`{"globPattern":"**/*.pcf"},{"globPattern":"**/*.pdc"},` +
 				`{"globPattern":"**/*.qsf"},{"globPattern":"**/*.sdc"},` +
-				`{"globPattern":"**/*.xdc"}]}}]}`
+				`{"globPattern":"**/*.xdc"},` +
+				`{"globPattern":"**/.gohard/impl/*/record.json"}]}}]}`
 			if regs[0] != w {
 				t.Fatalf("registration %s", regs[0])
 			}
@@ -154,5 +156,84 @@ func deliver(t *testing.T, d *server.Driver, body string) {
 	t.Helper()
 	if err := d.Deliver([]byte(body)); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestLSPNewImplementation: a run of gohard impl next to the editor
+// shows up: the lenses are asked for again and the command answers from
+// the new record (#87).
+func TestLSPNewImplementation(t *testing.T) {
+	const at = "/work/.gohard/impl/t/record.json"
+	record := func(mhz string) []byte {
+		return []byte(`{"schema":1,"target":"t","top":"a","inputs":[],` +
+			`"clocks":[{"net":"c","achieved_mhz":` + mhz +
+			`,"constraint_mhz":10}],"critical_paths":[{"from":` +
+			`"posedge c","to":"async","delay_ns":1,"hops":[{"type":` +
+			`"source","delay_ns":1,"net":"n","spans":[]}]}]}`)
+	}
+	sim := simenv.New(simenv.Options{Dir: "/work",
+		Files: map[string][]byte{"/work/a.vhd": []byte(
+			"entity a is end;\n"), at: record("12")}})
+	refreshed := 0
+	var last string
+	d := server.NewDriver(server.Options{Analyzer: ide.New(ide.Options{
+		ToolVersion: cli.Version, Jobs: sim.Env().Jobs, Limit: 1}),
+		Version: cli.Version}, sim.Env(), 1, func(m server.Send) error {
+		switch r := m.Msg.(type) {
+		case *jsonrpc2.Request:
+			if r.Method == "workspace/codeLens/refresh" {
+				refreshed++
+			}
+		case *jsonrpc2.Response:
+			last = string(m.Body())
+		}
+		return nil
+	})
+	deliver(t, d, `{"jsonrpc":"2.0","id":1,"method":"initialize",`+
+		`"params":{"rootUri":"file:///work","capabilities":{`+
+		`"workspace":{"codeLens":{"refreshSupport":true}}}}}`)
+	deliver(t, d, `{"jsonrpc":"2.0","method":"initialized",`+
+		`"params":{}}`)
+	command := func(target string) string {
+		deliver(t, d, `{"jsonrpc":"2.0","id":2,"method":`+
+			`"workspace/executeCommand","params":{"command":`+
+			`"gohard.criticalPath","arguments":[{"target":"`+target+
+			`"}]}}`)
+		return last
+	}
+	const want = `[{"target":"t","from":"posedge c","to":"async",` +
+		`"delayNs":1,"hops":[{"name":"n","type":"source","delayNs":1,` +
+		`"arrivalNs":1,"missing":"no VHDL source"}]}]`
+	if got := command("t"); !strings.Contains(got, want) {
+		t.Errorf("got %s", got)
+	}
+	if got := command("u"); !strings.Contains(got, "no implementation "+
+		"record has a critical path for target u; run gohard impl") {
+		t.Errorf("got %s", got)
+	}
+	change := func() {
+		deliver(t, d, `{"jsonrpc":"2.0","method":`+
+			`"workspace/didChangeWatchedFiles","params":{"changes":[{`+
+			`"uri":"file://`+at+`","type":2}]}}`)
+	}
+	before := refreshed
+	change()
+	if refreshed != before {
+		t.Error("the same record asks for new lenses")
+	}
+	if err := sim.FS.WriteFile(at, record("8"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	change()
+	if refreshed != before+1 {
+		t.Errorf("%d refreshes, want 1", refreshed-before)
+	}
+	if err := sim.FS.Remove(at); err != nil {
+		t.Fatal(err)
+	}
+	change()
+	if got := command(""); refreshed != before+2 || !strings.Contains(got,
+		"no implementation record has a critical path; run") {
+		t.Errorf("%d refreshes, %s", refreshed-before, got)
 	}
 }

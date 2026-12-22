@@ -1,0 +1,14 @@
+# iCE40 HX8K, CT256 package.
+set_io clk J3
+set_io rst A2
+set_io d B1
+set_io q[0] B5
+set_io q[1] B4
+set_io q[2] A1
+set_io q[3] C5
+set_io q[4] C4
+set_io q[5] B3
+set_io q[6] C3
+set_io q[7] B2
+set_io led D3
+set_frequency clk 60

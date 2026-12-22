@@ -11,6 +11,8 @@ said. No test runs a tool.
 | `tally` | corpus style: package, enum, records, for-generate, two entities; `cases/` holds valid and broken constraint files |
 | `rom` | block RAM with initial contents |
 | `mac` | a DSP block of the UP5K, registers included |
+| `slow` | a path that misses its clock on purpose, with the netlists of GoHard, GHDL and the GHDL plugin (#87) |
+| `lanes` | a design that fills half a device, for `tools/implbench`; it has no recordings (#89) |
 | `ports` | one port of each type class, for the `ports` section |
 
 The testbenches `<name>_tb.vhd` write the vectors that the decoded iCE40

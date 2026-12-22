@@ -1,0 +1,10 @@
+# The project root of this design (testdata/fpga).
+targets:
+  hx8k:
+    top: lanes
+    part: ice40-hx8k-ct256
+    constraints: [hx8k.pcf]
+  ecp5:
+    top: lanes
+    part: LFE5U-25F-6BG381C
+    constraints: [ecp5.lpf]

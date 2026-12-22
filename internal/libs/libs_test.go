@@ -203,6 +203,47 @@ func TestDetectProducts(t *testing.T) {
 				"srv/diamond/3.11/cae_library/simulation/vhdl/" +
 					"ecp5u/src/a.vhd": plain},
 			"diamond 3.11 FOUNDRY"},
+		{"radiant-home", "linux", map[string]string{"HOME": "/home/u"},
+			map[string]string{"home/u/lscc/radiant/2024.2/" +
+				"cae_library/simulation/verilog/lifcl/a.v": ""},
+			"radiant 2024.2 the usual install folder"},
+		{"radiant-path", "windows", map[string]string{
+			"PATH": `D:\r\3.0\bin\nt64`}, map[string]string{
+			"D/r/3.0/bin/nt64/radiantc.exe":                     "",
+			"D/r/3.0/cae_library/simulation/verilog/ut24c/ff.v": ""},
+			"radiant 3.0 radiantc on PATH"},
+		{"radiant-foundry", "linux", map[string]string{
+			"FOUNDRY": "/srv/radiant/2024.2/ispfpga"},
+			map[string]string{"srv/radiant/2024.2/ispfpga/x": "",
+				"srv/radiant/2024.2/cae_library/simulation/verilog/" +
+					"lifcl/a.v": ""},
+			"radiant 2024.2 FOUNDRY"},
+		{"radiant-foundry-windows", "windows", map[string]string{
+			"FOUNDRY": `D:\r\3.0\ispfpga`}, map[string]string{
+			"D/r/3.0/ispfpga/x":                                 "",
+			"D/r/3.0/bin/nt64/radiantc.exe":                     "",
+			"D/r/3.0/cae_library/simulation/verilog/ut24c/ff.v": ""},
+			"radiant 3.0 FOUNDRY"},
+		{"libero-usual", "linux", nil, map[string]string{
+			"usr/local/microchip/Libero_SoC_v2024.2/Libero/lib/vlog/" +
+				"polarfire.v": ""},
+			"libero 2024.2 the usual install folder"},
+		{"libero-windows", "windows", nil, map[string]string{
+			"C/Microchip/Libero_SoC_v2023.1/Designer/lib/vlog/" +
+				"rtg4.v": ""},
+			"libero 2023.1 the usual install folder"},
+		{"gowin-windows", "windows", nil, map[string]string{
+			"C/Gowin/Gowin_V1.9.11_x64/IDE/simlib/gw1n/" +
+				"prim_sim.vhd": plain},
+			"gowin 1.9.11_x64 the usual install folder"},
+		{"gowin-unpacked", "linux", nil, map[string]string{
+			"opt/gowin/IDE/simlib/gw1n/prim_sim.vhd": plain},
+			"gowin gowin the usual install folder"},
+		{"gowin-path", "linux", map[string]string{
+			"PATH": "/srv/Gowin_V1.9.9/IDE/bin"}, map[string]string{
+			"srv/Gowin_V1.9.9/IDE/bin/gw_sh":                "",
+			"srv/Gowin_V1.9.9/IDE/simlib/gw2a/prim_sim.vhd": plain},
+			"gowin 1.9.9 gw_sh on PATH"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -488,7 +529,8 @@ func TestDetectDeterministic(t *testing.T) {
 	if !reflect.DeepEqual(a, b) {
 		t.Errorf("results differ:\n%+v\n%+v", a, b)
 	}
-	if got := fmt.Sprint(Products()); got != "[vivado quartus diamond ghdl]" {
+	if got := fmt.Sprint(Products()); got != "[vivado quartus diamond "+
+		"radiant libero gowin ghdl]" {
 		t.Errorf("Products = %s", got)
 	}
 }

@@ -1,0 +1,4 @@
+set_io clk 35
+set_io d 28
+set_io q 38
+set_frequency clk 100
