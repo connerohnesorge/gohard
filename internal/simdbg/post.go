@@ -383,8 +383,8 @@ func (p *Post) same(s *Session) error {
 	last, lastDelta := h.timeOf(h.length())
 	cut := false
 	// next reports whether the trace and the run agree on having an
-	// entry; one of the run in or after the trace's last cycle shows that the
-	// trace was cut.
+	// entry; one of the run in or after the trace's last cycle shows
+	// that the trace was cut.
 	next := func(in, live bool, t sim.Time, d uint32) (more, ok bool) {
 		if !in && live && (t > last || t == last && d >= lastDelta) {
 			cut, live = true, false
