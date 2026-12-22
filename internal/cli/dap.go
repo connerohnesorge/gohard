@@ -204,19 +204,23 @@ func forkRun(inv *Invocation, in simInput, o simrun.Options,
 		t, _ := config.ParseTime(b.Time)
 		return cmp.Or(cmp.Compare(s, t), cmp.Compare(a.Delta, b.Delta))
 	})
-	path := func(n int) string {
+	path := func(name string, n int) string {
 		return filepath.Join(in.root, filepath.FromSlash(
 			repro.ForkName(name, n)))
 	}
+	reproName := repro.FileName(strings.ToLower(o.Testbench), o.Seed)
 	out := dap.Forked{Base: repro.ForkName(name, h.Fork)}
 	for h.Fork = 1; h.Fork < repro.MaxFork; h.Fork++ {
-		_, err := inv.Env.FS.Stat(path(h.Fork))
-		if errors.Is(err, fs.ErrNotExist) {
+		// A fork with one of its files deleted still has its number.
+		_, err := inv.Env.FS.Stat(path(name, h.Fork))
+		_, err2 := inv.Env.FS.Stat(path(reproName, h.Fork))
+		if errors.Is(err, fs.ErrNotExist) &&
+			errors.Is(err2, fs.ErrNotExist) {
 			break
 		}
 	}
 	o.Forces, o.Env.RunDir = forces(h), repro.RunDir(h)
-	file := trace.NewFileWriter(inv.Env.FS, path(h.Fork),
+	file := trace.NewFileWriter(inv.Env.FS, path(name, h.Fork),
 		trace.StreamOptions{DumpScope: o.Sim.DumpScope})
 	defer file.Abort() // after a Commit it does nothing
 	o.Stream = file.StreamWriter
@@ -225,6 +229,11 @@ func forkRun(inv *Invocation, in simInput, o simrun.Options,
 		return out, errors.New("the fork gave no trace:\n" + string(
 			diag.RenderText(&diag.Report{Diagnostics: run.Diagnostics})))
 	}
+	if n := len(o.Forces) - run.Unforced; run.Unforced > 0 &&
+		slices.Contains(more, o.Forces[n]) {
+		return out, errors.New("the run ends before the fork's forces " +
+			"take effect: fork it from an earlier stop")
+	}
 	h.Inputs = repro.InputFiles(run.Inputs)
 	h.Listings = repro.InputFiles(run.Listings)
 	ds := writeRun(inv, in, run, file, o.Env.RunDir, h, nil)
@@ -232,8 +241,7 @@ func forkRun(inv *Invocation, in simInput, o simrun.Options,
 		return out, errors.New(ds[0].Message)
 	}
 	out.Trace = repro.ForkName(name, h.Fork)
-	out.Repro = repro.ForkName(repro.FileName(strings.ToLower(
-		o.Testbench), o.Seed), h.Fork)
+	out.Repro = repro.ForkName(reproName, h.Fork)
 	out.Status = run.Status.String() + " at " +
 		config.Time(run.End).String()
 	return out, nil

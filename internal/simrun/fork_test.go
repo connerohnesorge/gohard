@@ -59,6 +59,12 @@ func TestForces(t *testing.T) {
 		simrun.Force{At: 20e6, Delta: 1, Signal: "tb.r.a", Value: "7"},
 		simrun.Force{At: 35e6, Signal: "tb.q(0)", Value: "X"},
 		simrun.Force{At: 35e6, Signal: "tb.st", Value: "true"})
+	if late := forkRun(t, 0, simrun.Force{At: 20e6, Signal: "tb.st",
+		Value: "true"}, simrun.Force{At: 60e6, Signal: "tb.st",
+		Value: "false"}); late.Unforced != 1 || out.Unforced != 0 {
+		t.Errorf("%d and %d forces were not made, want 1 and 0",
+			late.Unforced, out.Unforced)
+	}
 	if out.Status != plain.Status {
 		t.Fatalf("%v: %v", out.Status, out.Diagnostics)
 	}

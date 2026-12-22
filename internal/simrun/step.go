@@ -218,6 +218,7 @@ func (r *Running) end() {
 	r.out.Status = r.k.Status()
 	r.out.Diagnostics = append(r.out.Diagnostics, r.k.Diagnostics()...)
 	r.out.Asserts = r.k.Asserts()
+	r.out.Unforced = len(r.forces)
 	ov := r.overlay()
 	r.out.Files, r.out.Dirs = ov.Files(), ov.Dirs()
 	r.out.Inputs, r.out.Listings = ov.Inputs(), ov.Listings()

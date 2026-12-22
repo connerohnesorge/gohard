@@ -159,6 +159,9 @@ type Outcome struct {
 	// DIR_*), with env.ListingSHA256 of their entries, sorted: the
 	// repro header records them like Inputs.
 	Listings []env.Input
+	// Unforced is the number of Options.Forces, the last ones, the run
+	// ended before.
+	Unforced int
 	// Coverage is the run's coverage when Options.Coverage is set and
 	// the kernel ran (nil otherwise).
 	Coverage *coverage.Report

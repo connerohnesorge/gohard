@@ -297,9 +297,35 @@ func TestDAPFork(t *testing.T) {
 	if v := d.repl("wait_forms_tb.b"); v != "'1'" {
 		t.Errorf("the fork changed the session: b = %s", v)
 	}
+	// A fork whose trace is gone keeps its number: its repro file is not
+	// written over.
+	gone := filepath.Join(dir, ".gohard", "traces",
+		"wait_forms_tb-0.fork-1.trace")
+	kept, err := os.ReadFile(gone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(gone); err != nil {
+		t.Fatal(err)
+	}
 	if got = d.repl("fork x = '1', a = 'X'"); !strings.Contains(got,
 		"fork-2.trace") {
 		t.Fatalf("second fork: %s", got)
+	}
+	if err := os.WriteFile(gone, kept, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d.repl("end")
+	d.event("continued", nil)
+	d.stopped("goto")
+	if m := d.call("evaluate", map[string]any{"context": "repl",
+		"expression": "fork b = '1'"}); !strings.Contains(
+		str(m, "message"), "the run ends before the fork's forces") {
+		t.Fatalf("a fork from the end: %s", m)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".gohard", "traces",
+		"wait_forms_tb-0.fork-3.trace")); err == nil {
+		t.Error("a fork with no force made wrote a trace")
 	}
 	done()
 
