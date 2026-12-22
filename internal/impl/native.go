@@ -91,15 +91,16 @@ func MappedJSON(d *rtl.Design, ports []constraint.Port,
 			return nil, err
 		}
 	}
-	vendorNames(n)
+	vendorNames(n, m.ID)
 	return n.JSON(), nil
 }
 
 // vendorNames gives the primitives of the iCE40 that the VHDL has as
 // components (SB_PLL40_CORE, SB_HFOSC) the names nextpnr knows: all of
 // them are upper case, and the IR has VHDL names in lower case. Their
-// parameters are strings and bits, not VHDL text with quotes.
-func vendorNames(n *export.Netlist) {
+// parameters are strings and bits, not VHDL text with quotes. The module
+// top is the design itself, whatever its name.
+func vendorNames(n *export.Netlist, top string) {
 	const prefix = `\sb_`
 	have := map[string]bool{}
 	for _, m := range n.Modules {
@@ -121,7 +122,7 @@ func vendorNames(n *export.Netlist) {
 		}
 	}
 	n.Modules = slices.DeleteFunc(n.Modules, func(m *export.Module) bool {
-		if !strings.HasPrefix(m.ID, prefix) {
+		if m.ID == top || !strings.HasPrefix(m.ID, prefix) {
 			return false
 		}
 		m.ID = strings.ToUpper(m.ID)

@@ -289,3 +289,27 @@ end;
 		t.Errorf("a black box of the user became %q", c.Type)
 	}
 }
+
+// TestVendorNamesTop: the design itself keeps its name and its ports
+// when it is called as a primitive is.
+func TestVendorNamesTop(t *testing.T) {
+	const vhd = `entity SB_top is port (clk : in bit; q : out bit); end;
+architecture a of SB_top is begin q <= clk; end;
+`
+	d, ports := mapped(t, sema.Input{Files: []sema.Source{{
+		Path: "t.vhd", Text: []byte(vhd)}}}, "sb_top")
+	b, err := MappedJSON(d, ports, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var j struct {
+		Modules map[string]struct{ Ports map[string]any }
+	}
+	if err := json.Unmarshal(b, &j); err != nil {
+		t.Fatal(err)
+	}
+	top, ok := j.Modules["sb_top"]
+	if !ok || top.Ports["clk"] == nil || top.Ports["q"] == nil {
+		t.Errorf("%s", b)
+	}
+}
