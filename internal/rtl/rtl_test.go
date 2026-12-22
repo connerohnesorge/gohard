@@ -2,6 +2,7 @@ package rtl_test
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -78,6 +79,14 @@ func TestAgree(t *testing.T) {
 		if got := rtl.Agree(x.sim, x.impl); got != x.want {
 			t.Errorf("Agree(%s, %s) = %s, want %s", x.sim, x.impl, got, x.want)
 		}
+	}
+	silent := rtl.Agreement{Keep: -1}
+	if silent.Err() == nil {
+		t.Error("the law holds though nothing was compared")
+	}
+	silent.Add("q", 0, "1", "0")
+	if silent.Err() == nil {
+		t.Error("a mismatch is lost with Keep < 0")
 	}
 	var a rtl.Agreement
 	a.Add("q", 0, "x", "1")
@@ -395,6 +404,29 @@ func TestValidate(t *testing.T) {
 		}},
 		{"init: want a constant of 0", func(d *rtl.Design, m *rtl.Module) {
 			m.Cells[2].Reg.Init = "00"
+		}},
+		{"does not give it", func(d *rtl.Design, m *rtl.Module) {
+			r := m.Cells[2].Reg
+			r.Init, r.InitFrom = "00", rtl.InitReset
+		}},
+		{"does not give it", func(d *rtl.Design, m *rtl.Module) {
+			r := m.Cells[2].Reg
+			r.Reset, r.Rst, r.Value = rtl.ResetSync, one, "01"
+			r.Init, r.InitFrom = "00", rtl.InitReset
+		}},
+		{"origin disagree", func(d *rtl.Design, m *rtl.Module) {
+			x := m.Cells[5].Mem
+			x.InitFrom = rtl.InitReset
+			x.Init = []rtl.Word{{Addr: 1, Data: "00"}}
+		}},
+		{"bad or duplicate cell name", func(d *rtl.Design, m *rtl.Module) {
+			m.Cells[4].Name = ""
+		}},
+		{"bad range", func(d *rtl.Design, m *rtl.Module) {
+			d.Types = append(d.Types, rtl.Type{
+				Name: "far", Kind: rtl.ArrayType, Width: 2, Elem: "bit",
+				Left: math.MaxInt64, Right: math.MinInt64,
+			})
 		}},
 		{"gated needs", func(d *rtl.Design, m *rtl.Module) {
 			m.Cells[2].Reg.EnGatesReset = true

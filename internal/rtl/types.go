@@ -58,6 +58,10 @@ func (d *Design) Type(name string) *Type {
 
 // Elems returns the number of elements of an array type.
 func (t *Type) Elems() int64 {
+	// Compared first: the difference of far bounds overflows.
+	if t.Downto && t.Left < t.Right || !t.Downto && t.Right < t.Left {
+		return 0
+	}
 	if t.Downto {
 		return max(0, t.Left-t.Right+1)
 	}

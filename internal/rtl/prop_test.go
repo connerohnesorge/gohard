@@ -122,6 +122,34 @@ func TestTextIgnoresBuildOrder(t *testing.T) {
 	}
 }
 
+// TestTextIgnoresAddOrder: aliases and notes of equal names, too, have
+// one text.
+func TestTextIgnoresAddOrder(t *testing.T) {
+	var text [2][]byte
+	for i := range text {
+		m := rtl.NewModule("m")
+		b := rtl.NewBuilder(nil, m)
+		a := b.Port("a", rtl.In, 2)
+		for j := range 2 {
+			bit := j ^ i
+			m.Aliases = append(m.Aliases, rtl.Alias{
+				Path: "old", Sig: m.Sig(a).Slice(bit, 1),
+			})
+			n := rtl.Note{Kind: "ram", Subject: "a"}
+			n.SetAttr("port", string(rune('0'+bit)))
+			m.Notes = append(m.Notes, n)
+		}
+		d := &rtl.Design{Top: "m", Modules: []*rtl.Module{m}}
+		if err := rtl.Validate(d); err != nil {
+			t.Fatal(err)
+		}
+		text[i] = rtl.Encode(d)
+	}
+	if !bytes.Equal(text[0], text[1]) {
+		t.Errorf("got\n%s\nand\n%s", text[0], text[1])
+	}
+}
+
 // TestFlatten: the flat design is valid, has no instances left and does
 // not share state with its source.
 func TestFlatten(t *testing.T) {
