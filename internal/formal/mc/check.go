@@ -1,6 +1,7 @@
 package mc
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
@@ -19,7 +20,8 @@ const (
 	// far the property is known to be out of reach.
 	Unknown Verdict = iota
 	// Holds: no trace reaches the property. The assertion is proved, or
-	// the cover target is unreachable.
+	// the cover target is unreachable. proof.Check has accepted
+	// Result.Proof.
 	Holds
 	// Reached: Result.Trace reaches the property. The assertion is
 	// refuted, or the cover target is covered.
@@ -117,7 +119,7 @@ func Check(g *aig.Graph, p int, o Options) (*Result, error) {
 	if small.Props[0].Lit == aig.False {
 		r.Verdict, r.Engine = Holds, KInduction
 		r.Proof = m.certificate(g, p, nil, 0, false)
-		return r, nil
+		return r.confirm(g)
 	}
 	o = o.defaults()
 	engines := make([]engine, len(o.Engines))
@@ -177,6 +179,24 @@ func Check(g *aig.Graph, p int, o Options) (*Result, error) {
 			return nil, fmt.Errorf("%v gave a trace that does not "+
 				"replay: %w", r.Engine, err)
 		}
+	}
+	return r.confirm(g)
+}
+
+// confirm runs the certificate checker on a Holds verdict. A proof too
+// large to check is no verdict, and one that fails is an error.
+func (r *Result) confirm(g *aig.Graph) (*Result, error) {
+	if r.Verdict != Holds {
+		return r, nil
+	}
+	err := proof.Check(g, r.Proof, 0)
+	if errors.Is(err, proof.ErrBudget) {
+		r.Verdict, r.Proof = Unknown, nil
+		return r, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%v gave a proof that does not check: %w",
+			r.Engine, err)
 	}
 	return r, nil
 }
