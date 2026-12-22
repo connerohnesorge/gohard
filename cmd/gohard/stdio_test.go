@@ -4,8 +4,10 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -94,21 +96,23 @@ func TestLastAnswerWritten(t *testing.T) {
 		}, []string{"id 1", "id 2"}},
 	} {
 		t.Run(tt.args[0]+"/"+tt.want[len(tt.want)-1], func(t *testing.T) {
-			r, w, err := os.Pipe()
+			// A file, as a pipe that nobody reads can fill up.
+			out, err := os.Create(filepath.Join(t.TempDir(), "out"))
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer r.Close()
+			defer out.Close()
 			cmd := exec.Command(bin, tt.args...)
 			cmd.Dir = dir
 			cmd.Stdin = strings.NewReader(framed(tt.send...))
-			cmd.Stdout = w
-			err = cmd.Run() // the output fits the pipe
-			w.Close()
-			if err != nil {
+			cmd.Stdout = out
+			if err := cmd.Run(); err != nil {
 				t.Fatal(err)
 			}
-			c := newLSPClient(t, nil, r)
+			if _, err := out.Seek(0, io.SeekStart); err != nil {
+				t.Fatal(err)
+			}
+			c := newLSPClient(t, nil, out)
 			var got []string
 			for _, m := range c.drain() {
 				switch {
