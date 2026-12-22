@@ -285,7 +285,8 @@ func (an *Analysis) addDefault(path, uri string, text []byte, s int,
 	default:
 		return nil
 	}
-	v, ok := zero(ref.Decl.Type)
+	v, ok := zero(sema.NewEvaluator(an.Result, zeroSteps),
+		ref.Decl.Type)
 	if !ok {
 		return nil
 	}
@@ -316,9 +317,12 @@ func (an *Analysis) addDefault(path, uri string, text []byte, s int,
 	return nil
 }
 
+// zeroSteps bounds the evaluation of the bounds of an integer type.
+const zeroSteps = 100_000
+
 // zero returns a value of the type t to start from: '0', the number
 // next to 0 or the first literal, for each element of a vector.
-func zero(t *sema.Type) (string, bool) {
+func zero(ev *sema.Evaluator, t *sema.Type) (string, bool) {
 	if t == nil || t.Unknown() {
 		return "", false
 	}
@@ -331,14 +335,17 @@ func zero(t *sema.Type) (string, bool) {
 			}
 		}
 		return b.Literals[0].Text, true
-	case t.IsScalar() && t.Eval != nil &&
-		t.Eval.Kind == eval.KindInteger &&
-		t.Eval.Range.Low() <= t.Eval.Range.High():
-		return strconv.FormatInt(min(max(0, t.Eval.Range.Low()),
-			t.Eval.Range.High()), 10), true
+	case t.IsScalar():
+		e, err := ev.Layout(t)
+		if err != nil || e.Kind != eval.KindInteger ||
+			e.Range.Low() > e.Range.High() {
+			return "", false
+		}
+		return strconv.FormatInt(min(max(0, e.Range.Low()),
+			e.Range.High()), 10), true
 	case b.Class == sema.TypeArray && t.Dims() == 1 &&
 		t.FullyConstrained():
-		if v, ok := zero(b.Elem); ok {
+		if v, ok := zero(ev, b.Elem); ok {
 			return "(others => " + v + ")", true
 		}
 	}

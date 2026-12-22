@@ -368,6 +368,10 @@ func (h *Hardware) lenses(an *Analysis, uri string) []server.Lens {
 	}
 	var out []server.Lens
 	seen := map[*rtl.Module]amounts{}
+	stale := ""
+	if h.key != an.key {
+		stale = " (when last saved)"
+	}
 	for _, u := range f.Units {
 		if u.Kind != sema.UnitArchitecture || u.Duplicate ||
 			u.Decl == nil {
@@ -380,10 +384,6 @@ func (h *Hardware) lenses(an *Analysis, uri string) []server.Lens {
 		ms := h.modules(old)
 		if len(ms) == 0 {
 			continue
-		}
-		stale := ""
-		if unitText(old) != unitText(u) {
-			stale = " (when last saved)"
 		}
 		lens := func(at cst.Range, as []amounts, none string) {
 			ps := spreadOf(as).parts()
