@@ -125,6 +125,9 @@ func (r *rtlilReader) tokens(s string) ([]string, error) {
 				if t[:k] == "$pub" {
 					name = `\` + name
 				}
+				if name == "" || name[0] != '\\' && name[0] != '$' {
+					return nil, fmt.Errorf("bad private name %q", name)
+				}
 				if err := r.spend(len(name)); err != nil {
 					return nil, err
 				}
