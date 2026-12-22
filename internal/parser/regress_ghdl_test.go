@@ -643,7 +643,7 @@ func copyVars(m map[string]string) map[string]string {
 
 // assignValue expands the value of a NAME=VALUE word (no field
 // splitting or globbing, as in the shell).
-func assignValue(w shWord, vars map[string]string, dir string) string {
+func assignValue(w shWord, vars map[string]string, _ string) string {
 	var b strings.Builder
 	for _, p := range w {
 		if p.quoted == '\'' {

@@ -177,7 +177,7 @@ func TestOElaboration(t *testing.T) {
 		t.Fatalf("errors %q", errs)
 	}
 	var implicit []string
-	natives := func(_ *Expr, x *Decl, args []eval.Value, rt *eval.Type,
+	natives := func(_ *Expr, x *Decl, _ []eval.Value, _ *eval.Type,
 	) (eval.Value, bool, error) {
 		if x.Implicit {
 			implicit = append(implicit, string(x.Name))

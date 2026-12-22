@@ -117,7 +117,6 @@ func (p *proc) loadPlace(pl place) (eval.Value, error) {
 		}
 		n := len(v.E)
 		if !s.slice {
-
 			off := p.word(eval.UniversalInteger, s.at)
 			a := v
 			a.B = []eval.Range{{Left: 0, Right: int64(n) - 1}}

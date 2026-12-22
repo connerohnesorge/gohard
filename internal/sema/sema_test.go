@@ -668,7 +668,7 @@ func profileKey(d *Decl) string {
 
 // standardComments parses the "-- function ..." lines of
 // std.standard into profile keys.
-func standardComments(t *testing.T, text string) []string {
+func standardComments(_ *testing.T, text string) []string {
 	var out []string
 	for line := range strings.SplitSeq(text, "\n") {
 		l := strings.TrimSpace(strings.TrimRight(line, "\r"))

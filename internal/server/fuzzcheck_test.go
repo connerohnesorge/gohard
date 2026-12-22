@@ -78,7 +78,7 @@ func fuzzProjects(t tb) []map[string][]byte {
 		}
 	})
 	if len(fuzzCorpus) == 0 {
-		t.Fatalf("no corpus designs under testdata/corpus")
+		t.Fatal("no corpus designs under testdata/corpus")
 	}
 	return fuzzCorpus
 }

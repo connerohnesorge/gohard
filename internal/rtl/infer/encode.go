@@ -70,7 +70,7 @@ func machines(d *rtl.Design, m *rtl.Module, o Options) []Finding {
 // anything else is "auto". The codes of the attribute enum_encoding are
 // the user's. Without an attribute the codes stay the positions, so
 // that a register is what the VHDL says.
-func encoding(d *rtl.Design, m *rtl.Module, f *FSM, o Options,
+func encoding(_ *rtl.Design, m *rtl.Module, f *FSM, o Options,
 	bad func(attr, why string),
 ) ([]rtl.Const, string) {
 	n := len(f.States)

@@ -379,7 +379,7 @@ func sbyMode(sby []byte, mode string, depth, timeout int) []byte {
 		fmt.Sprintf("[options]\ntimeout %d\n", timeout), 1))
 }
 
-func (e *equivDesign) record(x *ctx, tl *toolset) ([]byte, error) {
+func (e *equivDesign) record(_ *ctx, tl *toolset) ([]byte, error) {
 	tools := map[string]*tool{}
 	versions := "#"
 	for _, n := range []string{"ghdl", "yosys", "sby", "yices", "bitwuzla"} {

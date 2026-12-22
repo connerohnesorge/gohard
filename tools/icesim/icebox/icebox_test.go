@@ -449,7 +449,7 @@ func TestRunFaults(t *testing.T) {
 
 func FuzzFaults(f *testing.F) {
 	f.Add([]byte(tiles), []byte(tilesModel))
-	f.Fuzz(func(t *testing.T, asc, model []byte) {
+	f.Fuzz(func(_ *testing.T, asc, model []byte) {
 		fs, _ := Faults(asc, nil, model)
 		for _, x := range fs {
 			x.Apply(asc)
@@ -459,7 +459,7 @@ func FuzzFaults(f *testing.F) {
 
 func FuzzVectors(f *testing.F) {
 	f.Add([]byte(vectors))
-	f.Fuzz(func(t *testing.T, b []byte) {
+	f.Fuzz(func(_ *testing.T, b []byte) {
 		if v, err := ParseVectors(b); err == nil {
 			v.Bench("top")
 		}

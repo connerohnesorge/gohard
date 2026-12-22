@@ -653,7 +653,7 @@ func (u *unit) assign(ind string) string {
 		return ind + lbl + " : " + t.name + " <= " + s.value(t, 2) + " when " +
 			s.cond(1) + " else " + s.value(t, 2) + ";\n"
 	case 2:
-		if x := s.pick(func(x *sig) bool { return true }); x != nil {
+		if x := s.pick(func(_ *sig) bool { return true }); x != nil {
 			var c [2]string
 			if x.t == tSL {
 				c = [2]string{"'0'", "'1'"}

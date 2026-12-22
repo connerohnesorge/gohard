@@ -36,7 +36,7 @@ func (f fakeSim) Testbenches(snap *Snapshot) Task[[]Testbench] {
 	return Done(out)
 }
 
-func (f fakeSim) Simulate(snap *Snapshot, tb string,
+func (f fakeSim) Simulate(_ *Snapshot, tb string,
 	seed uint64,
 ) Task[SimResult] {
 	*f.log = append(*f.log, "start "+tb)
@@ -74,7 +74,7 @@ type logged struct {
 	log *[]string
 }
 
-func (a logged) Hover(q Query) Task[*Hover] {
+func (a logged) Hover(_ Query) Task[*Hover] {
 	var step func(n int) Task[*Hover]
 	step = func(n int) Task[*Hover] {
 		return TaskFunc[*Hover](func(int) Slice[*Hover] {

@@ -84,7 +84,7 @@ func TestIGenericCallInstance(t *testing.T) {
 			id.Type.Name(), id.Params[0].Type.Name())
 	}
 	if id.Target.Params[0].Type == boolean || id.Target.Type == boolean {
-		t.Errorf("the target's own profile was changed")
+		t.Error("the target's own profile was changed")
 	}
 	ad := calls[2].Decl
 	if ad.Generics[0].Formal.Name != "k" || len(calls[2].Args) != 1 ||
@@ -233,10 +233,10 @@ func TestIGenericCallOverload(t *testing.T) {
 	}
 	if calls[0].Decl.Target.Params[0].Type.Name() != "INTEGER" ||
 		calls[1].Decl.Target.Params[0].Type.Name() != "BOOLEAN" {
-		t.Errorf("two: wrong overloads")
+		t.Error("two: wrong overloads")
 	}
 	if calls[2].Decl.Target == calls[3].Decl.Target {
-		t.Errorf("one: the result did not decide")
+		t.Error("one: the result did not decide")
 	}
 	// The chosen instance's map is analyzed again, with its refs.
 	ref := gcRefAt(t, r, src, "(j => 7)", 1)

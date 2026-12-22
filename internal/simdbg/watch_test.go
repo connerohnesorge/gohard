@@ -402,7 +402,7 @@ func FuzzCondition(f *testing.F) {
 	cfg := inline(f, condTB, "tb")
 	s := simdbg.Start(cfg)
 	s.Last()
-	f.Fuzz(func(t *testing.T, signal, cond string) {
+	f.Fuzz(func(_ *testing.T, signal, cond string) {
 		w, err := s.NewWatch(1, signal, cond, nil)
 		if err != nil {
 			return

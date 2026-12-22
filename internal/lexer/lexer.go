@@ -656,7 +656,7 @@ func (l *Lexer) charLit(i int) (int, bool) {
 }
 
 // word scans an identifier, keyword or bit-string literal.
-func (l *Lexer) word(i int, st State, psl bool) (kind, word token.Kind,
+func (l *Lexer) word(i int, _ State, psl bool) (kind, word token.Kind,
 	end int,
 ) {
 	j := i

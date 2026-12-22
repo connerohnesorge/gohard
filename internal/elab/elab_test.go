@@ -160,7 +160,7 @@ func TestElaborate(t *testing.T) {
 	}
 	if d.Model.Signals[2].Resolve == nil || d.Model.Signals[3].Resolve ==
 		nil {
-		t.Fatalf("std_logic signals are not resolved")
+		t.Fatal("std_logic signals are not resolved")
 	}
 	rec := trace.NewRecorder(nil)
 	k, err := sim.New(d.Model, sim.Options{Writer: rec,
@@ -206,7 +206,7 @@ func TestElaborate(t *testing.T) {
 		t.Errorf("scopes %q", scopes)
 	}
 	if k.Steps() <= 0 {
-		t.Errorf("no steps counted")
+		t.Error("no steps counted")
 	}
 }
 

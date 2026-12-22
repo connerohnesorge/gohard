@@ -330,7 +330,7 @@ func Summary(d *sema.Decl) string {
 // the declaration (cst.DocComment). A subprogram body or full constant
 // without one uses its declaration's; a design unit's is the block
 // above its first keyword, after the context clause.
-func DocOf(r *sema.Result, d *sema.Decl) string {
+func DocOf(_ *sema.Result, d *sema.Decl) string {
 	for _, x := range []*sema.Decl{d, d.Spec} {
 		if x == nil || x.Node.IsZero() || x.File == nil {
 			continue

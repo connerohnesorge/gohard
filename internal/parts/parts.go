@@ -338,11 +338,11 @@ func resolveGowin(name, s, die string) (Part, error) {
 	case len(fit) == 1:
 		p.Device = fit[0]
 	default:
-		if d := GowinDie(die); slices.Contains(fit, d) {
-			p.Device = d
-		} else {
+		d := GowinDie(die)
+		if !slices.Contains(fit, d) {
 			return Part{}, &PartError{name, ErrFamily, fit}
 		}
+		p.Device = d
 	}
 	return p, nil
 }

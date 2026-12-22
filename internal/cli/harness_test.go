@@ -28,6 +28,10 @@ func (f *fakeTB) Errorf(format string, args ...any) {
 	f.errs = append(f.errs, fmt.Sprintf(format, args...))
 }
 
+func (f *fakeTB) Error(args ...any) {
+	f.errs = append(f.errs, fmt.Sprint(args...))
+}
+
 func (f *fakeTB) Fatalf(format string, args ...any) {
 	f.Errorf(format, args...)
 	panic(stopRun{})
@@ -126,7 +130,7 @@ func TestHarness(t *testing.T) {
 	}
 	// A command whose output depends on -p must fail even when the
 	// want files match the -p 1 run.
-	byJobs := func(ctx context.Context, e env.Env, args []string) int {
+	byJobs := func(_ context.Context, e env.Env, args []string) int {
 		fmt.Fprintf(e.Transport.Stdout, "%s\n", args[1])
 		return 0
 	}
@@ -135,7 +139,7 @@ func TestHarness(t *testing.T) {
 		t.Errorf("a -p dependent run passed: %q", errs)
 	}
 	// So must one whose stderr or exit code depends on -p.
-	errJobs := func(ctx context.Context, e env.Env, args []string) int {
+	errJobs := func(_ context.Context, e env.Env, args []string) int {
 		fmt.Fprintf(e.Transport.Stderr, "%s\n", args[1])
 		return 0
 	}
@@ -152,7 +156,7 @@ func TestHarness(t *testing.T) {
 	// The project tree after the run is compared with want/ and across
 	// -p values.
 	writes := func(body func(args []string) string) runner {
-		return func(ctx context.Context, e env.Env, args []string) int {
+		return func(_ context.Context, e env.Env, args []string) int {
 			if err := e.FS.WriteFile("out.txt", []byte(body(args)),
 				0o644); err != nil {
 				t.Fatal(err)
@@ -180,7 +184,7 @@ func TestHarness(t *testing.T) {
 	// Each case also runs with the analysis cache the cold run wrote
 	// and with that cache corrupted (#37): output that depends on the
 	// cache fails, and so does a cache that depends on -p.
-	byCache := func(ctx context.Context, e env.Env, args []string) int {
+	byCache := func(_ context.Context, e env.Env, _ []string) int {
 		b, err := e.FS.ReadFile(".gohard/cache/sema/x")
 		switch {
 		case err != nil:
@@ -199,7 +203,7 @@ func TestHarness(t *testing.T) {
 	if len(errs) == 0 || !strings.Contains(errs[0], "warm cache") {
 		t.Errorf("a run that depends on the cache passed: %q", errs)
 	}
-	warmOnly := func(ctx context.Context, e env.Env, args []string) int {
+	warmOnly := func(_ context.Context, e env.Env, _ []string) int {
 		b, err := e.FS.ReadFile(".gohard/cache/sema/x")
 		if err == nil && string(b) != "entry" {
 			fmt.Fprintln(e.Transport.Stdout, "corrupted")
@@ -214,7 +218,7 @@ func TestHarness(t *testing.T) {
 		t.Errorf("a run that depends on a corrupted cache passed: %q",
 			errs)
 	}
-	cacheByJobs := func(ctx context.Context, e env.Env,
+	cacheByJobs := func(_ context.Context, e env.Env,
 		args []string,
 	) int {
 		_ = e.FS.MkdirAll(".gohard/cache/sema", 0o755)
@@ -237,7 +241,7 @@ func TestHarness(t *testing.T) {
 		t.Errorf("the cache folder counted as project tree: %q", errs)
 	}
 
-	exitJobs := func(ctx context.Context, e env.Env, args []string) int {
+	exitJobs := func(_ context.Context, _ env.Env, args []string) int {
 		if args[1] == "16" {
 			return 1
 		}

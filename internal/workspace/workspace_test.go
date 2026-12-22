@@ -227,7 +227,7 @@ func TestDiscoverTooLarge(t *testing.T) {
 	if d.Severity != diag.Warning ||
 		diag.ExitCode(r.Diagnostics, false, diag.NoSignal) != 0 ||
 		diag.ExitCode(r.Diagnostics, true, diag.NoSignal) != 1 {
-		t.Errorf("too large must be a warning that fails --strict")
+		t.Error("too large must be a warning that fails --strict")
 	}
 	want := "file not parsed: size 10000001 bytes exceeds the limit " +
 		"of 10000000 bytes (10 MB)"

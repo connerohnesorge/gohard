@@ -6,12 +6,13 @@ import (
 	"strconv"
 )
 
-// Ref identifies an object (constant, generic, signal, variable) for
-// Env.Load; Func identifies a user subprogram for Env.Call. Both are
-// opaque to the evaluator: sema passes its declarations, the simulator
-// its own handles.
+// What an Env finds is opaque to the evaluator: sema passes its
+// declarations, the simulator its own handles.
 type (
-	Ref  any
+	// Ref identifies an object (constant, generic, signal, variable)
+	// for Env.Load.
+	Ref any
+	// Func identifies a user subprogram for Env.Call.
 	Func any
 )
 

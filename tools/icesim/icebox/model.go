@@ -367,7 +367,7 @@ func (db *chipDB) mac(b *strings.Builder, i int, blk map[string]seg,
 		return fmt.Errorf("DSP block %d is cascaded with another one, "+
 			"which is not modelled", i)
 	}
-	fmt.Fprintf(b, "SB_MAC16 #(")
+	fmt.Fprint(b, "SB_MAC16 #(")
 	sep := "\n"
 	for _, n := range slices.Sorted(maps.Keys(params)) {
 		fmt.Fprintf(b, "%s  .%s(%d'b%s)", sep, n, len(params[n]),

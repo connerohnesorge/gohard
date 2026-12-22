@@ -319,7 +319,7 @@ func TestAbort(t *testing.T) {
 func TestAssertFormatNotPSL(t *testing.T) {
 	m := &Model{Testbench: "tb"}
 	m.Processes = []Process{{Path: "tb.p",
-		Code: &fn{f: func(c *Ctx, n int) (Wait, error) {
+		Code: &fn{f: func(c *Ctx, _ int) (Wait, error) {
 			if err := c.SetAssertFormat(trace.Error,
 				"[{S}] {r}"); err != nil {
 				return Wait{}, err

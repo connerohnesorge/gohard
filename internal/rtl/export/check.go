@@ -72,7 +72,7 @@ func (c *checker) schema(s map[string]any, v any, at string) {
 	}
 	if alts, ok := s["anyOf"].([]any); ok {
 		for _, x := range alts {
-			sub, try := x.(map[string]interface{}), checker{}
+			sub, try := x.(map[string]any), checker{}
 			if try.schema(sub, v, at); len(try.probs) == 0 {
 				return
 			}

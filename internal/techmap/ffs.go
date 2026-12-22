@@ -297,7 +297,7 @@ func (f *finder) above(i uint32) bool { return i > f.q.node() }
 
 // open drops from the conjunction y a factor that only says that not all
 // of way are 1.
-func (f *finder) open(y lit, way, cond []lit) lit {
+func (f *finder) open(y lit, way, _ []lit) lit {
 	ys := f.factors(y, nil)
 	for i, x := range ys {
 		if !slices.Contains(way, x.not()) {

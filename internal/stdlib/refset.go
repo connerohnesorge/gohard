@@ -33,9 +33,10 @@ type RefSet struct {
 // Name is the set's name in the oracle: "ghdl-2008".
 func (s RefSet) Name() string { return s.Tool + "-" + s.Std.String() }
 
-// Dir is the repository-relative folder of the recorded set and File
-// its name in it.
-func (s RefSet) Dir() string  { return "internal/stdlib/testdata/" + s.Tool }
+// Dir is the repository-relative folder of the recorded set.
+func (s RefSet) Dir() string { return "internal/stdlib/testdata/" + s.Tool }
+
+// File is the name of the recorded set in Dir.
 func (s RefSet) File() string { return s.Std.String() + ".txt" }
 
 // RefSets are every recorded reference set. GHDL (lib/ghdl/src of the

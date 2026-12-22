@@ -310,7 +310,7 @@ func genFiles(t *testing.T) (map[string]string, int) {
 	wants := 0
 	for _, sc := range scopes {
 		var b strings.Builder
-		fmt.Fprintf(&b, "package gen\n\nimport (\n")
+		fmt.Fprint(&b, "package gen\n\nimport (\n")
 		for _, p := range stdPkgs {
 			fmt.Fprintf(&b, "\t%s %q\n", importAs[p], p)
 		}

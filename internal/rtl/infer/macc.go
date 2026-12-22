@@ -11,7 +11,7 @@ import (
 // multipliers have an adder and registers of their own.
 //
 // A product with a constant stays: it is a few additions.
-func maccs(d *rtl.Design, m *rtl.Module) {
+func maccs(_ *rtl.Design, m *rtl.Module) {
 	x := newIndex(m)
 	for i := 1; i < len(m.Cells); i++ {
 		c := m.Cell(rtl.CellID(i))

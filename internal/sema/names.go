@@ -1053,7 +1053,7 @@ var attrSince = map[Key]token.Standard{
 }
 
 // attributeName resolves prefix'designator[(arg)].
-func (a *analyzer) attributeName(an cst.AttributeName, want *Type,
+func (a *analyzer) attributeName(an cst.AttributeName, _ *Type,
 ) named {
 	dtok := an.Designator()
 	dk := TokenKey(dtok)

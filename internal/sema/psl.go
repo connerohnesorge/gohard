@@ -224,7 +224,7 @@ func PSLBuiltin(e *Expr) string {
 // pslBuiltin types n, prefix(args) inside PSL code, as a call of a PSL
 // built-in function when prefix is one and no declaration of that name
 // is visible; ok is false otherwise.
-func (a *analyzer) pslBuiltin(n cst.Node, want *Type) (*Expr, bool) {
+func (a *analyzer) pslBuiltin(n cst.Node, _ *Type) (*Expr, bool) {
 	if a.inPSL == 0 || n.Kind() != cst.KindCallOrIndexName {
 		return nil, false
 	}

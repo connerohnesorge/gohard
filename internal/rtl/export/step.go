@@ -205,11 +205,11 @@ func newStep(m *Module, clock string) (*stepSide, error) {
 		}
 		hb, db := holds.Bits(), d.Bits()
 		for i, b := range q.Bits() {
-			if b, err := s.root(b); err != nil {
+			b, err := s.root(b)
+			if err != nil {
 				return nil, err
-			} else {
-				s.next[b] = &stepBit{holds: hb[i], next: db[i]}
 			}
+			s.next[b] = &stepBit{holds: hb[i], next: db[i]}
 		}
 	}
 	return s, nil

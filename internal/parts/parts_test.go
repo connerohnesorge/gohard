@@ -382,7 +382,7 @@ func FuzzResolve(f *testing.F) {
 
 func FuzzChipDB(f *testing.F) {
 	f.Add(smallDB())
-	f.Fuzz(func(t *testing.T, src []byte) {
+	f.Fuzz(func(_ *testing.T, src []byte) {
 		if db, err := ReadChipDB(src); err == nil {
 			for _, n := range db.Parts() {
 				p := Part{Name: n, Family: Gowin}

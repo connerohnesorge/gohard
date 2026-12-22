@@ -318,7 +318,7 @@ func TestPostponed(t *testing.T) {
 				return forever()
 			}}},
 		{Path: "tb.mon", Postponed: true,
-			Code: &fn{f: func(c *Ctx, n int) (Wait, error) {
+			Code: &fn{f: func(c *Ctx, _ int) (Wait, error) {
 				seen = append(seen, itoa(int64(c.Now()))+"/"+
 					itoa(int64(c.Delta()))+" a="+itoa(c.Value(a).I)+
 					" b="+itoa(c.Value(b).I))
@@ -564,7 +564,7 @@ func TestReports(t *testing.T) {
 			t.Errorf("stop_level changed the diagnostic: %q", codes(k2))
 		}
 		if c.sev == trace.Error && k2.Status() != Quiet {
-			t.Errorf("stop_level failure halted at error")
+			t.Error("stop_level failure halted at error")
 		}
 	}
 	m := &Model{Testbench: "tb"}
@@ -650,7 +650,7 @@ func TestReplacedAssignmentQueue(t *testing.T) {
 			}
 			return waitFor(1)
 		}}},
-		{Path: "tb.w", Code: &fn{f: func(c *Ctx, n int) (Wait, error) {
+		{Path: "tb.w", Code: &fn{f: func(_ *Ctx, n int) (Wait, error) {
 			if n == loops {
 				return forever()
 			}

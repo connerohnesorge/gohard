@@ -918,7 +918,7 @@ func (p *proc) loop(s *sema.SeqStmt) error {
 		f.flags = f.flags[:nf]
 	}()
 	if s.Param == nil {
-		return p.iterate(s, l, func(i int64) (bool, error) {
+		return p.iterate(s, l, func(_ int64) (bool, error) {
 			c, err := p.cond(s.Cond)
 			if err == nil && !c.known() || p.stopped() != b0 {
 				err = errLoop

@@ -682,7 +682,7 @@ func TestParserRegression(t *testing.T) {
 			cmp.Compare(a.why, b.why))
 	})
 	if len(all) == 0 {
-		t.Logf("regression: every gated file parses without syntax errors")
+		t.Log("regression: every gated file parses without syntax errors")
 		return
 	}
 	var b strings.Builder

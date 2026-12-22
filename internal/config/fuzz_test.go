@@ -46,10 +46,10 @@ func FuzzConfig(f *testing.F) {
 		if !slices.EqualFunc(d1, d2, func(a, b diag.Diagnostic) bool {
 			return diag.Compare(a, b) == 0
 		}) || !equalConfig(c1, c2) {
-			t.Fatalf("Parse is not deterministic")
+			t.Fatal("Parse is not deterministic")
 		}
 		if !slices.IsSortedFunc(d1, diag.Compare) {
-			t.Fatalf("diagnostics are not sorted")
+			t.Fatal("diagnostics are not sorted")
 		}
 		idx := span.NewIndex(src)
 		for _, d := range d1 {

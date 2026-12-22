@@ -644,8 +644,10 @@ func (k *Kernel) Clone() *Kernel {
 // recorded so far (trace.Recorder.Clone).
 func (k *Kernel) SetWriter(w trace.Writer) { k.opts.Writer = w }
 
-// Now returns the current simulated time; Delta the current delta.
-func (k *Kernel) Now() Time     { return k.now }
+// Now returns the current simulated time.
+func (k *Kernel) Now() Time { return k.now }
+
+// Delta returns the current delta.
 func (k *Kernel) Delta() uint32 { return k.delta }
 
 // Status returns the run's status.

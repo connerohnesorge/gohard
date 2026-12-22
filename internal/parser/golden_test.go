@@ -482,7 +482,7 @@ func TestModeViewsGolden(t *testing.T) {
 		}
 	}
 	if !strings.Contains(dump, "InactiveBranch ") {
-		t.Errorf("no InactiveBranch in the dump")
+		t.Error("no InactiveBranch in the dump")
 	}
 	builtin, user := false, false
 	for _, d := range r.Directives {
@@ -596,7 +596,7 @@ func TestDefineOverridesDefinesParse(t *testing.T) {
 	opts := FromConfig(c, goldenToolVersion)
 	opts.Standard = token.Std2019
 	if !goldBranchActive(t, `MODE = "slow" and WIDTH = "8"`, opts) {
-		t.Errorf("defines: not applied")
+		t.Error("defines: not applied")
 	}
 	c2, logs, ds := config.ApplyDefines(c, []string{"mode=fast"})
 	if len(ds) > 0 || len(logs) != 1 {
@@ -605,10 +605,10 @@ func TestDefineOverridesDefinesParse(t *testing.T) {
 	opts = FromConfig(c2, goldenToolVersion)
 	opts.Standard = token.Std2019
 	if !goldBranchActive(t, `MODE = "fast" and WIDTH = "8"`, opts) {
-		t.Errorf("--define did not override defines:")
+		t.Error("--define did not override defines:")
 	}
 	if goldBranchActive(t, `MODE = "slow"`, opts) {
-		t.Errorf("the defines: value survived --define")
+		t.Error("the defines: value survived --define")
 	}
 	c3, _, ds := config.ApplyDefines(c, []string{"EXTRA=1", "EXTRA=2"})
 	if len(ds) > 0 {
@@ -617,7 +617,7 @@ func TestDefineOverridesDefinesParse(t *testing.T) {
 	opts = FromConfig(c3, goldenToolVersion)
 	opts.Standard = token.Std2019
 	if !goldBranchActive(t, `EXTRA = "2" and MODE = "slow"`, opts) {
-		t.Errorf("the last --define does not win")
+		t.Error("the last --define does not win")
 	}
 }
 

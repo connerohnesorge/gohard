@@ -321,7 +321,7 @@ end;
 		}
 	}
 	if st, _ := locallyStatic(es[1], 0, r.Standard); st {
-		t.Errorf("v'image locally static")
+		t.Error("v'image locally static")
 	}
 }
 

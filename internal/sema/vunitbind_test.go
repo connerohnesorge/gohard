@@ -299,7 +299,7 @@ func TestVunitRecursiveDesign(t *testing.T) {
 		t.Fatal("units missing")
 	}
 	if slices.Contains(tree.Deps, v) {
-		t.Errorf("tree(rtl) depends on v")
+		t.Error("tree(rtl) depends on v")
 	}
 	src := vunitRecursiveDesign["props.vhd"]
 	ref, ok := r.RefAt("props.vhd", strings.Index(src, "a ->"))

@@ -104,7 +104,7 @@ func (m *Module) Order(r *Resolver) []Group {
 	deps := func(id CellID) []CellID {
 		var out []CellID
 		c := &m.Cells[id]
-		add := func(port string, s *Sig) {
+		add := func(_ string, s *Sig) {
 			for _, b := range r.Sig(*s) {
 				if b.Net == 0 {
 					continue

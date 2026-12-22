@@ -388,7 +388,7 @@ func follows(a, b *raw) bool {
 // Entries yields every change and event in canonical order. It ends
 // after the first error.
 func (r *Reader) Entries() iter.Seq2[Entry, error] {
-	return r.from(0, func(x *raw) bool { return true })
+	return r.from(0, func(_ *raw) bool { return true })
 }
 
 // from yields the entries keep selects, from chunk i on.

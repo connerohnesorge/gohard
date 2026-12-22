@@ -158,7 +158,7 @@ func TestTierAndGate(t *testing.T) {
 	if Tier(49.9) != "as you type" || Tier(50) != "on save" {
 		t.Error("the 50 ms rule: under 50 ms is as you type")
 	}
-	if (Gate{LimitMS: 100, P95MS: 99, Measured: true}).Pass() != true ||
+	if !(Gate{LimitMS: 100, P95MS: 99, Measured: true}).Pass() ||
 		(Gate{LimitMS: 100, P95MS: 100, Measured: true}).Pass() ||
 		(Gate{LimitMS: 100}).Pass() {
 		t.Error("gate: p95 must be under the limit and measured")

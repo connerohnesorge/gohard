@@ -281,7 +281,7 @@ func TestModeled(t *testing.T) {
 				modeled)
 		}
 		if c.Signal == mem && c.Process > 0 && !c.Modeled {
-			t.Errorf("model output not marked modeled")
+			t.Error("model output not marked modeled")
 		}
 	}
 	n := 0

@@ -253,7 +253,7 @@ func (a *analyzer) implicitOps(t *Type, d *Decl) []opSpec {
 }
 
 // arrayOps lists the implicit operations of an array base type.
-func (a *analyzer) arrayOps(t *Type, d *Decl) []opSpec {
+func (a *analyzer) arrayOps(t *Type, _ *Decl) []opSpec {
 	var out []opSpec
 	add := func(o opSpec) { out = append(out, o) }
 	boolean := a.stdType("boolean")

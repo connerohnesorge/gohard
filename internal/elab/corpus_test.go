@@ -84,7 +84,7 @@ func TestCorpusElaborate(t *testing.T) {
 				t.Errorf("duplicate paths: %q", paths)
 			}
 			if len(d.Model.Processes) == 0 {
-				t.Errorf("no processes")
+				t.Error("no processes")
 			}
 			rec := trace.NewRecorder(nil)
 			k, err := sim.New(d.Model, sim.Options{Writer: rec,
@@ -123,6 +123,6 @@ func TestCorpusMdResolve(t *testing.T) {
 	}
 	id, _ := d.Lookup("md_resolve_tb.bus_io")
 	if d.Model.Signals[id].Resolve == nil {
-		t.Errorf("bus_io is not resolved")
+		t.Error("bus_io is not resolved")
 	}
 }

@@ -603,7 +603,7 @@ func TestHooks(t *testing.T) {
 	defer func(w, a func(*doc)) { wrapPass, alignPass = w, a }(wrapPass,
 		alignPass)
 	var order []string
-	wrapPass = func(d *doc) { order = append(order, "wrap") }
+	wrapPass = func(_ *doc) { order = append(order, "wrap") }
 	alignPass = func(d *doc) {
 		order = append(order, "align")
 		for i, a := range d.atoms {

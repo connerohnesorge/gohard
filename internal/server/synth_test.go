@@ -43,7 +43,7 @@ func (f fakeSynth) Synthesis(snap *Snapshot) Task[*Synthesis] {
 	return step(1)
 }
 
-func (f fakeSynth) HardwareHover(q Query, hw *Snapshot) Task[[]string] {
+func (f fakeSynth) HardwareHover(_ Query, hw *Snapshot) Task[[]string] {
 	return Done([]string{fmt.Sprintf("hardware of %d", hw.ID)})
 }
 

@@ -38,7 +38,7 @@ type span struct{ start, end int }
 
 // collect cuts the file into atoms in source order and returns the
 // ranges that must stay verbatim.
-func collect(res *parser.Result, src []byte, opts Options) ([]atom,
+func collect(res *parser.Result, _ []byte, opts Options) ([]atom,
 	[]span) {
 	var atoms []atom
 	var verb []span

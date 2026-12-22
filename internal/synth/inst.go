@@ -168,7 +168,7 @@ func (p *proc) span(pl place) (lo, w int, err error) {
 
 // output connects the output or inout port f.
 func (p *proc) output(f formal, a *sema.Expr, parts []sema.Association,
-	path string, by int, at site, conn func(rtl.Sig),
+	path string, by int, _ site, conn func(rtl.Sig),
 ) error {
 	m := p.m
 	claimAt := func(e *sema.Expr, w int) (int, claim, error) {

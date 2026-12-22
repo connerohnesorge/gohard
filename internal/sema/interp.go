@@ -1642,7 +1642,7 @@ func (ev *Evaluator) InstanceSubprogram(x, d *Decl) *Decl {
 // declared with the actual types, LRM 6.5.6.2). Overloads are resolved
 // by the formal's profile with the instance's generic types replaced
 // by their actuals. Resolved once per instance.
-func (ev *Evaluator) instanceSubs(x, g, body *Decl, specs, gens []*Decl,
+func (ev *Evaluator) instanceSubs(x, _, _ *Decl, specs, gens []*Decl,
 ) []*Decl {
 	if s, ok := ev.sh.instSubs[x]; ok {
 		return s

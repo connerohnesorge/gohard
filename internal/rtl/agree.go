@@ -12,17 +12,20 @@ import (
 type Verdict uint8
 
 const (
-	// Equal: the reference is defined and the values are the same.
+	// Equal means that the reference is defined and the values are the
+	// same.
 	Equal Verdict = iota
-	// Refined: the reference is U, X, W or -, so any value is allowed.
+	// Refined means that the reference is U, X, W or -, so any value is
+	// allowed.
 	Refined
-	// Unknown: the reference is defined but the implementation is x.
+	// Unknown means that the reference is defined but the implementation is
+	// x.
 	// Only a four-valued implementation (the cycle evaluator) can give
 	// it: the reference decided on a metavalue, for example an if whose
 	// condition compares a U. It is not a proof of disagreement, but
 	// the law's precondition does not hold at this point.
 	Unknown
-	// Mismatch: both are defined and they differ.
+	// Mismatch means that both are defined and differ.
 	Mismatch
 )
 

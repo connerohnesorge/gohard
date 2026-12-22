@@ -13,7 +13,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/formal/sat"
 )
 
-func count(t *testing.T, n int) uint64 {
+func count(_ *testing.T, n int) uint64 {
 	if testing.Short() {
 		return uint64(n / 10)
 	}

@@ -66,7 +66,7 @@ var stdlibSection = &section{
 		}
 		return []goldenFile{{Name: s.File(), Data: b}}, nil
 	},
-	check: func(x *ctx, t target, golden []goldenFile) []string {
+	check: func(_ *ctx, t target, golden []goldenFile) []string {
 		s, _ := refSet(t.Ref.Name)
 		return checkRefSet(s, golden[0].Data)
 	},

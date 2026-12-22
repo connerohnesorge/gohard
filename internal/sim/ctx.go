@@ -18,8 +18,10 @@ type Ctx struct {
 	k *Kernel
 }
 
-// Now returns the current simulated time; Delta the delta within it.
-func (c *Ctx) Now() Time     { return c.k.now }
+// Now returns the current simulated time.
+func (c *Ctx) Now() Time { return c.k.now }
+
+// Delta returns the current delta within Now.
 func (c *Ctx) Delta() uint32 { return c.k.delta }
 
 // Budget is the step budget the process's evaluation must charge
