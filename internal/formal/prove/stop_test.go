@@ -1,6 +1,7 @@
 package prove_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
@@ -65,5 +66,42 @@ func TestStop(t *testing.T) {
 	}
 	if stops < 10 {
 		t.Error("stopped only", stops, "times")
+	}
+}
+
+// TestOverBudget: p holds, but it is a proof only if some run goes on for
+// ever, and to find one takes as long as n needs to come round. That is
+// more than the budget, so it is not proved, and the reason says what to
+// raise.
+func TestOverBudget(t *testing.T) {
+	x := read(t, "top", text(`library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+entity top is
+  port (clk, a : in std_logic; y : out std_logic);
+end;
+architecture rtl of top is
+  signal n : unsigned(31 downto 0) := x"00000000";
+  default clock is rising_edge(clk);
+begin
+  process (clk) begin if rising_edge(clk) then n <= n + 1; end if;
+  end process;
+  y <= n(31) and a;
+  m : assume always n /= x"ffffffff" or a = '1';
+  p : assert always y = '0' or a = '1';
+end;
+`))
+	for capped, want := range map[bool]string{
+		false: "(raise formal.step_budget)",
+		true:  "gohard check --formal",
+	} {
+		r := x.run(t, prove.Options{Budget: 100_000, Depth: 4,
+			Capped: capped})
+		p := r.Props[0]
+		if p.Status != prove.Unknown || p.Proof != nil ||
+			!strings.Contains(p.Reason, "for ever") ||
+			!strings.Contains(p.Reason, want) {
+			t.Errorf("%v %q", p.Status, p.Reason)
+		}
 	}
 }

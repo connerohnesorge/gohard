@@ -40,6 +40,22 @@ func (r *Running) Settle(i int) error {
 	return nil
 }
 
+// Unmet returns why it is not known whether anything meets the left side
+// of the implication p, which is proved; "" if it is known, or if p is
+// no implication.
+func (r *Result) Unmet(p *Property) string {
+	if p.Status != Proved {
+		return ""
+	}
+	for _, q := range r.Props {
+		if q.Name == p.Name+rtl.AntecedentSuffix && q.Antecedent() &&
+			q.Status == Unknown {
+			return q.Reason
+		}
+	}
+	return ""
+}
+
 // Vacuous reports whether p is an implication that holds since nothing
 // meets its left side.
 func (r *Result) Vacuous(p *Property) bool {

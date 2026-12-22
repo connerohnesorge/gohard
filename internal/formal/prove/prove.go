@@ -54,6 +54,8 @@ type Options struct {
 	// for mc.DefaultBudget.
 	Depth  int
 	Budget int64
+	// Capped: Budget is less than the user allows.
+	Capped bool
 	// Jobs works on several properties at once, at most Limit.
 	Jobs  env.Jobs
 	Limit int
@@ -68,15 +70,19 @@ type Options struct {
 	Only func(p *Property) bool
 }
 
+// raise ends the reason of an Unknown that more work may decide.
+func (o *Options) raise() string {
+	if o.Capped {
+		return " (gohard check --formal looks longer than the editor)"
+	}
+	return " (raise formal.step_budget)"
+}
+
 // Result is about a whole design.
 type Result struct {
 	Props []Property
 	Model *model.Model // nil if there is none
 	Bits  *ts.BitModel
-	// Endless is false if it is not known whether the assumptions let a
-	// run go on for ever: a proof says nothing of what comes after a
-	// step at which they contradict each other.
-	Endless bool
 }
 
 // Property is the result for one property.
@@ -196,18 +202,22 @@ func start(d *rtl.Design, o Options) (*Running, error) {
 			return nil, err
 		}
 	}
-	r.out.Endless = true
 	if m.Assumes > 0 && r.doubt == "" && len(m.PropInfo) > 0 {
 		v, err := r.c.endless()
 		if err != nil {
 			return nil, err
 		}
-		if r.out.Endless = v != mc.Unknown; v == mc.Holds {
+		switch {
+		case v == mc.Holds:
 			r.ends = "the assumptions contradict each other some time " +
 				"after the reset, so every run comes to an end and a " +
 				"proof would mean nothing"
-		} else if v == mc.Unknown && o.Stop != nil && o.Stop() {
+		case v == mc.Unknown && o.Stop != nil && o.Stop():
 			r.ends = "the check of the assumptions was stopped"
+		case v == mc.Unknown:
+			r.ends = "no run was found that goes on for ever under the " +
+				"assumptions; if all come to an end, a proof means " +
+				"nothing" + o.raise()
 		}
 	}
 	if r.settles >= 0 && r.doubt == "" {
@@ -218,6 +228,9 @@ func start(d *rtl.Design, o Options) (*Running, error) {
 		if x.Verdict != mc.Holds {
 			r.unsettled = "registers that clock or reset each other in " +
 				"a loop may not come to rest"
+			if x.Verdict == mc.Unknown {
+				r.unsettled += o.raise()
+			}
 		}
 	}
 	return r, nil
@@ -268,6 +281,12 @@ func (r *Running) Decide(i int) error {
 		p.Reason = "it is proved only for runs in which " +
 			strings.Join(r.c.m.Still, " and ") + " does not change at " +
 			"the very moment of a clock edge"
+		if x.c == nil {
+			p.Reason += "; the others are too much for a proof"
+		} else if q := &x.out.Props[i]; q.Status == Unknown &&
+			q.Reason != "" {
+			p.Reason += "; of the others it is not known: " + q.Reason
+		}
 	}
 	return err
 }
@@ -376,13 +395,13 @@ func (c *checker) alive() (string, error) {
 		return "the assumptions contradict each other or the reset, so " +
 			"there is no run to check", nil
 	case r.Verdict == mc.Unknown:
-		return "no run was found that meets the assumptions", nil
+		return "no run was found that meets the assumptions" + c.o.raise(), nil
 	}
 	return "", nil
 }
 
-// endlessBudget does not follow the options: a small budget must not
-// hide a contradiction. In the editor other work goes on meanwhile, and
+// endlessBudget is the least that endless gets: a small budget must not
+// leave every proof undecided. In the editor other work goes on meanwhile, and
 // it may stop the check: then nothing was decided.
 const endlessBudget = 4_000_000
 
@@ -399,7 +418,7 @@ func (c *checker) endless() (mc.Verdict, error) {
 	}
 	g, _ := bits.Cone(nil, []int{0}, nil)
 	o := c.options()
-	o.Budget = endlessBudget
+	o.Budget = max(o.Budget, endlessBudget)
 	r, err := mc.CheckJustice(g, 0, o)
 	if err != nil {
 		return mc.Unknown, err

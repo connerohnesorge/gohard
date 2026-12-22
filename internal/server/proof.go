@@ -56,9 +56,9 @@ type ProofReport struct {
 	// Resets says which inputs were taken for resets and held active
 	// first: "rst active first".
 	Resets string `json:"resets,omitempty"`
-	// Assumptions warns that they may contradict each other after some
-	// steps, "" if it is known that they do not.
-	Assumptions string `json:"assumptions,omitempty"`
+	// Undecided names the implications of which it is not known whether
+	// anything meets the left side, "" if there are none.
+	Undecided string `json:"undecided,omitempty"`
 }
 
 // ProofState is one property of a ProofReport.
@@ -265,8 +265,8 @@ func (s *State) proofDone(o *out, w work, d proofDone) {
 		if d.res.Report.Resets != "" {
 			text += "; resets: " + d.res.Report.Resets
 		}
-		if d.res.Report.Assumptions != "" {
-			text += "; " + d.res.Report.Assumptions
+		if d.res.Report.Undecided != "" {
+			text += "; " + d.res.Report.Undecided
 		}
 		s.log(o, LogInfo, text)
 		s.publishAll(o)
