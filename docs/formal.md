@@ -37,6 +37,8 @@ gohard check --sim --tb arb --replay .gohard/traces/arb-fair.trace
   edge, in the subset that the simulator runs. Strong operators are
   checked on runs without an end too: a counterexample is then a run that
   repeats a part for ever.
+* That no two enabled drivers of a tri-state signal differ, named
+  `<signal>.drivers`.
 * VHDL assertions and reports of severity `error` or `failure`, in
   processes that synthesis accepts and as concurrent statements. One at a
   clock edge is checked at that edge, any other whenever the signals have
@@ -58,6 +60,10 @@ The rules are in [semantics.md](semantics.md). In short:
 * Reset inputs that registers use directly are active first; monitors and
   verdicts begin after that. `formal.reset` changes it, and an `assume`
   about the reset replaces it.
+* A synchronous reset is found by the registers of two or more bits that
+  it sets. Where it clears single bits only it looks like any other
+  gate and is not found; the run of a refuted assertion then starts in a
+  state that the reset would have left.
 * A register without a reset starts with any value of its type, also if
   its declaration has one: `formal.initial_values: declared` trusts that.
 * An unknown value is any 0 or 1.

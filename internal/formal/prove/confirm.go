@@ -57,6 +57,10 @@ func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
 			})
 		return c, nil
 	}
+	if p.Bus != "" {
+		c.bus(w, w.Trace.Header.Testbench+"."+strings.ToLower(p.Bus))
+		return c, nil
+	}
 	var steps []int
 	for _, e := range c.Outcome.Trace.Events {
 		hit := e.Kind == trace.CoverHit
@@ -95,4 +99,49 @@ func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
 		c.Why, c.Excused = "the simulation stopped before the end", true
 	}
 	return c, nil
+}
+
+// bus looks for the conflict of two drivers: it makes X in the last
+// step, or W if both are weak.
+func (c *Confirmation) bus(w *Witness, path string) {
+	t, last := c.Outcome.Trace, w.Steps-1
+	i := slices.IndexFunc(t.Signals,
+		func(s trace.Signal) bool { return s.Path == path })
+	if i < 0 {
+		c.Why, c.Excused = "the simulation does not show "+path, true
+		return
+	}
+	if t.Signals[i].Dir == trace.Inout {
+		// The trace gives the resolved value of a port.
+		c.Why = "the value of " + path + " is replayed"
+		c.Excused = true
+		return
+	}
+	for _, x := range t.Changes {
+		if x.Signal != i {
+			continue
+		}
+		k, ok := c.Outcome.Replay.Step(0, x.Time)
+		if !ok {
+			continue
+		}
+		unknown := conflict(x.Value)
+		switch at := w.StepOf(k); {
+		case at < last:
+			c.OK = unknown
+		case at == last:
+			c.OK = c.OK || unknown
+		}
+	}
+	c.Step = last
+	if !c.OK {
+		c.Why = "the simulation of the run has no conflict"
+	}
+}
+
+func conflict(v trace.Value) bool {
+	if len(v.Elems) > 0 {
+		return slices.ContainsFunc(v.Elems, conflict)
+	}
+	return v.Logic() == 'X' || v.Logic() == 'W'
 }

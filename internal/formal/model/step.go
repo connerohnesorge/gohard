@@ -613,6 +613,7 @@ func (b *builder) properties(f *frame, started ts.Node, edge bool) {
 		n := b.m.Net(id)
 		add(Prop{
 			Name: n.Name + ".drivers", Kind: rtl.Assert, Srcs: n.Srcs,
+			Bus: n.Name,
 		}, conflict)
 	}
 	for _, name := range b.o.Watch {

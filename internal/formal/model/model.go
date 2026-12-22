@@ -70,6 +70,9 @@ type Prop struct {
 	// Assumed: it is an assumption of an instance, which the design
 	// around it has to meet.
 	Assumed bool
+	// Bus is the net of a property that no source has: no two enabled
+	// drivers of the net differ.
+	Bus string
 	// Settles: it says that registers which clock or reset each other
 	// in a loop come to rest. Unless it is proved no other property is.
 	Settles bool

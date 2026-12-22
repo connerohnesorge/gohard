@@ -73,6 +73,7 @@ type Result struct {
 type Property struct {
 	Name  string // the path in the design, without the top
 	Cover bool
+	Bus   string // see model.Prop
 	// Assumed: it is an assumption of an instance.
 	Assumed bool
 	PSL     bool
@@ -232,7 +233,10 @@ type checker struct {
 func (c *checker) describe(i int) Property {
 	x := c.m.PropInfo[i]
 	p := of(x.Name, x.Kind, x.Srcs, x.Meta)
-	p.Assumed, p.Edge = x.Assumed, x.Edge
+	p.Assumed, p.Edge, p.Bus = x.Assumed, x.Edge, x.Bus
+	if p.Bus != "" {
+		p.Message = "two drivers of " + p.Bus + " differ"
+	}
 	return p
 }
 

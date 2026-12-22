@@ -312,9 +312,10 @@ begin
 // say, and b_twice, which no simulation hits, cannot be hit.
 func TestCorpus(t *testing.T) {
 	for _, c := range []struct{ name, want string }{
-		{"psl_simple", "a_then_b"},
-		{"psl_halt", ""},
-		{"psl_vunit", ""},
+		{"psl_simple", "b_twice unreachable"},
+		{"psl_halt", "ack_next refuted 3"},
+		{"psl_vunit", "ack_next refuted 3"},
+		{"md_resolve", "bus_io.drivers refuted 0"},
 	} {
 		x := read(t, c.name, corpus(t, c.name)...)
 		x.seeds = 4
@@ -327,6 +328,42 @@ func TestCorpus(t *testing.T) {
 			if p.Reason != "" {
 				t.Logf("%s: %s", p.Name, p.Reason)
 			}
+		}
+	}
+}
+
+// TestBus: two drivers that differ are a violation that the simulator
+// shows as X, also between the edges of a clock.
+func TestBus(t *testing.T) {
+	const bus = `library ieee; use ieee.std_logic_1164.all;
+entity top is
+  port (clk, rst, x, y : in std_logic; b : out std_logic);
+end;
+architecture rtl of top is
+  signal s, t : std_logic;
+  signal n : std_logic_vector(1 downto 0);
+  signal w : std_logic;
+begin
+  process (clk) begin
+    if rising_edge(clk) then
+      if rst = '1' then n <= "00";
+      else n <= x & (y WHEN2); end if;
+    end if;
+  end process;
+  s <= n(1); t <= n(0);
+  w <= '1' when s = '1' else 'Z';
+  w <= '0' when t = '1' else 'Z';
+  b <= w;
+end;
+`
+	for _, c := range []struct{ and, want string }{
+		{"", "w.drivers refuted 2"}, {"and not x", "w.drivers proved"},
+	} {
+		x := read(t, "top", text(strings.Replace(bus, "WHEN2", c.and,
+			1)))
+		r := x.run(t, prove.Options{})
+		if got := statuses(r); got != c.want {
+			t.Errorf("%q: %s, want %s", c.and, got, c.want)
 		}
 	}
 }
