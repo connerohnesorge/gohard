@@ -1,6 +1,6 @@
 // Package realenv is the real implementation of the internal/env doors:
-// the operating system's files, clock, environment, standard streams and
-// subprocesses. It is one of the two places (with cmd/) allowed to touch
+// the operating system's files, clock, environment, standard streams,
+// subprocesses and loopback connections. It is one of the two places (with cmd/) allowed to touch
 // the world (P2); detlint exempts it.
 package realenv
 
@@ -66,6 +66,7 @@ func New(o Options) env.Env {
 				os.Stderr)},
 		},
 		Executor: executor{dir: dir},
+		Net:      loopback{},
 		Getenv:   os.LookupEnv,
 		Jobs:     pool{workers: o.Workers},
 		Order:    env.SeedOrder{Seed: o.Seed},
@@ -271,7 +272,19 @@ func (x executor) command(ctx context.Context, c env.Command) *exec.Cmd {
 func (x executor) Run(ctx context.Context, c env.Command) (
 	env.Result, error,
 ) {
+	if c.Timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeoutCause(ctx, c.Timeout,
+			env.ErrTimeout)
+		defer cancel()
+	}
 	cmd := x.command(ctx, c)
+	if c.Timeout > 0 {
+		killGroup(cmd)
+		// A child that got away may hold the output open; do not wait
+		// for it.
+		cmd.WaitDelay = 2 * time.Second
+	}
 	var stdout, stderr bytes.Buffer
 	cmd.Stdin = bytes.NewReader(c.Stdin)
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -283,6 +296,9 @@ func (x executor) Run(ctx context.Context, c env.Command) (
 		return res, nil
 	}
 	if err != nil && ctx.Err() != nil {
+		if errors.Is(context.Cause(ctx), env.ErrTimeout) {
+			return res, env.ErrTimeout
+		}
 		return res, ctx.Err()
 	}
 	return res, err

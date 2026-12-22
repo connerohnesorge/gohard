@@ -1,4 +1,5 @@
-// The GoHard extension (#3): a thin client that starts `gohard lsp`.
+// The GoHard extension (#3): a thin client that starts `gohard lsp`,
+// and `gohard dap` to debug a testbench (#74).
 // Every language feature, the code lenses, code actions and semantic
 // tokens included, comes from the server; the extension adds only the
 // VHDL language, its settings and three commands.
@@ -8,7 +9,12 @@ import {
   LanguageClient,
 } from 'vscode-languageclient/node';
 import {
+  constraintPattern,
   copyText,
+  cursorCommand,
+  debugCommand,
+  debugConfiguration,
+  debugType,
   forwardedKeys,
   Lifecycle,
   restartServerCommand,
@@ -19,6 +25,8 @@ import {
   StateMachine,
   stateMachinePage,
   stateMachinesRequest,
+  WaveformCursor,
+  WaveformFollower,
 } from './gohard';
 
 let clients: Lifecycle<LanguageClient> | undefined;
@@ -32,7 +40,12 @@ function newClient(out: vscode.LogOutputChannel): LanguageClient {
   const path = vscode.workspace.getConfiguration('gohard').get<string>('path');
   // The id "gohard" makes the client read gohard.trace.server.
   return new LanguageClient('gohard', 'GoHard', serverCommand(path), {
-    documentSelector: [{ scheme: 'file', language: 'vhdl' }],
+    documentSelector: [
+      { scheme: 'file', language: 'vhdl' },
+      // The constraint files of gohard.yaml (#82), whatever language
+      // another extension gives them.
+      { scheme: 'file', pattern: constraintPattern },
+    ],
     outputChannel: out,
     initializationOptions: settings,
     middleware: {
@@ -80,6 +93,56 @@ async function showStateMachines(client?: LanguageClient): Promise<void> {
   panel.webview.html = stateMachinePage(machines);
 }
 
+/** registerDebugger starts `gohard dap` in the folder of the session,
+ * whose project it debugs, and lets its stops move the cursor of the
+ * waveforms. */
+function registerDebugger(): vscode.Disposable {
+  const cursor = new WaveformCursor(async (arg) => {
+    const client = clients?.client();
+    if (client?.isRunning()) {
+      await client.sendRequest('workspace/executeCommand', {
+        command: cursorCommand,
+        arguments: [arg],
+      });
+    }
+  });
+  return vscode.Disposable.from(
+    vscode.debug.registerDebugConfigurationProvider(debugType, {
+      resolveDebugConfiguration: (_folder, config) =>
+        debugConfiguration(
+          config,
+          vscode.window.activeTextEditor?.document.languageId,
+        ),
+    }),
+    vscode.debug.registerDebugAdapterDescriptorFactory(debugType, {
+      createDebugAdapterDescriptor: (session) => {
+        const { command, args } = debugCommand(
+          vscode.workspace.getConfiguration('gohard').get<string>('path'),
+        );
+        const folder =
+          session.workspaceFolder ?? vscode.workspace.workspaceFolders?.[0];
+        const cwd = session.configuration.cwd ?? folder?.uri.fsPath;
+        return new vscode.DebugAdapterExecutable(command, args, { cwd });
+      },
+    }),
+    vscode.debug.registerDebugAdapterTrackerFactory(debugType, {
+      createDebugAdapterTracker: () => {
+        const on = vscode.workspace
+          .getConfiguration('gohard')
+          .get<boolean>('debug.moveWaveformCursor');
+        if (on === false) {
+          return undefined;
+        }
+        const follower = new WaveformFollower(cursor);
+        return {
+          onDidSendMessage: (m) => void follower.message(m),
+          onWillStopSession: () => void follower.end(),
+        };
+      },
+    }),
+  );
+}
+
 export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   const output = vscode.window.createOutputChannel('GoHard', { log: true });
   // A server that fails to start is reported by the client in a
@@ -89,6 +152,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   clients = lc;
   ctx.subscriptions.push(
     output,
+    registerDebugger(),
     vscode.commands.registerCommand(restartServerCommand, () => lc.restart()),
     vscode.commands.registerCommand(showOutputCommand, () => output.show(true)),
     vscode.commands.registerCommand(showStateMachineCommand, () =>

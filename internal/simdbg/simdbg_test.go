@@ -7,7 +7,6 @@ import (
 	"path"
 	"path/filepath"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 
@@ -31,7 +30,7 @@ func read(rel string) ([]byte, error) {
 // designs returns the corpus designs, each as the options of its main
 // run at seed: the run `gohard check --sim --tb` makes in the design's
 // folder.
-func designs(t *testing.T) []corpus.Design {
+func designs(t testing.TB) []corpus.Design {
 	t.Helper()
 	b, err := read(corpus.ManifestPath)
 	if err != nil {
@@ -45,17 +44,14 @@ func designs(t *testing.T) []corpus.Design {
 }
 
 // maxTime bounds the simulated time of every run in these tests. Every
-// corpus design but budget_hang ends before 3 us; budget_hang only ends
-// at the 1 ms default time budget, and its two traces of 200,000 clock
-// edges (the plain run's and the session's) took the test binary to
-// 900 MB. At 10 us it still ends at the time budget, and
-// TestReplayTrace still reaches maxStops before it does.
+// corpus design but budget_hang ends before 3 us; budget_hang ends at
+// its 10 us time budget, after TestReplayTrace has reached maxStops.
 const maxTime = 10 * config.Microsecond
 
 // options returns the run options of design d's main run at seed, with
 // at most maxTime of simulated time, and false when its analysis has
 // errors (the run does not simulate).
-func options(t *testing.T, d corpus.Design, seed uint64) (simrun.Options,
+func options(t testing.TB, d corpus.Design, seed uint64) (simrun.Options,
 	bool,
 ) {
 	t.Helper()
@@ -113,7 +109,7 @@ func stopText(s *simdbg.Stop) string {
 	return b.String()
 }
 
-func design(t *testing.T, name string) corpus.Design {
+func design(t testing.TB, name string) corpus.Design {
 	t.Helper()
 	for _, d := range designs(t) {
 		if d.Name == name {
@@ -370,18 +366,23 @@ type srcLine struct {
 	line int
 }
 
-// checkpoints checks the checkpoints of s, stopped at st: at most
-// simdbg.MaxCheckpoints, in run order, and none after the stop. A move
-// back drops the later ones, so every checkpoint is made from the one
-// before it and they share the trace they recorded (#68); a later one
-// left in place held its own copy of the trace up to it.
+// checkpoints checks the checkpoints of s, stopped at st: one after
+// every simdbg.Interval cycles the run has executed, from the start
+// on, as they all fit the default budget (#74). A move back keeps the
+// later ones: they hold no trace, only the run itself does.
 func checkpoints(t *testing.T, s *simdbg.Session, st *simdbg.Stop) {
 	t.Helper()
-	cs := s.CheckpointEvents()
-	if len(cs) == 0 || len(cs) > simdbg.MaxCheckpoints ||
-		!slices.IsSorted(cs) || cs[len(cs)-1] >= st.Event {
-		t.Fatalf("at statement %d: checkpoints after %v statements",
-			st.Event, cs)
+	cs, size := s.CheckpointCycles()
+	for i, c := range cs {
+		if c != int64(i)*simdbg.Interval {
+			t.Fatalf("at statement %d: checkpoints after cycles %v",
+				st.Event, cs)
+		}
+	}
+	if n := s.Cycles()/simdbg.Interval + 1; int64(len(cs)) != n &&
+		int64(len(cs)) != n-1 || size > simdbg.DefaultBudget {
+		t.Fatalf("at statement %d, cycle %d: %d checkpoints of %d "+
+			"bytes", st.Event, s.Cycles(), len(cs), size)
 	}
 }
 
@@ -410,7 +411,7 @@ func TestCancel(t *testing.T) {
 
 // inline returns the run options of testbench tb of the design src,
 // analyzed alone as tb.vhd with the default configuration.
-func inline(t *testing.T, src, tb string) simrun.Options {
+func inline(t testing.TB, src, tb string) simrun.Options {
 	t.Helper()
 	cfg := config.Defaults()
 	res := sema.Analyze(sema.Input{Files: []sema.Source{{Path: "tb.vhd",

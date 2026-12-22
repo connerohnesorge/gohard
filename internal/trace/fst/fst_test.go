@@ -375,11 +375,7 @@ func expected(t *trace.Trace) []vchange {
 				if v.sig != c.Signal {
 					continue
 				}
-				x := c.Value
-				if v.elem >= 0 {
-					x = x.Elems[v.elem]
-				}
-				val := string(v.enc(x))
+				val := string(v.value(c.Value))
 				if set[i] && val == last[i] {
 					continue
 				}
@@ -714,5 +710,58 @@ func TestBlockPolicyPinned(t *testing.T) {
 	}
 	if n, a, b, ok := trace.FirstDiff(want, []byte(got.String())); ok {
 		t.Fatalf("%s line %d: want %q, got %q", path, n, a, b)
+	}
+}
+
+// TestSourceFixtures (#73): the formal, hardware and netlist-sim
+// fixtures export; a gap of a capture is x, or "?" where the variable
+// has no such value.
+func TestSourceFixtures(t *testing.T) {
+	files := map[string]*file{}
+	for _, n := range []string{"formal", "hardware", "netlist-sim"} {
+		data, err := os.ReadFile("../testdata/" + n + ".trace")
+		if err != nil {
+			t.Fatal(err)
+		}
+		tr, err := trace.Decode(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, block := range []int{0, 1} {
+			files[n] = check(t, tr, block)
+		}
+	}
+	f := files["hardware"]
+	at := func(name string, time uint64) string {
+		h, val := 0, "none"
+		for _, x := range f.hier {
+			if x.kind != "var" {
+				continue
+			}
+			h++
+			if x.name != name {
+				continue
+			}
+			for _, c := range f.vc {
+				if c.handle == h && c.time == time {
+					val = c.val
+				}
+			}
+		}
+		return val
+	}
+	for _, c := range []struct {
+		name string
+		time uint64
+		want string
+	}{{"addr[3:0]", 0, "xxxx"}, {"addr[3:0]", 100000000, "0101"},
+		{"addr[3:0]", 140000000, "xxxx"},
+		{"addr[3:0]", 240000000, "0101"},
+		{"count", 140000000, "xxxxxxxx"},
+		{"rx", 163000000, "x"}} {
+		if got := at(c.name, c.time); got != c.want {
+			t.Errorf("%s at %d is %q, want %q", c.name, c.time, got,
+				c.want)
+		}
 	}
 }

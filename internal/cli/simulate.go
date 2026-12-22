@@ -1,10 +1,10 @@
 package cli
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"io/fs"
+	"iter"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -18,6 +18,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/repro"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
+	"github.com/connerohnesorge/gohard/v2/internal/sim"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 	"github.com/connerohnesorge/gohard/v2/internal/workspace"
@@ -156,6 +157,13 @@ type simInput struct {
 	// context are the sources names resolve in besides files.
 	context []workspace.Source
 	repro   reproRun
+	// replay is the trace of --replay.
+	replay replayInput
+}
+
+// traceName is the trace file of the run h records.
+func traceName(h *repro.Header) string {
+	return strings.TrimSuffix(h.FileName(), ".repro.json") + trace.Ext
 }
 
 // seedFor returns the run's seed: the repro's, else --seed (random
@@ -184,6 +192,10 @@ func testbenches(inv *Invocation, in simInput) ([]string,
 	[]diag.Diagnostic,
 ) {
 	cands := simrun.Candidates(in.res, in.cfg.Simulation)
+	if in.replay.src != nil {
+		tb, ds := replayTop(inv, in, in.replay)
+		return []string{tb}, ds
+	}
 	want := ""
 	switch {
 	case in.repro.header != nil:
@@ -221,8 +233,16 @@ func simulate(inv *Invocation, r *diag.Report, in simInput) {
 	if !ok {
 		return // --seed was already reported as cli/usage
 	}
+	var ds []diag.Diagnostic
+	if in.replay, ds = loadReplay(inv, in); len(ds) > 0 {
+		r.Diagnostics = append(r.Diagnostics, ds...)
+		return
+	}
 	tbs, ds := testbenches(inv, in)
 	r.Diagnostics = append(r.Diagnostics, ds...)
+	if len(ds) > 0 {
+		return
+	}
 	world := realEnv(inv, in)
 	world.ToolVersion, world.Root, world.FS = Version, in.root,
 		inv.Env.FS
@@ -235,18 +255,39 @@ func simulate(inv *Invocation, r *diag.Report, in simInput) {
 		opts := simrun.Options{Result: in.res,
 			Sim: in.cfg.Simulation, Testbench: tb, Seed: seed, Env: w,
 			Cancelled: func() bool { return inv.Ctx.Err() != nil },
-			Coverage:  cover}
+			Coverage:  cover, Replay: in.replay.src,
+			Generics: in.replay.generics, Forces: forces(h)}
+		name := traceName(&h)
+		if p := in.replay.rec; p != nil && sameFile(inv,
+			filepath.Join(in.root, filepath.FromSlash(p.Trace.Path)),
+			filepath.Join(in.root, filepath.FromSlash(name))) {
+			r.Diagnostics = append(r.Diagnostics, diag.New(
+				diag.SimReplayInvalid, name, "the trace of the new run "+
+					"would replace it; copy it to another name"))
+			return
+		}
+		file := trace.NewFileWriter(inv.Env.FS, filepath.Join(in.root,
+			filepath.FromSlash(name)),
+			trace.StreamOptions{DumpScope: opts.Sim.DumpScope})
+		opts.Stream = file.StreamWriter
 		out := simrun.Run(opts)
+		if out.Replay != nil && len(out.Replay.Driven()) == 0 {
+			out.Diagnostics = append(out.Diagnostics, diag.New(
+				diag.SimReplayInvalid, in.replay.src.Name, tb+" has no "+
+					"input to drive; name the entity to replay it into "+
+					"with --tb"))
+		}
 		h.Inputs = repro.InputFiles(out.Inputs)
 		h.Listings = repro.InputFiles(out.Listings)
 		run := testbenchRun(out)
 		if !hasTool(out.Diagnostics) {
 			run.Diagnostics = append(run.Diagnostics,
 				races(inv, opts, out)...)
-			wds := writeRun(inv, in, out, w.RunDir, h, herr)
+			wds := writeRun(inv, in, out, file, w.RunDir, h,
+				herr)
 			run.Diagnostics = append(run.Diagnostics, wds...)
 			if len(wds) == 0 {
-				run.Repro = repro.FileName(out.Testbench, out.Seed)
+				run.Repro = h.FileName()
 				if out.Coverage != nil {
 					covs = append(covs, *out.Coverage)
 				}
@@ -258,6 +299,7 @@ func simulate(inv *Invocation, r *diag.Report, in simInput) {
 					in.root, run.Repro)))
 			}
 		}
+		file.Abort() // after a Commit it does nothing
 		r.Diagnostics = append(r.Diagnostics, run.Diagnostics...)
 		r.Testbenches = append(r.Testbenches, run)
 		if inv.simRuns != nil {
@@ -313,8 +355,8 @@ func testbenchRun(out simrun.Outcome) diag.Testbench {
 	if out.Status.Done() {
 		run.Status = out.Status.String()
 	}
-	if out.Trace != nil {
-		run.End = config.Time(out.Trace.Header.End).String()
+	if out.Recorded {
+		run.End = config.Time(out.End).String()
 	}
 	return run
 }
@@ -326,18 +368,18 @@ func testbenchRun(out simrun.Outcome) diag.Testbench {
 func races(inv *Invocation, o simrun.Options,
 	out simrun.Outcome,
 ) []diag.Diagnostic {
-	if out.Seed == 0 || out.Trace == nil || inv.Ctx.Err() != nil {
+	if inv.Ctx.Err() != nil {
 		return nil
 	}
-	return simrun.Races(o, []uint64{0, out.Seed})
+	return simrun.StreamRaces(o, out)
 }
 
-// writeRun writes the trace (diffed against the recorded one under a
+// writeRun commits the trace of file (diffed against the recorded one under a
 // version-mismatched --repro), the files the design wrote (below the
 // run directory runDir, #18), the coverage under --coverage (#62) and
 // the repro file h of one run; herr is the error of building h.
 func writeRun(inv *Invocation, in simInput, out simrun.Outcome,
-	runDir string, h repro.Header, herr error,
+	file *trace.FileWriter, runDir string, h repro.Header, herr error,
 ) []diag.Diagnostic {
 	fsys := inv.Env.FS
 	failed := func(name string, err error) []diag.Diagnostic {
@@ -347,23 +389,26 @@ func writeRun(inv *Invocation, in simInput, out simrun.Outcome,
 	if ds := flushRun(inv, in.root, runDir, out); ds != nil {
 		return ds
 	}
-	if out.Trace != nil {
-		name := trace.FileName(out.Testbench, out.Seed)
+	if err := file.Err(); err != nil {
+		// A chunk could not be stored, which stopped the run.
+		return failed(traceName(&h), err)
+	}
+	if out.Recorded {
+		name := traceName(&h)
 		abs := filepath.Join(in.root, filepath.FromSlash(name))
-		var old []byte
 		if in.repro.mismatch {
-			old, _ = fsys.ReadFile(abs)
+			// Before Commit, which removes the chunks of the old one.
+			if err := diffTraces(inv, name, abs, file); err != nil {
+				return failed(name, err)
+			}
 		}
-		data := trace.Encode(out.Trace)
-		if in.repro.mismatch {
-			diffTraces(inv, name, old, data)
-		}
-		if err := trace.WriteFile(fsys, abs, data); err != nil {
+		if err := file.Commit(); err != nil {
 			return failed(name, err)
 		}
 	}
 	if out.Coverage != nil {
-		name := coverage.FileName(out.Testbench, out.Seed)
+		name := repro.ForkName(coverage.FileName(out.Testbench,
+			out.Seed), h.Fork)
 		abs := filepath.Join(in.root, filepath.FromSlash(name))
 		if err := trace.WriteFile(fsys, abs,
 			coverage.Encode(*out.Coverage)); err != nil {
@@ -371,10 +416,10 @@ func writeRun(inv *Invocation, in simInput, out simrun.Outcome,
 		}
 	}
 	if herr != nil {
-		return failed(repro.FileName(out.Testbench, out.Seed), herr)
+		return failed(h.FileName(), herr)
 	}
 	if _, err := repro.Write(fsys, in.root, h); err != nil {
-		return failed(repro.FileName(out.Testbench, out.Seed), err)
+		return failed(h.FileName(), err)
 	}
 	return nil
 }
@@ -446,11 +491,14 @@ func header(inv *Invocation, in simInput, tb string, seed uint64,
 		Go: b.Go, Standard: in.cfg.Standard,
 		Testbench: strings.ToLower(tb), Seed: seed,
 		Defines: map[string]string{}, Models: map[string]string{},
-		Env: repro.NewEnv(s.Env, real)}
+		Env: repro.NewEnv(s.Env, real), Replay: in.replay.rec}
 	if r := in.repro.header; r != nil && r.Env != nil {
 		// A file recorded before #138 has the values of its variables.
 		// They stay in it, so it can be replayed again.
 		h.Env = r.Env
+	}
+	if r := in.repro.header; r != nil {
+		h.Fork, h.Forces = r.Fork, r.Forces
 	}
 	h.Budgets.Time, h.Budgets.Delta, h.Budgets.Step = simrun.Budgets(s)
 	for _, d := range in.cfg.Defines {
@@ -479,33 +527,79 @@ func header(inv *Invocation, in simInput, tb string, seed uint64,
 	return h, err
 }
 
-// diffTraces logs how the new trace differs from the recorded one: the
-// first differing line of their canonical text, or that they match.
-func diffTraces(inv *Invocation, name string, old, cur []byte) {
-	if old == nil {
-		inv.Logf("%s: no recorded trace to compare", name)
-		return
+// forces are the forces of the run h records, for simrun. Validate
+// has checked their times.
+func forces(h repro.Header) []simrun.Force {
+	var out []simrun.Force
+	for _, f := range h.Forces {
+		at, _ := config.ParseTime(f.Time)
+		out = append(out, simrun.Force{At: sim.Time(at), Delta: f.Delta,
+			Signal: f.Signal, Value: f.Value})
 	}
-	if bytes.Equal(old, cur) {
-		inv.Logf("%s: trace matches the recorded run", name)
-		return
-	}
-	a := strings.Split(string(old), "\n")
-	b := strings.Split(string(cur), "\n")
-	i := 0
-	for i < len(a) && i < len(b) && a[i] == b[i] {
-		i++
-	}
-	at := func(s []string) string {
-		if i < len(s) {
-			return strconv.Quote(s[i])
+	return out
+}
+
+// diffTraces logs how the new trace differs from the recorded one in
+// the file abs: the first differing line of their canonical text, or
+// that they match. A trace of before #73 has no process source
+// references, so those are then left out of the comparison.
+func diffTraces(inv *Invocation, name, abs string,
+	file *trace.FileWriter,
+) error {
+	old, err := trace.Open(inv.Env.FS, abs)
+	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			inv.Logf("%s: %s", name, errReason(err))
 		}
-		return "end of trace"
+		inv.Logf("%s: no recorded trace to compare", name)
+		return nil
 	}
-	inv.Logf("%s: trace differs from the recorded run at line %d", name,
-		i+1)
-	inv.Logf("-%s", at(a))
-	inv.Logf("+%s", at(b))
+	cur, err := file.Reader()
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(old.Decls().Processes,
+		func(p trace.Process) bool { return p.Src != "" }) {
+		cur = cur.WithoutSrc()
+	}
+	if old.Root() == cur.Root() {
+		inv.Logf("%s: trace matches the recorded run", name)
+		return nil
+	}
+	nextA, stopA := iter.Pull2(old.Lines())
+	defer stopA()
+	nextB, stopB := iter.Pull2(cur.Lines())
+	defer stopB()
+	for n := 1; ; n++ {
+		a, errA, okA := nextA()
+		b, errB, okB := nextB()
+		if errB != nil {
+			return errB
+		}
+		if errA != nil { // no reason not to store the new one
+			inv.Logf("%s: the recorded trace is damaged: %s", name,
+				errReason(errA))
+			return nil
+		}
+		if !okA && !okB {
+			inv.Logf("%s: trace matches the recorded run", name)
+			return nil
+		}
+		if okA && okB && a == b {
+			continue
+		}
+		at := func(s string, ok bool) string {
+			if ok {
+				return strconv.Quote(s)
+			}
+			return "end of trace"
+		}
+		inv.Logf("%s: trace differs from the recorded run at line %d",
+			name, n)
+		inv.Logf("-%s", at(a, okA))
+		inv.Logf("+%s", at(b, okB))
+		return nil
+	}
 }
 
 // findCandidate matches name case-insensitively; a library prefix

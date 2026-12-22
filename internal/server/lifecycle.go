@@ -27,6 +27,9 @@ type initializeParams struct {
 		} `json:"general"`
 		Window struct {
 			WorkDoneProgress bool `json:"workDoneProgress"`
+			ShowDocument     struct {
+				Support bool `json:"support"`
+			} `json:"showDocument"`
 		} `json:"window"`
 		TextDocument struct {
 			PublishDiagnostics struct {
@@ -118,6 +121,7 @@ func (s *State) initialize(o *out, m call) {
 	}
 	s.enc = Negotiate(p.Capabilities.General.PositionEncodings)
 	s.progressOK = p.Capabilities.Window.WorkDoneProgress
+	s.showDocument = p.Capabilities.Window.ShowDocument.Support
 	s.lensRefresh = p.Capabilities.Workspace.CodeLens.RefreshSupport
 	s.hintRefresh = p.Capabilities.Workspace.InlayHint.RefreshSupport
 	s.relatedOK = p.Capabilities.TextDocument.PublishDiagnostics.
@@ -185,7 +189,7 @@ func (s *State) configLoaded(o *out, l config.Loaded) {
 	s.root = l.Root
 	s.publishConfig(o, l)
 	s.merge(o)
-	o.do(LoadWorkspace{Root: l.Root})
+	o.do(s.loadWorkspace())
 }
 
 func (s *State) workspaceLoaded(o *out, w WorkspaceLoaded) {
@@ -251,6 +255,11 @@ func (s *State) setEditor(o *out, raw json.RawMessage) {
 		s.merge(o)
 		if s.loaded {
 			s.newSnapshot(o)
+			if !slices.Equal(s.constraints, constraintPaths(s.root,
+				s.cfg)) {
+				s.rereading = true
+				o.do(s.loadWorkspace())
+			}
 		}
 	}
 }
@@ -317,10 +326,11 @@ func (s *State) publishConfig(o *out, l config.Loaded) {
 		}
 		ds = append(ds, s.toLSPDiagnostic(x, d))
 	}
-	if len(ds) == 0 && !s.cfgDiags {
+	had := len(s.cfgDiags) > 0
+	s.cfgDiags = ds
+	if len(ds) == 0 && !had {
 		return
 	}
-	s.cfgDiags = len(ds) > 0
 	s.publish(o, uri, nil, ds)
 }
 

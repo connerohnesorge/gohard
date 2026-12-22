@@ -66,10 +66,10 @@ func simWorld(t *testing.T, src, top, std string, seed uint64) worldRun {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The kernel runs clones of the codes: their shared world is the
-	// copy the cloning pass made.
-	if res.w != nil && res.w.copy != nil {
-		res.w = res.w.copy
+	// The kernel runs clones of the codes, which share a copy of the
+	// world the codes were built with.
+	if w := worldOf(k, len(d.Model.Processes)); w != nil {
+		res.w = w
 	}
 	k.RunAll(64, nil)
 	if err := k.Err(); err != nil {
@@ -77,6 +77,17 @@ func simWorld(t *testing.T, src, top, std string, seed uint64) worldRun {
 	}
 	res.d, res.k, res.diags = d, k, k.Diagnostics()
 	return res
+}
+
+// worldOf returns the world of the codes the kernel k runs, nil when
+// the interpreter runs none of its n processes.
+func worldOf(k *sim.Kernel, n int) *world {
+	for p := range n {
+		if c, ok := k.ProcessCode(p).(*code); ok {
+			return c.m.w
+		}
+	}
+	return nil
 }
 
 func (r worldRun) clean(t *testing.T) {

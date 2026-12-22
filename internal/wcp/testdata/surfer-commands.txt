@@ -1,0 +1,61 @@
+# Recorded from Surfer 0.7.0 (nixpkgs, Linux, X11) over its WCP socket.
+# Every command gohard can encode, their errors, and a command Surfer does not know.
+> {"type":"greeting","version":"0","commands":["waveforms_loaded","goto_declaration","add_drivers","add_loads"]}
+< {"type":"greeting","version":"0","commands":["add_variables","set_viewport_to","cursor_set","reload","add_scope","add_items","get_item_list","set_item_color","get_item_info","clear_item","focus_item","clear","load","zoom_to_fit","add_markers","set_viewport_range_to"]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.din"]}
+< {"type":"error","error":"add_variables","arguments":[],"message":"Can't add signals. No waveform loaded"}
+> {"type":"command","command":"add_markers","markers":[{"time":1,"name":"x","move_focus":false}]}
+< {"type":"error","error":"add_markers","arguments":[],"message":"No waveform loaded"}
+> {"type":"command","command":"load","source":"/nonexistent.fst"}
+< {"type":"response","command":"ack"}
+> {"type":"command","command":"load","source":"/work/a.fst"}
+< {"type":"response","command":"ack"}
+< {"type":"event","event":"waveforms_loaded","source":"/work/a.fst"}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.din"]}
+< {"type":"response","command":"add_variables","ids":[1]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.dut.lanes(1).u.a"]}
+< {"type":"response","command":"add_variables","ids":[2]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.nope"]}
+< {"type":"response","command":"add_variables","ids":[]}
+> {"type":"command","command":"add_scope","scope":"hier_generate_tb.dut","recursive":false}
+< {"type":"response","command":"add_scope","ids":[3,4,5]}
+> {"type":"command","command":"add_items","items":["hier_generate_tb.dut.dout","hier_generate_tb.dut"],"recursive":false}
+< {"type":"response","command":"add_items","ids":[6,7,8,9]}
+> {"type":"command","command":"add_markers","markers":[{"time":10000000,"name":"error: x","move_focus":false}]}
+< {"type":"response","command":"add_markers","ids":[10]}
+> {"type":"command","command":"get_item_list"}
+< {"type":"response","command":"get_item_list","ids":[1,2,3,4,5,6,7,8,9,10]}
+> {"type":"command","command":"get_item_info","ids":[1,2]}
+< {"type":"response","command":"get_item_info","results":[{"name":"hier_generate_tb.din [13:0]","type":"Variable","id":1},{"name":"a [2:0]","type":"Variable","id":2}]}
+> {"type":"command","command":"get_item_info","ids":[999]}
+< {"type":"error","error":"get_item_info","arguments":[],"message":"No item with id DisplayedItemRef(999)"}
+> {"type":"command","command":"set_cursor","timestamp":25000000}
+< {"type":"response","command":"ack"}
+> {"type":"command","command":"set_viewport_to","timestamp":20000000}
+< {"type":"response","command":"ack"}
+> {"type":"command","command":"set_viewport_range","start":0,"end":50000000}
+< {"type":"response","command":"ack"}
+> {"type":"command","command":"zoom_to_fit","viewport_idx":0}
+< {"type":"response","command":"ack"}
+> {"type":"command","command":"focus_item","id":1}
+< {"type":"response","command":"ack"}
+> {"type":"command","command":"focus_item","id":77}
+< {"type":"error","error":"focus_item","arguments":[],"message":"No item with ID DisplayedItemRef(77)"}
+> {"type":"command","command":"set_item_color","id":1,"color":"Yellow"}
+< {"type":"response","command":"ack"}
+> {"type":"command","command":"reload"}
+< {"type":"response","command":"ack"}
+< {"type":"event","event":"waveforms_loaded","source":"/work/a.fst"}
+> {"type":"command","command":"get_item_list"}
+< {"type":"response","command":"get_item_list","ids":[1,2,3,4,5,6,7,8,9,10]}
+> {"type":"command","command":"remove_items","ids":[3,999]}
+< {"type":"response","command":"ack"}
+> {"type":"command","command":"clear"}
+< {"type":"response","command":"ack"}
+> {"type":"command","command":"get_item_list"}
+< {"type":"response","command":"get_item_list","ids":[]}
+> {"type":"command","command":"load","source":"/work/a.fst"}
+< {"type":"response","command":"ack"}
+< {"type":"event","event":"waveforms_loaded","source":"/work/a.fst"}
+> {"type":"command","command":"bogus"}
+< EOF

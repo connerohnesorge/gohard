@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench psl_comments_tb
 end 100000000
 type integer integer 0 2147483647
@@ -14,15 +14,15 @@ signal psl_comments_tb.dut.b std_logic out
 signal psl_comments_tb.dut.bi std_logic signal
 signal psl_comments_tb.dut.clk std_logic in
 signal psl_comments_tb.dut.n integer signal
-process 1 psl_comments_tb._p0
-process 2 psl_comments_tb.dut._p0
-process 3 psl_comments_tb.dut._p1
-process 4 psl_comments_tb.dut._p2
-process 5 psl_comments_tb.dut._p3
-process 6 psl_comments_tb.dut.a_then_b
-process 7 psl_comments_tb.dut.b_follows_a
-process 8 psl_comments_tb.dut.count
-process 9 psl_comments_tb.stopper
+process 1 psl_comments_tb._p0 src psl_comments_tb.vhd:16.3-16.29
+process 2 psl_comments_tb.dut._p0 src psl_comments.vhd:33.3-33.42
+process 3 psl_comments_tb.dut._p1 src psl_comments.vhd:34.3-34.42
+process 4 psl_comments_tb.dut._p2 src psl_comments.vhd:35.3-35.12
+process 5 psl_comments_tb.dut._p3 src psl_comments.vhd:36.3-36.12
+process 6 psl_comments_tb.dut.a_then_b src psl_comments.vhd:42.10-42.66
+process 7 psl_comments_tb.dut.b_follows_a src psl_comments.vhd:40.10-40.66
+process 8 psl_comments_tb.dut.count src psl_comments.vhd:26.3-31.21
+process 9 psl_comments_tb.stopper src psl_comments_tb.vhd:21.3-25.23
 0 0 psl_comments_tb.a U -
 0 0 psl_comments_tb.b U -
 0 0 psl_comments_tb.clk 0 -

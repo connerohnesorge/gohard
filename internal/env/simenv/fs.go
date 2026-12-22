@@ -42,8 +42,8 @@ type Rate uint16
 // Always is the rate of a fault that happens every time.
 const Always Rate = 1000
 
-// Faults are seeded fault rates (P6). Each opportunity draws from a
-// generator keyed by the seed, so the same seed and the same calls fail
+// Faults are seeded fault rates (P6) of the FS and Net doors. Each
+// opportunity draws from a generator keyed by the seed, so the same seed and the same calls fail
 // in the same places. A zero rate draws nothing, so turning one fault on
 // does not move the others.
 type Faults struct {
@@ -58,6 +58,15 @@ type Faults struct {
 	// Rename, Chmod and MkdirAll fail without a change; a streaming Write
 	// writes a prefix and fails.
 	WriteError Rate
+	// Refuse: Net.Dial fails although somebody listens.
+	Refuse Rate
+	// Drop: the connection is cut off at a Send, with any part of what
+	// had arrived.
+	Drop Rate
+	// Stall: the peer takes a Send and never answers again.
+	Stall Rate
+	// Split: Recv returns only a prefix of what has arrived.
+	Split Rate
 }
 
 // Op names a file operation for scripted faults.

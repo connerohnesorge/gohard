@@ -1,0 +1,597 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "gohard",
+          "version": "0.0.0-dev",
+          "informationUri": "https://github.com/connerohnesorge/gohard",
+          "rules": [
+            {
+              "id": "constraint/bad-io-standard",
+              "shortDescription": {
+                "text": "an I/O attribute has a value the part does not take"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "constraint/clock-not-clock",
+              "shortDescription": {
+                "text": "a clock constraint is on a port no process uses as a clock"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "constraint/duplicate-pin",
+              "shortDescription": {
+                "text": "two ports are placed on one package pin"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "constraint/duplicate-port",
+              "shortDescription": {
+                "text": "a port is placed more than once"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "constraint/ignored",
+              "shortDescription": {
+                "text": "a constraint has no effect"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "constraint/index-out-of-range",
+              "shortDescription": {
+                "text": "a constraint selects a bit the port does not have"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "constraint/port-case",
+              "shortDescription": {
+                "text": "a constraint names a port in another letter case"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "constraint/syntax",
+              "shortDescription": {
+                "text": "a constraint file does not parse"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "constraint/unconstrained-port",
+              "shortDescription": {
+                "text": "a port of the top entity has no pin"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "constraint/unknown-pin",
+              "shortDescription": {
+                "text": "the package has no such pin"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "constraint/unknown-port",
+              "shortDescription": {
+                "text": "a constraint names no port of the top entity"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "exitCode": 1
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "constraint/unknown-port",
+          "level": "note",
+          "message": {
+            "text": "blinky has no port btm; did you mean btn?"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "icebreaker.pcf"
+                },
+                "region": {
+                  "startLine": 3,
+                  "startColumn": 16,
+                  "endLine": 3,
+                  "endColumn": 19
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/port-case",
+          "level": "error",
+          "message": {
+            "text": "LED[1] is not matched, because constraint names are case sensitive; the port is led[1]"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "icebreaker.pcf"
+                },
+                "region": {
+                  "startLine": 5,
+                  "startColumn": 8,
+                  "endLine": 5,
+                  "endColumn": 14
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 0,
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "rtl/blinky.vhd"
+                },
+                "region": {
+                  "startLine": 8,
+                  "startColumn": 5,
+                  "endLine": 8,
+                  "endColumn": 8
+                }
+              },
+              "message": {
+                "text": "port led is declared here"
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/index-out-of-range",
+          "level": "warning",
+          "message": {
+            "text": "led[3] is outside led[2] to led[0], the bits of the port"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "icebreaker.pcf"
+                },
+                "region": {
+                  "startLine": 6,
+                  "startColumn": 8,
+                  "endLine": 6,
+                  "endColumn": 14
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 0,
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "rtl/blinky.vhd"
+                },
+                "region": {
+                  "startLine": 8,
+                  "startColumn": 5,
+                  "endLine": 8,
+                  "endColumn": 8
+                }
+              },
+              "message": {
+                "text": "port led is declared here"
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/unknown-pin",
+          "level": "error",
+          "message": {
+            "text": "iCE40UP5K-SG48 has no user pin 100"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "icebreaker.pcf"
+                },
+                "region": {
+                  "startLine": 7,
+                  "startColumn": 15,
+                  "endLine": 7,
+                  "endColumn": 18
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/syntax",
+          "level": "error",
+          "message": {
+            "text": "PCF: -pullup takes yes or no, not maybe"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "icebreaker.pcf"
+                },
+                "region": {
+                  "startLine": 8,
+                  "startColumn": 16,
+                  "endLine": 8,
+                  "endColumn": 21
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/unknown-port",
+          "level": "warning",
+          "message": {
+            "text": "blinky has no port uart"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "icebreaker.pcf"
+                },
+                "region": {
+                  "startLine": 8,
+                  "startColumn": 22,
+                  "endLine": 8,
+                  "endColumn": 26
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/clock-not-clock",
+          "level": "warning",
+          "message": {
+            "text": "btn has a clock constraint, but blinky never uses it as a clock"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "icebreaker.pcf"
+                },
+                "region": {
+                  "startLine": 9,
+                  "startColumn": 15,
+                  "endLine": 9,
+                  "endColumn": 18
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/unconstrained-port",
+          "level": "error",
+          "message": {
+            "text": "btn has no pin in target icebreaker"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "rtl/blinky.vhd"
+                },
+                "region": {
+                  "startLine": 7,
+                  "startColumn": 5,
+                  "endLine": 7,
+                  "endColumn": 8
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/unconstrained-port",
+          "level": "error",
+          "message": {
+            "text": "led[2,0] has no pin in target tang"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "rtl/blinky.vhd"
+                },
+                "region": {
+                  "startLine": 8,
+                  "startColumn": 5,
+                  "endLine": 8,
+                  "endColumn": 8
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/duplicate-pin",
+          "level": "error",
+          "message": {
+            "text": "pin 52 is given to btn and to clk"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tang.cst"
+                },
+                "region": {
+                  "startLine": 2,
+                  "startColumn": 14,
+                  "endLine": 2,
+                  "endColumn": 16
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 0,
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tang.cst"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1,
+                  "endLine": 1,
+                  "endColumn": 17
+                }
+              },
+              "message": {
+                "text": "the other port is placed here"
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/ignored",
+          "level": "warning",
+          "message": {
+            "text": "ignored: nextpnr-himbaechel skips this IO_LOC, which does not start its line"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tang.cst"
+                },
+                "region": {
+                  "startLine": 3,
+                  "startColumn": 2,
+                  "endLine": 3,
+                  "endColumn": 21
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/bad-io-standard",
+          "level": "error",
+          "message": {
+            "text": "IO_TYPE=LVCMOS99 is not valid here: it is none of the I/O standards of the family"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tang.cst"
+                },
+                "region": {
+                  "startLine": 5,
+                  "startColumn": 26,
+                  "endLine": 5,
+                  "endColumn": 34
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/duplicate-port",
+          "level": "warning",
+          "message": {
+            "text": "led[2] is placed more than once"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "ulx3s.lpf"
+                },
+                "region": {
+                  "startLine": 6,
+                  "startColumn": 14,
+                  "endLine": 6,
+                  "endColumn": 20
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 0,
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "ulx3s.lpf"
+                },
+                "region": {
+                  "startLine": 5,
+                  "startColumn": 1,
+                  "endLine": 5,
+                  "endColumn": 32
+                }
+              },
+              "message": {
+                "text": "placed here first"
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/bad-io-standard",
+          "level": "error",
+          "message": {
+            "text": "DRIVE=5 is not valid here: it is 4, 8, 12 or 16"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "ulx3s.lpf"
+                },
+                "region": {
+                  "startLine": 7,
+                  "startColumn": 44,
+                  "endLine": 7,
+                  "endColumn": 45
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/ignored",
+          "level": "warning",
+          "message": {
+            "text": "ignored: nextpnr-ecp5 knows no IOBUF attribute SLEW"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "ulx3s.lpf"
+                },
+                "region": {
+                  "startLine": 7,
+                  "startColumn": 46,
+                  "endLine": 7,
+                  "endColumn": 50
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/syntax",
+          "level": "error",
+          "message": {
+            "text": "LPF: expected FREQUENCY PORT \"NAME\" NUMBER MHZ;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "ulx3s.lpf"
+                },
+                "region": {
+                  "startLine": 8,
+                  "startColumn": 1,
+                  "endLine": 8,
+                  "endColumn": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/syntax",
+          "level": "error",
+          "message": {
+            "text": "SDC: nextpnr does not read set_clocks_somehow"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "ulx3s.sdc"
+                },
+                "region": {
+                  "startLine": 2,
+                  "startColumn": 1,
+                  "endLine": 2,
+                  "endColumn": 19
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "constraint/clock-not-clock",
+          "level": "warning",
+          "message": {
+            "text": "btn has a clock constraint, but blinky never uses it as a clock"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "ulx3s.sdc"
+                },
+                "region": {
+                  "startLine": 3,
+                  "startColumn": 36,
+                  "endLine": 3,
+                  "endColumn": 39
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "columnKind": "utf16CodeUnits"
+    }
+  ]
+}

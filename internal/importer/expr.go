@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"github.com/connerohnesorge/gohard/v2/internal/tcl"
 	"strconv"
 	"strings"
 )
@@ -438,33 +439,15 @@ func tclBool(s string) (bool, bool) {
 	return false, false
 }
 
-// tclList splits s into the elements of a Tcl list: words separated by
-// white space, {braced} or "quoted" when they hold some. A list that
-// holds ';', '$' or '[' is not read.
+// tclList splits s into the elements of a Tcl list.
 func tclList(s string) ([]string, bool) {
-	if strings.ContainsAny(s, ";$[") {
+	ws, ok := tcl.List([]byte(s))
+	if !ok {
 		return nil, false
 	}
-	sc := &tclScanner{src: []byte(s)}
 	var out []string
-	for {
-		for !sc.atEOF() {
-			if n := sc.continuation(); n > 0 {
-				sc.pos += n
-				continue
-			}
-			if !isSpace(sc.peek()) && !isEnd(sc.peek()) {
-				break
-			}
-			sc.pos++
-		}
-		if sc.atEOF() {
-			return out, true
-		}
-		w, ok := sc.word()
-		if !ok {
-			return nil, false
-		}
+	for _, w := range ws {
 		out = append(out, w.Text)
 	}
+	return out, true
 }

@@ -131,8 +131,11 @@ func (s *State) begin(o *out, m call, id uint64) {
 	if m.method == "workspace/executeCommand" {
 		if r, j, ok := s.simCommand(p.Command, p.Arguments); ok {
 			run, job = r, j
+		} else if r, j, ok := s.waveCommand(p.Command, p.Arguments); ok {
+			run, job = r, j
 		}
 	}
+	run = s.decorateWave(m.method, q, p, run)
 	run = s.decorate(m.method, q, run)
 	s.startWork(work{id: id, isReq: true, reqID: m.id, method: m.method,
 		run: run, token: p.WorkDoneToken, sim: job})

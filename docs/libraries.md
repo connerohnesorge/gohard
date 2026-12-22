@@ -683,11 +683,16 @@ It reads only these parts of each format and never runs anything:
   newest standard any file names, and leaves the key out when that is
   2008 (the default) or no file names one. Files of an older standard
   get one `import/standard` hint per standard.
+* A `.qsf` with `DEVICE` and `TOP_LEVEL_ENTITY`, and a `.xpr` with a
+  `Part` and a top module, also give an entry of
+  [`targets`](constraints.md): the part, the top and the constraint
+  files (the `.qsf` itself when it places pins, `SDC_FILE`, the `.xdc`
+  files). Without both, the constraint files are left out.
 * Everything else is skipped with an `import/ignored` hint at its
   line: other `.do` commands (`vsim`, `run`, `vlog`, `do`, Tcl such as
   `if` or `set`), a `vlib`, `vmap` or `vcom` that uses Tcl
   substitution (`$var`, `[...]`), `vcom -f` argument files, `.qsf`
-  assignments of other files (`VERILOG_FILE`, `QIP_FILE`, `SDC_FILE`)
+  assignments of other files (`VERILOG_FILE`, `QIP_FILE`)
   and commands that are not assignments, `.xpr` files that are not
   VHDL, are disabled or use another path variable, `.core` files of
   another type (`xdc`, `SDC`, `tclSource`, `user`: one hint per file)

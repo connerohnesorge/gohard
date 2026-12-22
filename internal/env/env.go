@@ -1,7 +1,7 @@
 // Package env is the only door through which the outside world reaches
 // GoHard (P2, #29). One Env value carries every door: Clock, Rand, FS,
-// Transport, Executor, Getenv, the job runner and the in-delta process
-// order. Core packages take what they need from an Env and never call
+// Transport, Executor, Net, Getenv, the job runner and the in-delta
+// process order. Core packages take what they need from an Env and never call
 // time.Now, math/rand, os, net or os/exec themselves; detlint enforces
 // this in CI (#30).
 //
@@ -28,6 +28,7 @@ type Env struct {
 	FS        FS
 	Transport Transport
 	Executor  Executor
+	Net       Net
 	Getenv    Getenv
 	Jobs      Jobs
 	Order     Order
@@ -119,7 +120,8 @@ type Transport struct {
 }
 
 // Executor looks up and launches subprocesses: `gohard libs detect`
-// (#1) and the waveform viewer (#36).
+// (#1), the waveform viewer (#36) and the FPGA tools of `gohard impl`
+// (#84).
 type Executor interface {
 	// LookPath finds an executable on PATH like exec.LookPath.
 	LookPath(file string) (string, error)
@@ -137,7 +139,16 @@ type Command struct {
 	Args  []string // arguments, without the program name
 	Dir   string   // working directory; "" means Getwd
 	Stdin []byte   // standard input for Run
+	// Timeout, when positive, bounds a Run in wall time, the shell's
+	// guard around a program GoHard has no steps to count in (P7). Run
+	// kills a program that is still running then and returns
+	// ErrTimeout, with the output so far.
+	Timeout time.Duration
 }
+
+// ErrTimeout is what Executor.Run returns for a program that ran longer
+// than its Command.Timeout.
+var ErrTimeout = errors.New("timed out")
 
 // Result is the outcome of Executor.Run.
 type Result struct {

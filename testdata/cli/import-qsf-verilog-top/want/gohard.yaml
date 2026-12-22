@@ -1,0 +1,4 @@
+# Written by gohard import from p.qsf.
+libraries:
+  work:
+    - sub.vhd

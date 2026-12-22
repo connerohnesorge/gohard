@@ -76,6 +76,7 @@ var Projects = []Project{
 		// the kernel reports progress.
 		Name:      "sim",
 		Copies:    [][2]string{{"testdata/corpus/budget_hang", "."}},
+		Config:    "simulation:\n  time_budget: \"1 ms\"\n",
 		Target:    "budget_hang.vhd",
 		Testbench: "budget_hang_tb", TestbenchFile: "budget_hang_tb.vhd",
 		SimOnly: true,

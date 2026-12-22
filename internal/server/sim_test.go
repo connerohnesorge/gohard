@@ -13,6 +13,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/jsonrpc2"
 	"github.com/connerohnesorge/gohard/v2/internal/repro"
+	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
 
 // fakeSim is a Simulator whose runs take a fixed number of slices and
@@ -48,8 +49,9 @@ func (f fakeSim) Simulate(snap *Snapshot, tb string,
 		{Severity: diag.Warning, Code: diag.SimBudgetExceeded,
 			Message: "no path"},
 	}
-	res := SimResult{Ran: true, Run: ds, Trace: []byte("trace"),
-		Write: true, Report: NewSimReport(tb, &seed, "quiet", "1 ns",
+	res := SimResult{Ran: true, Run: ds, Write: true,
+		Trace: &trace.Files{Data: []byte("trace")},
+		Report: NewSimReport(tb, &seed, "quiet", "1 ns",
 			ds)}
 	var step func(n int) Task[SimResult]
 	step = func(n int) Task[SimResult] {
@@ -269,6 +271,7 @@ func TestSimLensLabels(t *testing.T) {
 		}
 	}
 	if w == nil || w.Trace != ".gohard/traces/tb-42.trace" ||
+		string(w.Files.Data) != "trace" ||
 		w.Header.Testbench != "tb" || w.Header.Seed != 42 ||
 		len(w.Header.Sources) != 1 ||
 		w.Header.Sources[0] != (repro.File{Path: "a.vhd",

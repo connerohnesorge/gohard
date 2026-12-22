@@ -1,8 +1,8 @@
-gohard-trace 1
+gohard-trace 2
 testbench tb
 end 0
 scope tb instance tb(sim)
-process 1 tb._p0
+process 1 tb._p0 src tb.vhd:23.3-32.15
 0 0 ! report note tb.vhd:15 p1 "../escape.txt: name_error"
 0 0 ! report note tb.vhd:15 p1 "sub/../../escape.txt: name_error"
 0 0 ! report note tb.vhd:15 p1 "/gohard-outside-root/abs.txt: name_error"

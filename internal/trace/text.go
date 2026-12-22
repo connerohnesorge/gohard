@@ -4,64 +4,101 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"iter"
 	"strconv"
 	"strings"
 )
 
-// Magic is the first line of the canonical text form.
-const Magic = "gohard-trace 1"
+// Magic is the first line of the canonical text form of a trace that
+// uses nothing beyond v1 (#36); Magic2 is that of a trace with a record
+// or a mark of #73.
+const (
+	Magic  = "gohard-trace 1"
+	Magic2 = "gohard-trace 2"
+)
+
+// unobserved is the text of NotObserved: no std_ulogic character,
+// literal or number.
+const unobserved = "~"
+
+// declVersion is the text version the header and declarations of t
+// need.
+func (t *Trace) declVersion() int {
+	h := &t.Header
+	if h.Source != Sim || len(h.Inputs) > 0 || h.Sampled() ||
+		h.Property != nil || len(t.Names) > 0 {
+		return 2
+	}
+	for i := range t.Processes {
+		if t.Processes[i].Src != "" {
+			return 2
+		}
+	}
+	return 1
+}
+
+// version is the text version t needs.
+func (t *Trace) version() int {
+	if t.declVersion() == 2 {
+		return 2
+	}
+	for i := range t.Changes {
+		if c := &t.Changes[i]; c.DontCare || !c.Value.Observed() {
+			return 2
+		}
+	}
+	return 1
+}
 
 // Encode returns the canonical text form of t (see the package
 // documentation for the grammar). t must be valid.
 func Encode(t *Trace) []byte {
-	var b bytes.Buffer
-	b.WriteString(Magic + "\n")
-	line(&b, "testbench", tok(t.Header.Testbench))
-	line(&b, "end", strconv.FormatUint(uint64(t.Header.End), 10))
-	if t.Header.NonReproducible {
-		line(&b, "reproducible", "no")
-	}
-	for i := range t.Types {
-		encodeType(&b, &t.Types[i])
-	}
-	for _, s := range t.Scopes {
-		f := []string{tok(s.Path), s.Kind.String()}
-		if s.Unit != "" {
-			f = append(f, tok(s.Unit))
+	b := t.appendDecls(nil, t.version())
+	for e := range t.entries() {
+		if e.IsEvent {
+			b = appendEvent(b, &e.Event)
+		} else {
+			b = t.appendChange(b, &e.Change)
 		}
-		line(&b, "scope", f...)
 	}
-	for i := range t.Signals {
-		s := &t.Signals[i]
-		f := []string{tok(s.Path), tok(s.Type), s.Dir.String()}
-		if t.SignalType(i).Kind == Array {
-			to := "to"
-			if s.Downto {
-				to = "downto"
+	return b
+}
+
+// Entry is one entry of a trace: a change or an event.
+type Entry struct {
+	IsEvent bool
+	Change  Change
+	Event   Event
+}
+
+// Pos returns the time and delta of e.
+func (e *Entry) Pos() (Time, uint32) {
+	if e.IsEvent {
+		return e.Event.Time, e.Event.Delta
+	}
+	return e.Change.Time, e.Change.Delta
+}
+
+// entries yields the changes and events of t in canonical order. The
+// entry is overwritten by the next one.
+func (t *Trace) entries() iter.Seq[*Entry] {
+	return func(yield func(*Entry) bool) {
+		var e Entry
+		ci, ei := 0, 0
+		for ci < len(t.Changes) || ei < len(t.Events) {
+			if ci < len(t.Changes) && (ei == len(t.Events) ||
+				!eventFirst(&t.Events[ei], &t.Changes[ci])) {
+				e = Entry{Change: t.Changes[ci]}
+				ci++
+			} else {
+				e = Entry{IsEvent: true, Event: t.Events[ei]}
+				ei++
 			}
-			f = append(f, itoa(s.Left), to, itoa(s.Right))
+			if !yield(&e) {
+				return
+			}
 		}
-		line(&b, "signal", f...)
 	}
-	for i, p := range t.Processes {
-		f := []string{strconv.Itoa(i + 1), tok(p.Path)}
-		if p.Modeled {
-			f = append(f, "modeled")
-		}
-		line(&b, "process", f...)
-	}
-	ci, ei := 0, 0
-	for ci < len(t.Changes) || ei < len(t.Events) {
-		if ci < len(t.Changes) && (ei == len(t.Events) ||
-			!eventFirst(&t.Events[ei], &t.Changes[ci])) {
-			encodeChange(&b, t, &t.Changes[ci])
-			ci++
-			continue
-		}
-		encodeEvent(&b, &t.Events[ei])
-		ei++
-	}
-	return b.Bytes()
 }
 
 // eventFirst reports whether e is written before c: entries go by
@@ -73,16 +110,122 @@ func eventFirst(e *Event, c *Change) bool {
 	return e.Delta < c.Delta
 }
 
-func line(b *bytes.Buffer, head string, f ...string) {
-	b.WriteString(head)
-	for _, s := range f {
-		b.WriteByte(' ')
-		b.WriteString(s)
+// appendDecls appends the text of t up to its first entry.
+func (t *Trace) appendDecls(b []byte, version int) []byte {
+	h := &t.Header
+	if version == 1 {
+		b = line(b, Magic)
+	} else {
+		b = line(b, Magic2)
 	}
-	b.WriteByte('\n')
+	b = line(b, "testbench", tok(h.Testbench))
+	b = line(b, "end", utoa(uint64(h.End)))
+	if h.NonReproducible {
+		b = line(b, "reproducible", "no")
+	}
+	if h.Source != Sim {
+		b = line(b, "source", h.Source.String())
+	}
+	if p := h.Property; p != nil {
+		f := []string{p.Verdict.String(), tok(p.Name)}
+		if p.Src != "" {
+			f = append(f, tok(p.Src))
+		}
+		b = line(b, "property", f...)
+	}
+	for _, in := range h.Inputs {
+		b = line(b, "input", in.Kind, tok(in.Name), in.SHA256)
+	}
+	for i, s := range h.Streams {
+		f := []string{strconv.Itoa(i), tok(s.Name),
+			utoa(uint64(s.Period)), utoa(uint64(s.Offset))}
+		if s.Triggered {
+			f = append(f, "trigger", utoa(s.Trigger))
+		}
+		b = line(b, "stream", f...)
+	}
+	b = t.appendTypes(b)
+	for _, s := range t.Scopes {
+		f := []string{tok(s.Path), s.Kind.String()}
+		if s.Unit != "" {
+			f = append(f, tok(s.Unit))
+		}
+		b = line(b, "scope", f...)
+	}
+	b = t.appendSignals(b)
+	for i, p := range t.Processes {
+		f := []string{strconv.Itoa(i + 1), tok(p.Path)}
+		if p.Modeled {
+			f = append(f, "modeled")
+		}
+		if p.Src != "" {
+			f = append(f, "src", tok(p.Src))
+		}
+		b = line(b, "process", f...)
+	}
+	for i := range t.Names {
+		b = append(append(b, t.Names[i].String()...), '\n')
+	}
+	return b
+}
+
+// String is the "name" record of m.
+func (m *NameMap) String() string {
+	f := []string{tok(m.Signal), tok(m.RTL)}
+	if m.Sliced {
+		f = append(append(f, "slice"), rng(m.Left, m.Right,
+			m.Downto)...)
+	}
+	if m.Approx {
+		f = append(f, "approx")
+	}
+	for _, c := range m.Codes {
+		f = append(f, "code", tok(c.Value), tok(c.RTL))
+	}
+	return "name " + strings.Join(f, " ")
+}
+
+func rng(left, right int64, downto bool) []string {
+	to := "to"
+	if downto {
+		to = "downto"
+	}
+	return []string{itoa(left), to, itoa(right)}
+}
+
+func (t *Trace) appendTypes(b []byte) []byte {
+	for i := range t.Types {
+		b = appendType(b, &t.Types[i])
+	}
+	return b
+}
+
+func (t *Trace) appendSignals(b []byte) []byte {
+	for i := range t.Signals {
+		s := &t.Signals[i]
+		f := []string{tok(s.Path), tok(s.Type), s.Dir.String()}
+		if t.SignalType(i).Kind == Array {
+			f = append(f, rng(s.Left, s.Right, s.Downto)...)
+		}
+		if s.Stream != 0 {
+			f = append(f, "stream", strconv.Itoa(s.Stream))
+		}
+		b = line(b, "signal", f...)
+	}
+	return b
+}
+
+func line(b []byte, head string, f ...string) []byte {
+	b = append(b, head...)
+	for _, s := range f {
+		b = append(append(b, ' '), s...)
+	}
+	return append(b, '\n')
 }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+func utoa(n uint64) string { return strconv.FormatUint(n, 10) }
 
 // tok writes s as one token: as is when it is printable ASCII without
 // spaces and does not start with a double quote, else Go-quoted.
@@ -98,7 +241,7 @@ func tok(s string) string {
 	return s
 }
 
-func encodeType(b *bytes.Buffer, ty *Type) {
+func appendType(b []byte, ty *Type) []byte {
 	f := []string{tok(ty.Name), ty.Kind.String()}
 	switch ty.Kind {
 	case Enum:
@@ -115,75 +258,98 @@ func encodeType(b *bytes.Buffer, ty *Type) {
 	case Array:
 		f = append(f, tok(ty.Elem))
 	}
-	line(b, "type", f...)
+	return line(b, "type", f...)
 }
 
-func encodeChange(b *bytes.Buffer, t *Trace, c *Change) {
-	f := []string{
-		strconv.FormatUint(uint64(c.Time), 10),
-		strconv.FormatUint(uint64(c.Delta), 10),
-		tok(t.Signals[c.Signal].Path),
-	}
-	f = appendValue(f, t, t.SignalType(c.Signal), c.Value)
-	f = append(f, procTok(c.Process))
-	if c.Modeled {
-		f = append(f, "modeled")
-	}
-	b.WriteString(strings.Join(f, " "))
-	b.WriteByte('\n')
+func (t *Trace) appendChange(b []byte, c *Change) []byte {
+	b = appendPos(b, c.Time, c.Delta)
+	b = append(b, tok(t.Signals[c.Signal].Path)...)
+	ty := t.SignalType(c.Signal)
+	b = appendValue(append(b, ' '), ty, t.ElemType(ty), c.Value)
+	return appendMarks(b, c.Process, c.Modeled, c.DontCare)
 }
 
-func procTok(p int) string {
+func appendPos(b []byte, at Time, delta uint32) []byte {
+	b = append(strconv.AppendUint(b, uint64(at), 10), ' ')
+	return append(strconv.AppendUint(b, uint64(delta), 10), ' ')
+}
+
+// appendMarks ends a change line after its value.
+func appendMarks(b []byte, proc int, modeled, dontCare bool) []byte {
+	b = appendProc(append(b, ' '), proc)
+	if modeled {
+		b = append(b, " modeled"...)
+	}
+	if dontCare {
+		b = append(b, " dont-care"...)
+	}
+	return append(b, '\n')
+}
+
+func appendProc(b []byte, p int) []byte {
 	if p == 0 {
-		return "-"
+		return append(b, '-')
 	}
-	return "p" + strconv.Itoa(p)
+	return strconv.AppendInt(append(b, 'p'), int64(p), 10)
 }
 
 // FormatValue returns the canonical text of v as a value of ty (the
 // same text the trace file uses), for hovers and messages.
 func (t *Trace) FormatValue(ty *Type, v Value) string {
-	return strings.Join(appendValue(nil, t, ty, v), " ")
+	return string(appendValue(nil, ty, t.ElemType(ty), v))
 }
 
-func appendValue(f []string, t *Trace, ty *Type, v Value) []string {
+// appendValue appends the text of v, a value of ty with element type
+// et (nil for a scalar).
+func appendValue(b []byte, ty, et *Type, v Value) []byte {
+	if !v.Observed() {
+		return append(b, unobserved...)
+	}
 	switch ty.Kind {
 	case Logic:
-		return append(f, string(v.Logic()))
+		return append(b, v.Logic())
 	case Enum:
-		return append(f, tok(ty.Literals[v.Int]))
+		return append(b, tok(ty.Literals[v.Int])...)
 	case Integer, Physical:
-		return append(f, itoa(v.Int))
+		return strconv.AppendInt(b, v.Int, 10)
 	case Real:
-		return append(f, strconv.FormatFloat(v.Real, 'g', -1, 64))
+		return strconv.AppendFloat(b, v.Real, 'g', -1, 64)
 	}
-	et := t.ElemType(ty)
 	if et.Kind == Logic {
-		s := make([]byte, len(v.Elems))
-		for i, e := range v.Elems {
-			s[i] = e.Logic()
+		if len(v.Elems) == 0 {
+			return append(b, `""`...)
 		}
-		return append(f, tok(string(s)))
+		for _, e := range v.Elems {
+			b = append(b, e.Logic())
+		}
+		return b
 	}
-	f = append(f, "[")
+	b = append(b, '[')
 	for _, e := range v.Elems {
-		f = appendValue(f, t, et, e)
+		b = appendValue(append(b, ' '), et, nil, e)
 	}
-	return append(f, "]")
+	return append(b, " ]"...)
 }
 
-func encodeEvent(b *bytes.Buffer, e *Event) {
-	line(b, strconv.FormatUint(uint64(e.Time), 10),
-		strconv.FormatUint(uint64(e.Delta), 10), "!", e.Kind.String(),
-		e.Severity.String(), tok(e.File+":"+strconv.Itoa(e.Line)),
-		procTok(e.Process), strconv.Quote(e.Message))
+func appendEvent(b []byte, e *Event) []byte {
+	b = append(appendPos(b, e.Time, e.Delta), "! "...)
+	b = append(append(b, e.Kind.String()...), ' ')
+	b = append(append(b, e.Severity.String()...), ' ')
+	b = append(b, tok(e.File+":"+strconv.Itoa(e.Line))...)
+	b = appendProc(append(b, ' '), e.Process)
+	b = strconv.AppendQuote(append(b, ' '), e.Message)
+	return append(b, '\n')
 }
 
 // Decode parses the canonical text form. It accepts only canonical
 // input: Encode(Decode(data)) is data, byte for byte. Errors name the
 // line.
 func Decode(data []byte) (*Trace, error) {
-	t, err := decode(data)
+	if bytes.HasPrefix(data, []byte(MagicChunked+"\n")) {
+		return nil, errors.New("line 1: a chunked trace: its entries " +
+			"are in the " + ObjectsDir + " folder next to it")
+	}
+	t, _, err := decode(data)
 	if err != nil {
 		return nil, err
 	}
@@ -245,82 +411,268 @@ func (p *parser) errf(format string, args ...any) error {
 	return fmt.Errorf("line %d: %s", p.line, fmt.Sprintf(format, args...))
 }
 
-func decode(data []byte) (*Trace, error) {
+// decode parses data and returns the version its first line names.
+func decode(data []byte) (*Trace, int, error) {
 	if len(data) == 0 || data[len(data)-1] != '\n' {
-		return nil, errors.New("line 1: not a gohard trace " +
+		return nil, 0, errors.New("line 1: not a gohard trace " +
 			"(missing final newline)")
 	}
 	lines := strings.Split(string(data[:len(data)-1]), "\n")
 	p := &parser{t: &Trace{}}
-	if lines[0] != Magic {
-		return nil, errors.New("line 1: not a gohard trace (want " +
-			strconv.Quote(Magic) + ")")
+	version := 0
+	switch n, ok := strings.CutPrefix(lines[0], "gohard-trace "); {
+	case lines[0] == Magic:
+		version = 1
+	case lines[0] == Magic2:
+		version = 2
+	case ok:
+		return nil, 0, fmt.Errorf("line 1: trace format %s is not one "+
+			"this gohard reads (1 or 2)", n)
+	default:
+		return nil, 0, errors.New("line 1: not a gohard trace (want " +
+			strconv.Quote(Magic2) + ")")
 	}
-	heads := []string{"testbench", "end"}
-	if len(lines) < 1+len(heads) {
-		return nil, fmt.Errorf("line %d: missing header", len(lines)+1)
+	const heads = 2 // testbench and end
+	if len(lines) < 1+heads {
+		return nil, 0, fmt.Errorf("line %d: missing header",
+			len(lines)+1)
 	}
-	section := 0 // 0 types, 1 scopes, 2 signals, 3 processes, 4 entries
+	section := 0
 	for i, l := range lines[1:] {
-		p.line = i + 2
-		f, err := split(l)
-		if err != nil {
-			return nil, p.errf("%v", err)
+		if err := p.split(i+2, l); err != nil {
+			return nil, 0, err
 		}
-		if len(f) == 0 {
-			return nil, p.errf("empty line")
+		if want := []string{"testbench", "end"}; i < heads &&
+			p.f[0] != want[i] {
+			return nil, 0, p.errf("want %s", want[i])
 		}
-		p.f, p.k = f, 1
-		if i == len(heads) && f[0] == "reproducible" {
-			if len(f) != 2 || f[1] != "no" {
-				return nil, p.errf("want reproducible no")
-			}
-			p.t.Header.NonReproducible = true
-			continue
+		want, ok := sections[p.f[0]]
+		if !ok {
+			want = entrySection
 		}
-		if i < len(heads) {
-			if f[0] != heads[i] {
-				return nil, p.errf("want %s", heads[i])
-			}
-			if err := p.header(i); err != nil {
-				return nil, err
-			}
-			continue
-		}
-		var want int
-		switch f[0] {
-		case "type":
-			want = 0
-		case "scope":
-			want = 1
-		case "signal":
-			want = 2
-		case "process":
-			want = 3
-		default:
-			want = 4
-		}
-		if want < section {
-			return nil, p.errf("%s after a later section", f[0])
+		if want < section || i >= heads && want < heads {
+			return nil, 0, p.errf("%s after a later section", p.f[0])
 		}
 		section = want
-		if want == 4 {
-			if p.t.types == nil {
-				p.t.index() // the declarations are complete
-			}
-			p.k = 0
-			err = p.entry()
-		} else {
-			err = p.decl(f[0])
+		if want == entrySection && p.t.types == nil {
+			p.t.index() // the declarations are complete
 		}
-		if err != nil {
-			return nil, err
+		if err := p.record(want); err != nil {
+			return nil, 0, err
 		}
 		if p.k != len(p.f) {
-			return nil, p.errf("unexpected %s", p.f[p.k])
+			return nil, 0, p.errf("unexpected %s", p.f[p.k])
 		}
 	}
-	return p.t, nil
+	return p.t, version, nil
+}
+
+// sections orders the records by their first token; any other token
+// starts an entry.
+var sections = map[string]int{
+	"testbench": 0, "end": 1, "reproducible": 2, "source": 3,
+	"property": 4, "input": 5, "stream": 6, "type": 7, "scope": 8,
+	"signal": 9, "process": 10, "name": 11,
+}
+
+const entrySection = 12
+
+// split makes l, line n, the current line.
+func (p *parser) split(n int, l string) error {
+	p.line = n
+	f, err := split(l)
+	if err != nil {
+		return p.errf("%v", err)
+	}
+	if len(f) == 0 {
+		return p.errf("empty line")
+	}
+	p.f, p.k = f, 1
+	return nil
+}
+
+// record parses the current line, of the given section.
+func (p *parser) record(section int) error {
+	if section >= 2 && section <= 6 {
+		return p.headRecord(p.f[0])
+	}
+	switch section {
+	case 0, 1:
+		return p.header(section)
+	case 11:
+		return p.name()
+	case entrySection:
+		p.k = 0
+		return p.entry()
+	}
+	return p.decl(p.f[0])
+}
+
+// headRecord parses an optional header record.
+func (p *parser) headRecord(head string) error {
+	h := &p.t.Header
+	switch head {
+	case "reproducible":
+		if h.NonReproducible || len(p.f) != 2 || p.f[1] != "no" {
+			return p.errf("want reproducible no")
+		}
+		h.NonReproducible = true
+		p.k = 2
+	case "source":
+		s, err := p.next()
+		if err != nil {
+			return err
+		}
+		src, ok := lookupName[Source](sourceNames[:], s)
+		if !ok {
+			return p.errf("unknown source %s", s)
+		}
+		h.Source = src
+	case "property":
+		if h.Property != nil {
+			return p.errf("a second property")
+		}
+		vs, err := p.next()
+		if err != nil {
+			return err
+		}
+		v, ok := lookupName[Verdict](verdictNames[:], vs)
+		if !ok {
+			return p.errf("unknown verdict %s", vs)
+		}
+		h.Property = &Property{Verdict: v}
+		if h.Property.Name, err = p.next(); err != nil {
+			return err
+		}
+		if p.more() {
+			h.Property.Src, _ = p.next()
+		}
+	case "input":
+		if len(p.f) != 4 {
+			return p.errf("want input KIND NAME SHA256")
+		}
+		h.Inputs = append(h.Inputs, Input{Kind: p.f[1], Name: p.f[2],
+			SHA256: p.f[3]})
+		p.k = 4
+	case "stream":
+		return p.stream()
+	}
+	return nil
+}
+
+func (p *parser) stream() error {
+	h := &p.t.Header
+	id, err := p.int(64)
+	if err != nil {
+		return err
+	}
+	if id != int64(len(h.Streams)) {
+		return p.errf("stream %d out of sequence", id)
+	}
+	var s Stream
+	if s.Name, err = p.next(); err != nil {
+		return err
+	}
+	period, err := p.uint(64)
+	if err != nil {
+		return err
+	}
+	offset, err := p.uint(64)
+	if err != nil {
+		return err
+	}
+	s.Period, s.Offset = Time(period), Time(offset)
+	if p.mark("trigger") {
+		s.Triggered = true
+		if s.Trigger, err = p.uint(64); err != nil {
+			return err
+		}
+	}
+	h.Streams = append(h.Streams, s)
+	return nil
+}
+
+// mark skips the token s if it is next.
+func (p *parser) mark(s string) bool {
+	if !p.more() || p.f[p.k] != s {
+		return false
+	}
+	p.k++
+	return true
+}
+
+// ranges parses LEFT to|downto RIGHT.
+func (p *parser) ranges(left, right *int64, downto *bool) error {
+	var err error
+	if *left, err = p.int(64); err != nil {
+		return err
+	}
+	to, err := p.next()
+	if err != nil {
+		return err
+	}
+	if to != "to" && to != "downto" {
+		return p.errf("want to or downto, not %s", to)
+	}
+	*downto = to == "downto"
+	*right, err = p.int(64)
+	return err
+}
+
+func (p *parser) name() error {
+	m, err := p.nameMap()
+	p.t.Names = append(p.t.Names, m)
+	return err
+}
+
+// ParseNameMap parses the tokens of a "name" record after its first one
+// (SplitLine), as a map file has it.
+func ParseNameMap(f []string) (NameMap, error) {
+	p := parser{f: f}
+	m, err := p.nameMap()
+	if err == nil && p.more() {
+		err = p.errf("unexpected %s", p.f[p.k])
+	}
+	if err != nil {
+		_, msg, _ := strings.Cut(err.Error(), ": ")
+		return m, errors.New(msg)
+	}
+	return m, nil
+}
+
+// SplitLine splits a line of the canonical text into its tokens.
+func SplitLine(l string) ([]string, error) { return split(l) }
+
+// Token writes s as one token of the canonical text.
+func Token(s string) string { return tok(s) }
+
+func (p *parser) nameMap() (NameMap, error) {
+	var m NameMap
+	var err error
+	if m.Signal, err = p.next(); err != nil {
+		return m, err
+	}
+	if m.RTL, err = p.next(); err != nil {
+		return m, err
+	}
+	if p.mark("slice") {
+		m.Sliced = true
+		if err := p.ranges(&m.Left, &m.Right, &m.Downto); err != nil {
+			return m, err
+		}
+	}
+	m.Approx = p.mark("approx")
+	for p.mark("code") {
+		var c Code
+		if c.Value, err = p.next(); err != nil {
+			return m, err
+		}
+		if c.RTL, err = p.next(); err != nil {
+			return m, err
+		}
+		m.Codes = append(m.Codes, c)
+	}
+	return m, nil
 }
 
 func (p *parser) next() (string, error) {
@@ -417,9 +769,11 @@ func (p *parser) decl(head string) error {
 			return err
 		}
 		pr := Process{Path: path}
-		if p.more() && p.f[p.k] == "modeled" {
-			pr.Modeled = true
-			p.k++
+		pr.Modeled = p.mark("modeled")
+		if p.mark("src") {
+			if pr.Src, err = p.next(); err != nil {
+				return err
+			}
 		}
 		p.t.Processes = append(p.t.Processes, pr)
 	}
@@ -488,24 +842,17 @@ func (p *parser) signal() error {
 		return p.errf("unknown mode %s", ds)
 	}
 	s := Signal{Path: path, Type: ty, Dir: d}
-	if p.more() {
-		if s.Left, err = p.int(64); err != nil {
+	if p.more() && p.f[p.k] != "stream" {
+		if err := p.ranges(&s.Left, &s.Right, &s.Downto); err != nil {
 			return err
 		}
-		to, err := p.next()
+	}
+	if p.mark("stream") {
+		n, err := p.int(32)
 		if err != nil {
 			return err
 		}
-		switch to {
-		case "to":
-		case "downto":
-			s.Downto = true
-		default:
-			return p.errf("want to or downto, not %s", to)
-		}
-		if s.Right, err = p.int(64); err != nil {
-			return err
-		}
+		s.Stream = int(n)
 	}
 	p.t.Signals = append(p.t.Signals, s)
 	return nil
@@ -536,16 +883,14 @@ func (p *parser) entry() error {
 	if !ok {
 		return p.errf("signal %s has unknown type", what)
 	}
-	if c.Value, err = p.value(ty); err != nil {
+	if c.Value, err = p.value(ty, p.t.ElemType(ty)); err != nil {
 		return err
 	}
 	if c.Process, err = p.proc(); err != nil {
 		return err
 	}
-	if p.more() && p.f[p.k] == "modeled" {
-		c.Modeled = true
-		p.k++
-	}
+	c.Modeled = p.mark("modeled")
+	c.DontCare = p.mark("dont-care")
 	p.t.Changes = append(p.t.Changes, c)
 	return nil
 }
@@ -565,7 +910,42 @@ func (p *parser) proc() (int, error) {
 	return n, nil
 }
 
-func (p *parser) value(ty *Type) (Value, error) {
+// ValueText writes v, a value of type ty whose element type is et (nil
+// for a scalar), as a native trace does.
+func ValueText(ty, et *Type, v Value) string {
+	return string(appendValue(nil, ty, et, v))
+}
+
+// ParseValue parses a ValueText.
+func ParseValue(ty, et *Type, s string) (Value, error) {
+	return parseValue(ty, et, s)
+}
+
+// ParseValue parses the text FormatValue gives a value of ty.
+func (t *Trace) ParseValue(ty *Type, s string) (Value, error) {
+	return parseValue(ty, t.ElemType(ty), s)
+}
+
+// parseValue parses the text FormatValue writes for a value of ty with
+// element type et.
+func parseValue(ty, et *Type, s string) (Value, error) {
+	p := &parser{line: 1}
+	if err := p.split(1, s); err != nil {
+		return Value{}, errors.New("bad value")
+	}
+	p.k = 0
+	v, err := p.value(ty, et)
+	if err == nil && (p.more() ||
+		string(appendValue(nil, ty, et, v)) != s) {
+		err = errors.New("bad value")
+	}
+	return v, err
+}
+
+func (p *parser) value(ty, et *Type) (Value, error) {
+	if p.mark(unobserved) {
+		return NotObserved, nil
+	}
 	switch ty.Kind {
 	case Logic:
 		s, err := p.next()
@@ -602,8 +982,7 @@ func (p *parser) value(ty *Type) (Value, error) {
 		}
 		return Value{Real: f}, nil
 	}
-	et, ok := p.t.Type(ty.Elem)
-	if !ok || et.Kind == Array {
+	if et == nil || et.Kind == Array {
 		return Value{}, p.errf("bad element type %s", ty.Elem)
 	}
 	if et.Kind == Logic {
@@ -633,7 +1012,7 @@ func (p *parser) value(ty *Type) (Value, error) {
 			p.k++
 			return v, nil
 		}
-		e, err := p.value(et)
+		e, err := p.value(et, nil)
 		if err != nil {
 			return Value{}, err
 		}

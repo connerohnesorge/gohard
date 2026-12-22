@@ -46,6 +46,7 @@ that loads an invalid configuration exits 2.
 | [`psl.comments`](#pslcomments) | bool | `false` |
 | [`psl.strict_keywords`](#pslstrict_keywords) | bool | `false` |
 | [`libraries`](#libraries) | map: library name to list of folders or files | `{}` |
+| [`targets`](#targets) | map: target name to fields | `{}` |
 | [`allow_opaque`](#allow_opaque) | list of `lib.unit` | `[]` |
 | [`defines`](#defines) | map: identifier to string | `{}` |
 | [`format.indent`](#formatindent) | int >= 1 | `2` |
@@ -71,6 +72,7 @@ that loads an invalid configuration exits 2.
 | [`simulation.models`](#simulationmodels) | map: `lib.unit` to stand-in file path | `{}` |
 | [`simulation.env.epoch`](#simulationenvepoch) | RFC 3339 UTC time | `"2000-01-01T00:00:00Z"` |
 | [`simulation.env.vars`](#simulationenvvars) | map: name to string | `{}` |
+| [`debug.checkpoint_bytes`](#debugcheckpoint_bytes) | int >= 1 | `1073741824` |
 | [`synth.blackboxes`](#synthblackboxes) | list of `lib.unit` | `[]` |
 | [`synth.check_on_save`](#synthcheck_on_save) | bool | `true` |
 | [`synth.step_budget`](#synthstep_budget) | int >= 1 | `20000000` |
@@ -109,6 +111,22 @@ Maps each library name to the folders holding its sources, relative to the proje
 
 * Type: map: library name to list of folders or files
 * Default: `{}`
+
+### `targets`
+
+The FPGA targets of the project: each has a `top` entity, a `part` or a `board`, and the `constraints` files `gohard check` and the language server compare with the ports of the top. See [constraints](constraints.md).
+
+* Type: map: target name to fields
+* Default: `{}`
+
+| Field | Value |
+| --- | --- |
+| `top` | The top entity: `name` or `lib.name`. |
+| `part` | The part number, such as `iCE40UP5K-SG48`, `LFE5U-25F-6BG381C` or `GW1NR-LV9QN88PC6/I5`. |
+| `board` | A board GoHard knows, instead of `part`. |
+| `family` | The die of a Gowin part whose number names several, such as `GW1N-9C`. |
+| `chipdb` | An Apicula chip database (`GW1N-9C.msgpack.xz`), which gives GoHard the pins of a Gowin part. |
+| `constraints` | Constraint files: `.pcf`, `.lpf`, `.cst`, `.sdc`, `.qsf`, `.xdc` or `.pdc`. |
 
 ### `allow_opaque`
 
@@ -284,6 +302,13 @@ The only variables `GETENV` sees (in effect since v1.1); `--env NAME=VALUE` over
 
 * Type: map: name to string
 * Default: `{}`
+
+### `debug.checkpoint_bytes`
+
+Memory `gohard dap` may use for the checkpoints it steps back from, one every 64 kernel cycles. When they need more, older ones are dropped, so a long step back replays more. The start of the run and the newest checkpoint always stay.
+
+* Type: int >= 1
+* Default: `1073741824`
 
 ### `synth.blackboxes`
 

@@ -310,7 +310,7 @@ holds the exact message of every example.
 | `wait-for`, `wait-forms`, `multi-waveform`, `time-now`, `sim-control`, `access-type`, `file-io`, `real-signal`, `shared-variable`, `guarded`, `history-attr`, `edge-else`, `two-edges`, `dynamic-loop` | error `synth/unsupported` |
 | `after-delay` | warning `synth/delay-ignored`; the delay is dropped |
 | `latch` | warning `synth/latch` for each signal or variable, with the branches that do not assign it as related places |
-| `init-as-reset` | accepted, the initial value is the register's; `synth/init-ignored` is reserved for a target that cannot load it |
+| `init-as-reset` | accepted, the initial value is the register's; `synth/init-ignored` if the target of `--map` cannot load it: a latch on iCE40 |
 | `comb-loop` | error `synth/comb-loop` with the nets of the loop |
 | `multi-driver` | error `synth/multi-driver` for a resolved signal with two drivers that are not three-state |
 | `force` | error `synth/unsupported`: `force` and `release` are for testbenches |
@@ -362,9 +362,9 @@ no power of two), `latches` and `shared-ram`.
 - **VHDL-93 shared variables** without a protected type are a memory or
   an error (`shared-ram`, `shared-variable`).
 
-Every rule of the table has a verdict above; only `sensitivity` and
-`synth/init-ignored` report nothing. The language server publishes the
-same diagnostics on save ([editors.md](editors.md#synthesis)).
+Every rule of the table has a verdict above; only `sensitivity`
+reports nothing. The language server publishes the same diagnostics on
+save ([editors.md](editors.md#synthesis)), those of `--map` excepted.
 
 ## NEORV32 verdicts
 
@@ -431,5 +431,5 @@ there, and the default and full configurations stay clean.
 - Approval of this list by Conner (#67 "Done when").
 - A second reading of the clause numbers against a copy of 1076.6-2004
   (P8: a second review of every LRM-derived table).
-- #97 and #103 link here as their test list: `synth/init-ignored`, and
-  the checks that need more than one top.
+- #97 and #103 link here as their test list: the checks that need more
+  than one top.

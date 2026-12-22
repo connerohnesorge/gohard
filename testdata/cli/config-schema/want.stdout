@@ -50,6 +50,60 @@
       },
       "default": {}
     },
+    "targets": {
+      "description": "The FPGA targets of the project: each has a `top` entity, a `part` or a `board`, and the `constraints` files `gohard check` and the language server compare with the ports of the top. See [constraints](constraints.md).",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "top": {
+            "description": "The top entity: `name` or `lib.name`.",
+            "type": ["string", "number"],
+            "minLength": 1
+          },
+          "part": {
+            "description": "The part number, such as `iCE40UP5K-SG48`, `LFE5U-25F-6BG381C` or `GW1NR-LV9QN88PC6/I5`.",
+            "type": ["string", "number"],
+            "minLength": 1
+          },
+          "board": {
+            "description": "A board GoHard knows, instead of `part`.",
+            "type": ["string", "number"],
+            "minLength": 1
+          },
+          "family": {
+            "description": "The die of a Gowin part whose number names several, such as `GW1N-9C`.",
+            "type": ["string", "number"],
+            "minLength": 1
+          },
+          "chipdb": {
+            "description": "An Apicula chip database (`GW1N-9C.msgpack.xz`), which gives GoHard the pins of a Gowin part.",
+            "type": ["string", "number"],
+            "minLength": 1
+          },
+          "constraints": {
+            "description": "Constraint files: `.pcf`, `.lpf`, `.cst`, `.sdc`, `.qsf`, `.xdc` or `.pdc`.",
+            "type": "array",
+            "items": {
+              "type": ["string", "number"],
+              "minLength": 1
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": ["top"],
+        "oneOf": [{
+            "required": ["part"]
+          }, {
+            "required": ["board"]
+          }]
+      },
+      "default": {}
+    },
     "allow_opaque": {
       "description": "Encrypted units that may stay opaque. It downgrades encrypted IP only; unsupported constructs stay exit 2. `gohard libs detect --write` fills it in.",
       "type": "array",
@@ -263,6 +317,20 @@
               "default": {}
             }
           }
+        }
+      }
+    },
+    "debug": {
+      "description": "The simulation debugger (`gohard dap`, #74).",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "checkpoint_bytes": {
+          "description": "Memory `gohard dap` may use for the checkpoints it steps back from, one every 64 kernel cycles. When they need more, older ones are dropped, so a long step back replays more. The start of the run and the newest checkpoint always stay.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807,
+          "default": 1073741824
         }
       }
     },

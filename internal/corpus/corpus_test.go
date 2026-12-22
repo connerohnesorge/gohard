@@ -342,7 +342,7 @@ func TestRacyDetects(t *testing.T) {
 }
 
 // checkGolden compares the seed-0 trace with golden/trace.txt and its
-// hash with trace_sha256, printing the first differing line.
+// root hash (trace.Root) with trace_sha256, printing the first differing line.
 func checkGolden(t *testing.T, r Run, read ReadFunc, res *Result) {
 	t.Helper()
 	d := r.Design
@@ -360,10 +360,12 @@ func checkGolden(t *testing.T, r Run, read ReadFunc, res *Result) {
 	if err := AnswerKey(want); err != nil {
 		t.Errorf("%s: %s: %v", d.Name, rel, err)
 	}
-	if h := FieldHash(map[string][]byte{"trace.txt": want}); h !=
-		d.TraceSHA256 {
-		t.Errorf("%s: %s hashes to %s, corpus.yaml has %s", d.Name, rel,
-			h, d.TraceSHA256)
+	if tr, err := trace.Decode(want); err != nil {
+		t.Errorf("%s: %s: %v", d.Name, rel, err)
+	} else if h, err := trace.Root(tr); err != nil ||
+		h != d.TraceSHA256 {
+		t.Errorf("%s: the root of %s is %s (%v), corpus.yaml has %s",
+			d.Name, rel, h, err, d.TraceSHA256)
 	}
 	if n, a, b, ok := trace.FirstDiff(want, res.Text); ok {
 		t.Errorf("%s: trace differs from %s at line %d:\n  golden: %s\n"+

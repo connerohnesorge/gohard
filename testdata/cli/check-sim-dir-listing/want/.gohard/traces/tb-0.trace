@@ -1,8 +1,8 @@
-gohard-trace 1
+gohard-trace 2
 testbench tb
 end 0
 scope tb instance tb(sim)
-process 1 tb._p0
+process 1 tb._p0 src tb.vhd:11.3-23.15
 0 0 ! report note tb.vhd:16 p1 "status_ok data 6"
 0 0 ! report note tb.vhd:19 p1 "."
 0 0 ! report note tb.vhd:19 p1 ".."

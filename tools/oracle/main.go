@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
 
 // rerun is the hint printed with every stale-recording problem.
@@ -42,7 +44,8 @@ type target struct {
 // (trace, tree).
 var sections = []*section{formatSection, semerrSection,
 	traceSection, treeSection, goldenSection, coverageSection,
-	stdlibSection, conformanceSection}
+	stdlibSection, conformanceSection, implSection, bitstreamSection,
+	portsSection, constraintsSection, icesimSection, rtlSection}
 
 // ctx is the state shared by the sections: the repository root, the
 // corpus.yaml bytes and their parsed form.
@@ -286,7 +289,7 @@ func writeFile(root, rel string, data []byte) error {
 
 // fieldHash hashes the golden files of every registered section's
 // targets that feed ref, read from disk, named relative to their
-// golden directory.
+// golden directory. trace_sha256 is trace.Root of the golden trace.
 func fieldHash(x *ctx, ref entryRef) (string, error) {
 	var files []goldenFile
 	for _, s := range sections {
@@ -305,6 +308,13 @@ func fieldHash(x *ctx, ref entryRef) (string, error) {
 			}
 			files = append(files, got...)
 		}
+	}
+	if ref.Field == fieldTrace && len(files) == 1 {
+		t, err := trace.Decode(files[0].Data)
+		if err != nil {
+			return "", fmt.Errorf("%s: %w", ref, err)
+		}
+		return trace.Root(t)
 	}
 	return goldenHash(files), nil
 }

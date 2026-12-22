@@ -1,0 +1,15 @@
+# a command that is not PCF
+set_io clk 35
+set_io rst 2
+set_pin rst 2
+set_io hit[0] 3
+set_io hit[1] 4
+set_io hit[2] 6
+set_io total[0] 9
+set_io total[1] 10
+set_io total[2] 11
+set_io total[3] 12
+set_io total[4] 13
+set_io total[5] 18
+set_io ready 19
+set_io parity 20

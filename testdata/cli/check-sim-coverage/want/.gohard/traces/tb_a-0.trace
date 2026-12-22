@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench tb_a
 end 20000000
 type bit enum '0' '1'
@@ -19,12 +19,12 @@ signal tb_a.w wired signal
 signal tb_a.wv wired_vector signal 3 downto 0
 signal tb_a.x integer signal
 signal tb_a.y integer signal
-process 1 tb_a._p0
-process 2 tb_a._p1
-process 3 tb_a.stim
-process 4 tb_a.u._p0
-process 5 tb_a.u._p1
-process 6 tb_a.u.calc
+process 1 tb_a._p0 src tb_a.vhd:16.3-16.24
+process 2 tb_a._p1 src tb_a.vhd:17.3-17.16
+process 3 tb_a.stim src tb_a.vhd:19.3-31.20
+process 4 tb_a.u._p0 src dut.vhd:28.3-28.60
+process 5 tb_a.u._p1 src dut.vhd:30.3-32.29
+process 6 tb_a.u.calc src dut.vhd:17.3-26.20
 0 0 tb_a.flag '0' -
 0 0 tb_a.mode 0 -
 0 0 tb_a.u.flag '0' -

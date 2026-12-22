@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"maps"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -35,11 +36,15 @@ func TestSlicedRunEqualsRun(t *testing.T) {
 			cfg := Config(snap)
 			out := simrun.Run(simrun.Options{Result: an.Result,
 				Sim: cfg.Simulation, Testbench: b.Name})
-			var want []byte
+			var want *trace.Files
 			if out.Trace != nil {
-				want = trace.Encode(out.Trace)
+				f, err := trace.Pack(out.Trace)
+				if err != nil {
+					t.Fatal(err)
+				}
+				want = &f
 			}
-			if !res.Ran || !bytes.Equal(res.Trace, want) ||
+			if !res.Ran || !reflect.DeepEqual(res.Trace, want) ||
 				res.Report.Status != out.Status.String() ||
 				len(res.Run) != len(out.Diagnostics) {
 				t.Errorf("%s/%s: sliced run differs from simrun.Run",

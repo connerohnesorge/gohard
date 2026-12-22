@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench hier_generate_tb
 end 50000000
 type std_logic logic
@@ -33,12 +33,12 @@ signal hier_generate_tb.dut.lanes(3).u.a std_logic_vector in 4 downto 0
 signal hier_generate_tb.dut.lanes(3).u.y std_logic_vector out 4 downto 0
 signal hier_generate_tb.dut.parity std_logic out
 signal hier_generate_tb.parity std_logic signal
-process 1 hier_generate_tb.check
-process 2 hier_generate_tb.dut.lanes(0).u.polarity.pass._p0
-process 3 hier_generate_tb.dut.lanes(1).u.polarity.inv._p0
-process 4 hier_generate_tb.dut.lanes(2).u.polarity.pass._p0
-process 5 hier_generate_tb.dut.lanes(3).u.polarity.inv._p0
-process 6 hier_generate_tb.dut.tap.multi._p0
+process 1 hier_generate_tb.check src hier_generate_tb.vhd:43.3-55.21
+process 2 hier_generate_tb.dut.lanes(0).u.polarity.pass._p0 src hier_generate_lane.vhd:23.5-23.12
+process 3 hier_generate_tb.dut.lanes(1).u.polarity.inv._p0 src hier_generate_lane.vhd:21.5-21.16
+process 4 hier_generate_tb.dut.lanes(2).u.polarity.pass._p0 src hier_generate_lane.vhd:23.5-23.12
+process 5 hier_generate_tb.dut.lanes(3).u.polarity.inv._p0 src hier_generate_lane.vhd:21.5-21.16
+process 6 hier_generate_tb.dut.tap.multi._p0 src hier_generate.vhd:33.5-33.23
 0 0 hier_generate_tb.din 00000000000000 -
 0 0 hier_generate_tb.dout UUUUUUUUUUUUUU -
 0 0 hier_generate_tb.dut.din 00000000000000 -

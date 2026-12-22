@@ -93,7 +93,7 @@ func (f *FolderScan) Folder(dir string) string {
 // version, the bundled IEEE library (the caller sets the commit and Go
 // toolchain, #39), the configuration of the project of folder (standard, seed,
 // defines, budgets, models) and the hashes of gohard.yaml and of every
-// VHDL file the server reads.
+// VHDL and constraint file the server reads.
 func SessionHeader(e env.Env, folder, version string) (repro.Header,
 	error,
 ) {
@@ -131,6 +131,8 @@ func SessionHeader(e env.Env, folder, version string) (repro.Header,
 			paths = append(paths, f.Path)
 		}
 	}
+	paths = append(paths, constraintFiles(e, LoadWorkspace{Root: l.Root,
+		Constraints: constraintPaths(l.Root, c)})...)
 	h.Sources, err = repro.HashFiles(e.FS, l.Root, paths)
 	return h, err
 }
@@ -255,6 +257,7 @@ func Replay(s repro.Session, fsys env.FS, o Options, name string,
 	if len(proj.rereads) > 0 {
 		d.loadFiles = feedFiles(sim.Env(), proj.rereads)
 	}
+	d.wave.off = true
 	mark := -1
 	step := func() {
 		if mark >= 0 {
@@ -270,6 +273,10 @@ func Replay(s repro.Session, fsys env.FS, o Options, name string,
 		}
 		if err != nil {
 			return r, err
+		}
+		if in.wave != nil {
+			d.PushWave(*in.wave)
+			continue
 		}
 		step()
 		if in.reject != nil {
@@ -340,6 +347,10 @@ func feedFiles(e env.Env, reads []WorkspaceRead,
 			for _, p := range found(e, l.Root) {
 				_ = e.FS.Remove(p)
 			}
+			for _, p := range l.Constraints {
+				_ = e.FS.Remove(filepath.Join(l.Root,
+					filepath.FromSlash(p)))
+			}
 			for _, p := range placed {
 				_ = e.FS.Remove(p)
 			}
@@ -353,7 +364,7 @@ func feedFiles(e env.Env, reads []WorkspaceRead,
 			}
 		}
 		first = false
-		return LoadFiles(e, 1, l.Root)
+		return LoadFiles(e, 1, l)
 	}
 }
 

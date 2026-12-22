@@ -1,0 +1,4 @@
+# Ends the never-ending run after about 7,000 changes: more than the 4096
+# an oracle recording keeps, and a small golden trace.
+simulation:
+  time_budget: "10 us"

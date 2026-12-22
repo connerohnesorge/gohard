@@ -63,6 +63,22 @@ const (
 	ConfigUnquotedStandard Code = "config/unquoted-standard"
 	ConfigUnreadable       Code = "config/unreadable"
 
+	// constraint: constraint files, targets and parts (#82, #83).
+	ConstraintBadIOStandard     Code = "constraint/bad-io-standard"
+	ConstraintClockNotClock     Code = "constraint/clock-not-clock"
+	ConstraintDuplicatePin      Code = "constraint/duplicate-pin"
+	ConstraintDuplicatePort     Code = "constraint/duplicate-port"
+	ConstraintIgnored           Code = "constraint/ignored"
+	ConstraintIndexOutOfRange   Code = "constraint/index-out-of-range"
+	ConstraintPortCase          Code = "constraint/port-case"
+	ConstraintSyntax            Code = "constraint/syntax"
+	ConstraintUnconstrainedPort Code = "constraint/unconstrained-port"
+	ConstraintUnknownPart       Code = "constraint/unknown-part"
+	ConstraintUnknownPin        Code = "constraint/unknown-pin"
+	ConstraintUnknownPort       Code = "constraint/unknown-port"
+	ConstraintUnknownTop        Code = "constraint/unknown-top"
+	ConstraintUnreadable        Code = "constraint/unreadable"
+
 	// coverage: coverage files (#62).
 	CoverageInvalid Code = "coverage/invalid"
 
@@ -115,6 +131,7 @@ const (
 	SynthDelayIgnored     Code = "synth/delay-ignored"
 	SynthInitIgnored      Code = "synth/init-ignored"
 	SynthLatch            Code = "synth/latch"
+	SynthMemoryLogic      Code = "synth/memory-as-logic"
 	SynthMultiDriver      Code = "synth/multi-driver"
 	SynthResetMismatch    Code = "synth/reset-mismatch"
 	SynthUnreachableState Code = "synth/unreachable-state"
@@ -139,6 +156,8 @@ const (
 	SimModelPorts       Code = "sim/model-ports"
 	SimNeedsFormal      Code = "sim/needs-formal"
 	SimRace             Code = "sim/race"
+	SimReplayGap        Code = "sim/replay-gap"
+	SimReplayInvalid    Code = "sim/replay-invalid"
 	SimRuntimeError     Code = "sim/runtime-error"
 	SimStopStatus       Code = "sim/stop-status"
 	SimUnknownTestbench Code = "sim/unknown-testbench"
@@ -150,7 +169,9 @@ const (
 	ReproVersionMismatch Code = "repro/version-mismatch"
 
 	// trace: trace files and exports (#36).
+	TraceIncomparable  Code = "trace/incomparable"
 	TraceInvalid       Code = "trace/invalid"
+	TraceMapInvalid    Code = "trace/map-invalid"
 	TraceUnknownFormat Code = "trace/unknown-format"
 
 	// lsp: `gohard lsp` actions and replay (#26).
@@ -158,6 +179,16 @@ const (
 
 	// libs: `gohard libs detect` (#1).
 	LibsUnreadable Code = "libs/unreadable"
+
+	// impl: the open FPGA flow of `gohard impl` (#84).
+	ImplRejected      Code = "impl/rejected"
+	ImplTimeout       Code = "impl/timeout"
+	ImplTiming        Code = "impl/timing-failed"
+	ImplToolFailed    Code = "impl/tool-failed"
+	ImplToolMissing   Code = "impl/tool-missing"
+	ImplToolVersion   Code = "impl/tool-version"
+	ImplToolWarning   Code = "impl/tool-warning"
+	ImplUnconstrained Code = "impl/unconstrained"
 
 	// import: `gohard import` of other tools' project files (#2, #64).
 	ImportConfigExists         Code = "import/config-exists"
@@ -298,6 +329,109 @@ var table = []Info{
 		Message: "cannot read {path}: {reason}",
 	},
 	{
+		Code: ConstraintBadIOStandard, Severity: Error,
+		Class: Design,
+		Owner: 82,
+		Summary: "an I/O attribute has a value the part does not " +
+			"take",
+		Message: "{setting} is not valid here: {reason}",
+	},
+	{
+		Code: ConstraintClockNotClock, Severity: Warning,
+		Class: Design,
+		Owner: 82,
+		Summary: "a clock constraint is on a port no process uses as" +
+			" a clock",
+		Message: "{port} has a clock constraint, but {entity} never " +
+			"uses it as a clock",
+	},
+	{
+		Code: ConstraintDuplicatePin, Severity: Error,
+		Class:   Design,
+		Owner:   82,
+		Summary: "two ports are placed on one package pin",
+		Message: "pin {pin} is given to {port} and to {other}",
+	},
+	{
+		Code: ConstraintDuplicatePort, Severity: Error,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a port is placed more than once",
+		Message: "{port} is placed more than once",
+	},
+	{
+		Code: ConstraintIgnored, Severity: Warning,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a constraint has no effect",
+		Message: "ignored: {reason}",
+	},
+	{
+		Code: ConstraintIndexOutOfRange, Severity: Warning,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a constraint selects a bit the port does not have",
+		Message: "{name} {reason}",
+	},
+	{
+		Code: ConstraintPortCase, Severity: Error,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a constraint names a port in another letter case",
+		Message: "{name} is not matched, because constraint names " +
+			"are case sensitive; the port is {port}",
+	},
+	{
+		Code: ConstraintSyntax, Severity: Error,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a constraint file does not parse",
+		Message: "{format}: {reason}",
+	},
+	{
+		Code: ConstraintUnconstrainedPort, Severity: Error,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a port of the top entity has no pin",
+		Message: "{port} has no pin in target {target}",
+	},
+	{
+		Code: ConstraintUnknownPart, Severity: Error,
+		Class:   Tool,
+		Owner:   83,
+		Summary: "a target names no known part or board",
+		Message: "target {target}: {reason}",
+	},
+	{
+		Code: ConstraintUnknownPin, Severity: Error,
+		Class:   Design,
+		Owner:   82,
+		Summary: "the package has no such pin",
+		Message: "{part} has no user pin {pin}",
+	},
+	{
+		Code: ConstraintUnknownPort, Severity: Warning,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a constraint names no port of the top entity",
+		Message: "{entity} has no port {name}{suggestion}",
+	},
+	{
+		Code: ConstraintUnknownTop, Severity: Error,
+		Class:   Design,
+		Owner:   82,
+		Summary: "a target names no entity of the project",
+		Message: "target {target}: the project has no entity " +
+			"{entity}",
+	},
+	{
+		Code: ConstraintUnreadable, Severity: Error,
+		Class:   Tool,
+		Owner:   82,
+		Summary: "a file a target names cannot be read",
+		Message: "cannot read {path}: {reason}",
+	},
+	{
 		Code: CoverageInvalid, Severity: Error, Class: Tool, Owner: 62,
 		Summary: "a coverage file cannot be read",
 		Message: "invalid coverage file {path}: {reason}",
@@ -319,6 +453,56 @@ var table = []Info{
 		Owner:   32,
 		Summary: "the formatted file could not be written",
 		Message: "cannot write formatted file: {reason}",
+	},
+	{
+		Code: ImplRejected, Severity: Error, Class: Design, Owner: 84,
+		Summary: "an FPGA tool rejected the design or its constraints",
+		Message: "{tool}: {message}",
+	},
+	{
+		Code: ImplTimeout, Severity: Error, Class: Tool, Owner: 84,
+		Summary: "an FPGA tool ran longer than its time limit",
+		Message: "{tool} was stopped after {limit}; --timeout sets " +
+			"the limit. Its output is in {log}",
+	},
+	{
+		Code: ImplTiming, Severity: Error, Class: Design, Owner: 84,
+		Summary: "a clock misses its constraint after routing",
+		Message: "clock {clock} reaches {achieved} MHz, below its " +
+			"constraint of {constraint} MHz",
+	},
+	{
+		Code: ImplToolFailed, Severity: Error, Class: Tool, Owner: 84,
+		Summary: "an FPGA tool crashed or gave no usable output",
+		Message: "{tool} failed: {reason}. Its output is in {log}",
+	},
+	{
+		Code: ImplToolMissing, Severity: Error, Class: Tool, Owner: 84,
+		Summary: "a program of the FPGA flow is not installed",
+		Message: "{tool} was not found on PATH. gohard impl needs " +
+			"{tools} for {family} parts; see docs/impl.md",
+	},
+	{
+		Code: ImplToolVersion, Severity: Warning, Class: Design,
+		Owner:   84,
+		Summary: "an FPGA tool is not the version GoHard is tested with",
+		Message: "{tool} is version {version}, not the tested " +
+			"{pinned}; the bitstream may differ from one built " +
+			"with that",
+	},
+	{
+		Code: ImplToolWarning, Severity: Warning, Class: Design,
+		Owner:   84,
+		Summary: "place and route warned about the design",
+		Message: "{tool}: {message}",
+	},
+	{
+		Code: ImplUnconstrained, Severity: Error, Class: Design,
+		Owner:   84,
+		Summary: "no constraint file assigns the ports to pins",
+		Message: "no {ext} file assigns the ports of {top} to pins; " +
+			"pass one with --constraints, or --allow-unconstrained " +
+			"to let the tool choose",
 	},
 	{
 		Code: ImportConfigExists, Severity: Error, Class: Tool,
@@ -622,6 +806,19 @@ var table = []Info{
 			"differ between seed {seed_a} and seed {seed_b}",
 	},
 	{
+		Code: SimReplayGap, Severity: Error, Class: Tool,
+		Owner:   100,
+		Summary: "the replayed trace lacks a value the design needs",
+		Message: "{trace} has {problem} {signal} at {time}; choose " +
+			"what to drive with --replay-gap hold, x or keep",
+	},
+	{
+		Code: SimReplayInvalid, Severity: Error, Class: Tool,
+		Owner:   100,
+		Summary: "the trace cannot drive the design",
+		Message: "cannot replay {trace}: {reason}",
+	},
+	{
 		Code: SimRuntimeError, Severity: Error, Class: Design,
 		Owner:   35,
 		Summary: "a runtime check failed during simulation",
@@ -751,6 +948,12 @@ var table = []Info{
 		Message: "latch for {signal}: it is not assigned on every path",
 	},
 	{
+		Code: SynthMemoryLogic, Severity: Warning, Class: Design,
+		Owner:   99,
+		Summary: "a large memory does not fit the target's block RAM",
+		Message: "memory {name}, {size} bits, became logic: {reason}",
+	},
+	{
 		Code: SynthMultiDriver, Severity: Error, Class: Design,
 		Owner:   97,
 		Summary: "a net has several drivers that are never 'Z'",
@@ -775,9 +978,21 @@ var table = []Info{
 		Message: "not synthesizable: {reason}",
 	},
 	{
+		Code: TraceIncomparable, Severity: Error, Class: Tool,
+		Owner:   76,
+		Summary: "two traces cannot be compared",
+		Message: "cannot compare {a} and {b}: {reason}",
+	},
+	{
 		Code: TraceInvalid, Severity: Error, Class: Tool, Owner: 36,
 		Summary: "a trace file cannot be read",
 		Message: "invalid trace {path}: {reason}",
+	},
+	{
+		Code: TraceMapInvalid, Severity: Error, Class: Tool,
+		Owner:   76,
+		Summary: "a name map file cannot be read",
+		Message: "invalid map file {path}: {reason}",
 	},
 	{
 		Code: TraceUnknownFormat, Severity: Error, Class: Tool,

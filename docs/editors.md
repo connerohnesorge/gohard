@@ -68,6 +68,9 @@ require('gohard').setup({
   -- Every key is optional; these are the defaults.
   cmd = { 'gohard', 'lsp' },
   filetypes = { 'vhdl' },
+  -- Also attach to these below a gohard.yaml; {} for none.
+  constraints = { '*.pcf', '*.lpf', '*.cst', '*.sdc', '*.qsf', '*.xdc',
+    '*.pdc' },
   root_markers = { 'gohard.yaml', '.git' },
   settings = {},    -- editor settings, e.g. { gohard = { ... } }
   codelens = true,  -- show and refresh the code lenses
@@ -79,7 +82,8 @@ require('gohard').setup({
 
 On Neovim 0.11 or later you can skip `setup()`. Put `editors/nvim` on
 the runtime path, then call `vim.lsp.enable('gohard')`. The plugin's
-`lsp/gohard.lua` holds the same configuration that `setup()` uses.
+`lsp/gohard.lua` holds the same configuration that `setup()` uses,
+except that it attaches by filetype only, so not to constraint files.
 
 Without the plugin, `editors/upstream/nvim-lspconfig/lsp/gohard.lua`
 is the self-contained config proposed to nvim-lspconfig (`cmd`,
@@ -181,13 +185,14 @@ Neovim (`nvim --headless --clean`) through `editors/nvim/test/e2e.lua`:
 CI runs it on Linux (`scripts/ci/nvim.sh`). Run it locally with
 `nix develop -c bash editors/nvim/test/run.sh`.
 
-### Debugging (prototype)
+### Debugging
 
-`gohard dap` is a simulation debugger that speaks the Debug Adapter
-Protocol on stdio (#68). With
+`gohard dap` is a time-travel simulation debugger that speaks the
+Debug Adapter Protocol on stdio (#68, #74). With
 [nvim-dap](https://github.com/mfussenegger/nvim-dap) installed,
-`editors/nvim/lua/gohard/dap.lua` registers the adapter and a launch
-configuration for VHDL buffers:
+`editors/nvim/lua/gohard/dap.lua` registers the adapter and launch
+configurations for VHDL buffers, one for a testbench run and one for a
+finished trace:
 
 ```lua
 require('gohard.dap').setup({
@@ -196,33 +201,94 @@ require('gohard.dap').setup({
   testbench = nil,     -- asked for when nil; empty: the only testbench
   seed = 0,            -- the simulation seed, as --seed
   stopOnEntry = false, -- stop at the run's first statement
+  stopAtEnd = false,   -- stop at the end of the run too
+  granularity = 'statement', -- or 'process', 'delta', 'time'
+  waveform_cursor = true, -- a stop moves the waveform cursor
 })
 ```
 
-The adapter analyzes the project of the configuration's `cwd`
-(`${workspaceFolder}`, the folder Neovim was started in) as `gohard
-check --sim --tb TB --seed N` does and debugs that run. Set a
-breakpoint on a sequential statement (`:DapToggleBreakpoint`) and
-start with `:DapContinue`:
+VS Code's extension contributes the same debugger as type `gohard`:
+"Run and Debug" in a VHDL file starts the project's only testbench,
+and `launch.json` takes the launch arguments below.
 
-* every process is a thread; each frame has the scopes Locals (its
-  constants, variables and parameters) and Signals (the signals its
-  process sees)
-* step over, into and out of procedures, continue, and step back and
+The adapter analyzes the project of the configuration's `cwd` (the
+workspace folder; for Neovim the folder it was started in) as `gohard
+check --sim --tb TB --seed N` does and debugs that run. Its launch
+arguments:
+
+| Argument | Does |
+| --- | --- |
+| `testbench`, `seed` | the run, as `--tb` and `--seed` |
+| `stopOnEntry`, `stopAtEnd` | stop at the first statement; at the end, to step back from there |
+| `granularity` | what a step goes by |
+| `trace` | open a finished `.trace` file at its end instead |
+| `repro` | debug the run of a `.repro.json` file, a fork included |
+
+* Breakpoints go on sequential statements. Every process is a thread;
+  each frame has the scopes Locals (its constants, variables and
+  parameters) and Signals (the signals its process sees).
+* Step over, into and out of procedures, continue, step back and
   reverse continue (`require('dap').step_back()`,
-  `require('dap').reverse_continue()`); the stop's description shows
-  the simulated time, the delta and the statement count
-* a procedure of the bundled std/ieee libraries that you step into
+  `require('dap').reverse_continue()`). The stop's description shows
+  the simulated time, the delta and the statement count. A step goes
+  by a statement, a resumed process, a delta cycle or a time step, as
+  the granularity says.
+* A data breakpoint stops where a signal has an event, forwards and
+  backwards, in the process that caused it: "Break on Value Change" in
+  VS Code's Variables view (an edited condition such as `= 5` or
+  `n > 3 and rst = '0'` must hold after the event), `watch` in the
+  console.
+* Exception breakpoints, all off at first, stop at reports by severity,
+  zero-width glitches and races.
+* The debug console (nvim-dap's REPL, or `:GoHardDebug COMMAND`) shows
+  a variable or signal by name and takes:
+
+| Command | Does |
+| --- | --- |
+| `why SIGNAL` | which process set the value, where and when |
+| `cone SIGNAL [DEPTH]` | the same for the signals that process read, and so on |
+| `watch SIGNAL [CONDITION]`, `watch when CONDITION`, `unwatch [N]` | data breakpoints: `watch q = 5`, `watch when n > 3` |
+| `granularity [G]`, `step [G]`, `back [G]` | what the step buttons go by; one step |
+| `at TIME [DELTA]`, `goto N`, `start`, `end` | go to a time, a statement count, either end |
+| `fork SIGNAL = VALUE, ...` | run again with signals forced from this delta cycle on |
+
+* `fork` writes `.gohard/traces/TB-SEED.fork-N.trace` and its repro
+  file next to the run's, whose files it leaves alone. `gohard check
+  --sim --repro` of that file gives the same trace again. A force
+  lasts to the end of the fork.
+* An opened trace answers time, delta, `watch`, `why` and reverse moves
+  from its records alone. The first step into code, or a breakpoint on
+  a statement, simulates the whole run again from the project; if the
+  sources no longer give that trace, or the trace is cut short, the
+  debugger says so and stays with the records. Glitch and race
+  breakpoints need that simulation.
+* A replayed run (`check --sim --replay`) opens by its `.replay.trace`
+  or `.replay.repro.json` like any other, forks included; `why` names
+  the replay as what set a replayed signal.
+* Each stop moves the waveform cursor of the language server to its
+  time and delta: hovers and inlay hints show the values there, and so
+  does [Surfer](#waveforms-in-surfer) when it is connected. That needs a
+  run of the testbench at the same seed in the editor, on the current
+  text ("▶ Run", or "Show in waveform"); a stop never starts one. The
+  waveform of a fork is that of the run it came from. A finished trace
+  does not have its seed: the repro file next to it or `seed` in the
+  configuration gives it, and without either its stops do not move the
+  cursor; nor do those of a capture or at a seed above 2^53, which an
+  editor cannot read. Turn it off with
+  `waveform_cursor = false` in Neovim and
+  `gohard.debug.moveWaveformCursor` in VS Code. In another DAP client,
+  send the `gohardCursor` object of a stopped event as the argument of
+  `gohard.setWaveformCursor`.
+* A procedure of the bundled std/ieee libraries that you step into
   (`ieee.math_real`'s `uniform`, say) opens in a buffer of the bundled
-  text, which nvim-dap reads from the adapter
-* at the end of the run the console shows the report `gohard check
-  --sim` gives, and the session ends with its exit code
+  text, which the editor reads from the adapter.
+* At the end of the run the console shows the report `gohard check
+  --sim` gives, and the session ends with its exit code.
 
 Statements of pure functions are not stops, a running move cannot be
-paused, and values cannot be changed. The debugger replays the run
-from checkpoints instead of keeping it suspended, so a run with
-breakpoints gives the same trace as one without them; the design is
-in [architecture.md](architecture.md#debugger-68).
+paused, and values cannot be changed except in a fork. A run with
+breakpoints and reverse steps gives the same trace as one without
+them; the design is in [architecture.md](architecture.md#debugger-68-74).
 
 ## Helix
 
@@ -329,7 +395,10 @@ comment and bracket rules, and a TextMate grammar for the reserved
 words, literals, comments, operators and attributes. Everything else
 comes from the server: diagnostics, navigation, formatting, semantic
 tokens (they colour the names), signature help, inlay hints, the
-testbench lenses and the "Open waveform" code action. It needs VS Code
+testbench lenses and the "Open waveform" code action. The server also
+gets the constraint files (`.pcf`, `.lpf`, `.cst`, `.sdc`, `.qsf`,
+`.xdc`, `.pdc`; docs/constraints.md), in the language another extension
+gives them. It needs VS Code
 1.91 or later; forks such as VSCodium install it from Open VSX.
 
 Install "GoHard" (ID `connerohnesorge.gohard`) from the VS Code
@@ -359,6 +428,9 @@ takes the first one as the project folder and looks for `gohard.yaml`
 from there upward, so in a multi-root workspace only the first
 folder's project is checked. A file opened with no folder gets the
 folder of the first file opened (#48).
+
+The extension also starts `gohard dap` to debug a testbench
+([Debugging](#debugging)).
 
 Three commands: "GoHard: Restart Server", "GoHard: Show Output" (the
 server's log, and the LSP messages when `gohard.trace.server` is on) and
@@ -643,6 +715,70 @@ position; with a TITLE argument it applies that action instead,
 writing its edits and creating its file, and prints it.
 `--no-resource-operations` plays a client without the `create`
 resource operation.
+
+## Waveforms in Surfer
+
+The server talks to a running [Surfer](https://surfer-project.org) over
+its waveform control protocol, WCP (#76). It was tested with Surfer
+0.7.0. Surfer listens when its `config.toml` (`~/.config/surfer/` on
+Linux) has
+
+```toml
+[wcp]
+autostart = true
+```
+
+Keep `address` at its default, `127.0.0.1:54321`: the server connects
+there and nowhere else. When nothing listens, the server starts the
+`surfer` on `PATH` with a command file, `.gohard/surfer.sucl`, that
+switches WCP on, so a new Surfer needs no configuration. Surfer answers
+one client at a time; close other WCP clients first.
+
+| Command | Does |
+| --- | --- |
+| `gohard.showInWaveform` | adds signals to Surfer, with a marker for each failed assertion and report of the run (the first 200) |
+| `gohard.setWaveformCursor` | sets the cursor to `time`, here and in Surfer, and returns the values there; without `time` it removes the cursor |
+| `gohard.signalInfo` | returns the declaration of signals, the processes that drive and read them, and the signals behind those |
+
+Each takes one object. It names the signals by path
+(`{"signal": "tb.dut.q"}`) or by the name at a position (`uri` and
+`position`), which means that signal in every instance. `testbench`
+and `seed` pick the run. Without them the server uses the last run on
+the current text that has the signals, and simulates when there is
+none. `delta` with `time` picks a delta cycle of that time. With
+`"follow": true` the cursor command never simulates: without a run it
+does nothing.
+
+After a run, the code action "Show in waveform" is offered on the name
+of a signal. While Surfer is connected:
+
+* "Go to declaration" on a variable opens the declaration in the editor
+  (`window/showDocument`; a client without it gets a message with the
+  file and line)
+* "Add drivers" and "Add loads" add the signals behind the variable:
+  what the driving processes read, or what the reading processes drive,
+  and the name at the other end of a port; reads inside a called
+  subprogram are not counted
+* a new run of the testbench reloads the waveform; a run at another
+  seed is another file, which gets the signals the server had added
+
+The first signal shown loads the server's file, which clears what
+Surfer displayed before.
+
+With a cursor set, a hover on a signal lists its value in each instance
+and its values in the delta cycles of that time, and an inlay hint after
+each signal and port declaration shows `= VALUE`, up to three distinct
+values over the instances. The hints need no `inlay_hints` key, and they
+disappear when the file no longer has the text of the run. Moving the
+cursor in Surfer does not move the server's: Surfer does not report it.
+
+From a shell, `gohard lsp show-waveform --at PATH:LINE:COL [SIGNAL]`,
+`gohard lsp signal --at PATH:LINE:COL [SIGNAL]` and `gohard lsp values
+--at PATH:LINE:COL TIME [DELTA]` do the same (`25ns` or `"25 ns"`).
+
+When Surfer is missing, refuses, exits or owes an answer for 15 seconds,
+the command fails with a message that names the exported FST file, and
+the next command connects again.
 
 ## Platform notes
 

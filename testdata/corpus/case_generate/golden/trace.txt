@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench case_generate_tb
 end 40000000
 type std_logic_vector array std_ulogic
@@ -31,12 +31,12 @@ signal case_generate_tb.y0 std_logic_vector signal 3 downto 0
 signal case_generate_tb.y2 std_logic_vector signal 3 downto 0
 signal case_generate_tb.y4 std_logic_vector signal 3 downto 0
 signal case_generate_tb.y9 std_logic_vector signal 3 downto 0
-process 1 case_generate_tb.check
-process 2 case_generate_tb.u0.pick.op_and._p0
-process 3 case_generate_tb.u2.pick.op_or._p0
-process 4 case_generate_tb.u4.pick.op_xor._p0
-process 5 case_generate_tb.u4.pick.op_xor._p1
-process 6 case_generate_tb.u9.pick.op_not._p0
+process 1 case_generate_tb.check src case_generate_tb.vhd:35.3-48.21
+process 2 case_generate_tb.u0.pick.op_and._p0 src case_generate.vhd:24.7-24.20
+process 3 case_generate_tb.u2.pick.op_or._p0 src case_generate.vhd:26.7-26.19
+process 4 case_generate_tb.u4.pick.op_xor._p0 src case_generate.vhd:30.7-30.20
+process 5 case_generate_tb.u4.pick.op_xor._p1 src case_generate.vhd:31.7-31.14
+process 6 case_generate_tb.u9.pick.op_not._p0 src case_generate.vhd:34.7-34.18
 0 0 case_generate_tb.a 0000 -
 0 0 case_generate_tb.b 0000 -
 0 0 case_generate_tb.u0.a 0000 -

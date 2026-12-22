@@ -81,11 +81,15 @@ type State struct {
 	folder      string
 	root        string
 
-	file     *config.Loaded // gohard.yaml, once loaded
-	editor   *config.Config // editor settings, if the client sent any
-	cfg      config.Config  // gohard.yaml over the editor settings
-	cfgDiags bool           // gohard.yaml diagnostics are published
-	loaded   bool           // the workspace files were read
+	file   *config.Loaded // gohard.yaml, once loaded
+	editor *config.Config // editor settings, if the client sent any
+	cfg    config.Config  // gohard.yaml over the editor settings
+	// cfgDiags are the diagnostics of loading gohard.yaml; those of
+	// its targets come with the analysis (publishAll).
+	cfgDiags []lspDiagnostic
+	// constraints are the constraint files last read (constraintPaths).
+	constraints []string
+	loaded      bool // the workspace files were read
 	// rereading is set from a watched-file change until the reread
 	// lands: requests arriving meanwhile wait for the new snapshot.
 	rereading bool
@@ -113,6 +117,13 @@ type State struct {
 	anDiags     []FileDiagnostics
 	saves       uint64
 	lensRefresh bool
+	// Waveforms (wave.go): the viewer, the cursor of the values the
+	// editor shows, the number of the last run, and whether the client
+	// takes window/showDocument.
+	wave         waveState
+	cursor       *WaveCursor
+	runCount     uint64
+	showDocument bool
 	// hintRefresh: the client takes workspace/inlayHint/refresh (#56).
 	hintRefresh bool
 	// relatedOK: the client takes the related places of a diagnostic.
@@ -205,6 +216,12 @@ func Step(s State, ev Event) (State, []Effect) {
 		st.autoRun(b.Gen)
 	case WaveformOpened:
 		st.waveformOpened(&o, b)
+	case WaveExported:
+		st.waveExported(&o, b)
+	case WaveDialed:
+		st.waveDialed(&o, b)
+	case WaveInput:
+		st.waveInput(&o, b)
 	case RunWritten:
 		if b.Err != "" && st.phase != phaseExited {
 			st.log(&o, LogError, "simulation: "+b.Err)

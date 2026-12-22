@@ -1,0 +1,41 @@
+gohard-trace 2
+testbench cnt
+end 25000000
+source replay
+input trace cex.trace dfb784a0b86d7eac6c3a7c78820ed2d9acd182208a28e6bc792ea54c263dbf14
+type std_logic logic
+type std_logic_vector array std_ulogic
+type std_ulogic logic
+type unsigned array std_ulogic
+scope cnt instance cnt(rtl)
+signal cnt.clk std_logic in
+signal cnt.d std_logic_vector in 1 downto 0
+signal cnt.en std_logic in
+signal cnt.q unsigned out 3 downto 0
+signal cnt.r unsigned signal 3 downto 0
+signal cnt.rst std_logic in
+signal cnt.seen std_logic_vector signal 1 downto 0
+process 1 cnt._p0 src cnt.vhd:14.3-24.15
+process 2 cnt._p1 src cnt.vhd:25.3-25.10
+process 3 cnt._replay modeled
+0 0 cnt.clk 0 - modeled
+0 0 cnt.d 01 - modeled
+0 0 cnt.en 1 - modeled
+0 0 cnt.q UUUU -
+0 0 cnt.r 0001 - modeled
+0 0 cnt.rst 0 - modeled
+0 0 cnt.seen UU -
+0 1 cnt.q 0001 p2
+5000000 0 cnt.clk 1 p3 modeled
+5000000 1 cnt.r 0010 p1
+5000000 1 cnt.seen 01 p1
+5000000 2 cnt.q 0010 p2
+10000000 0 cnt.clk 0 p3 modeled
+10000000 0 cnt.d 10 p3 modeled
+15000000 0 cnt.clk 1 p3 modeled
+15000000 1 cnt.r 0011 p1
+15000000 1 cnt.seen 10 p1
+15000000 2 cnt.q 0011 p2
+20000000 0 cnt.clk 0 p3 modeled
+25000000 0 cnt.clk 1 p3 modeled
+25000000 0 ! assert error cnt.vhd:18 p1 "limit reached"

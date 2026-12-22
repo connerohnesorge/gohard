@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench postponed_attrs_tb
 end 98000000
 type integer integer 0 2147483647
@@ -26,19 +26,19 @@ signal postponed_attrs_tb.q_dly std_logic signal
 signal postponed_attrs_tb.q_ev75 integer signal
 signal postponed_attrs_tb.r std_logic signal
 signal postponed_attrs_tb.s std_logic signal
-process 1 postponed_attrs_tb._p0
-process 2 postponed_attrs_tb._p1
-process 3 postponed_attrs_tb._p2
-process 4 postponed_attrs_tb.attrs
-process 5 postponed_attrs_tb.check
-process 6 postponed_attrs_tb.count_q75
-process 7 postponed_attrs_tb.count_tx
-process 8 postponed_attrs_tb.dut._p0
-process 9 postponed_attrs_tb.dut.edge_count
-process 10 postponed_attrs_tb.dut.late_watch
-process 11 postponed_attrs_tb.dut.watch
-process 12 postponed_attrs_tb.g_watch
-process 13 postponed_attrs_tb.stim
+process 1 postponed_attrs_tb._p0 src postponed_attrs_tb.vhd:37.3-37.70
+process 2 postponed_attrs_tb._p1 src postponed_attrs_tb.vhd:38.3-39.60
+process 3 postponed_attrs_tb._p2 src postponed_attrs_tb.vhd:59.3-60.20
+process 4 postponed_attrs_tb.attrs src postponed_attrs_tb.vhd:62.3-138.21
+process 5 postponed_attrs_tb.check src postponed_attrs_tb.vhd:181.3-226.21
+process 6 postponed_attrs_tb.count_q75 src postponed_attrs_tb.vhd:174.3-179.25
+process 7 postponed_attrs_tb.count_tx src postponed_attrs_tb.vhd:42.3-47.24
+process 8 postponed_attrs_tb.dut._p0 src postponed_attrs.vhd:27.3-27.28
+process 9 postponed_attrs_tb.dut.edge_count src postponed_attrs.vhd:30.3-37.26
+process 10 postponed_attrs_tb.dut.late_watch src postponed_attrs.vhd:46.3-52.26
+process 11 postponed_attrs_tb.dut.watch src postponed_attrs.vhd:39.3-44.21
+process 12 postponed_attrs_tb.g_watch src postponed_attrs_tb.vhd:50.3-55.23
+process 13 postponed_attrs_tb.stim src postponed_attrs_tb.vhd:140.3-168.20
 0 0 postponed_attrs_tb.clk 0 -
 0 0 postponed_attrs_tb.d 0 -
 0 0 postponed_attrs_tb.dut.clk 0 -

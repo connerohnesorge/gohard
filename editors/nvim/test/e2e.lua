@@ -503,8 +503,151 @@ local function semantic_tokens()
     vim.inspect(hl))
 end
 
--- GOHARD_E2E_ONLY=name runs one part: cross-file, bundle,
--- semantic-tokens, wait_forms, assert_fail, (in enable mode) enable or
+--- constraint: a PCF attaches in a project with gohard.yaml, shows the
+--- diagnostics of gohard check, and navigation and rename cross
+--- between it and the VHDL (#82).
+local function constraint()
+  log('-- constraint files')
+  local dir = work .. '/constraint'
+  local pcf, client = open(dir .. '/pins/ice.pcf')
+  if not client then
+    return
+  end
+  check(vim.bo[pcf].filetype ~= 'vhdl', 'a PCF is no VHDL buffer (%s)',
+    vim.bo[pcf].filetype)
+  wait(20000, function()
+    return #vim.diagnostic.get(pcf) > 0
+  end)
+  local ds = vim.diagnostic.get(pcf)
+  check(#ds == 1 and ds[1].code == 'constraint/unknown-port' and
+    ds[1].lnum == 4, 'ledd[1] matches no port (%s)', vim.inspect(ds))
+  local function first(d)
+    d = d and d.uri and { d } or d
+    local l = d and d[1]
+    return l and string.format('%s:%d', vim.fs.basename(
+      vim.uri_to_fname(l.uri)), l.range.start.line + 1) or 'nothing'
+  end
+  -- led[0] on line 3, at column 8.
+  local got = first(request(client, pcf, 'textDocument/definition',
+    at(pcf, 3, 8)))
+  check(got == 'blinky.vhd:9', 'definition of led[0] is %s', got)
+  local top, vhdl = open(dir .. '/rtl/blinky.vhd')
+  check(vhdl ~= nil and vhdl.id == client.id, 'one client for both files')
+  got = first(request(client, top, 'textDocument/definition',
+    at(top, 7, 5)))
+  check(got == 'ulx3s.lpf:1', 'definition at the port clk is %s', got)
+  local p = at(top, 9, 5)
+  p.newName = 'lamp'
+  local edit, err = request(client, top, 'textDocument/rename', p)
+  if not check(err == nil and edit ~= nil, 'rename led to lamp%s',
+    err and (': ' .. vim.inspect(err)) or '') then
+    return
+  end
+  vim.lsp.util.apply_workspace_edit(edit, client.offset_encoding)
+  local function text(name)
+    return table.concat(vim.api.nvim_buf_get_lines(
+      vim.fn.bufnr(dir .. '/' .. name), 0, -1, false), '\n')
+  end
+  check(text('pins/ice.pcf'):find('set_io lamp[0] 11\nset_io lamp[1] 37',
+    1, true) ~= nil, 'the PCF is renamed: %s', text('pins/ice.pcf'))
+  check(text('pins/ulx3s.lpf'):find('"lamp[0]"', 1, true) ~= nil,
+    'the LPF is renamed')
+  check(text('rtl/blinky.vhd'):find('lamp : out', 1, true) ~= nil,
+    'the port is renamed')
+end
+
+--- follow_stops drives the listeners of gohard.dap with fake debug
+--- sessions and language clients: the stops of a debugger move the
+--- waveform cursor (#74, #76).
+local function follow_stops()
+  local listeners = setmetatable({}, { __index = function(t, k)
+    t[k] = {}
+    return t[k]
+  end })
+  local dap = { adapters = {}, configurations = {},
+    listeners = { after = listeners } }
+  local was = { dap = package.loaded.dap, get = vim.lsp.get_clients,
+    by_id = vim.lsp.get_client_by_id, request = compat.request }
+  local clients, sent, waiting = {}, {}, {}
+  package.loaded.dap = dap
+  vim.lsp.get_clients = function()
+    return clients
+  end
+  vim.lsp.get_client_by_id = function(id)
+    return vim.tbl_filter(function(c)
+      return c.id == id
+    end, clients)[1]
+  end
+  compat.request = function(c, _, params, handler)
+    local arg = params.arguments[1]
+    table.insert(sent, c.id .. ':' .. (arg.time or 'none'))
+    waiting[c.id] = handler
+    return true
+  end
+  local function answer(id, err)
+    local fn = waiting[id]
+    waiting[id] = nil
+    fn(err)
+  end
+  local function session(cwd, ty)
+    return { config = { type = ty or 'gohard', cwd = cwd } }
+  end
+  local function stop(s, time)
+    for _, fn in pairs(listeners.event_stopped) do
+      fn(s, { gohardCursor = time and { time = time } or nil })
+    end
+  end
+  local function finish(s)
+    for _, e in ipairs({ 'event_terminated', 'disconnect' }) do
+      for _, fn in pairs(listeners[e]) do
+        fn(s)
+      end
+    end
+  end
+  local function saw(want, what)
+    check(vim.deep_equal(sent, want), '%s: %s', what, vim.inspect(sent))
+    sent = {}
+  end
+  local ok, e = pcall(function()
+    local setup = require('gohard.dap').setup
+    setup()
+    local run, fork = session('/p/one'), session('/p/one')
+    stop(run, '1 ns')
+    saw({}, 'a stop without a language server')
+    clients = { { id = 1, root_dir = '/p' }, { id = 2, root_dir = '/p/one' },
+      { id = 3, root_dir = '/p/on' } }
+    stop(session('/p/one', 'other'), '1 ns')
+    stop(run, nil)
+    saw({}, 'a stop of another debugger, and one without a place')
+    stop(run, '1 ns')
+    stop(run, '2 ns')
+    stop(run, '3 ns')
+    saw({ '2:1 ns' }, 'the server of the project gets one command')
+    answer(2, { message = 'no run' })
+    saw({ '2:3 ns' }, 'then the last stop, after an error too')
+    answer(2)
+    stop(session('/else'), '4 ns')
+    saw({}, 'a project no server has')
+    stop(fork, '5 ns')
+    finish(run)
+    answer(2)
+    saw({ '2:5 ns' }, 'the end of a session keeps the cursor of another')
+    finish(fork)
+    saw({ '2:none' }, 'the end of the session removes its cursor')
+    answer(2)
+    setup({ waveform_cursor = false })
+    stop(run, '6 ns')
+    finish(run)
+    saw({}, 'waveform_cursor = false, after a setup() without it')
+  end)
+  package.loaded.dap, compat.request = was.dap, was.request
+  vim.lsp.get_clients, vim.lsp.get_client_by_id = was.get, was.by_id
+  check(ok, 'follow-stops ran to the end%s', ok and '' or
+    (': ' .. tostring(e)))
+end
+
+-- GOHARD_E2E_ONLY=name runs one part: follow-stops, cross-file,
+-- constraint, bundle, semantic-tokens, wait_forms, assert_fail, (in enable mode) enable or
 -- (in upstream mode) upstream. GOHARD_E2E_LOG=1 writes the LSP log at
 -- debug level.
 local only = vim.env.GOHARD_E2E_ONLY
@@ -544,7 +687,9 @@ local ok, e = pcall(function()
     part(mode, enable)
     return
   end
+  part('follow-stops', follow_stops)
   part('cross-file', cross_file)
+  part('constraint', constraint)
   part('bundle', bundle)
   part('semantic-tokens', semantic_tokens)
   part('wait_forms', testbench, 'wait_forms', 0)

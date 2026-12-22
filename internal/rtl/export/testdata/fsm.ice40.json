@@ -1,0 +1,529 @@
+{
+ "creator": "Yosys 0.72+post",
+ "modules": {
+  "SB_DFFESR": {
+   "attributes": {
+    "abc9_flop": "00000000000000000000000000000001",
+    "blackbox": "00000000000000000000000000000001",
+    "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_sim.v:608.1-668.10"
+   },
+   "ports": {
+    "Q": {
+     "direction": "output",
+     "bits": [
+      2
+     ]
+    },
+    "C": {
+     "direction": "input",
+     "bits": [
+      3
+     ]
+    },
+    "E": {
+     "direction": "input",
+     "bits": [
+      4
+     ]
+    },
+    "R": {
+     "direction": "input",
+     "bits": [
+      5
+     ]
+    },
+    "D": {
+     "direction": "input",
+     "bits": [
+      6
+     ]
+    }
+   },
+   "cells": {},
+   "netnames": {
+    "C": {
+     "hide_name": 0,
+     "bits": [
+      3
+     ],
+     "attributes": {
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_sim.v:610.8-610.9"
+     }
+    },
+    "D": {
+     "hide_name": 0,
+     "bits": [
+      6
+     ],
+     "attributes": {
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_sim.v:613.8-613.9"
+     }
+    },
+    "E": {
+     "hide_name": 0,
+     "bits": [
+      4
+     ],
+     "attributes": {
+      "defaultvalue": "1",
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_sim.v:611.8-611.9"
+     }
+    },
+    "Q": {
+     "hide_name": 0,
+     "bits": [
+      2
+     ],
+     "attributes": {
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_sim.v:609.13-609.14"
+     }
+    },
+    "R": {
+     "hide_name": 0,
+     "bits": [
+      5
+     ],
+     "attributes": {
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_sim.v:612.8-612.9"
+     }
+    }
+   }
+  },
+  "SB_LUT4": {
+   "attributes": {
+    "abc9_lut": "00000000000000000000000000000001",
+    "blackbox": "00000000000000000000000000000001",
+    "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_sim.v:177.1-227.10"
+   },
+   "parameter_default_values": {
+    "LUT_INIT": "0000000000000000"
+   },
+   "ports": {
+    "O": {
+     "direction": "output",
+     "bits": [
+      2
+     ]
+    },
+    "I0": {
+     "direction": "input",
+     "bits": [
+      3
+     ]
+    },
+    "I1": {
+     "direction": "input",
+     "bits": [
+      4
+     ]
+    },
+    "I2": {
+     "direction": "input",
+     "bits": [
+      5
+     ]
+    },
+    "I3": {
+     "direction": "input",
+     "bits": [
+      6
+     ]
+    }
+   },
+   "cells": {},
+   "netnames": {
+    "I0": {
+     "hide_name": 0,
+     "bits": [
+      3
+     ],
+     "attributes": {
+      "defaultvalue": "0",
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_sim.v:179.8-179.10"
+     }
+    },
+    "I1": {
+     "hide_name": 0,
+     "bits": [
+      4
+     ],
+     "attributes": {
+      "defaultvalue": "0",
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_sim.v:180.8-180.10"
+     }
+    },
+    "I2": {
+     "hide_name": 0,
+     "bits": [
+      5
+     ],
+     "attributes": {
+      "defaultvalue": "0",
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_sim.v:181.8-181.10"
+     }
+    },
+    "I3": {
+     "hide_name": 0,
+     "bits": [
+      6
+     ],
+     "attributes": {
+      "defaultvalue": "0",
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_sim.v:182.8-182.10"
+     }
+    },
+    "O": {
+     "hide_name": 0,
+     "bits": [
+      2
+     ],
+     "attributes": {
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_sim.v:178.9-178.10"
+     }
+    }
+   }
+  },
+  "fsm": {
+   "attributes": {
+    "top": "00000000000000000000000000000001",
+    "gohard.unit": "work fsm rtl",
+    "gohard.module": "work.fsm(rtl)"
+   },
+   "ports": {
+    "clk": {
+     "direction": "input",
+     "bits": [
+      2
+     ]
+    },
+    "rst": {
+     "direction": "input",
+     "bits": [
+      3
+     ]
+    },
+    "go": {
+     "direction": "input",
+     "bits": [
+      4
+     ]
+    },
+    "stop": {
+     "direction": "input",
+     "bits": [
+      5
+     ]
+    },
+    "busy": {
+     "direction": "output",
+     "bits": [
+      6
+     ]
+    }
+   },
+   "cells": {
+    "busy_SB_LUT4_O": {
+     "hide_name": 0,
+     "type": "SB_LUT4",
+     "parameters": {
+      "LUT_INIT": "0000000011110000"
+     },
+     "attributes": {
+      "module_not_derived": "00000000000000000000000000000001",
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_map.v:17.34-18.52"
+     },
+     "port_directions": {
+      "I0": "input",
+      "I1": "input",
+      "I2": "input",
+      "I3": "input",
+      "O": "output"
+     },
+     "connections": {
+      "I0": [
+       "0"
+      ],
+      "I1": [
+       "0"
+      ],
+      "I2": [
+       7
+      ],
+      "I3": [
+       8
+      ],
+      "O": [
+       6
+      ]
+     }
+    },
+    "go_SB_LUT4_I3": {
+     "hide_name": 0,
+     "type": "SB_LUT4",
+     "parameters": {
+      "LUT_INIT": "0000000000000011"
+     },
+     "attributes": {
+      "module_not_derived": "00000000000000000000000000000001",
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_map.v:22.34-23.52"
+     },
+     "port_directions": {
+      "I0": "input",
+      "I1": "input",
+      "I2": "input",
+      "I3": "input",
+      "O": "output"
+     },
+     "connections": {
+      "I0": [
+       "0"
+      ],
+      "I1": [
+       7
+      ],
+      "I2": [
+       8
+      ],
+      "I3": [
+       4
+      ],
+      "O": [
+       9
+      ]
+     }
+    },
+    "state_SB_DFFESR_Q": {
+     "hide_name": 0,
+     "type": "SB_DFFESR",
+     "parameters": {},
+     "attributes": {
+      "gohard.init_from": "reset",
+      "gohard.path": "p_state",
+      "module_not_derived": "00000000000000000000000000000001",
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/ff_map.v:24.66-24.119"
+     },
+     "port_directions": {
+      "C": "input",
+      "D": "input",
+      "E": "input",
+      "Q": "output",
+      "R": "input"
+     },
+     "connections": {
+      "C": [
+       2
+      ],
+      "D": [
+       10
+      ],
+      "E": [
+       11
+      ],
+      "Q": [
+       7
+      ],
+      "R": [
+       3
+      ]
+     }
+    },
+    "state_SB_DFFESR_Q_1": {
+     "hide_name": 0,
+     "type": "SB_DFFESR",
+     "parameters": {},
+     "attributes": {
+      "gohard.init_from": "reset",
+      "gohard.path": "p_state",
+      "module_not_derived": "00000000000000000000000000000001",
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/ff_map.v:24.66-24.119"
+     },
+     "port_directions": {
+      "C": "input",
+      "D": "input",
+      "E": "input",
+      "Q": "output",
+      "R": "input"
+     },
+     "connections": {
+      "C": [
+       2
+      ],
+      "D": [
+       6
+      ],
+      "E": [
+       11
+      ],
+      "Q": [
+       8
+      ],
+      "R": [
+       3
+      ]
+     }
+    },
+    "state_SB_DFFESR_Q_D_SB_LUT4_O": {
+     "hide_name": 0,
+     "type": "SB_LUT4",
+     "parameters": {
+      "LUT_INIT": "0000000000001111"
+     },
+     "attributes": {
+      "module_not_derived": "00000000000000000000000000000001",
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_map.v:17.34-18.52"
+     },
+     "port_directions": {
+      "I0": "input",
+      "I1": "input",
+      "I2": "input",
+      "I3": "input",
+      "O": "output"
+     },
+     "connections": {
+      "I0": [
+       "0"
+      ],
+      "I1": [
+       "0"
+      ],
+      "I2": [
+       7
+      ],
+      "I3": [
+       8
+      ],
+      "O": [
+       10
+      ]
+     }
+    },
+    "stop_SB_LUT4_I0": {
+     "hide_name": 0,
+     "type": "SB_LUT4",
+     "parameters": {
+      "LUT_INIT": "1100110011101111"
+     },
+     "attributes": {
+      "module_not_derived": "00000000000000000000000000000001",
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_map.v:26.33-27.52"
+     },
+     "port_directions": {
+      "I0": "input",
+      "I1": "input",
+      "I2": "input",
+      "I3": "input",
+      "O": "output"
+     },
+     "connections": {
+      "I0": [
+       5
+      ],
+      "I1": [
+       3
+      ],
+      "I2": [
+       6
+      ],
+      "I3": [
+       9
+      ],
+      "O": [
+       11
+      ]
+     }
+    }
+   },
+   "netnames": {
+    "busy": {
+     "hide_name": 0,
+     "bits": [
+      6
+     ],
+     "attributes": {
+      "gohard.path": "busy",
+      "gohard.type": "ieee.std_logic_1164.std_logic"
+     }
+    },
+    "clk": {
+     "hide_name": 0,
+     "bits": [
+      2
+     ],
+     "attributes": {
+      "gohard.path": "clk",
+      "gohard.type": "ieee.std_logic_1164.std_logic"
+     }
+    },
+    "go": {
+     "hide_name": 0,
+     "bits": [
+      4
+     ],
+     "attributes": {
+      "gohard.path": "go",
+      "gohard.type": "ieee.std_logic_1164.std_logic"
+     }
+    },
+    "go_SB_LUT4_I3_O": {
+     "hide_name": 0,
+     "bits": [
+      5,
+      3,
+      6,
+      9
+     ],
+     "attributes": {
+      "force_downto": "00000000000000000000000000000001",
+      "src": "/nix/store/1w7g8lkswsi3x70ns57fx84ji08q60jx-yosys-0.72/bin/../share/yosys/ice40/cells_map.v:6.21-6.22"
+     }
+    },
+    "rst": {
+     "hide_name": 0,
+     "bits": [
+      3
+     ],
+     "attributes": {
+      "gohard.path": "rst",
+      "gohard.type": "ieee.std_logic_1164.std_logic"
+     }
+    },
+    "state": {
+     "hide_name": 0,
+     "bits": [
+      7,
+      8
+     ],
+     "attributes": {
+      "fsm_encoding": "user",
+      "gohard.path": "state",
+      "gohard.type": "work.fsm(rtl).state_t"
+     }
+    },
+    "state_SB_DFFESR_Q_D": {
+     "hide_name": 0,
+     "bits": [
+      10
+     ],
+     "attributes": {}
+    },
+    "stop": {
+     "hide_name": 0,
+     "bits": [
+      5
+     ],
+     "attributes": {
+      "gohard.path": "stop",
+      "gohard.type": "ieee.std_logic_1164.std_logic"
+     }
+    },
+    "stop_SB_LUT4_I0_O": {
+     "hide_name": 0,
+     "bits": [
+      11
+     ],
+     "attributes": {}
+    }
+   }
+  }
+ }
+}

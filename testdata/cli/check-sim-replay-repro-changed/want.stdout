@@ -1,0 +1,2 @@
+.gohard/traces/cnt-0.replay.repro.json:1:1: error[repro/source-changed]: sources changed since the recorded run: cex.trace
+summary: 1 error, 0 warnings, 0 hints, 0 files

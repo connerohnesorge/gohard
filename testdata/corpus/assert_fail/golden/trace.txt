@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench assert_fail_tb
 end 30000000
 type std_ulogic logic
@@ -11,8 +11,8 @@ signal assert_fail_tb.dut.a unsigned in 3 downto 0
 signal assert_fail_tb.dut.b unsigned in 3 downto 0
 signal assert_fail_tb.dut.s unsigned out 3 downto 0
 signal assert_fail_tb.s unsigned signal 3 downto 0
-process 1 assert_fail_tb.check
-process 2 assert_fail_tb.dut._p0
+process 1 assert_fail_tb.check src assert_fail_tb.vhd:27.3-47.21
+process 2 assert_fail_tb.dut._p0 src assert_fail.vhd:18.3-18.14
 0 0 assert_fail_tb.a 0000 -
 0 0 assert_fail_tb.b 0000 -
 0 0 assert_fail_tb.dut.a 0000 -

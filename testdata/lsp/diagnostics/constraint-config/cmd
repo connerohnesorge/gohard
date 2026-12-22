@@ -1,0 +1,1 @@
+gohard lsp diagnostics --at gohard.yaml:1:1

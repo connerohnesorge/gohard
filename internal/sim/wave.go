@@ -8,6 +8,7 @@ type txn struct {
 	at   Time
 	v    eval.Value
 	null bool
+	site int64 // of the assignment (Ctx.SetSite)
 }
 
 // project updates the projected output waveform old of one driver with

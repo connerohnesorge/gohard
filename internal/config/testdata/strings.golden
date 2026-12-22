@@ -272,3 +272,103 @@ summary: 1 error, 0 warnings, 0 hints, 1 file
 exit 2
 gohard.yaml:2:5: error[config/type]: allow_opaque[0] must be a lib.unit name, not the string "yes"
 summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets: yes
+| targets:
+|   a:
+|     top: yes
+|     part: x
+exit 2
+gohard.yaml:3:10: error[config/unquoted-bool]: targets.a.top: yes reads as a YAML 1.1 boolean; quote it: "yes"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets: off
+| targets:
+|   a:
+|     top: off
+|     part: x
+exit 2
+gohard.yaml:3:10: error[config/unquoted-bool]: targets.a.top: off reads as a YAML 1.1 boolean; quote it: "off"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets: N
+| targets:
+|   a:
+|     top: N
+|     part: x
+exit 2
+gohard.yaml:3:10: error[config/unquoted-bool]: targets.a.top: N reads as a YAML 1.1 boolean; quote it: "N"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets: TRUE
+| targets:
+|   a:
+|     top: TRUE
+|     part: x
+exit 2
+gohard.yaml:3:10: error[config/unquoted-bool]: targets.a.top: TRUE reads as a YAML 1.1 boolean; quote it: "TRUE"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets: quoted
+| targets:
+|   a:
+|     top: "yes"
+|     part: x
+exit 0
+summary: 0 errors, 0 warnings, 0 hints, 1 file
+set targets = {a@2:3: {top: "yes"@3:10, part: "x", board: ""@4:11}}
+
+== targets constraints: yes
+| targets:
+|   a:
+|     top: x
+|     board: b
+|     constraints:
+|       - yes
+exit 2
+gohard.yaml:6:9: error[config/unquoted-bool]: targets.a.constraints[0]: yes reads as a YAML 1.1 boolean; quote it: "yes"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets constraints: off
+| targets:
+|   a:
+|     top: x
+|     board: b
+|     constraints:
+|       - off
+exit 2
+gohard.yaml:6:9: error[config/unquoted-bool]: targets.a.constraints[0]: off reads as a YAML 1.1 boolean; quote it: "off"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets constraints: N
+| targets:
+|   a:
+|     top: x
+|     board: b
+|     constraints:
+|       - N
+exit 2
+gohard.yaml:6:9: error[config/unquoted-bool]: targets.a.constraints[0]: N reads as a YAML 1.1 boolean; quote it: "N"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets constraints: TRUE
+| targets:
+|   a:
+|     top: x
+|     board: b
+|     constraints:
+|       - TRUE
+exit 2
+gohard.yaml:6:9: error[config/unquoted-bool]: targets.a.constraints[0]: TRUE reads as a YAML 1.1 boolean; quote it: "TRUE"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets constraints: quoted
+| targets:
+|   a:
+|     top: x
+|     board: b
+|     constraints:
+|       - "yes"
+exit 0
+summary: 0 errors, 0 warnings, 0 hints, 1 file
+set targets = {a@2:3: {top: "x"@3:10, part: "", board: "b"@4:12, "yes"@6:9}}

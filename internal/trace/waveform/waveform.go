@@ -42,23 +42,31 @@ func FSTName(name string) string {
 	return strings.TrimSuffix(name, trace.Ext) + ".fst"
 }
 
+// Write exports the trace file name (an OS path) to FST next to it and
+// returns the name of the FST file and the trace.
+func Write(fsys env.FS, name string) (string, *trace.Reader, error) {
+	t, err := trace.Open(fsys, name)
+	if err != nil {
+		return "", nil, err
+	}
+	data, err := trace.Export(fst.Exporter{}, t)
+	if err != nil {
+		return "", nil, err
+	}
+	out := FSTName(name)
+	return out, t, trace.WriteFile(fsys, out, data)
+}
+
 // Open exports the trace file name (an OS path) to FST next to it and
 // starts the first viewer of Viewers found on PATH. A viewer that is
 // found but fails to start is skipped. When none starts, the result has
 // no Viewer and the caller shows the FST path.
 func Open(fsys env.FS, x env.Executor, name string) (Result, error) {
-	t, err := trace.Read(fsys, name)
+	fst, _, err := Write(fsys, name)
 	if err != nil {
 		return Result{}, err
 	}
-	data, err := fst.Exporter{}.Export(t)
-	if err != nil {
-		return Result{}, err
-	}
-	r := Result{FST: FSTName(name)}
-	if err := trace.WriteFile(fsys, r.FST, data); err != nil {
-		return Result{}, err
-	}
+	r := Result{FST: fst}
 	for _, v := range Viewers {
 		p, err := x.LookPath(v)
 		if err != nil {

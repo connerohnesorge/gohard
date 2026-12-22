@@ -120,7 +120,8 @@ func (inv *Invocation) Logf(format string, args ...any) {
 // text for commands whose --format means something else.
 func (inv *Invocation) Format() diag.Format {
 	for _, f := range inv.Command.Flags {
-		if f.Name == "format" {
+		// The json of synth is a netlist.
+		if f.Name == "format" && inv.Command.Name != "synth" {
 			if df, ok := diag.ParseFormat(inv.String("format")); ok {
 				return df
 			}

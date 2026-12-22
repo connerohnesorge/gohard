@@ -38,9 +38,6 @@ func TestCorpusGoldensStable(t *testing.T) {
 		if len(tr.Changes) < 5000 {
 			check(t, tr, 3)
 		}
-		// The round trip is decoded once tr is no longer used, so one
-		// decoded copy of budget_hang's 200,000 clock edges is live at
-		// a time, not two.
 		back, err := trace.Decode(trace.Encode(tr))
 		if err != nil {
 			t.Fatal(err)

@@ -1,0 +1,120 @@
+[options]
+mode prove
+
+[engines]
+abc pdr
+
+[script]
+ghdl --std=08 fsm.vhd -e fsm
+hierarchy -check -top fsm
+proc
+flatten
+chformal -remove
+memory_map
+opt_clean
+select -assert-none t:$*latch* t:$_*LATCH*
+async2sync
+dffunmap
+select -assert-none t:$dff w:clk %co1:+[CLK] %d
+select -assert-none t:$_*DFF*_ w:clk %co1:+[C] %d
+setundef -undriven -undef
+xprop -formal -split-outputs -assume-def-inputs
+opt_clean
+rename fsm gold
+design -stash gold
+read_rtlil gate.il
+hierarchy -check -top fsm
+proc
+flatten
+chformal -remove
+memory_map
+opt_clean
+select -assert-none t:$*latch* t:$_*LATCH*
+async2sync
+dffunmap
+select -assert-none t:$dff w:clk %co1:+[CLK] %d
+select -assert-none t:$_*DFF*_ w:clk %co1:+[C] %d
+setundef -undriven -anyseq
+opt_clean
+rename fsm gate
+design -stash gate
+design -copy-from gold -as gold gold
+design -copy-from gate -as gate gate
+read_rtlil miter.il
+hierarchy -check -top miter
+flatten
+opt_clean
+
+[files]
+fsm.vhd
+gate.il
+
+[file miter.il]
+autoidx 1
+module \miter
+  wire input 1 \clk
+  wire input 2 \rst
+  wire input 3 \go
+  wire input 4 \stop
+  wire $gold$busy
+  wire $unknown$busy
+  wire $gate$busy
+  wire $xor$busy_y
+  wire $not$busy_y
+  wire $and$busy_y
+  wire $logic_not$busy_y
+  cell \gold \u_gold
+    connect \clk \clk
+    connect \rst \rst
+    connect \go \go
+    connect \stop \stop
+    connect \busy_d $gold$busy
+    connect \busy_x $unknown$busy
+  end
+  cell \gate \u_gate
+    connect \clk \clk
+    connect \rst \rst
+    connect \go \go
+    connect \stop \stop
+    connect \busy $gate$busy
+  end
+  cell $xor $xor$busy
+    parameter \A_SIGNED 0
+    parameter \A_WIDTH 1
+    parameter \B_SIGNED 0
+    parameter \B_WIDTH 1
+    parameter \Y_WIDTH 1
+    connect \A $gold$busy
+    connect \B $gate$busy
+    connect \Y $xor$busy_y
+  end
+  cell $not $not$busy
+    parameter \A_SIGNED 0
+    parameter \A_WIDTH 1
+    parameter \Y_WIDTH 1
+    connect \A $unknown$busy
+    connect \Y $not$busy_y
+  end
+  cell $and $and$busy
+    parameter \A_SIGNED 0
+    parameter \A_WIDTH 1
+    parameter \B_SIGNED 0
+    parameter \B_WIDTH 1
+    parameter \Y_WIDTH 1
+    connect \A $xor$busy_y
+    connect \B $not$busy_y
+    connect \Y $and$busy_y
+  end
+  cell $logic_not $logic_not$busy
+    parameter \A_SIGNED 0
+    parameter \A_WIDTH 1
+    parameter \Y_WIDTH 1
+    connect \A $and$busy_y
+    connect \Y $logic_not$busy_y
+  end
+  cell $assert \same.busy
+    connect \A $logic_not$busy_y
+    connect \EN 1'1
+  end
+end
+

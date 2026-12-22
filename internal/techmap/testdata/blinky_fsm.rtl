@@ -1,0 +1,38 @@
+gohard-rtl 1
+file blinky_fsm.vhd "050c6a888fd5ec579ae4a06a52e6164aa0188af01abf8473d39b8dd993ce066a"
+type ieee.numeric_std.unresolved_unsigned array 4 3 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector array 2 1 downto 0 std_ulogic
+type std_ulogic logic 1
+type work.rtl.state_t enum 2 idle=2'00 run=2'01 pause=2'10
+top work.blinky_fsm(rtl)
+module work.blinky_fsm(rtl) logic work blinky_fsm rtl @1:133-143
+net $add$p_state_y 4 @1:812-831
+net $eq$_p0_y 1 @1:456-467
+net $eq$p_state$3_y 1 @1:847-857
+net $eq$p_state_y 1 @1:669-674
+net $mux$p_state$2_y 1 @1:669-674
+net $mux$p_state$3_y 2 @1:669-674
+net $mux$p_state_y 1 @1:669-674
+net $not$p_state$2_y 1 @1:716-724
+net clk 1 type=std_ulogic @1:160-163
+net count 4 type=ieee.numeric_std.unresolved_unsigned @1:399-404
+net go 1 type=std_ulogic @1:210-212
+net led 2 type=ieee.std_logic_1164.std_ulogic_vector @1:235-238
+net rst 1 type=std_ulogic @1:185-188
+net state 2 type=work.rtl.state_t @1:373-378
+port in clk
+port in rst
+port in go
+port out led
+assign led {count[3],$eq$_p0_y}
+cell add $add$p_state a=count b=4'0001 y=$add$p_state_y scope=p_state @1:812-831
+cell dff $dff$count clk=clk d=$add$p_state_y en=$eq$_p0_y srst=rst value=4'0000 y=count scope=p_state @1:619-624
+cell dff $dff$state clk=clk d=$mux$p_state$3_y en=$mux$p_state$2_y srst=rst value=2'00 init=2'00 from=reset y=state scope=p_state @1:596-601
+cell eq $eq$_p0 a=state b=2'01 y=$eq$_p0_y scope=_p0 @1:456-467
+cell eq $eq$p_state a=state b=2'00 y=$eq$p_state_y scope=p_state @1:669-674
+cell eq $eq$p_state$3 a=count b=4'1111 y=$eq$p_state$3_y scope=p_state @1:847-857
+cell mux $mux$p_state a=$not$p_state$2_y b=$eq$p_state$3_y s=$eq$_p0_y y=$mux$p_state_y scope=p_state @1:669-674
+cell mux $mux$p_state$2 a=$mux$p_state_y b=go s=$eq$p_state_y y=$mux$p_state$2_y scope=p_state @1:669-674
+cell mux $mux$p_state$3 a={$eq$_p0_y,1'0} b=2'01 s=$eq$p_state_y y=$mux$p_state$3_y scope=p_state @1:669-674
+cell not $not$p_state$2 a=go y=$not$p_state$2_y scope=p_state @1:716-724
+end

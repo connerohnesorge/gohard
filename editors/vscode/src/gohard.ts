@@ -16,6 +16,10 @@ export const stateMachinesRequest = 'gohard/fsm';
  * so the "Copy repro" lens copies (internal/server/sim.go CmdRepro). */
 export const copyReproCommand = 'gohard.copyRepro';
 
+/** The constraint files the client sends to the server (#82), as
+ * internal/constraint.Extensions lists them. */
+export const constraintPattern = '**/*.{cst,lpf,pcf,pdc,qsf,sdc,xdc}';
+
 /** The gohard.yaml keys the extension forwards (#56). Each is the VS
  * Code setting "gohard." + key. */
 export const forwardedKeys = [
@@ -79,6 +83,111 @@ export function serverCommand(path: string | undefined): {
 } {
   const command = (path ?? '').trim();
   return { command: command === '' ? 'gohard' : command, args: ['lsp'] };
+}
+
+/** The debugger type the extension contributes (#74). */
+export const debugType = 'gohard';
+
+/** debugCommand returns the command line of the debug adapter for the
+ * gohard.path setting: `gohard dap`. */
+export function debugCommand(path: string | undefined): {
+  command: string;
+  args: string[];
+} {
+  return { command: serverCommand(path).command, args: ['dap'] };
+}
+
+/** debugConfiguration completes a configuration before a session
+ * starts. One with no type, request and name is VS Code's "Run and
+ * Debug" without a launch.json: in a VHDL file it debugs the project's
+ * only testbench, elsewhere undefined starts nothing. */
+export function debugConfiguration<
+  C extends { type?: string; request?: string; name?: string },
+>(config: C, language: string | undefined): C | undefined {
+  if (config.type || config.request || config.name) {
+    return config;
+  }
+  if (language !== 'vhdl') {
+    return undefined;
+  }
+  return {
+    ...config,
+    type: debugType,
+    request: 'launch',
+    name: 'GoHard: debug testbench',
+    stopOnEntry: true,
+  };
+}
+
+/** The server command that sets the time of the values in hovers and
+ * inlay hints, and Surfer's cursor (internal/server/wave.go). */
+export const cursorCommand = 'gohard.setWaveformCursor';
+
+/**
+ * WaveformCursor is the one cursor that all debug sessions move. One
+ * command runs at a time, and of the stops that come meanwhile only the
+ * last one counts, so a held step key queues nothing.
+ */
+export class WaveformCursor {
+  /** owner is the session that set the cursor last. */
+  owner: WaveformFollower | undefined;
+  private next: { arg: unknown } | undefined;
+  private busy = false;
+
+  /** send runs cursorCommand with an argument. */
+  constructor(private readonly send: (arg: unknown) => Promise<unknown>) {}
+
+  async push(arg: unknown): Promise<void> {
+    this.next = { arg };
+    if (this.busy) {
+      return;
+    }
+    this.busy = true;
+    while (this.next !== undefined) {
+      const { arg } = this.next;
+      this.next = undefined;
+      try {
+        await this.send(arg);
+      } catch {
+        // The debugger works without a waveform.
+      }
+    }
+    this.busy = false;
+  }
+}
+
+/**
+ * WaveformFollower moves the waveform cursor to where a debug session
+ * stops (#74, #76). gohard dap puts the argument of cursorCommand in the
+ * body of its stopped events. The end of the session removes the cursor
+ * if no other session has moved it since.
+ */
+export class WaveformFollower {
+  constructor(private readonly cursor: WaveformCursor) {}
+
+  /** message takes a message of the debug adapter. */
+  message(m: unknown): Promise<void> {
+    const e = m as {
+      type?: string;
+      event?: string;
+      body?: { gohardCursor?: unknown };
+    };
+    const arg = e?.body?.gohardCursor;
+    if (e?.type !== 'event' || e.event !== 'stopped' || arg === undefined) {
+      return Promise.resolve();
+    }
+    this.cursor.owner = this;
+    return this.cursor.push(arg);
+  }
+
+  /** end ends the session. */
+  end(): Promise<void> {
+    if (this.cursor.owner !== this) {
+      return Promise.resolve();
+    }
+    this.cursor.owner = undefined;
+    return this.cursor.push({});
+  }
 }
 
 /** copyText returns the text to copy to the clipboard for the result of

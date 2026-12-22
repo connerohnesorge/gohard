@@ -1,0 +1,13 @@
+targets:
+  ecp:
+    top: blinky
+    board: ulx3s_25f
+    constraints: [pins/ulx3s.lpf, pins/none.lpf]
+  ice:
+    top: blinky
+    board: icebreaker
+    constraints: [pins/ice.pcf]
+  more:
+    top: blinky
+    board: icebreaker
+    constraints: [pins/more.pcf]

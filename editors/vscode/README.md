@@ -11,7 +11,15 @@ testbenches all come from the server.
 
 The extension adds the VHDL language (`.vhd`, `.vhdl`) with a
 TextMate grammar for the reserved words, literals, comments and
-operators; the server's semantic tokens colour the names.
+operators; the server's semantic tokens colour the names. Constraint
+files (`.pcf`, `.lpf`, `.cst`, ...) that `gohard.yaml` names are checked
+against the VHDL ports, and renaming a port renames it there too.
+
+"Run and Debug" in a VHDL file debugs a testbench with `gohard dap`:
+breakpoints on statements and on signal value changes, steps forward
+and back, and a debug console (`help` lists its commands). The
+`gohard` configurations of `launch.json` are described in
+[docs/editors.md](https://github.com/connerohnesorge/gohard/blob/main/docs/editors.md#debugging).
 
 ## Requirements
 

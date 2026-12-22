@@ -46,7 +46,9 @@
 // first value of its type (position 0, the low bound, or 0.0) until its
 // first change. Then one cycle per time at which a settled value
 // changes (trace.Settle), and an empty cycle at the end time when that
-// is later. Times are in femtoseconds, GHW's unit.
+// is later. Times are in femtoseconds, GHW's unit. GHW cannot say that a
+// value was not observed (trace.NotObserved), so such a trace is an
+// error.
 package ghw
 
 import (
@@ -70,6 +72,23 @@ func (Exporter) Name() string { return "ghw" }
 // Export implements trace.Exporter.
 func (Exporter) Export(t *trace.Trace) ([]byte, error) {
 	return Export(t)
+}
+
+// ExportSteps implements trace.Exporter.
+func (Exporter) ExportSteps(t *trace.Trace, steps trace.Steps) ([]byte,
+	error,
+) {
+	w := &writer{t: t, sig: map[string]int{}, enc: map[string]byte{},
+		dedup: map[string]int{}, strs: map[string]bool{},
+		first: make([]int, len(t.Signals))}
+	w.declareTypes()
+	top := w.hierarchy()
+	if w.err != nil {
+		return nil, w.err
+	}
+	sr := trace.ReadSteps(steps)
+	defer sr.Close()
+	return w.write(top, sr)
 }
 
 // Type kinds (enum ghdl_rtik in libghw.h).
@@ -198,15 +217,7 @@ type writer struct {
 
 // Export writes t as GHW.
 func Export(t *trace.Trace) ([]byte, error) {
-	w := &writer{t: t, sig: map[string]int{}, enc: map[string]byte{},
-		dedup: map[string]int{}, strs: map[string]bool{},
-		first: make([]int, len(t.Signals))}
-	w.declareTypes()
-	top := w.hierarchy()
-	if w.err != nil {
-		return nil, w.err
-	}
-	return w.write(top)
+	return trace.ExportTrace(Exporter{}, t)
 }
 
 func (w *writer) fail(format string, a ...any) {
@@ -658,7 +669,9 @@ func (o *out) zeros() { o.b = append(o.b, 0, 0, 0, 0) }
 // tailer: little-endian, 4-byte words, 1-byte file offsets.
 func (o *out) order() { o.b = append(o.b, 1, 4, 1, 0) }
 
-func (w *writer) write(top *hnode) ([]byte, error) {
+func (w *writer) write(top *hnode, steps *trace.StepReader) ([]byte,
+	error,
+) {
 	o := &out{strs: map[string]int{}}
 	o.b = append(o.b, "GHDLwave\n"...)
 	o.b = append(o.b, 16, 0, 1) // header length, version 0.1
@@ -676,7 +689,7 @@ func (w *writer) write(top *hnode) ([]byte, error) {
 	}
 	o.byte(0)
 	o.section("EOH")
-	if err := w.writeValues(o); err != nil {
+	if err := w.writeValues(o, steps); err != nil {
 		return nil, err
 	}
 	pos := len(o.b)
@@ -856,7 +869,7 @@ func (o *out) value(enc byte, v trace.Value) {
 }
 
 // writeValues writes the snapshot at time 0 and the cycle section.
-func (w *writer) writeValues(o *out) error {
+func (w *writer) writeValues(o *out, steps *trace.StepReader) error {
 	cur := make([]trace.Value, len(w.basics)+1)
 	for i, b := range w.basics {
 		cur[i+1] = w.initial(b)
@@ -870,6 +883,11 @@ func (w *writer) writeValues(o *out) error {
 		chs = chs[:0]
 		for _, s := range st.Changes {
 			n := w.first[s.Signal]
+			if !s.Value.Observed() {
+				w.fail("%s is not observed at %d fs, which GHW cannot "+
+					"hold", w.t.Signals[s.Signal].Path, st.Time)
+				continue
+			}
 			if w.t.SignalType(s.Signal).Kind != trace.Array {
 				if !cur[n].Equal(s.Value) {
 					chs = append(chs, chg{n, s.Value})
@@ -889,10 +907,9 @@ func (w *writer) writeValues(o *out) error {
 			cur[c.num] = c.v
 		}
 	}
-	steps := trace.Settle(w.t)
-	if len(steps) > 0 && steps[0].Time == 0 {
-		apply(steps[0])
-		steps = steps[1:]
+	if st, ok := steps.Peek(); ok && st.Time == 0 {
+		apply(st)
+		steps.Next()
 	}
 	o.section("SNP")
 	o.zeros()
@@ -907,8 +924,8 @@ func (w *writer) writeValues(o *out) error {
 		return fmt.Errorf("ghw: end time %d is beyond 64-bit signed "+
 			"femtoseconds", end)
 	}
-	if len(steps) == 0 && end == 0 {
-		return nil
+	if _, ok := steps.Peek(); !ok && end == 0 {
+		return cmp.Or(steps.Err(), w.err)
 	}
 	o.section("CYC")
 	cycle := func(at trace.Time, first bool) {
@@ -926,13 +943,22 @@ func (w *writer) writeValues(o *out) error {
 		}
 		o.byte(0)
 	}
-	for i, st := range steps {
+	first := true
+	for ; ; steps.Next() {
+		st, ok := steps.Peek()
+		if !ok {
+			break
+		}
 		apply(st)
-		cycle(st.Time, i == 0)
+		cycle(st.Time, first)
+		first = false
 	}
-	if len(steps) == 0 || end > last {
+	if err := cmp.Or(steps.Err(), w.err); err != nil {
+		return err
+	}
+	if first || end > last {
 		chs = chs[:0]
-		cycle(end, len(steps) == 0)
+		cycle(end, first)
 	}
 	o.sleb(-1)
 	o.raw("ECY")

@@ -30,11 +30,17 @@ func (a *Analyzer) CodeActions(q server.Query, r server.Span, create bool,
 	}
 	if q.Hardware == nil || q.Hardware != q.Snap {
 		return Query(a, q.Snap, func(an *Analysis) []server.CodeAction {
+			if s, ok := an.site(q.URI); ok {
+				return an.constraintFixes(s, r)
+			}
 			return slices.Concat(an.QuickFixes(q.URI, r), refactors(an))
 		})
 	}
 	return both(a, q.Snap, q.Hardware, func(an *Analysis, h *Hardware,
 	) []server.CodeAction {
+		if s, ok := an.site(q.URI); ok {
+			return an.constraintFixes(s, r)
+		}
 		shown := *an
 		shown.Diagnostics = group(an, h.Check())
 		out := slices.Concat(shown.QuickFixes(q.URI, r), refactors(an))

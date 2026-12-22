@@ -1,0 +1,18 @@
+# From gohard; not tested with EQY.
+[gold]
+ghdl --std=08 ram.vhd -e ram
+prep -flatten -top ram
+memory_map
+
+[gate]
+read_rtlil gate.il
+prep -flatten -top ram
+memory_map
+
+[strategy sat]
+use sat
+depth 5
+
+[strategy pdr]
+use sby
+engine abc pdr

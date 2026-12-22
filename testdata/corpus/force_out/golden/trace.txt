@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench force_out_tb
 end 8000000
 type std_logic logic
@@ -10,9 +10,9 @@ signal force_out_tb.dut.y std_logic out
 signal force_out_tb.dut.y_seen std_logic out
 signal force_out_tb.y std_logic signal
 signal force_out_tb.y_seen std_logic signal
-process 1 force_out_tb.dut._p0
-process 2 force_out_tb.dut._p1
-process 3 force_out_tb.stim
+process 1 force_out_tb.dut._p0 src force_out.vhd:17.3-17.19
+process 2 force_out_tb.dut._p1 src force_out.vhd:18.3-18.15
+process 3 force_out_tb.stim src force_out_tb.vhd:24.3-63.20
 0 0 force_out_tb.a 0 -
 0 0 force_out_tb.dut.a 0 -
 0 0 force_out_tb.dut.y U -

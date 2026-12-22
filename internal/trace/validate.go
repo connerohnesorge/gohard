@@ -16,6 +16,9 @@ func (t *Trace) Validate() error {
 		return err
 	}
 	t.index()
+	if err := t.validateNames(); err != nil {
+		return err
+	}
 	if err := t.validateChanges(); err != nil {
 		return err
 	}
@@ -23,6 +26,9 @@ func (t *Trace) Validate() error {
 }
 
 func (t *Trace) validateDecls() error {
+	if err := t.Header.validate(); err != nil {
+		return err
+	}
 	names := map[string]bool{}
 	for i := range t.Types {
 		ty := &t.Types[i]
@@ -64,6 +70,10 @@ func (t *Trace) validateDecls() error {
 		if err := validSignal(s, t.Types); err != nil {
 			return fmt.Errorf("signal %s: %w", s.Path, err)
 		}
+		if s.Stream < 0 || s.Stream >= max(1, len(t.Header.Streams)) {
+			return fmt.Errorf("signal %s: no stream %d", s.Path,
+				s.Stream)
+		}
 	}
 	for i, p := range t.Processes {
 		if err := validName("process", p.Path); err != nil {
@@ -72,6 +82,9 @@ func (t *Trace) validateDecls() error {
 		if i > 0 && t.Processes[i-1].Path >= p.Path {
 			return fmt.Errorf("process %s: processes not sorted by "+
 				"path", p.Path)
+		}
+		if err := validSrc(p.Src); err != nil {
+			return fmt.Errorf("process %s: %w", p.Path, err)
 		}
 	}
 	return nil
@@ -117,6 +130,9 @@ func validType(ty *Type, types []Type, names map[string]bool) error {
 			}
 			if seen[l] {
 				return fmt.Errorf("duplicate literal %s", l)
+			}
+			if l == unobserved {
+				return fmt.Errorf("literal %s", l)
 			}
 			seen[l] = true
 		}
@@ -172,6 +188,38 @@ func validSignal(s *Signal, types []Type) error {
 		return errors.New("array longer than 16777216 elements")
 	}
 	return nil
+}
+
+// checkChange reports whether c, a change of a signal of t, may be in
+// t, whatever is before or after it.
+func (t *Trace) checkChange(c *Change) error {
+	h := &t.Header
+	if c.Process < 0 || c.Process > len(t.Processes) {
+		return fmt.Errorf("no process %d", c.Process)
+	}
+	if c.Process > 0 && t.Processes[c.Process-1].Modeled && !c.Modeled {
+		return errors.New("driven by a model but not marked modeled")
+	}
+	if c.DontCare && h.Source != Formal {
+		return fmt.Errorf("don't-care in a %s trace", h.Source)
+	}
+	s := &t.Signals[c.Signal]
+	if h.Sampled() {
+		st := &h.Streams[s.Stream]
+		if _, ok := st.Index(c.Time); !ok || c.Delta != 0 {
+			return fmt.Errorf("not at a sample of %s", st.Name)
+		}
+	}
+	if !c.Value.Observed() {
+		// The model checker has a value for every signal on every step
+		// and a simulator always knows its own (#96, #100).
+		if h.Source != Hardware && h.Source != Replay {
+			return fmt.Errorf("a value not observed in a %s trace",
+				h.Source)
+		}
+		return nil
+	}
+	return t.checkValue(s, c.Value)
 }
 
 // checkValue reports whether v is a valid value of signal s.
@@ -249,15 +297,7 @@ func (t *Trace) validateChanges() error {
 			return fmt.Errorf("%s: after the end time %d", where,
 				t.Header.End)
 		}
-		if c.Process < 0 || c.Process > len(t.Processes) {
-			return fmt.Errorf("%s: no process %d", where, c.Process)
-		}
-		if c.Process > 0 && t.Processes[c.Process-1].Modeled &&
-			!c.Modeled {
-			return fmt.Errorf("%s: driven by a model but not marked "+
-				"modeled", where)
-		}
-		if err := t.checkValue(s, c.Value); err != nil {
+		if err := t.checkChange(c); err != nil {
 			return fmt.Errorf("%s: %w", where, err)
 		}
 		if j := last[c.Signal]; j >= 0 &&
@@ -286,29 +326,39 @@ func (t *Trace) validateEvents() error {
 			return fmt.Errorf("%s: after the end time %d", where,
 				t.Header.End)
 		}
-		switch e.Kind {
-		case Assert, Report:
-			if e.Severity < Note || e.Severity > Failure {
-				return fmt.Errorf("%s: %s needs a severity", where,
-					e.Kind)
-			}
-		case CoverHit, CoverMiss:
-			if e.Severity != NoSeverity {
-				return fmt.Errorf("%s: %s has no severity", where,
-					e.Kind)
-			}
-		default:
-			return fmt.Errorf("%s: bad kind %d", where, e.Kind)
-		}
-		if err := validName("event file", e.File); err != nil {
+		if err := t.checkEvent(e); err != nil {
 			return fmt.Errorf("%s: %w", where, err)
 		}
-		if e.Line < 1 {
-			return fmt.Errorf("%s: line %d", where, e.Line)
+	}
+	return nil
+}
+
+// checkEvent reports whether e may be in t, whatever is before or
+// after it.
+func (t *Trace) checkEvent(e *Event) error {
+	switch e.Kind {
+	case Assert, Report:
+		if e.Severity < Note || e.Severity > Failure {
+			return fmt.Errorf("%s needs a severity", e.Kind)
 		}
-		if e.Process < 0 || e.Process > len(t.Processes) {
-			return fmt.Errorf("%s: no process %d", where, e.Process)
+	case CoverHit, CoverMiss:
+		if e.Severity != NoSeverity {
+			return fmt.Errorf("%s has no severity", e.Kind)
 		}
+	default:
+		return fmt.Errorf("bad kind %d", e.Kind)
+	}
+	if err := validName("event file", e.File); err != nil {
+		return err
+	}
+	if e.Line < 1 {
+		return fmt.Errorf("line %d", e.Line)
+	}
+	if e.Process < 0 || e.Process > len(t.Processes) {
+		return fmt.Errorf("no process %d", e.Process)
+	}
+	if t.Header.Sampled() && e.Delta != 0 {
+		return errors.New("a delta in a sampled trace")
 	}
 	return nil
 }

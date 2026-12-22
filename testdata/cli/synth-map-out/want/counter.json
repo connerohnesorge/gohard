@@ -1,0 +1,532 @@
+{
+  "creator": "gohard",
+  "modules": {
+    "SB_CARRY": {
+      "attributes": {
+        "blackbox": "00000000000000000000000000000001",
+        "gohard.kind": "primitive",
+        "gohard.module": "SB_CARRY",
+        "gohard.unit": " SB_CARRY "
+      },
+      "ports": {
+        "CO": {
+          "direction": "output",
+          "bits": [ 2 ]
+        },
+        "I0": {
+          "direction": "input",
+          "bits": [ 3 ]
+        },
+        "I1": {
+          "direction": "input",
+          "bits": [ 4 ]
+        },
+        "CI": {
+          "direction": "input",
+          "bits": [ 5 ]
+        }
+      },
+      "cells": {
+      },
+      "netnames": {
+        "CI": {
+          "hide_name": 0,
+          "bits": [ 5 ],
+          "attributes": {
+            "gohard.path": "CI"
+          }
+        },
+        "CO": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "gohard.path": "CO"
+          }
+        },
+        "I0": {
+          "hide_name": 0,
+          "bits": [ 3 ],
+          "attributes": {
+            "gohard.path": "I0"
+          }
+        },
+        "I1": {
+          "hide_name": 0,
+          "bits": [ 4 ],
+          "attributes": {
+            "gohard.path": "I1"
+          }
+        }
+      }
+    },
+    "SB_DFF": {
+      "attributes": {
+        "blackbox": "00000000000000000000000000000001",
+        "gohard.kind": "primitive",
+        "gohard.module": "SB_DFF",
+        "gohard.unit": " SB_DFF "
+      },
+      "ports": {
+        "Q": {
+          "direction": "output",
+          "bits": [ 2 ]
+        },
+        "C": {
+          "direction": "input",
+          "bits": [ 3 ]
+        },
+        "D": {
+          "direction": "input",
+          "bits": [ 4 ]
+        }
+      },
+      "cells": {
+      },
+      "netnames": {
+        "C": {
+          "hide_name": 0,
+          "bits": [ 3 ],
+          "attributes": {
+            "gohard.path": "C"
+          }
+        },
+        "D": {
+          "hide_name": 0,
+          "bits": [ 4 ],
+          "attributes": {
+            "gohard.path": "D"
+          }
+        },
+        "Q": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "gohard.path": "Q"
+          }
+        }
+      }
+    },
+    "SB_LUT4": {
+      "attributes": {
+        "blackbox": "00000000000000000000000000000001",
+        "gohard.kind": "primitive",
+        "gohard.module": "SB_LUT4",
+        "gohard.unit": " SB_LUT4 "
+      },
+      "ports": {
+        "O": {
+          "direction": "output",
+          "bits": [ 2 ]
+        },
+        "I0": {
+          "direction": "input",
+          "bits": [ 3 ]
+        },
+        "I1": {
+          "direction": "input",
+          "bits": [ 4 ]
+        },
+        "I2": {
+          "direction": "input",
+          "bits": [ 5 ]
+        },
+        "I3": {
+          "direction": "input",
+          "bits": [ 6 ]
+        }
+      },
+      "cells": {
+      },
+      "netnames": {
+        "I0": {
+          "hide_name": 0,
+          "bits": [ 3 ],
+          "attributes": {
+            "gohard.path": "I0"
+          }
+        },
+        "I1": {
+          "hide_name": 0,
+          "bits": [ 4 ],
+          "attributes": {
+            "gohard.path": "I1"
+          }
+        },
+        "I2": {
+          "hide_name": 0,
+          "bits": [ 5 ],
+          "attributes": {
+            "gohard.path": "I2"
+          }
+        },
+        "I3": {
+          "hide_name": 0,
+          "bits": [ 6 ],
+          "attributes": {
+            "gohard.path": "I3"
+          }
+        },
+        "O": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "gohard.path": "O"
+          }
+        }
+      }
+    },
+    "counter": {
+      "attributes": {
+        "gohard.generic.step": "00000000000000000000000000000011",
+        "gohard.generic.width": "00000000000000000000000000000100",
+        "gohard.generics": "step width",
+        "gohard.module": "work.counter(rtl)#74d96073",
+        "gohard.unit": "work counter rtl",
+        "src": "counter.vhd:5.8-5.15",
+        "top": "00000000000000000000000000000001"
+      },
+      "ports": {
+        "clk": {
+          "direction": "input",
+          "bits": [ 2 ]
+        },
+        "q": {
+          "direction": "output",
+          "bits": [ 3, 4, 5, 6 ]
+        }
+      },
+      "cells": {
+        "$cell$carry$add$_p0": {
+          "hide_name": 1,
+          "type": "SB_CARRY",
+          "parameters": {
+          },
+          "attributes": {
+            "gohard.path": "_p0",
+            "src": "counter.vhd:19.7-19.21"
+          },
+          "port_directions": {
+            "CI": "input",
+            "CO": "output",
+            "I0": "input",
+            "I1": "input"
+          },
+          "connections": {
+            "CI": [ "1" ],
+            "CO": [ 7 ],
+            "I0": [ 3 ],
+            "I1": [ 4 ]
+          }
+        },
+        "$cell$carry$add$_p0$2": {
+          "hide_name": 1,
+          "type": "SB_CARRY",
+          "parameters": {
+          },
+          "attributes": {
+            "gohard.path": "_p0",
+            "src": "counter.vhd:19.7-19.21"
+          },
+          "port_directions": {
+            "CI": "input",
+            "CO": "output",
+            "I0": "input",
+            "I1": "input"
+          },
+          "connections": {
+            "CI": [ 7 ],
+            "CO": [ 8 ],
+            "I0": [ "0" ],
+            "I1": [ 5 ]
+          }
+        },
+        "$cell$dff$c%5B0%5D": {
+          "hide_name": 1,
+          "type": "SB_DFF",
+          "parameters": {
+          },
+          "attributes": {
+            "gohard.path": "_p0",
+            "src": "counter.vhd:19.7-19.8"
+          },
+          "port_directions": {
+            "C": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "C": [ 2 ],
+            "D": [ 9 ],
+            "Q": [ 3 ]
+          }
+        },
+        "$cell$dff$c%5B1%5D": {
+          "hide_name": 1,
+          "type": "SB_DFF",
+          "parameters": {
+          },
+          "attributes": {
+            "gohard.path": "_p0",
+            "src": "counter.vhd:19.7-19.8"
+          },
+          "port_directions": {
+            "C": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "C": [ 2 ],
+            "D": [ 10 ],
+            "Q": [ 4 ]
+          }
+        },
+        "$cell$dff$c%5B2%5D": {
+          "hide_name": 1,
+          "type": "SB_DFF",
+          "parameters": {
+          },
+          "attributes": {
+            "gohard.path": "_p0",
+            "src": "counter.vhd:19.7-19.8"
+          },
+          "port_directions": {
+            "C": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "C": [ 2 ],
+            "D": [ 11 ],
+            "Q": [ 5 ]
+          }
+        },
+        "$cell$dff$c%5B3%5D": {
+          "hide_name": 1,
+          "type": "SB_DFF",
+          "parameters": {
+          },
+          "attributes": {
+            "gohard.path": "_p0",
+            "src": "counter.vhd:19.7-19.8"
+          },
+          "port_directions": {
+            "C": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "C": [ 2 ],
+            "D": [ 12 ],
+            "Q": [ 6 ]
+          }
+        },
+        "$cell$lut$$add$_p0_y%5B1%5D": {
+          "hide_name": 1,
+          "type": "SB_LUT4",
+          "parameters": {
+            "LUT_INIT": "1111000000001111"
+          },
+          "attributes": {
+            "gohard.path": "_p0",
+            "src": "counter.vhd:19.7-19.21"
+          },
+          "port_directions": {
+            "I0": "input",
+            "I1": "input",
+            "I2": "input",
+            "I3": "input",
+            "O": "output"
+          },
+          "connections": {
+            "I0": [ "0" ],
+            "I1": [ "0" ],
+            "I2": [ 3 ],
+            "I3": [ 4 ],
+            "O": [ 10 ]
+          }
+        },
+        "$cell$lut$$add$_p0_y%5B2%5D": {
+          "hide_name": 1,
+          "type": "SB_LUT4",
+          "parameters": {
+            "LUT_INIT": "0000111111110000"
+          },
+          "attributes": {
+            "gohard.path": "_p0",
+            "src": "counter.vhd:19.7-19.21"
+          },
+          "port_directions": {
+            "I0": "input",
+            "I1": "input",
+            "I2": "input",
+            "I3": "input",
+            "O": "output"
+          },
+          "connections": {
+            "I0": [ "0" ],
+            "I1": [ "0" ],
+            "I2": [ 5 ],
+            "I3": [ 7 ],
+            "O": [ 11 ]
+          }
+        },
+        "$cell$lut$$add$_p0_y%5B3%5D": {
+          "hide_name": 1,
+          "type": "SB_LUT4",
+          "parameters": {
+            "LUT_INIT": "0000111111110000"
+          },
+          "attributes": {
+            "gohard.path": "_p0",
+            "src": "counter.vhd:19.7-19.21"
+          },
+          "port_directions": {
+            "I0": "input",
+            "I1": "input",
+            "I2": "input",
+            "I3": "input",
+            "O": "output"
+          },
+          "connections": {
+            "I0": [ "0" ],
+            "I1": [ "0" ],
+            "I2": [ 6 ],
+            "I3": [ 8 ],
+            "O": [ 12 ]
+          }
+        },
+        "$cell$lut$c%5B0%5D$n": {
+          "hide_name": 1,
+          "type": "SB_LUT4",
+          "parameters": {
+            "LUT_INIT": "0000000011111111"
+          },
+          "attributes": {
+            "gohard.path": "_p0",
+            "src": "counter.vhd:19.7-19.8"
+          },
+          "port_directions": {
+            "I0": "input",
+            "I1": "input",
+            "I2": "input",
+            "I3": "input",
+            "O": "output"
+          },
+          "connections": {
+            "I0": [ "0" ],
+            "I1": [ "0" ],
+            "I2": [ "0" ],
+            "I3": [ 3 ],
+            "O": [ 9 ]
+          }
+        }
+      },
+      "netnames": {
+        "$add$_p0_y": {
+          "hide_name": 1,
+          "bits": [ 9, 10, 11, 12 ],
+          "attributes": {
+            "src": "counter.vhd:19.7-19.21"
+          }
+        },
+        "$carry$add$_p0": {
+          "hide_name": 1,
+          "bits": [ 7 ],
+          "attributes": {
+            "src": "counter.vhd:19.7-19.21"
+          }
+        },
+        "$carry$add$_p0$2": {
+          "hide_name": 1,
+          "bits": [ 8 ],
+          "attributes": {
+            "src": "counter.vhd:19.7-19.21"
+          }
+        },
+        "$lut$$add$_p0_y%5B1%5D": {
+          "hide_name": 1,
+          "bits": [ 10 ],
+          "attributes": {
+            "src": "counter.vhd:19.7-19.21"
+          }
+        },
+        "$lut$$add$_p0_y%5B2%5D": {
+          "hide_name": 1,
+          "bits": [ 11 ],
+          "attributes": {
+            "src": "counter.vhd:19.7-19.21"
+          }
+        },
+        "$lut$$add$_p0_y%5B3%5D": {
+          "hide_name": 1,
+          "bits": [ 12 ],
+          "attributes": {
+            "src": "counter.vhd:19.7-19.21"
+          }
+        },
+        "$lut$c%5B0%5D$n": {
+          "hide_name": 1,
+          "bits": [ 9 ],
+          "attributes": {
+            "src": "counter.vhd:19.7-19.8"
+          }
+        },
+        "$q$c%5B0%5D": {
+          "hide_name": 1,
+          "bits": [ 3 ],
+          "attributes": {
+            "src": "counter.vhd:19.7-19.8"
+          }
+        },
+        "$q$c%5B1%5D": {
+          "hide_name": 1,
+          "bits": [ 4 ],
+          "attributes": {
+            "src": "counter.vhd:19.7-19.8"
+          }
+        },
+        "$q$c%5B2%5D": {
+          "hide_name": 1,
+          "bits": [ 5 ],
+          "attributes": {
+            "src": "counter.vhd:19.7-19.8"
+          }
+        },
+        "$q$c%5B3%5D": {
+          "hide_name": 1,
+          "bits": [ 6 ],
+          "attributes": {
+            "src": "counter.vhd:19.7-19.8"
+          }
+        },
+        "c": {
+          "hide_name": 0,
+          "bits": [ 3, 4, 5, 6 ],
+          "attributes": {
+            "gohard.path": "c",
+            "gohard.type": "ieee.numeric_std.unresolved_unsigned",
+            "src": "counter.vhd:14.10-14.11"
+          }
+        },
+        "clk": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "gohard.path": "clk",
+            "gohard.type": "std_ulogic",
+            "src": "counter.vhd:8.5-8.8"
+          }
+        },
+        "q": {
+          "hide_name": 0,
+          "bits": [ 3, 4, 5, 6 ],
+          "attributes": {
+            "gohard.path": "q",
+            "gohard.type": "ieee.std_logic_1164.std_ulogic_vector",
+            "src": "counter.vhd:9.5-9.6"
+          }
+        }
+      }
+    }
+  }
+}

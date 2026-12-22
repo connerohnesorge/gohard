@@ -1,0 +1,19 @@
+gohard-trace 2
+testbench cnt
+end 20000000
+source formal
+property refuted cnt.limit cnt.vhd:18.7-18.65
+input formal-job cnt.limit ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+stream 0 cnt.clk 10000000 0
+type std_logic logic
+type std_logic_vector array std_logic
+signal cnt.d std_logic_vector in 1 downto 0
+signal cnt.en std_logic in
+signal cnt.r std_logic_vector signal 3 downto 0
+signal cnt.rst std_logic in
+0 0 cnt.d 01 - dont-care
+0 0 cnt.en 1 -
+0 0 cnt.r 0001 -
+0 0 cnt.rst 0 -
+10000000 0 cnt.d 10 -
+20000000 0 ! assert error cnt.vhd:18 - "limit reached"

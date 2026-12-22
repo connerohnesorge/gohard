@@ -24,6 +24,10 @@ func flatten(v eval.Value, out []eval.Value) []eval.Value {
 	return out
 }
 
+// Leaves returns the scalar subelements of v in the order a Target
+// counts them.
+func Leaves(v eval.Value) []eval.Value { return flatten(v, nil) }
+
 // leaves counts the scalar subelements of v.
 func leaves(v eval.Value) int {
 	if isLeaf(v) {

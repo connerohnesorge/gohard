@@ -369,8 +369,9 @@ func srcOf(f *sema.File, sp cst.Range) sim.SrcRef {
 		return sim.SrcRef{}
 	}
 	l, c := f.Lines.LineCol(sp.Start)
+	el, ec := f.Lines.LineCol(sp.End)
 	return sim.SrcRef{Path: f.Path, Start: sp.Start, End: sp.End, Line: l,
-		Col: c}
+		Col: c, EndLine: el, EndCol: ec}
 }
 
 func (d *Design) declSrc(x *sema.Decl) sim.SrcRef {

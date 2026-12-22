@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/connerohnesorge/gohard/v2/internal/config"
+	"github.com/connerohnesorge/gohard/v2/internal/constraint"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
@@ -19,6 +20,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/parser"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/server"
+	"github.com/connerohnesorge/gohard/v2/internal/target"
 	"github.com/connerohnesorge/gohard/v2/internal/workspace"
 )
 
@@ -82,6 +84,8 @@ type Analyzer struct {
 	// is made from.
 	hardware *Hardware
 	stripped strippedWorld
+	// loader keeps the chip databases of the targets (#83).
+	loader target.Loader
 }
 
 var _ server.Analyzer = (*Analyzer)(nil)
@@ -186,7 +190,12 @@ func Files(snap *server.Snapshot) []*server.Document {
 		if d.Rel == "" {
 			continue
 		}
-		if !d.Open || workspace.IsVHDL(d.Path) || d.LanguageID == "vhdl" {
+		// A client may send any language for the files GoHard knows
+		// by their names.
+		other := d.Rel == workspace.ConfigName ||
+			constraint.FormatOf(d.Path) != constraint.FormatNone
+		if workspace.IsVHDL(d.Path) || !other &&
+			(!d.Open || d.LanguageID == "vhdl") {
 			out = append(out, d)
 		}
 	}
@@ -247,6 +256,9 @@ func (a *Analyzer) plan(snap *server.Snapshot, budget int) *plan {
 		k := hash([]byte(ck), d.Text())
 		p.srcs = append(p.srcs, source{doc: d, path: d.Rel, key: k})
 		keys = append(keys, []byte(d.URI), []byte(d.Rel), []byte(k))
+	}
+	for _, d := range constraintDocs(snap) {
+		keys = append(keys, []byte(d.URI), d.Text())
 	}
 	for _, dg := range snap.Discovery {
 		b, _ := json.Marshal(dg)
@@ -402,6 +414,7 @@ func (p *plan) analyze() *Analysis {
 		ds = append(ds, hier.Build(an.Result, hier.Options{}).Diagnostics...)
 		ds = append(ds, lint.Check(an.Result, p.cfg.Lint)...)
 	}
+	ds = append(ds, p.a.targets(an, p.cfg)...)
 	an.Diagnostics = group(an, diag.Normalize(ds))
 	p.a.phase("analyzed")
 	for i, s := range p.srcs {
@@ -420,7 +433,15 @@ func group(an *Analysis, ds []diag.Diagnostic,
 ) []server.FileDiagnostics {
 	by := map[string][]diag.Diagnostic{}
 	for _, d := range ds {
-		if uri, ok := an.uriOf[d.Path]; ok && d.Path != "" {
+		uri, ok := an.uriOf[d.Path]
+		if !ok {
+			uri, ok = an.consURI[d.Path]
+		}
+		if c, _ := an.Snap.ConfigDocument(); !ok && c != nil &&
+			d.Path == config.FileName {
+			uri, ok = c.URI, true
+		}
+		if ok && d.Path != "" {
 			by[uri] = append(by[uri], d)
 		}
 	}

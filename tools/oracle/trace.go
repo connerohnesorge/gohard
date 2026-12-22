@@ -238,7 +238,7 @@ func simulate(x *ctx, tl *toolset, d design, tool string) ([]byte,
 	return b, tt.version, nil
 }
 
-func sortedKeys(m map[string]string) []string {
+func sortedKeys[V any](m map[string]V) []string {
 	return slices.Sorted(maps.Keys(m))
 }
 

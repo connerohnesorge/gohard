@@ -106,11 +106,20 @@ go go1.27.2
   ([docs/editors.md](docs/editors.md#synthesis)).
 * `gohard trace export --format vcd|fst|ghw TRACE` converts a run's
   trace from `.gohard/traces/` for a waveform viewer.
-* `gohard lsp` is the language server over stdio.
+* `gohard impl --part NAME` builds a bitstream for iCE40, ECP5 or Gowin
+  with GHDL, Yosys and nextpnr, which you install yourself
+  ([docs/impl.md](docs/impl.md)).
+* `gohard trace diff A B` finds where two runs differ, and `gohard check
+  --sim --replay TRACE` drives a design from a recorded trace
+  ([docs/traces.md](docs/traces.md)).
+* `gohard lsp` is the language server over stdio. It shows signals in
+  Surfer and values in the editor ([docs/editors.md](docs/editors.md#waveforms-in-surfer)).
 * `gohard dap` debugs a testbench over the Debug Adapter Protocol
-  (prototype, Neovim through nvim-dap): breakpoints on statements,
-  stepping forward and back, variables and signals
-  ([docs/editors.md](docs/editors.md#debugging-prototype)).
+  (Neovim through nvim-dap, VS Code): step forward and back by
+  statement, process, delta or time, stop on signal events and
+  conditions, ask which process drove a value, open finished traces
+  and fork a run with a signal forced
+  ([docs/editors.md](docs/editors.md#debugging)).
 * `gohard import FILE` writes `gohard.yaml` from a ModelSim `.do`,
   Vivado `.xpr`, Quartus `.qsf`, FuseSoC `.core` or OSVVM `.pro` file
   ([docs/libraries.md](docs/libraries.md)).

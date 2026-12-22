@@ -23,7 +23,9 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/coverage"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/elab"
+	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v2/internal/replay"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/sim"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
@@ -66,10 +68,18 @@ type Options struct {
 	Sim config.Simulation
 	// Testbench is the entity or configuration to run.
 	Testbench string
-	Seed      uint64
+	// Generics replace the defaults of its generics.
+	Generics []hier.Override
+	// Replay, when set, drives Testbench, which may then be any entity,
+	// from a recorded trace instead of a test bench (#100).
+	Replay *replay.Source
+	Seed   uint64
 	// Code is the interpreter; nil means the registered interpreter
 	// with Env (see DefaultCode).
 	Code CodeFunc
+	// Forces are forced from outside the design, in order of time: the
+	// run is a fork (#74).
+	Forces []Force
 	// Env is the world of the std.env natives and the design's files
 	// (#18); simulation.env.epoch and .vars come from Sim.
 	Env Env
@@ -82,11 +92,20 @@ type Options struct {
 	// coverage (#62) in Outcome.Coverage. It changes no value, trace,
 	// diagnostic or step count.
 	Coverage bool
+	// Stream, when set, records the trace instead of memory (#73): a
+	// new writer with Sim.DumpScope, whose store the caller commits or
+	// aborts after the run. Outcome.Trace is then nil.
+	Stream *trace.StreamWriter
 	// Hook, when set and Coverage is not, is installed on the design
 	// like the coverage collector (elab.Design.SetStmtHook): the
 	// debugger's (#68). Only a DebugHook that halts the run changes
 	// it.
 	Hook sema.StmtHook
+	// Tap, when set, wraps the writer the kernel records to, and Cause
+	// is sim.Options.Cause: how the debugger sees every change as the
+	// run makes it. The tap must pass every call on.
+	Tap   func(trace.Writer) trace.Writer
+	Cause func(signal int, proc int32, site int64)
 }
 
 // Env is what a run sees of the world besides its options (#18). The
@@ -121,10 +140,17 @@ type Outcome struct {
 	// Diagnostics are the elaboration and simulation diagnostics in
 	// emission order.
 	Diagnostics []diag.Diagnostic
-	// Trace is the recorded trace; nil when the run never started.
-	Trace *trace.Trace
+	// Recorded reports that the run left a trace, which ends at End.
+	Recorded bool
+	End      sim.Time
+	// Trace is the recorded trace; nil when the run never started or
+	// wrote to Options.Stream, whose chunks are then in Chunks.
+	Trace  *trace.Trace
+	Chunks []trace.Chunk
 	// Model is the elaborated model; nil when elaboration failed.
 	Model *sim.Model
+	// Replay is Options.Replay bound to the model, nil without one.
+	Replay *replay.Plan
 	// Asserts are the assertion violations the kernel counted (#18):
 	// the counts of the status JSON and the re-run code lens.
 	Asserts sim.Asserts
@@ -142,6 +168,9 @@ type Outcome struct {
 	// DIR_*), with env.ListingSHA256 of their entries, sorted: the
 	// repro header records them like Inputs.
 	Listings []env.Input
+	// Unforced is the number of Options.Forces, the last ones, the run
+	// ended before.
+	Unforced int
 	// Coverage is the run's coverage when Options.Coverage is set and
 	// the kernel ran (nil otherwise).
 	Coverage *coverage.Report

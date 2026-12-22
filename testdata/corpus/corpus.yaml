@@ -232,7 +232,7 @@ designs:
           GoHard's default simulation.stop_level (error) and #20's exit 1 for
           severity error match NVC's default; the recorded GHDL command adds
           --assert-level=error so both tools give the same outcome.
-    trace_sha256: bf68151e0b8890502a387f6adfa5e545025e88442c86050a220fe342566ba104
+    trace_sha256: 4ed9369d05a926ac5e0a61c1ff4e3a59038128533abbf7d65ad7bf6c69003cf1
     coverage_sha256: b0ef5135d3860a295bb1d1228aee35da9a0cbde6333ddea4c5f403b78f285657
     oracle_sha256: 15a127bdfd151f6c5732db18348ccdacb4fc69fdf0e35277beeee7787abd51d3
     format_oracle_sha256: 94f4f084426baf39982f1199a3a23095a90d765a82ba68fd130a51b51e9c4704
@@ -249,53 +249,54 @@ designs:
     testbench: budget_hang_tb
     defines: {}
     models: {}
+    config: gohard.yaml
     expected:
       exit: 1
       status: problems
-      stop_time: 1 ms
+      stop_time: 10 us
       messages:
         - severity: error
           code: sim/budget-exceeded
-          text: time budget of 1 ms
-          time: 1 ms
+          text: time budget of 10 us
+          time: 10 us
     features: []
     invariants: [seed_independent, variant_stable, hits_budget]
     oracle: both
     hierarchy_oracle: ghdl
     ghdl:
-      version: 6.0.0
+      version: 6.1.0
       command: >-
         ghdl -a --std=08 budget_hang.vhd budget_hang_tb.vhd;
-        ghdl --elab-run --std=08 budget_hang_tb --stop-time=1ms
+        ghdl --elab-run --std=08 budget_hang_tb --stop-time=10us
       result: bounded
       exit: 0
-      stop_time: 1 ms
+      stop_time: 10 us
       messages:
-        - "ghdl:info: simulation stopped by --stop-time @1ms"
+        - "ghdl:info: simulation stopped by --stop-time @10us"
       notes: >-
         Still running when --stop-time ends it; also checked with
-        --stop-time=10ms (stopped by --stop-time @10ms, exit 0). The clock
+        --stop-time=1ms and 10ms (stopped there, exit 0). The clock
         toggles every 5 ns forever and nothing calls std.env.stop/finish.
-        GoHard ends the run with the default simulation.time_budget (1 ms),
-        reported as sim/budget-exceeded (error under check --sim, exit 1,
+        GoHard ends the run with simulation.time_budget (10 us in this
+        design's gohard.yaml, #73; the default is 1 ms), reported as sim/budget-exceeded (error under check --sim, exit 1,
         #20/#35). Expected message text is provisional until #20's table
         fixes the wording; it must name the exhausted budget.
     nvc:
-      version: 1.23.0
+      version: 1.23.1
       command: >-
         nvc --std=2008 -a budget_hang.vhd budget_hang_tb.vhd
-        -e budget_hang_tb -r --stop-time=1ms
+        -e budget_hang_tb -r --stop-time=10us
       result: bounded
       exit: 0
-      stop_time: 1 ms
+      stop_time: 10 us
       messages: []
       notes: >-
         Stops silently at --stop-time with exit 0; also checked with
         --stop-time=10ms (exit 0, about 0.4 s of run time).
     disagreements: []
-    trace_sha256: 5fc63ea977c275242a412664f55f7b2242ed0e22da9ffc158f7c75027c839967
-    coverage_sha256: 16c1cadb4b80c66984a56fb83b30c949b26e9370a80350ea74a36367f0481443
-    oracle_sha256: 26480e5448a1ab41c592b920393aa66c3ea604405f400416fe733f19c230fb67
+    trace_sha256: 5dcae52e7b4ce6a684aba144601aacaffa087c06baea1e67544433d495f1ae02
+    coverage_sha256: 6af83cb62eb12f6e137a8f06d938c63609426f331b8842b1aa41d71d3a1671bc
+    oracle_sha256: 015fa54bee833ea779f92736787153be7b0f5116584b7f35acdc016abefe8b11
     format_oracle_sha256: fc46b6ac8d47033e318591de4c4f503ada8e77b7a4e8e2e214ee25f25b5de7e3
     semerr_sha256: baed22dcaf5c6903f30507da87a21d7e5815a7d74116a9027717a4c86094ddc9
   - name: case_generate
@@ -367,7 +368,7 @@ designs:
           both.
         signals:
           - case_generate_tb.u4.op_xor.t
-    trace_sha256: 4fe5a59c3de81b41c5c720d68259c8dc7971d20c261a94bc164c3ef0d5cfc86f
+    trace_sha256: 7b7b8bb0e9371f082b6cd87d9096e44d49f459a8a3f358cc7cfff9031af5cb86
     coverage_sha256: 7a8274f264cb0867383b86a9a012bddedc180ab8e2e47128c3779cbfae6a528c
     oracle_sha256: 9ac19414687d438d3151f0a8a52eccefb758f2fc1fba7edd368983661d191137
     format_oracle_sha256: 9e8eac29ece7f5cec639083899493f366de2324ec33304416eba30ef4a1c69cd
@@ -443,7 +444,7 @@ designs:
         signals:
           - delayed_attrs_tb.r_dly
           - delayed_attrs_tb.v_dly
-    trace_sha256: 75c6b6c1b59110729dc5ca68da788f26f427d088c322096bba16bd0162658660
+    trace_sha256: b89cefef578a262eb3e4c7f93cead9e05d143bb956895cf5d4dc00559a83eef8
     coverage_sha256: 1341e01d227daa9c1cc44555531da8276d9c515fa5860d9cb83fe7183ba011cd
     oracle_sha256: d9717d9c53d50ae9a0c8cfd740d5cfc87f688f593ef6ba6038b4fcf176555d8b
     format_oracle_sha256: d0c6e24bc83d51d1d6b17629cb96bd159c160f85190df665651dc3ff2db4d817
@@ -524,7 +525,7 @@ designs:
           An external variable name denotes the shared variable itself,
           so its protected type's methods apply (LRM 8.7, 5.6.2). The
           trace oracle is GHDL alone.
-    trace_sha256: bc2d88a8aa2f0566d055d65a8ac576759987f60a607d718a3ec9d0af4b8b68e0
+    trace_sha256: 1d4bd2b1c6647cbd67d79e0916dce1f891d5e70fb14c4753f82b19fdf06f29cd
     coverage_sha256: 2c257a0bdf06f7fb6fe3869c9bdde2b379654dcce09e06763c2dff00d304c0e8
     oracle_sha256: 21b4a055e78e9108633c53b7630cb73e2b0e410bd672deabe994b0209f3a8c41
     format_oracle_sha256: 16191d2ee18ceef4de99ca81157403e186d9b66e111c6b439ad92429ee4ba911
@@ -590,7 +591,7 @@ designs:
         Same outcome as GHDL. NVC prints a note for FINISH; it is not a
         design message.
     disagreements: []
-    trace_sha256: bceac1c4817b55b561c3c1be261fb9c94efc5e1cb248af8aa6342b9cc6d9e7a1
+    trace_sha256: 97fd83e43ccab033d53e3bf4ee05dfb3be4380f4d83c181288ee80f88bfbae95
     coverage_sha256: 675e30e50c7c390edfecaa13a82f0ddb5410f166649ad6ac4418a0773945bd78
     oracle_sha256: d6d54594d33b03d28a0db0d05c0dc07e1a7fca28ef23f643ab814cc2844b391d
     format_oracle_sha256: 7c16ae3aba230fb4e90c6b22d3bb804c3e88d0cbed8b6081bce316e7b6bff792
@@ -662,7 +663,7 @@ designs:
         notes: >-
           GHDL 6.0.0 lacks the force mode syntax, so it is not a semantic
           disagreement about the design. The trace oracle is NVC alone.
-    trace_sha256: 0a23d77a46ea4b3d7762bed6bb02b13d56e404a62f793b8fd641ea5a1eee6b51
+    trace_sha256: 4fcc83cfb7b3ef1540d998c5241dfc0ccd1cc39814b9e0c37185507daad0f542
     coverage_sha256: adebd1ea3c841837f3f43060dc913253746a39024cd36c34f24ac0f653c8b228
     oracle_sha256: a6c964f98156e113d916c47aa3db482d17e1e514bb4903b4d87c21c7e96e2e5b
     format_oracle_sha256: 74f80060055ea8528a7079f6eb2576679da05fad936fddbb61705ed33cec0280
@@ -760,7 +761,7 @@ designs:
         signals:
           - gc_heap_tb.clk
           - gc_heap_tb.dut.clk
-    trace_sha256: 112fc2f5cda5dd3ed418e4ea26842deaf54772d058b0832833dbf841a4c41b8b
+    trace_sha256: a769895c23d7434c5471d63870ba5025075fa55bd8f8bf82318e2791f71c0ac3
     coverage_sha256: a482020955d4b78626807dde037878bba8b9b65aa4577e8e4b78804ee1f126e0
     oracle_sha256: c349ca59272331ab82de13f374a052ccf53587b836fbed80248d44cdc54bff62
     format_oracle_sha256: a46cc677927dcaf5ae493f04191070779dcd2f1f44e91c1a89e08393a4db503f
@@ -912,7 +913,7 @@ designs:
           #20's table fixes the wording; it must name the instance path.
           Both messages point at hier_generate_width_err.vhd:31 (columns 22
           and 47).
-    trace_sha256: b9fccb27e80186b8b57efeac3f0465d106b7f07502a0d9f548cfea80ef5391a1
+    trace_sha256: df85c72811f01c260ad58370f3528f1a10faadc312bd683afed745322f8a86a7
     coverage_sha256: 0efac6f4545c8b50f01e01086a8c43ec6d11341e87f2a94ae91f00d7101c6913
     oracle_sha256: 1ff432450a84071ebb022389d1dad741a12f54c7881fabbac5ffb27404ab00f2
     format_oracle_sha256: 5f66f04782a786dc41c8bc14e422030fc76a501c7170f83dcedd5333ccf7cf07
@@ -978,7 +979,7 @@ designs:
         design message. Unlike GHDL, NVC exits 1 when a severity-error
         assertion fired earlier in the run.
     disagreements: []
-    trace_sha256: f0a8020759e95bc1d59245984585d48c5f3bd663002848baed4dbdac02bcea35
+    trace_sha256: dff1af63f9290c9c95467578d28ec19ee94e5076a02ac373fa32ff850a5b152a
     coverage_sha256: b486ecede1daefd9cee1ef4d131f6cde3dd6c2004218c3bb5162ad3a46bea648
     oracle_sha256: 844a9a6fe16894d3fd01497587f361e34c954cb9ba411aa071dd47ef64f324e1
     format_oracle_sha256: f440d6de675b9a0bbb49ee160573acdde6f381afa5a0c005ed3bd5472cb1e51a
@@ -1113,7 +1114,7 @@ designs:
         notes: >-
           The repro header of the gohard run records defines
           {"MV_PROFILE": "narrow"}, so --repro replays the override.
-    trace_sha256: 6b21bbd3a1f3de5e1d5ff7ed787f445cdbb6fadb6ca7e599f37843d2e2b80dce
+    trace_sha256: 40dd9179cb1c5855f4545b7f8468479bf121255537a4c244bd83752be04659b1
     coverage_sha256: 8b741925505c4e968a9c17b849b422790e0d5abd9ffdd0a46ddee83cfcf94b5a
     oracle_sha256: 901f95aae64fe22e966e78ba21e7bc3a9ab8d4b5ad017afa24671f0bc16a1c62
     format_oracle_sha256: 8cb2d7569e8e05a17cee3ddefeed9b47df9b2a222e96fd21c4a3c2aca9d37f5e
@@ -1170,7 +1171,7 @@ designs:
         name (work.ow_wrap."+") and by result type ("-" returning word_t vs
         integer, chosen by the assignment target).
     disagreements: []
-    trace_sha256: f06e87618258599b4b99ca9d3deba7927e92d76f23011d3d92b40a9e6f6c412e
+    trace_sha256: 98da9eabafc1f6acbb69f6a9d1f8c758a5b9dee367f75a835817b3e3495efa28
     coverage_sha256: 9514332836371f0d3e969c0afecd89feeff26bb08b4a9a1520c3afcdf528c28c
     oracle_sha256: 41e86cacce0d1ed7270db36737ea615f0ad5a5eb717d743fb308ae80d32f667e
     format_oracle_sha256: ed3f37bc6b820d2b44c528384e12a9b10b96dc989ad740ce9b2430274ba6df04
@@ -1265,7 +1266,7 @@ designs:
         signals:
           - postponed_attrs_tb.dut.q_dly
           - postponed_attrs_tb.q_dly
-    trace_sha256: c17eb3e01883750ea8aed51a91c5174d2d21fc10d82ff440b075c9f7d21c4fbe
+    trace_sha256: bb43db67173d11f236a93c29b75628377f46673e580dc05262d6192c513dce67
     coverage_sha256: db0e7525edc3767c53382ba5c8805666dad257380adb5725207b372f52841d2a
     oracle_sha256: 600b1a1b4acde3b2fcd3b4ed974e8cdc39a2c3ea1d355de4e5a245c7419007d4
     format_oracle_sha256: 6a5fe946b5cb751d12431c39f0c18e8ed944bf6108dd579468f9d55291b24f94
@@ -1351,7 +1352,7 @@ designs:
         The TOOL_NAME branch has a "gohard" arm; any other tool gets
         "unknown" and fails the TOOL_NAME check.
     disagreements: []
-    trace_sha256: 8a387344bf36236a746846fd72a410684e87ec3a1367fade1fe99c2dd4c52171
+    trace_sha256: 5e6a59cf348a00002cfb570834f4d2f340416fac82af620eb460053a92cd663c
     coverage_sha256: 14542c1a22348fcda89447cf5027d2a698eecb308fa26ee2d6398a73d0194ac7
     oracle_sha256: 11b484709e5c9656f3ce83f87777efbdc5040b5417f8eda14a14cb2b3b48d6cf
     format_oracle_sha256: 08d5c45934017c8f93b2193e1d9b14ee8e9c627bb684580fd12d5848c0f28d3b
@@ -1422,7 +1423,7 @@ designs:
         k = 7 instead of 6 NVC reports "** Error: 65ns+0: PSL assertion
         failed".
     disagreements: []
-    trace_sha256: e5ad233e36b71638237047820673a79eb30d849b34318ea36edda87746e61496
+    trace_sha256: c5a5b7dc346bc0ca5a51c83f73cc205111779fb8ab7a3f9fe948beea7c34a873
     coverage_sha256: 0d285b9ab90513e0e0ce449e3af51c3546a74e183bb4b252cd16d16e581eee35
     oracle_sha256: fe98e3731b9233d8eb9a178365b65554083e8aa8c4cb363d95cc132a34597a0a
     format_oracle_sha256: 71d06d675a599b3b69c20a5a315348410ea6401355b907821a2f81af226be57f
@@ -1505,7 +1506,7 @@ designs:
         signals:
           - psl_halt_tb.clk
           - psl_halt_tb.dut.clk
-    trace_sha256: bfe40908a8ef3715db47bf4e7bb71f0ecc486aec5fb3954ffbf4cbf80f87579d
+    trace_sha256: 8ccee30a77fc6642fcbe922083d97b0344bc0b2606556760b1a016a4b02d015d
     coverage_sha256: 0b018156167a39ae10dadd3853e0172c305cf7f28f49269bc6ea40ec290452d9
     oracle_sha256: e068ccc61cf1a65d4211336f3ba0d69f884b8d966ad9747b8e7cca18b5b44a6e
     format_oracle_sha256: 77c1e4f3d9f6221e065dcc9f07991b2fd0090966015558d89edca2ac4ade64fb
@@ -1644,7 +1645,7 @@ designs:
         notes: >-
           A property with boolean formal parameters instantiated with HDL
           expressions as actuals (#66).
-    trace_sha256: 6b49240c4fa3a67051796828bcb1cb32befb4a51e8ec1c7b55d6f1e497c07a28
+    trace_sha256: 5540070d2af158a0db86a96468d7ddd9cd233a6e2c24dd87196272b2468bd4a1
     coverage_sha256: 865c42ce07ea607b478b2e70d81e99be624bd09e5eb5ac500a84fb45793f1f35
     oracle_sha256: 5d8d6ba15873b32d6f13fe0fb76f6d26c53685ca2adba0f05665c5eede2e9756
     format_oracle_sha256: 0c51029da727849969d5140ba4a2a9fc092b93a5facc5cb43fafc51542f42c76
@@ -1740,7 +1741,7 @@ designs:
           Tool exit status is outside the LRM; GoHard's rule (#20, #35) is
           that an error-severity PSL assert under --sim exits 1. Reported
           events and times agree.
-    trace_sha256: 7342ad0283712ae02428137b9b030adaf6b2c4111d8e90a8a774a433001b215d
+    trace_sha256: 7a42e386b8a11b2b7c2b4278e0f8793ad21ab3a96920e063bc0d467f9004a32a
     coverage_sha256: 51616e7b112a9dad485d41fa46280a3cca55661de7e51cc5f85a9e0e979a456e
     oracle_sha256: ef9811e748022662bde89003654d0e5fe152ef95b68a8f983f38e98f68c5202d
     format_oracle_sha256: 3991573b856dd572670d95c0f9ef57bdf5fb94b5cfd3452818daf30a90860247
@@ -1818,7 +1819,7 @@ designs:
           context
       notes: NVC 1.23.0 parses no vunit, with or without --psl.
     disagreements: []
-    trace_sha256: 32857b03b578f4fd601f4607a26b4eda88ac1ae44b4f9d76dcd3ad15cc0ca5f8
+    trace_sha256: b5f4de6af5ea6814707a4f4105fa3e9b125ad5949c1dda4c5ea6033476934089
     coverage_sha256: d781a38edcf4ccab101c6c92cd543a4124af2f97bd58db2cb487abf40eeef3ca
     oracle_sha256: e4cea3a0ec6dc65e11482fd75ce6b8df66f639372525bd98c19984d557f6338c
     format_oracle_sha256: a4eabca82717766b1faf0c6561c7abdf5835784d2fdef9d02f21efa7993a03e3
@@ -1890,7 +1891,7 @@ designs:
         signals:
           - race_order_tb.dut.order
           - race_order_tb.order
-    trace_sha256: 8305e18fdb970753b882a5ce9bda21a2ae9d78bb1a112d1e9ed72fe8f78d81fa
+    trace_sha256: 511b1a06c4db0bf21024b332ab02fdbf4049d1c702002943931f2ee166ed9e37
     coverage_sha256: 647fc2a44e086f0aab5824f96f95a7d8f106149af4045efe1d7840e85a09cadc
     oracle_sha256: 9772ee9771ff2905cecb0d5ca6842743e44f17c5685fe9b62ac118d10d785a7c
     format_oracle_sha256: 0f2859b6bc9a6f2b4bdac0cfa8ffeed734cb0dd57d77708d3e7706c53cd56292
@@ -1975,7 +1976,7 @@ designs:
         treatment GoHard gives it (#20). The recorded trace contains no
         modeled marking; GoHard adds it to u_core's dout/valid drivers.
     disagreements: []
-    trace_sha256: 0822cc1204a3e43e5668a8d9d8f154f7d09dd00dbd590dc8ae7f19dbd5c4ded6
+    trace_sha256: f8decfb69f1cc0485c9471721b42727e8b7cb9fb9c31b8cc1a4cb5be282884af
     coverage_sha256: 35a588946744e9b509f42a2be6ac7280ead9458f22ecd149a53e9cc01c4fc8bd
     oracle_sha256: 8bef736395f22d8d1bdb452bfee165a023fae84566b5a38711e720f70ec26121
     format_oracle_sha256: c81d70aad425eac9f85f9738fe80f33b9ae95a06d6d16a6334429c9a3d810324
@@ -2043,7 +2044,7 @@ designs:
         GHDL. NVC prints a note for FINISH; GHDL prints "simulation
         finished". Neither is a design message.
     disagreements: []
-    trace_sha256: 550f7e09d1eef9c5e02b1d9375a111c972d3182b4014ab2868af305406496785
+    trace_sha256: f7c32eac8b48da1eefacf456b9da9e1c22fe4e359b0d56dc97c332b395104240
     coverage_sha256: 21421a69ad53e3c3d38b42f7df98e4ed890850370ea1f31f05a71be13e682ace
     oracle_sha256: 7970f17042f556933048546858ed59f59dfa0c0edcd64c64f07b48ed70660832
     format_oracle_sha256: bbbf0ef9e3dcc8def7724384d8a0cc39335debf702a18d880aa9ac3783f0264c
@@ -2226,7 +2227,7 @@ designs:
           The file has no reserved-word problem, so the semantic rule of
           LRM 6.4.2.4 (a shared variable is of a protected type from
           VHDL-2002 on) is what rejects it.
-    trace_sha256: 35b143c43679d047925347c65864fde3fd5cc30f7f7ac81cfa2c8af6448f3185
+    trace_sha256: 4e8a6c5e14e406a38737080478bbfb838cdb42a7ba587b9d92d078c56e5baad1
     coverage_sha256: f914914b52c99f4bea4fa4ab6a9cde01295ba2f6f7bf6487509715d80ee1dad3
     oracle_sha256: c354519cb77487bc26ee682080b4647438728aede2a43ac10546f5745d0e366e
     format_oracle_sha256: e67b9449028c71d0eea4c44f9164a5e5cb113e2ce3d800b50cfd62d65488fa86
@@ -2297,7 +2298,7 @@ designs:
         "simulation stopped". Neither is a design message, and both exit 0
         for std.env.stop.
     disagreements: []
-    trace_sha256: d466a389d48a9f6d0321d336f27b4a5c93e5bbb4bce5b55079ddacf69e682d79
+    trace_sha256: b6af6986acb952d9e7cebde8e043d54e52f06b6016aa4ea518cd3fdae151a4c0
     coverage_sha256: 30219ee0b810c84967c72a3ecb256b0c86fe7f59fa90ece04e48cdf6f3cb766e
     oracle_sha256: e65f232d4c5f950d169fd1aaf52e953c85420ab7a7252aba2d34ccc8326e55ff
     format_oracle_sha256: 725a3af5b035375a9039c2526f2ce30547bff9db603058a65b073e8070733d66
@@ -3784,3 +3785,88 @@ regression:
     tag: nightly
     subfolder: .
     expected_failures: []
+
+# The FPGA oracle designs (#88): `gohard impl` (#84) builds each design
+# for each part of `builds` with the tools of the .#fpga shell. The hash
+# fields are written by `go run ./tools/oracle --update impl bitstream
+# ports constraints icesim`; `vectors` names the testbench that writes
+# the vectors of icesim. See testdata/corpus/README.md.
+fpga:
+  - name: blinky
+    path: testdata/fpga/blinky
+    top: blinky
+    ports_sha256: edd16ef03eb2ecc59233956d333342cdd041f29965b7f45e49f9da4a8377dd84
+    bitstream_sha256: 14692a6e89f2b85dbabf98ae07604a6f7d9cb4a7b7eb9d4ae51e30d8e00bf773
+    impl_sha256: bad326cc50271e470176dd95d68b46ec8acfd36d702e905f990798e11178f241
+    files: [blinky.vhd]
+    builds:
+      - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
+      - {name: hx1k, part: ice40-hx1k-tq144, constraints: hx1k.pcf}
+      - {name: ecp5, part: LFE5U-25F-6BG381C, constraints: ecp5.lpf}
+      - name: gowin
+        part: GW1NR-LV9QN88PC6/I5
+        chip: GW1N-9C
+        constraints: gowin.cst
+  - name: tally
+    path: testdata/fpga/tally
+    vectors: tally_tb
+    top: tally
+    icesim_sha256: 79d081bfa3f37debb5afdb9b6f6a875cb1800c4b24fe31a95d3aef2967536e91
+    ports_sha256: 111aa523025b4d8c676890f71efe2b86dd3a0a2c0ef2b63fe25cb9db15171108
+    bitstream_sha256: 7acd5dd1ab3147795ba6f50a26b8771f1c84c4cce350710bb300345f0f35161e
+    impl_sha256: ce0249e7814c2fdd3bd53a1ae948317ddb10cdc98d5113fb7fe3cd42766e0a60
+    constraints_sha256: 21ff82123a4d37641c61ab381ca0c109b252cbbefe8118d17170b5164a92274a
+    files: [tally_pkg.vhd, tally_lane.vhd, tally.vhd]
+    builds:
+      - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
+      - {name: hx1k, part: ice40-hx1k-tq144, constraints: hx1k.pcf}
+      - {name: ecp5, part: LFE5U-25F-6BG381C, constraints: ecp5.lpf}
+      - name: gowin
+        part: GW1NR-LV9QN88PC6/I5
+        chip: GW1N-9C
+        constraints: gowin.cst
+    # Constraint files nextpnr accepts or rejects, in cases/. Each goes
+    # to the first build whose constraint file has its extension.
+    cases:
+      pcf: [ok, bad-pullup, bit-range, comments, crlf, extra-word,
+            frequency, frequency-bad, frequency-unknown, missing-port,
+            no-pin, nowarn, pin-twice, port-repeated, port-twice,
+            rgb-pin, unknown-command, unknown-flag, unknown-pin,
+            unknown-port, vhdl-index, wrong-case]
+      lpf: [ok, bad-frequency, bad-iotype, frequency-unknown,
+            lower-case, missing-port, no-iobuf, no-quotes, no-semicolon,
+            pin-twice, port-twice, two-lines, unknown-command,
+            unknown-pin, unknown-port, wrong-case]
+      cst: [ok, bad-iotype, hash-comment, missing-port, no-iotype,
+            no-quotes, no-semicolon, pin-twice, port-twice,
+            unknown-command, unknown-pin, unknown-port, wrong-case]
+  - name: rom
+    path: testdata/fpga/rom
+    vectors: rom_tb
+    top: rom
+    icesim_sha256: b461f1d7918f951790c6ecea40acae64138854de8f6d65d36d3455c518fc2cca
+    ports_sha256: c2ea3c4d104dc2e2865fee00389634f4204aebc71136dc05fdc6869baf4755e2
+    bitstream_sha256: 5d9e0fc4edcb673df37610c9854d9dd197fac4d119ee5d0b34b004cd1611bea6
+    impl_sha256: 77d4c427ad19f90acce663b7254247e6f9c669a9389e1fbf70a3a5b248d5663d
+    files: [rom.vhd]
+    builds:
+      - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
+      - {name: hx1k, part: ice40-hx1k-tq144, constraints: hx1k.pcf}
+  - name: mac
+    path: testdata/fpga/mac
+    vectors: mac_tb
+    top: mac
+    icesim_sha256: 138897df1c4d24dbe18e21a2c79273a8518ec12d321aa476a5884984641fbbbf
+    ports_sha256: 35769dbf5043fe3f0c10dcb144294e7ab077549fb2dc45f88e84f7832a98a53b
+    bitstream_sha256: d66117a4fcb92ea664c4fde5730fa8c2572feebb9cd8f00dabdba8973b856149
+    impl_sha256: f525db9c456add0ab76b7f3a434ce9d232339c23fdf2c88d996a680303283a17
+    files: [mac.vhd]
+    builds:
+      - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
+  # Only the ports section: too many bits for the pins of a package.
+  - name: ports
+    path: testdata/fpga/ports
+    top: Ports
+    ports_sha256: 3438cd8d615c960ef6b6e7f9f0b6e6d47c06e96a453f0f7aa829ffc638996d14
+    files: [ports_pkg.vhd, ports.vhd]
+    builds: []
