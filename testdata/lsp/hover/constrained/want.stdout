@@ -1,1 +1,1 @@
-{"contents":{"kind":"markdown","value":"```vhdl\nsignal added : UNSIGNED(7 downto 0)\n```\n\nSum of the two operands."},"range":{"start":{"line":15,"character":9},"end":{"line":15,"character":14}}}
+{"contents":{"kind":"markdown","value":"```vhdl\nsignal added : UNSIGNED(7 downto 0)\n```\n\nSum of the two operands.\n\n---\n\n**Hardware**: undriven, 8 bits"},"range":{"start":{"line":15,"character":9},"end":{"line":15,"character":14}}}

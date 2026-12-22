@@ -48,10 +48,14 @@ var rejects = map[string]string{
 		"logic for the case that there is no clock edge",
 	"edge-stable": "17:8: " + notHardware +
 		"the signal attribute 'stable",
+	"external-name": "19:8: " + notHardware +
+		"an external name",
 	"file-io": "15:5: " + notHardware +
 		"a file",
 	"file-io-binary": "15:5: " + notHardware +
 		"a file",
+	"force": "19:7: " + notHardware +
+		"force and release",
 	"guarded-block": "16:5: " + notHardware +
 		"guarded signal assignments",
 	"guarded-signal": "18:5: " + notHardware +
@@ -89,6 +93,20 @@ var warns = map[string]string{
 		"\n35:5: synth/latch: latch for part: " + notEvery,
 	"after-delay": "18:7: synth/delay-ignored: " + noDelay +
 		"\n22:3: synth/delay-ignored: " + noDelay,
+	"postponed": "17:5: synth/delay-ignored: " + noDelay,
+	"registers-ok": "24:10: synth/reset-mismatch: the initial value of " +
+		"c is not its reset value",
+	"fsm-encoding": "21:38: synth/bad-encoding: the attribute " +
+		"fsm_encoding of wrong is ignored: \"sequential\" is none of " +
+		"none, user, one-hot, binary and auto: auto is used" +
+		"\n23:10: synth/bad-encoding: the attribute enum_encoding of " +
+		"short is ignored: it has 2 codes for 3 literals",
+	"fsm-states": "19:10: synth/reset-mismatch: the initial value of " +
+		"start is not its reset value" +
+		"\n18:10: synth/unreachable-state: the state never of state is " +
+		"never reached" +
+		"\n18:10: synth/dead-end-state: the state failure of state is " +
+		"never left",
 }
 
 const (
@@ -100,6 +118,7 @@ const (
 // hardware does, with the reason: they lower, and must not agree.
 var differs = map[string]string{
 	"after-delay": "a delay",
+	"postponed":   "a delay",
 	"sensitivity": "an incomplete sensitivity list",
 }
 

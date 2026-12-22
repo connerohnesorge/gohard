@@ -1,0 +1,1 @@
+[{"title":"Assign q a default at the top of the process","kind":"quickfix","isPreferred":true,"edit":{"changes":{"file://$WORK/top.vhd":[{"range":{"start":{"line":16,"character":4},"end":{"line":16,"character":4}},"newText":"q <= '0';\n    "}]}}}]

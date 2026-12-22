@@ -1,0 +1,2 @@
+# what the architecture and each process with state became in hardware (#97).
+gohard lsp codelens --at top.vhd:1:1

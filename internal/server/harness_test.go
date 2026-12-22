@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v2/internal/ide"
 	"github.com/connerohnesorge/gohard/v2/internal/repro"
 	"github.com/connerohnesorge/gohard/v2/internal/server"
 )
@@ -90,6 +91,8 @@ func analyzerNamed(name string) (server.Analyzer, bool) {
 		return words{}, true
 	case "format":
 		return server.WithFormatting(server.Nop{}, testVersion), true
+	case "gohard":
+		return ide.New(ide.Options{ToolVersion: testVersion}), true
 	case "nop", "":
 		return server.Nop{}, true
 	}
@@ -182,8 +185,10 @@ func (f fixture) session(t tb) (repro.Session, *simenv.Sim) {
 // exit code.
 func (f fixture) play(t tb) (repro.Session, string, int) {
 	sess, sim := f.session(t)
+	hw, _ := f.analyzer.(server.Synthesizer)
 	got, err := server.Replay(sess, sim.Env().FS, server.Options{
-		Analyzer: f.analyzer, Version: testVersion}, f.name)
+		Analyzer: f.analyzer, Synthesizer: hw,
+		Version: testVersion}, f.name)
 	if err != nil {
 		t.Fatalf("replay: %v", err)
 	}

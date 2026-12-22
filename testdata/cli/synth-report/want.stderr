@@ -1,0 +1,2 @@
+gohard: link.vhd:19:10: hint[synth/unreachable-state]: the state spare of state is never reached
+summary: 0 errors, 0 warnings, 1 hint, 1 file

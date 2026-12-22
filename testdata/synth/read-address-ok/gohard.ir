@@ -1,0 +1,121 @@
+gohard-rtl 1
+file testdata/synth/read-address-ok/top.vhd c18cee2592283f351f4f0ed1c51fa8e9fe7c6a264bf2ee54a257d3b7fbe1a9e5
+type ieee.numeric_std.unresolved_unsigned array 3 2 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector array 4 3 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$2 array 32 31 downto 0 std_ulogic
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:212-215
+net $add$_p0_y 3 @1:1477-1492
+net $mux$m1$rd_y 3 @1:1404-1406
+net $rom$_p8_y 32 @1:2262-2291
+net $rom$_p8_y$2 32 @1:2294-2323
+net a0 3 type=ieee.numeric_std.unresolved_unsigned @1:1022-1024
+net a1 3 type=ieee.numeric_std.unresolved_unsigned @1:1087-1089
+net a2 3 type=ieee.numeric_std.unresolved_unsigned @1:1026-1028
+net a3 3 type=ieee.numeric_std.unresolved_unsigned @1:1030-1032
+net a4 3 type=ieee.numeric_std.unresolved_unsigned @1:1034-1036
+net a5 3 type=ieee.numeric_std.unresolved_unsigned @1:1038-1040
+net addr 3 type=ieee.numeric_std.unresolved_unsigned @1:277-281
+net clk 1 type=std_ulogic @1:232-235
+net clk2 1 type=std_ulogic @1:237-241
+net d 4 type=ieee.std_logic_1164.std_ulogic_vector @1:332-333
+net en 1 type=std_ulogic @1:252-254
+net m0$rd 4 @1:2146-2172
+net m1$rd 4 @1:2175-2201
+net m2$rd 4 @1:2204-2230
+net m3$rd 4 @1:2233-2259
+net pos 3 type=ieee.numeric_std.unresolved_unsigned @1:525-528
+net q0 4 type=ieee.std_logic_1164.std_ulogic_vector @1:396-398
+net q1 4 type=ieee.std_logic_1164.std_ulogic_vector @1:400-402
+net q2 4 type=ieee.std_logic_1164.std_ulogic_vector @1:404-406
+net q3 4 type=ieee.std_logic_1164.std_ulogic_vector @1:408-410
+net q4 32 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:460-462
+net q5 32 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:464-466
+net rst 1 type=std_ulogic @1:243-246
+net we 1 type=std_ulogic @1:248-250
+port in clk
+port in clk2
+port in rst
+port in we
+port in en
+port in addr
+port in d
+port out q0
+port out q1
+port out q2
+port out q3
+port out q4
+port out q5
+port out pos
+assign pos a0
+assign q0 m0$rd
+assign q1 m1$rd
+assign q2 m2$rd
+assign q3 m3$rd
+assign q4 $rom$_p8_y
+assign q5 $rom$_p8_y$2
+cell add $add$_p0 a=addr b=3'001 y=$add$_p0_y scope=_p0 @1:1477-1492
+cell dff $dff$a0 clk=clk d=addr init=3'010 from=declaration y=a0 scope=_p0 @1:1350-1352
+cell dff $dff$a1 clk=clk d=$add$_p0_y srst=rst value=3'101 init=3'101 from=reset y=a1 scope=_p0 @1:1404-1406
+cell dff $dff$a2 clk=clk d=addr en=en init=3'010 from=declaration y=a2 scope=_p0 @1:1538-1540
+cell dff $dff$a3 clk=clk d=addr init=3'010 from=declaration y=a3 scope=_p3 @1:2076-2078
+cell dff $dff$a4 clk=clk d=addr en=en init=3'010 from=declaration y=a4 scope=_p0 @1:1602-1604
+cell dff $dff$a5 clk=clk d=addr arst=rst value=3'010 init=3'010 from=reset y=a5 scope=_p2 @1:1901-1903
+cell mux $mux$m1$rd a=$add$_p0_y b=3'101 s=rst y=$mux$m1$rd_y scope=_p0 @1:1404-1406
+cell mem $rom$_p8 depth=8 width=32 from=declaration scope=_p8 @1:2262-2291
+  read addr=addr data=$rom$_p8_y clk=clk en=en init=32'00100011100001000110001001100100 @1:2262-2291|1:1602-1604
+  read addr=a5 data=$rom$_p8_y$2 @1:2294-2323
+  word 0 32'00110001010000010101100100100110
+  word 1 32'01010011010110001001011110010011
+  word 2 32'00100011100001000110001001100100
+  word 3 32'00110011100000110010011110010101
+  word 4 32'00000010100010000100000110010111
+  word 5 32'00010110100100111001100100110111
+  word 6 32'01010001000001011000001000001001
+  word 7 32'01110100100101000100010110010010
+cell mem m0 depth=8 width=4 from=declaration @1:946-948
+  read addr=addr data=m0$rd clk=clk init=4'0000 rdw=new @1:2146-2172|1:1350-1352
+  write addr=addr data=d en={we,we,we,we} clk=clk @1:1233-1259
+  word 0 4'0000
+  word 1 4'0000
+  word 2 4'0000
+  word 3 4'0000
+  word 4 4'0000
+  word 5 4'0000
+  word 6 4'0000
+  word 7 4'0000
+cell mem m1 depth=8 width=4 from=declaration @1:950-952
+  read addr=$mux$m1$rd_y data=m1$rd clk=clk init=4'0000 rdw=new @1:2175-2201|1:1404-1406
+  write addr=addr data=d en={we,we,we,we} clk=clk @1:1268-1294
+  word 0 4'0000
+  word 1 4'0000
+  word 2 4'0000
+  word 3 4'0000
+  word 4 4'0000
+  word 5 4'0000
+  word 6 4'0000
+  word 7 4'0000
+cell mem m2 depth=8 width=4 from=declaration @1:954-956
+  read addr=a2 data=m2$rd @1:2204-2230
+  write addr=addr data=d en={we,we,we,we} clk=clk @1:1303-1329
+  word 0 4'0000
+  word 1 4'0000
+  word 2 4'0000
+  word 3 4'0000
+  word 4 4'0000
+  word 5 4'0000
+  word 6 4'0000
+  word 7 4'0000
+cell mem m3 depth=8 width=4 from=declaration @1:958-960
+  read addr=a3 data=m3$rd @1:2233-2259
+  write addr=addr data=d en={we,we,we,we} clk=clk2 @1:1775-1801
+  word 0 4'0000
+  word 1 4'0000
+  word 2 4'0000
+  word 3 4'0000
+  word 4 4'0000
+  word 5 4'0000
+  word 6 4'0000
+  word 7 4'0000
+end

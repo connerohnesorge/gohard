@@ -101,21 +101,53 @@ const usualLimit = 1 << 22
 // writes it. It is a pure function of its arguments and leaves d alone; d
 // must be valid.
 func Map(d *rtl.Design, o Options) (*rtl.Design, *Report, error) {
+	m := Start(d, o)
+	for m.Step() {
+	}
+	return m.Result()
+}
+
+// A Mapping is a Map in steps, for a caller with other work to do in
+// between.
+type Mapping struct {
+	top   string
+	steps []func() error
+	n     int
+	out   *rtl.Design
+	rep   *Report
+	err   error
+}
+
+// Start prepares a mapping of d, which must not change until it is done.
+func Start(d *rtl.Design, o Options) *Mapping {
 	if o.Limit <= 0 {
 		o.Limit = usualLimit
 	}
 	if o.tune == (tune{}) {
 		o.tune = usualTune
 	}
-	flat, err := rtl.Flatten(d, d.Top, o.Limit)
-	if err != nil {
-		return nil, nil, fmt.Errorf("map %s: %w", d.Top, err)
+	m := &Mapping{top: d.Top}
+	m.plan(d, o)
+	return m
+}
+
+// Step does a part of the work and reports whether there is more. The
+// parts of a processor core take up to some tens of milliseconds.
+func (m *Mapping) Step() bool {
+	if m.err != nil || m.n == len(m.steps) {
+		return false
 	}
-	out, rep, err := mapFlat(flat, o)
-	if err != nil {
-		return nil, nil, fmt.Errorf("map %s: %w", d.Top, err)
+	m.err = m.steps[m.n]()
+	m.n++
+	return m.err == nil && m.n < len(m.steps)
+}
+
+// Result returns what Map does, once Step has returned false.
+func (m *Mapping) Result() (*rtl.Design, *Report, error) {
+	if m.err != nil {
+		return nil, nil, fmt.Errorf("map %s: %w", m.top, m.err)
 	}
-	return out, rep, nil
+	return m.out, m.rep, nil
 }
 
 // own copies what the passes change in place.
@@ -139,65 +171,95 @@ func own(m *rtl.Module) {
 	}
 }
 
-func mapFlat(d *rtl.Design, o Options) (*rtl.Design, *Report, error) {
-	rep := &Report{Device: o.Device}
+func (m *Mapping) plan(d *rtl.Design, o Options) {
 	lib := &library40{used: map[string]bool{}}
-	m := d.Module(d.Top)
-	own(m)
-	if err := tristate(d, m, lib); err != nil {
-		return nil, nil, err
+	usual := o.Device.usual()
+	var n *netlist
+	var c *cover
+	rep := &Report{Device: o.Device}
+	m.steps = []func() error{
+		func() (err error) {
+			d, err = rtl.Flatten(d, d.Top, o.Limit)
+			return err
+		},
+		func() (err error) {
+			top := d.Module(d.Top)
+			own(top)
+			if err = tristate(d, top, lib); err != nil {
+				return err
+			}
+			if d, err = memories(d, lib, rep, o.tune); err != nil {
+				return err
+			}
+			if o.DSP {
+				if o.Device != UP5K {
+					return errNoDSP
+				}
+				multipliers(d, lib)
+			}
+			return nil
+		},
+		func() (err error) {
+			if n, err = blast(d, o.Limit, o.tune.chain); err != nil {
+				return err
+			}
+			rep.Properties = n.props
+			rep.InitLost = n.initLost()
+			return nil
+		},
+		func() error { n.controls(o.tune); return nil },
 	}
-	d, err := memories(d, lib, rep, o.tune)
-	if err != nil {
-		return nil, nil, err
+	rounds, forms := o.Rounds, &library{}
+	if rounds == 0 {
+		rounds = 5
 	}
-	if o.DSP {
-		if o.Device != UP5K {
-			return nil, nil, errNoDSP
+	// improve makes the logic small, a part of a round at a time.
+	improve := func(f func() (*graph, []lit)) {
+		m.steps = append(m.steps, func() error {
+			if !n.g.full() && n.err == nil {
+				n.move(f())
+			}
+			return nil
+		})
+	}
+	for i := range rounds {
+		improve(func() (*graph, []lit) {
+			return balance(n.g, n.rootList(), usual)
+		})
+		for _, zero := range []bool{false, i%2 == 1} {
+			improve(func() (*graph, []lit) {
+				return rewrite(n.g, n.rootList(), forms, usual, zero)
+			})
 		}
-		multipliers(d, lib)
 	}
-	n, err := blast(d, o.Limit, o.tune.chain)
-	if err != nil {
-		return nil, nil, err
-	}
-	rep.Properties = n.props
-	rep.InitLost = n.initLost()
-	n.optimize(o.Rounds, o.tune, o.Device.usual())
-	if n.err == nil && n.g.full() {
-		n.err = errLimit
-	}
-	if n.err != nil {
-		return nil, nil, n.err
-	}
-	c := newCover(n.g, n.rootList(), o.Device.usual(), nil, 9)
-	c.solve(o.tune.slack, 4)
-	out := emit(n, c, lib)
-	return out, rep, rep.measure(out)
+	improve(func() (*graph, []lit) {
+		return balance(n.g, n.rootList(), usual)
+	})
+	m.steps = append(m.steps,
+		func() error {
+			if n.err == nil && n.g.full() {
+				n.err = errLimit
+			}
+			if n.err != nil {
+				return n.err
+			}
+			c = newCover(n.g, n.rootList(), usual, nil, 9)
+			return nil
+		},
+		func() error { c.solve(o.tune.slack, 4); return nil },
+		func() error { m.out = emit(n, c, lib); return nil },
+		func() error { m.rep = rep; return rep.measure(m.out) },
+	)
 }
 
-// optimize infers the controls of the registers and makes the logic
-// small.
-func (n *netlist) optimize(rounds int, t tune, d delays) {
+// controls infers the enables and resets of the registers.
+func (n *netlist) controls(t tune) {
 	n.tidy()
 	n.enables(t.enables)
 	n.tidy()
 	n.resets(t.resets)
 	n.legalize()
 	n.tidy()
-	if rounds == 0 {
-		rounds = 5
-	}
-	lib := &library{}
-	for i := range rounds {
-		if n.g.full() || n.err != nil {
-			return
-		}
-		n.move(balance(n.g, n.rootList(), d))
-		n.move(rewrite(n.g, n.rootList(), lib, d, false))
-		n.move(rewrite(n.g, n.rootList(), lib, d, i%2 == 1))
-	}
-	n.move(balance(n.g, n.rootList(), d))
 }
 
 // measure fills in the counts and the timing of the netlist.

@@ -22,6 +22,9 @@ const (
 	// run that violates a liveness property. The net has the name of the
 	// property with AliveSuffix.
 	AttrAlive = "gohard.alive"
+	// AttrStrong is on a property that has such a net: without the net
+	// the cell is not all of it.
+	AttrStrong = "gohard.strong"
 	// AttrRestrict is on an Assume that does not apply when its module
 	// is used inside another design.
 	AttrRestrict = "gohard.restrict"

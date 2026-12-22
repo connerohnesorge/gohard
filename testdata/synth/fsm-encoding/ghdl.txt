@@ -1,0 +1,623 @@
+command: ghdl --synth --std=08 top.vhd -e top
+version: GHDL 6.1.0 (tarball) [Dunoon edition]
+exit: 0
+--- stderr
+top.vhd:32:31:warning: declaration of "go" hides port "go" [-Whide]
+  function step (s : state_t; go, stop : std_ulogic) return state_t is
+                              ^
+top.vhd:32:35:warning: declaration of "stop" hides port "stop" [-Whide]
+  function step (s : state_t; go, stop : std_ulogic) return state_t is
+                                  ^
+top.vhd:19:13:warning: attribute "enum_encoding" for type "short_t" is not kept in the netlist [-Wunkept-attribute]
+  attribute enum_encoding of short_t : type is "00 01";
+            ^
+top.vhd:18:13:warning: attribute "enum_encoding" for type "gray_t" is not kept in the netlist [-Wunkept-attribute]
+  attribute enum_encoding of gray_t  : type is "00 01 11 10";
+            ^
+--- stdout
+library ieee;
+use ieee.std_logic_1164.all;
+entity top is
+  port (
+    clk, rst, go, stop: in std_ulogic;
+    busy: out std_ulogic_vector (9 downto 0);
+    order: out std_ulogic
+  );
+end entity;
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+architecture rtl of top is
+  signal wrap_clk: std_logic;
+  signal wrap_rst: std_logic;
+  signal wrap_go: std_logic;
+  signal wrap_stop: std_logic;
+  subtype typ_wrap_busy is std_logic_vector (9 downto 0);
+  signal wrap_busy: typ_wrap_busy;
+  signal wrap_order: std_logic;
+  signal plain : std_logic_vector (1 downto 0);
+  signal user : std_logic_vector (1 downto 0);
+  attribute fsm_encoding : string;
+  attribute fsm_encoding of user : signal is "user";
+  signal hot : std_logic_vector (1 downto 0);
+  attribute fsm_encoding of hot : signal is "one-hot";
+  signal bin : std_logic_vector (1 downto 0);
+  attribute fsm_encoding of bin : signal is "binary";
+  signal aut : std_logic_vector (1 downto 0);
+  attribute fsm_encoding of aut : signal is "auto";
+  signal wrong : std_logic_vector (1 downto 0);
+  attribute fsm_encoding of wrong : signal is "sequential";
+  signal gray : std_logic_vector (1 downto 0);
+  signal gray_hot : std_logic_vector (1 downto 0);
+  attribute fsm_encoding of gray_hot : signal is "one-hot";
+  signal gray_auto : std_logic_vector (1 downto 0);
+  attribute fsm_encoding of gray_auto : signal is "auto";
+  signal short : std_logic_vector (1 downto 0);
+  signal n14 : std_logic;
+  signal n18 : std_logic_vector (1 downto 0);
+  signal n24 : std_logic_vector (1 downto 0);
+  signal n26 : std_logic;
+  signal n29 : std_logic;
+  signal n34 : std_logic;
+  signal n38 : std_logic_vector (1 downto 0);
+  signal n40 : std_logic;
+  signal n43 : std_logic_vector (1 downto 0);
+  signal n49 : std_logic_vector (1 downto 0);
+  signal n51 : std_logic;
+  signal n54 : std_logic;
+  signal n55 : std_logic_vector (3 downto 0);
+  signal n67 : std_logic_vector (1 downto 0);
+  signal n76 : std_logic;
+  signal n80 : std_logic_vector (1 downto 0);
+  signal n86 : std_logic_vector (1 downto 0);
+  signal n88 : std_logic;
+  signal n91 : std_logic;
+  signal n96 : std_logic;
+  signal n100 : std_logic_vector (1 downto 0);
+  signal n102 : std_logic;
+  signal n105 : std_logic_vector (1 downto 0);
+  signal n111 : std_logic_vector (1 downto 0);
+  signal n113 : std_logic;
+  signal n116 : std_logic;
+  signal n117 : std_logic_vector (3 downto 0);
+  signal n129 : std_logic_vector (1 downto 0);
+  signal n138 : std_logic;
+  signal n142 : std_logic_vector (1 downto 0);
+  signal n148 : std_logic_vector (1 downto 0);
+  signal n150 : std_logic;
+  signal n153 : std_logic;
+  signal n158 : std_logic;
+  signal n162 : std_logic_vector (1 downto 0);
+  signal n164 : std_logic;
+  signal n167 : std_logic_vector (1 downto 0);
+  signal n173 : std_logic_vector (1 downto 0);
+  signal n175 : std_logic;
+  signal n178 : std_logic;
+  signal n179 : std_logic_vector (3 downto 0);
+  signal n191 : std_logic_vector (1 downto 0);
+  signal n200 : std_logic;
+  signal n204 : std_logic_vector (1 downto 0);
+  signal n210 : std_logic_vector (1 downto 0);
+  signal n212 : std_logic;
+  signal n215 : std_logic;
+  signal n220 : std_logic;
+  signal n224 : std_logic_vector (1 downto 0);
+  signal n226 : std_logic;
+  signal n229 : std_logic_vector (1 downto 0);
+  signal n235 : std_logic_vector (1 downto 0);
+  signal n237 : std_logic;
+  signal n240 : std_logic;
+  signal n241 : std_logic_vector (3 downto 0);
+  signal n253 : std_logic_vector (1 downto 0);
+  signal n262 : std_logic;
+  signal n266 : std_logic_vector (1 downto 0);
+  signal n272 : std_logic_vector (1 downto 0);
+  signal n274 : std_logic;
+  signal n277 : std_logic;
+  signal n282 : std_logic;
+  signal n286 : std_logic_vector (1 downto 0);
+  signal n288 : std_logic;
+  signal n291 : std_logic_vector (1 downto 0);
+  signal n297 : std_logic_vector (1 downto 0);
+  signal n299 : std_logic;
+  signal n302 : std_logic;
+  signal n303 : std_logic_vector (3 downto 0);
+  signal n315 : std_logic_vector (1 downto 0);
+  signal n324 : std_logic;
+  signal n328 : std_logic_vector (1 downto 0);
+  signal n334 : std_logic_vector (1 downto 0);
+  signal n336 : std_logic;
+  signal n339 : std_logic;
+  signal n344 : std_logic;
+  signal n348 : std_logic_vector (1 downto 0);
+  signal n350 : std_logic;
+  signal n353 : std_logic_vector (1 downto 0);
+  signal n359 : std_logic_vector (1 downto 0);
+  signal n361 : std_logic;
+  signal n364 : std_logic;
+  signal n365 : std_logic_vector (3 downto 0);
+  signal n377 : std_logic_vector (1 downto 0);
+  signal n379 : std_logic_vector (1 downto 0);
+  signal n381 : std_logic_vector (1 downto 0);
+  signal n383 : std_logic_vector (1 downto 0);
+  signal n385 : std_logic_vector (1 downto 0);
+  signal n387 : std_logic_vector (1 downto 0);
+  signal n389 : std_logic_vector (1 downto 0);
+  signal n401 : std_logic;
+  signal n403 : std_logic;
+  signal n405 : std_logic;
+  signal n407 : std_logic;
+  signal n408 : std_logic_vector (3 downto 0);
+  signal n414 : std_logic_vector (1 downto 0);
+  signal n416 : std_logic;
+  signal n418 : std_logic_vector (1 downto 0);
+  signal n420 : std_logic_vector (1 downto 0);
+  signal n423 : std_logic;
+  signal n425 : std_logic;
+  signal n427 : std_logic;
+  signal n429 : std_logic;
+  signal n430 : std_logic_vector (3 downto 0);
+  signal n436 : std_logic_vector (1 downto 0);
+  signal n438 : std_logic;
+  signal n440 : std_logic;
+  signal n441 : std_logic_vector (1 downto 0);
+  signal n445 : std_logic_vector (1 downto 0);
+  signal n462 : std_logic;
+  signal n463 : std_logic;
+  signal n467 : std_logic;
+  signal n468 : std_logic;
+  signal n472 : std_logic;
+  signal n474 : std_logic;
+  signal n475 : std_logic;
+  signal n476 : std_logic;
+  signal n480 : std_logic;
+  signal n481 : std_logic;
+  signal n485 : std_logic;
+  signal n486 : std_logic;
+  signal n490 : std_logic;
+  signal n491 : std_logic;
+  signal n495 : std_logic;
+  signal n496 : std_logic;
+  signal n500 : std_logic;
+  signal n501 : std_logic;
+  signal n505 : std_logic;
+  signal n506 : std_logic;
+  signal n510 : std_logic;
+  signal n511 : std_logic;
+  signal n515 : std_logic;
+  signal n516 : std_logic;
+  signal n518 : std_logic_vector (9 downto 0);
+  signal n519 : std_logic_vector (1 downto 0);
+  signal n520 : std_logic_vector (1 downto 0);
+  signal n521 : std_logic_vector (1 downto 0);
+  signal n522 : std_logic_vector (1 downto 0);
+  signal n523 : std_logic_vector (1 downto 0);
+  signal n524 : std_logic_vector (1 downto 0);
+  signal n525 : std_logic_vector (1 downto 0);
+  signal n526 : std_logic_vector (1 downto 0);
+  signal n527 : std_logic_vector (1 downto 0);
+  signal n528 : std_logic_vector (1 downto 0);
+  signal n529 : std_logic_vector (1 downto 0);
+begin
+  wrap_clk <= clk;
+  wrap_rst <= rst;
+  wrap_go <= go;
+  wrap_stop <= stop;
+  busy <= std_ulogic_vector(wrap_busy);
+  order <= wrap_order;
+  wrap_busy <= n518;
+  wrap_order <= n516;
+  -- top.vhd:21:10
+  plain <= n519; -- (signal)
+  -- top.vhd:21:17
+  user <= n520; -- (signal)
+  -- top.vhd:21:23
+  hot <= n521; -- (signal)
+  -- top.vhd:21:28
+  bin <= n522; -- (signal)
+  -- top.vhd:21:33
+  aut <= n523; -- (signal)
+  -- top.vhd:21:38
+  wrong <= n524; -- (signal)
+  -- top.vhd:22:10
+  gray <= n525; -- (signal)
+  -- top.vhd:22:16
+  gray_hot <= n527; -- (signal)
+  -- top.vhd:22:26
+  gray_auto <= n528; -- (signal)
+  -- top.vhd:23:10
+  short <= n529; -- (signal)
+  -- top.vhd:36:9
+  n14 <= '1' when wrap_go = '0' else '0';
+  -- top.vhd:36:9
+  n18 <= "XX" when wrap_go = '0' else "01";
+  -- top.vhd:39:9
+  n24 <= n18 when n14 = '0' else "00";
+  -- top.vhd:35:7
+  n26 <= '1' when plain = "00" else '0';
+  -- top.vhd:40:7
+  n29 <= '1' when plain = "01" else '0';
+  -- top.vhd:45:9
+  n34 <= '1' when wrap_go = '0' else '0';
+  -- top.vhd:45:9
+  n38 <= "XX" when wrap_go = '0' else "01";
+  -- top.vhd:43:9
+  n40 <= n34 when wrap_stop = '0' else '0';
+  -- top.vhd:43:9
+  n43 <= n38 when wrap_stop = '0' else "11";
+  -- top.vhd:48:9
+  n49 <= n43 when n40 = '0' else "10";
+  -- top.vhd:42:7
+  n51 <= '1' when plain = "10" else '0';
+  -- top.vhd:49:7
+  n54 <= '1' when plain = "11" else '0';
+  -- top.vhd:34:5
+  n55 <= n54 & n51 & n29 & n26;
+  -- top.vhd:34:5
+  with n55 select n67 <=
+    "00" when "1000",
+    n49 when "0100",
+    "10" when "0010",
+    n24 when "0001",
+    "XX" when others;
+  -- top.vhd:36:9
+  n76 <= '1' when wrap_go = '0' else '0';
+  -- top.vhd:36:9
+  n80 <= "XX" when wrap_go = '0' else "01";
+  -- top.vhd:39:9
+  n86 <= n80 when n76 = '0' else "00";
+  -- top.vhd:35:7
+  n88 <= '1' when user = "00" else '0';
+  -- top.vhd:40:7
+  n91 <= '1' when user = "01" else '0';
+  -- top.vhd:45:9
+  n96 <= '1' when wrap_go = '0' else '0';
+  -- top.vhd:45:9
+  n100 <= "XX" when wrap_go = '0' else "01";
+  -- top.vhd:43:9
+  n102 <= n96 when wrap_stop = '0' else '0';
+  -- top.vhd:43:9
+  n105 <= n100 when wrap_stop = '0' else "11";
+  -- top.vhd:48:9
+  n111 <= n105 when n102 = '0' else "10";
+  -- top.vhd:42:7
+  n113 <= '1' when user = "10" else '0';
+  -- top.vhd:49:7
+  n116 <= '1' when user = "11" else '0';
+  -- top.vhd:34:5
+  n117 <= n116 & n113 & n91 & n88;
+  -- top.vhd:34:5
+  with n117 select n129 <=
+    "00" when "1000",
+    n111 when "0100",
+    "10" when "0010",
+    n86 when "0001",
+    "XX" when others;
+  -- top.vhd:36:9
+  n138 <= '1' when wrap_go = '0' else '0';
+  -- top.vhd:36:9
+  n142 <= "XX" when wrap_go = '0' else "01";
+  -- top.vhd:39:9
+  n148 <= n142 when n138 = '0' else "00";
+  -- top.vhd:35:7
+  n150 <= '1' when hot = "00" else '0';
+  -- top.vhd:40:7
+  n153 <= '1' when hot = "01" else '0';
+  -- top.vhd:45:9
+  n158 <= '1' when wrap_go = '0' else '0';
+  -- top.vhd:45:9
+  n162 <= "XX" when wrap_go = '0' else "01";
+  -- top.vhd:43:9
+  n164 <= n158 when wrap_stop = '0' else '0';
+  -- top.vhd:43:9
+  n167 <= n162 when wrap_stop = '0' else "11";
+  -- top.vhd:48:9
+  n173 <= n167 when n164 = '0' else "10";
+  -- top.vhd:42:7
+  n175 <= '1' when hot = "10" else '0';
+  -- top.vhd:49:7
+  n178 <= '1' when hot = "11" else '0';
+  -- top.vhd:34:5
+  n179 <= n178 & n175 & n153 & n150;
+  -- top.vhd:34:5
+  with n179 select n191 <=
+    "00" when "1000",
+    n173 when "0100",
+    "10" when "0010",
+    n148 when "0001",
+    "XX" when others;
+  -- top.vhd:36:9
+  n200 <= '1' when wrap_stop = '0' else '0';
+  -- top.vhd:36:9
+  n204 <= "XX" when wrap_stop = '0' else "01";
+  -- top.vhd:39:9
+  n210 <= n204 when n200 = '0' else "00";
+  -- top.vhd:35:7
+  n212 <= '1' when bin = "00" else '0';
+  -- top.vhd:40:7
+  n215 <= '1' when bin = "01" else '0';
+  -- top.vhd:45:9
+  n220 <= '1' when wrap_stop = '0' else '0';
+  -- top.vhd:45:9
+  n224 <= "XX" when wrap_stop = '0' else "01";
+  -- top.vhd:43:9
+  n226 <= n220 when wrap_go = '0' else '0';
+  -- top.vhd:43:9
+  n229 <= n224 when wrap_go = '0' else "11";
+  -- top.vhd:48:9
+  n235 <= n229 when n226 = '0' else "10";
+  -- top.vhd:42:7
+  n237 <= '1' when bin = "10" else '0';
+  -- top.vhd:49:7
+  n240 <= '1' when bin = "11" else '0';
+  -- top.vhd:34:5
+  n241 <= n240 & n237 & n215 & n212;
+  -- top.vhd:34:5
+  with n241 select n253 <=
+    "00" when "1000",
+    n235 when "0100",
+    "10" when "0010",
+    n210 when "0001",
+    "XX" when others;
+  -- top.vhd:36:9
+  n262 <= '1' when wrap_stop = '0' else '0';
+  -- top.vhd:36:9
+  n266 <= "XX" when wrap_stop = '0' else "01";
+  -- top.vhd:39:9
+  n272 <= n266 when n262 = '0' else "00";
+  -- top.vhd:35:7
+  n274 <= '1' when aut = "00" else '0';
+  -- top.vhd:40:7
+  n277 <= '1' when aut = "01" else '0';
+  -- top.vhd:45:9
+  n282 <= '1' when wrap_stop = '0' else '0';
+  -- top.vhd:45:9
+  n286 <= "XX" when wrap_stop = '0' else "01";
+  -- top.vhd:43:9
+  n288 <= n282 when wrap_go = '0' else '0';
+  -- top.vhd:43:9
+  n291 <= n286 when wrap_go = '0' else "11";
+  -- top.vhd:48:9
+  n297 <= n291 when n288 = '0' else "10";
+  -- top.vhd:42:7
+  n299 <= '1' when aut = "10" else '0';
+  -- top.vhd:49:7
+  n302 <= '1' when aut = "11" else '0';
+  -- top.vhd:34:5
+  n303 <= n302 & n299 & n277 & n274;
+  -- top.vhd:34:5
+  with n303 select n315 <=
+    "00" when "1000",
+    n297 when "0100",
+    "10" when "0010",
+    n272 when "0001",
+    "XX" when others;
+  -- top.vhd:36:9
+  n324 <= '1' when wrap_go = '0' else '0';
+  -- top.vhd:36:9
+  n328 <= "XX" when wrap_go = '0' else "01";
+  -- top.vhd:39:9
+  n334 <= n328 when n324 = '0' else "00";
+  -- top.vhd:35:7
+  n336 <= '1' when wrong = "00" else '0';
+  -- top.vhd:40:7
+  n339 <= '1' when wrong = "01" else '0';
+  -- top.vhd:45:9
+  n344 <= '1' when wrap_go = '0' else '0';
+  -- top.vhd:45:9
+  n348 <= "XX" when wrap_go = '0' else "01";
+  -- top.vhd:43:9
+  n350 <= n344 when wrap_stop = '0' else '0';
+  -- top.vhd:43:9
+  n353 <= n348 when wrap_stop = '0' else "11";
+  -- top.vhd:48:9
+  n359 <= n353 when n350 = '0' else "10";
+  -- top.vhd:42:7
+  n361 <= '1' when wrong = "10" else '0';
+  -- top.vhd:49:7
+  n364 <= '1' when wrong = "11" else '0';
+  -- top.vhd:34:5
+  n365 <= n364 & n361 & n339 & n336;
+  -- top.vhd:34:5
+  with n365 select n377 <=
+    "00" when "1000",
+    n359 when "0100",
+    "10" when "0010",
+    n334 when "0001",
+    "XX" when others;
+  -- top.vhd:58:7
+  n379 <= n67 when wrap_rst = '0' else "00";
+  -- top.vhd:58:7
+  n381 <= n129 when wrap_rst = '0' else "00";
+  -- top.vhd:58:7
+  n383 <= n191 when wrap_rst = '0' else "00";
+  -- top.vhd:58:7
+  n385 <= n253 when wrap_rst = '0' else "00";
+  -- top.vhd:58:7
+  n387 <= n315 when wrap_rst = '0' else "01";
+  -- top.vhd:58:7
+  n389 <= n377 when wrap_rst = '0' else "00";
+  -- top.vhd:85:9
+  n401 <= '1' when gray = "00" else '0';
+  -- top.vhd:86:9
+  n403 <= '1' when gray = "01" else '0';
+  -- top.vhd:87:9
+  n405 <= '1' when gray = "10" else '0';
+  -- top.vhd:88:9
+  n407 <= '1' when gray = "11" else '0';
+  -- top.vhd:84:7
+  n408 <= n407 & n405 & n403 & n401;
+  -- top.vhd:84:7
+  with n408 select n414 <=
+    "00" when "1000",
+    "11" when "0100",
+    "10" when "0010",
+    "01" when "0001",
+    "XX" when others;
+  -- top.vhd:91:21
+  n416 <= '1' when gray_hot = "11" else '0';
+  -- top.vhd:94:30
+  n418 <= std_logic_vector (unsigned (gray_hot) + unsigned'("01"));
+  -- top.vhd:91:9
+  n420 <= n418 when n416 = '0' else "00";
+  -- top.vhd:98:9
+  n423 <= '1' when gray_auto = "00" else '0';
+  -- top.vhd:99:9
+  n425 <= '1' when gray_auto = "01" else '0';
+  -- top.vhd:100:9
+  n427 <= '1' when gray_auto = "10" else '0';
+  -- top.vhd:101:9
+  n429 <= '1' when gray_auto = "11" else '0';
+  -- top.vhd:97:7
+  n430 <= n429 & n427 & n425 & n423;
+  -- top.vhd:97:7
+  with n430 select n436 <=
+    "10" when "1000",
+    "01" when "0100",
+    "00" when "0010",
+    "11" when "0001",
+    "XX" when others;
+  -- top.vhd:104:9
+  n438 <= '1' when short = "00" else '0';
+  -- top.vhd:105:9
+  n440 <= '1' when short = "01" else '0';
+  -- top.vhd:103:7
+  n441 <= n440 & n438;
+  -- top.vhd:103:7
+  with n441 select n445 <=
+    "10" when "10",
+    "01" when "01",
+    "00" when others;
+  -- top.vhd:111:29
+  n462 <= '1' when plain = "00" else '0';
+  -- top.vhd:111:18
+  n463 <= '1' when n462 = '0' else '0';
+  -- top.vhd:112:28
+  n467 <= '1' when user = "00" else '0';
+  -- top.vhd:112:18
+  n468 <= '1' when n467 = '0' else '0';
+  -- top.vhd:113:27
+  n472 <= '1' when hot = "11" else '0';
+  -- top.vhd:113:41
+  n474 <= '1' when hot = "01" else '0';
+  -- top.vhd:113:34
+  n475 <= n472 or n474;
+  -- top.vhd:113:18
+  n476 <= '0' when n475 = '0' else '1';
+  -- top.vhd:114:27
+  n480 <= '1' when bin = "11" else '0';
+  -- top.vhd:114:18
+  n481 <= '0' when n480 = '0' else '1';
+  -- top.vhd:115:27
+  n485 <= '1' when aut = "10" else '0';
+  -- top.vhd:115:18
+  n486 <= '0' when n485 = '0' else '1';
+  -- top.vhd:116:29
+  n490 <= '1' when wrong = "00" else '0';
+  -- top.vhd:116:18
+  n491 <= '1' when n490 = '0' else '0';
+  -- top.vhd:117:28
+  n495 <= '1' when gray = "10" else '0';
+  -- top.vhd:117:18
+  n496 <= '0' when n495 = '0' else '1';
+  -- top.vhd:118:32
+  n500 <= '1' when gray_hot = "01" else '0';
+  -- top.vhd:118:18
+  n501 <= '1' when n500 = '0' else '0';
+  -- top.vhd:119:33
+  n505 <= '1' when gray_auto = "11" else '0';
+  -- top.vhd:119:18
+  n506 <= '0' when n505 = '0' else '1';
+  -- top.vhd:120:29
+  n510 <= '1' when short = "10" else '0';
+  -- top.vhd:120:18
+  n511 <= '0' when n510 = '0' else '1';
+  -- top.vhd:121:27
+  n515 <= '1' when unsigned (hot) < unsigned'("10") else '0';
+  -- top.vhd:121:18
+  n516 <= '0' when n515 = '0' else '1';
+  -- top.vhd:8:5
+  n518 <= n511 & n506 & n501 & n496 & n491 & n486 & n481 & n476 & n468 & n463;
+  -- top.vhd:57:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n519 <= n379;
+    end if;
+  end process;
+  -- top.vhd:57:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n520 <= n381;
+    end if;
+  end process;
+  -- top.vhd:57:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n521 <= n383;
+    end if;
+  end process;
+  -- top.vhd:57:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n522 <= n385;
+    end if;
+  end process;
+  -- top.vhd:57:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n523 <= n387;
+    end if;
+  end process;
+  -- top.vhd:57:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n524 <= n389;
+    end if;
+  end process;
+  -- top.vhd:83:5
+  process (wrap_clk, wrap_rst)
+  begin
+    if wrap_rst = '1' then
+      n525 <= "00";
+    elsif rising_edge (wrap_clk) then
+      n525 <= n414;
+    end if;
+  end process;
+  -- top.vhd:83:5
+  n526 <= gray_hot when wrap_go = '0' else n420;
+  -- top.vhd:83:5
+  process (wrap_clk, wrap_rst)
+  begin
+    if wrap_rst = '1' then
+      n527 <= "10";
+    elsif rising_edge (wrap_clk) then
+      n527 <= n526;
+    end if;
+  end process;
+  -- top.vhd:83:5
+  process (wrap_clk, wrap_rst)
+  begin
+    if wrap_rst = '1' then
+      n528 <= "00";
+    elsif rising_edge (wrap_clk) then
+      n528 <= n436;
+    end if;
+  end process;
+  -- top.vhd:83:5
+  process (wrap_clk, wrap_rst)
+  begin
+    if wrap_rst = '1' then
+      n529 <= "00";
+    elsif rising_edge (wrap_clk) then
+      n529 <= n445;
+    end if;
+  end process;
+end rtl;

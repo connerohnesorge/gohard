@@ -16,4 +16,7 @@ port out q
 assign q c
 cell add $add$_p0 a=c b=4'0011 y=$add$_p0_y scope=_p0 @1:400-414
 cell dff $dff$c clk=clk d=$add$_p0_y init=4'0000 from=declaration y=c scope=_p0 @1:400-401
+note counter c @1:400-401
+  attr step "+3"
+  attr width "4"
 end

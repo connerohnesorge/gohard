@@ -79,4 +79,24 @@ cell or $or$_p5 a=ready b=$not$_p5$3_y y=$or$_p5_y scope=_p5 @1:2046-2048
 cell or $or$_p5$2 a=$not$_p0_y b=$mux$_p5$2_y y=$or$_p5$2_y scope=_p5 @1:1961-1971
 cell pmux $pmux$_p1 a={2'00,ctrl[13:1],rx} b={$mux$_p1$3_y[4:3],ctrl[13:12],$mux$_p1$3_y[2:0],rx,ctrl[8:2],1'0,$mux$_p1$2_y,$sub$_p1_y,ctrl[11:1],1'0,$mux$_p1_y,5'01000,ctrl[8:1],1'0} s={$eq$_p1$3_y,$eq$_p1$2_y,$eq$_p1_y} y=$pmux$_p1_y scope=_p1 @1:1180-1190
 cell sub $sub$_p1 a=ctrl[13:12] b=2'01 y=$sub$_p1_y scope=_p1 @1:1352-1391
+note counter ctrl.cnt.baud @1:994-998
+  attr step "-1"
+  attr width "2"
+note counter ctrl.cnt.nbit @1:994-998
+  attr step "+1"
+  attr width "3"
+note fsm ctrl.state @1:994-998
+  attr edges "idle>idle idle>start start>start start>bits bits>bits bits>stop stop>idle"
+  attr encoding "binary"
+  attr reset "idle"
+  attr states "4"
+note fsm hs @1:1985-1987
+  attr edges "empty>empty empty>full full>full full>drain drain>empty"
+  attr encoding "binary"
+  attr reset "empty"
+  attr states "3"
+note shift ctrl.sreg @1:994-998
+  attr direction "right"
+  attr stages "8"
+  attr width "1"
 end

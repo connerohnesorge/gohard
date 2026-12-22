@@ -49,6 +49,7 @@ func TestSurvey(t *testing.T) {
 	}
 	reasons, bad := map[string][]string{}, 0
 	total, lowered, same := 0, 0, 0
+	var found []string // warnings and hints of what lowers
 	for _, u := range p.prev.Units {
 		name := string(u.Library) + "." + string(u.Name)
 		if u.Kind != sema.UnitEntity || u.Duplicate || u.File.Bundled ||
@@ -99,6 +100,12 @@ func TestSurvey(t *testing.T) {
 			continue
 		}
 		lowered++
+		for _, x := range ds {
+			if at := fmt.Sprintf("%s:%d: %s: %s", x.Path, x.Line, x.Code,
+				x.Message); !slices.Contains(found, at) {
+				found = append(found, at)
+			}
+		}
 		if !*surveyRun {
 			continue
 		}
@@ -126,6 +133,10 @@ func TestSurvey(t *testing.T) {
 		r := reasons[k]
 		t.Logf("%4d %s: %s", len(r), k, strings.Join(r[:min(3, len(r))],
 			", "))
+	}
+	slices.Sort(found)
+	for _, x := range found {
+		t.Log(x)
 	}
 	t.Logf("%s: %d entities, %d lowered, %d agree, %d do not",
 		*surveySet, total, lowered, same, bad)

@@ -1,0 +1,252 @@
+gohard-rtl 1
+file testdata/synth/fsm-encoding/top.vhd bb1d740058bc3e35a2f71f0413ddf7de821c46f5d29aab0bf3c50add41c5013a
+type ieee.std_logic_1164.std_ulogic_vector array 10 9 downto 0 std_ulogic
+type std_ulogic logic 1
+type work.rtl.gray_t enum 2 idle=2'00 first=2'01 second=2'10 last=2'11
+type work.rtl.gray_t$2 enum 2 idle=2'00 first=2'01 second=2'11 last=2'10
+type work.rtl.gray_t$3 enum 4 idle=4'0001 first=4'0010 second=4'0100 last=4'1000
+type work.rtl.short_t enum 2 idle=2'00 run=2'01 done=2'10
+type work.rtl.state_t enum 2 idle=2'00 first=2'01 second=2'10 last=2'11
+type work.rtl.state_t$2 enum 4 idle=4'0001 first=4'0010 second=4'0100 last=4'1000
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:97-100
+net $add$_p1_y 3 @1:2707-2741
+net $eq$_p0$10_y 1 @1:1311-1312
+net $eq$_p0$11_y 1 @1:1311-1312
+net $eq$_p0$12_y 1 @1:1311-1312
+net $eq$_p0$13_y 1 @1:1311-1312
+net $eq$_p0$14_y 1 @1:1311-1312
+net $eq$_p0$15_y 1 @1:1311-1312
+net $eq$_p0$16_y 1 @1:1311-1312
+net $eq$_p0$17_y 1 @1:1311-1312
+net $eq$_p0$18_y 1 @1:1311-1312
+net $eq$_p0$19_y 1 @1:1311-1312
+net $eq$_p0$21_y 1 @1:1311-1312
+net $eq$_p0$22_y 1 @1:1311-1312
+net $eq$_p0$23_y 1 @1:1311-1312
+net $eq$_p0$2_y 1 @1:1311-1312
+net $eq$_p0$3_y 1 @1:1311-1312
+net $eq$_p0$5_y 1 @1:1311-1312
+net $eq$_p0$6_y 1 @1:1311-1312
+net $eq$_p0$7_y 1 @1:1311-1312
+net $eq$_p0$9_y 1 @1:1311-1312
+net $eq$_p0_y 1 @1:1311-1312
+net $eq$_p1$10_y 1 @1:2994-2999
+net $eq$_p1$11_y 1 @1:2994-2999
+net $eq$_p1$2_y 1 @1:2426-2430
+net $eq$_p1$3_y 1 @1:2426-2430
+net $eq$_p1$5_y 1 @1:2635-2650
+net $eq$_p1$6_y 1 @1:2783-2792
+net $eq$_p1$7_y 1 @1:2783-2792
+net $eq$_p1$8_y 1 @1:2783-2792
+net $eq$_p1$9_y 1 @1:2783-2792
+net $eq$_p11_y 1 @1:3606-3618
+net $eq$_p1_y 1 @1:2426-2430
+net $eq$_p9_y 1 @1:3508-3524
+net $eq$gray_hot$2_y 1 @1:2312-2320
+net $eq$gray_hot$3_y 1 @1:2312-2320
+net $eq$gray_hot$4_y 1 @1:2312-2320
+net $eq$gray_hot_y 1 @1:2312-2320
+net $lt$_p12_y 1 @1:3651-3663
+net $mux$_p0$2_y 2 @1:1311-1312
+net $mux$_p0_y 2 @1:1311-1312
+net $mux$_p1$2_y 2 @1:2994-2999
+net $mux$aut_y 4 @1:1905-1908
+net $mux$gray_hot_y 4 @1:2312-2320
+net $mux$hot_y 4 @1:1859-1862
+net $mux$wrong_y 4 @1:1929-1934
+net $not$_p0$20_y 1 @1:1311-1312
+net $not$_p0$5_y 1 @1:1311-1312
+net $not$_p0$8_y 1 @1:1311-1312
+net $not$_p9_y 1 @1:3508-3524
+net $not$aut$2_y 1 @1:1905-1908
+net $not$aut_y 1 @1:1905-1908
+net $not$hot$2_y 1 @1:1859-1862
+net $not$hot_y 1 @1:1859-1862
+net $not$wrong$2_y 1 @1:1929-1934
+net $not$wrong_y 1 @1:1929-1934
+net $or$_p0_y 1 @1:1496-1506
+net $or$_p4_y 1 @1:3271-3296
+net $pmux$_p0$2_y 2 @1:1311-1312
+net $pmux$_p0$4_y 2 @1:1311-1312
+net $pmux$_p0_y 2 @1:1311-1312
+net $pmux$aut_y 4 @1:1905-1908
+net $pmux$gray_auto_y 2 @1:2339-2348
+net $pmux$gray_y 2 @1:2287-2291
+net $pmux$hot_y 4 @1:1859-1862
+net $pmux$wrong_y 4 @1:1929-1934
+net $reduce_or$gray_hot$2_y 1 @1:2312-2320
+net $reduce_or$gray_hot_y 1 @1:2312-2320
+net $reduce_or$hot$2_y 1 @1:1859-1862
+net $reduce_or$hot_y 1 @1:1859-1862
+net aut 4 type=work.rtl.state_t$2 @1:673-676
+  attr fsm_encoding "auto"
+net bin 2 type=work.rtl.state_t @1:668-671
+  attr fsm_encoding "binary"
+net busy 10 type=ieee.std_logic_1164.std_ulogic_vector @1:158-162
+net clk 1 type=std_ulogic @1:117-120
+net go 1 type=std_ulogic @1:127-129
+net gray 2 type=work.rtl.gray_t$2 @1:704-708
+net gray_auto 2 type=work.rtl.gray_t$2 @1:720-729
+  attr fsm_encoding "auto"
+net gray_hot 4 type=work.rtl.gray_t$3 @1:710-718
+  attr fsm_encoding "one-hot"
+net gray_hot$code 2 type=work.rtl.gray_t @1:2312-2320
+net hot 4 type=work.rtl.state_t$2 @1:663-666
+  attr fsm_encoding "one-hot"
+net hot$code 2 type=work.rtl.state_t @1:1859-1862
+net order 1 type=std_ulogic @1:218-223
+net plain 2 type=work.rtl.state_t @1:650-655
+net rst 1 type=std_ulogic @1:122-125
+net short 2 type=work.rtl.short_t @1:757-762
+net stop 1 type=std_ulogic @1:131-135
+net user 2 type=work.rtl.state_t @1:657-661
+  attr fsm_encoding "user"
+net wrong 4 type=work.rtl.state_t$2 @1:678-683
+  attr fsm_encoding "sequential"
+port in clk
+port in rst
+port in go
+port in stop
+port out busy
+port out order
+assign $eq$_p0$10_y hot[1]
+assign $eq$_p0$11_y hot[2]
+assign $eq$_p0$12_y hot[3]
+assign $eq$_p0$17_y aut[0]
+assign $eq$_p0$18_y aut[1]
+assign $eq$_p0$19_y aut[2]
+assign $eq$_p0$21_y wrong[0]
+assign $eq$_p0$22_y wrong[1]
+assign $eq$_p0$23_y wrong[2]
+assign $eq$_p0$9_y hot[0]
+assign $eq$_p1$5_y gray_hot[3]
+assign $eq$_p9_y gray_hot[1]
+assign busy {$eq$_p11_y,$eq$_p1$9_y,$not$_p9_y,$eq$_p1$3_y,$not$_p0$20_y,$eq$_p0$19_y,$eq$_p0$16_y,$or$_p4_y,$not$_p0$8_y,$not$_p0$5_y}
+assign gray_hot$code {$reduce_or$gray_hot_y,$reduce_or$gray_hot$2_y}
+assign hot$code {$reduce_or$hot_y,$reduce_or$hot$2_y}
+assign order $lt$_p12_y
+cell add $add$_p1 a={1'0,gray_hot$code} b=3'001 y=$add$_p1_y scope=_p1 @1:2707-2741
+cell dff $dff$aut$2 clk=clk d=$pmux$aut_y srst=rst value=4'0010 init=4'0001 from=declaration y=aut scope=_p0 @1:1905-1908
+cell dff $dff$bin clk=clk d=$pmux$_p0$4_y srst=rst value=2'00 init=2'00 from=reset y=bin scope=_p0 @1:1882-1885
+cell dff $dff$gray$2 clk=clk d=$pmux$gray_y arst=rst value=2'00 init=2'00 from=reset y=gray scope=_p1 @1:2287-2291
+cell dff $dff$gray_auto$2 clk=clk d=$pmux$gray_auto_y arst=rst value=2'00 init=2'00 from=reset y=gray_auto scope=_p1 @1:2339-2348
+cell dff $dff$gray_hot$2 clk=clk d=$mux$gray_hot_y en=go arst=rst value=4'0100 init=4'0001 from=declaration y=gray_hot scope=_p1 @1:2312-2320
+cell dff $dff$hot$2 clk=clk d=$pmux$hot_y srst=rst value=4'0001 init=4'0001 from=reset y=hot scope=_p0 @1:1859-1862
+cell dff $dff$plain clk=clk d=$pmux$_p0_y srst=rst value=2'00 init=2'00 from=reset y=plain scope=_p0 @1:1813-1818
+cell dff $dff$short clk=clk d=$mux$_p1$2_y arst=rst value=2'00 init=2'00 from=reset y=short scope=_p1 @1:2364-2369
+cell dff $dff$user clk=clk d=$pmux$_p0$2_y srst=rst value=2'00 init=2'00 from=reset y=user scope=_p0 @1:1836-1840
+cell dff $dff$wrong$2 clk=clk d=$pmux$wrong_y srst=rst value=4'0001 init=4'0001 from=reset y=wrong scope=_p0 @1:1929-1934
+cell eq $eq$_p0 a=plain b=2'00 y=$eq$_p0_y scope=_p0 @1:1311-1312
+cell eq $eq$_p0$13 a=bin b=2'00 y=$eq$_p0$13_y scope=_p0 @1:1311-1312
+cell eq $eq$_p0$14 a=bin b=2'01 y=$eq$_p0$14_y scope=_p0 @1:1311-1312
+cell eq $eq$_p0$15 a=bin b=2'10 y=$eq$_p0$15_y scope=_p0 @1:1311-1312
+cell eq $eq$_p0$16 a=bin b=2'11 y=$eq$_p0$16_y scope=_p0 @1:1311-1312
+cell eq $eq$_p0$2 a=plain b=2'01 y=$eq$_p0$2_y scope=_p0 @1:1311-1312
+cell eq $eq$_p0$3 a=plain b=2'10 y=$eq$_p0$3_y scope=_p0 @1:1311-1312
+cell eq $eq$_p0$5 a=user b=2'00 y=$eq$_p0$5_y scope=_p0 @1:1311-1312
+cell eq $eq$_p0$6 a=user b=2'01 y=$eq$_p0$6_y scope=_p0 @1:1311-1312
+cell eq $eq$_p0$7 a=user b=2'10 y=$eq$_p0$7_y scope=_p0 @1:1311-1312
+cell eq $eq$_p1 a=gray b=2'00 y=$eq$_p1_y scope=_p1 @1:2426-2430
+cell eq $eq$_p1$10 a=short b=2'00 y=$eq$_p1$10_y scope=_p1 @1:2994-2999
+cell eq $eq$_p1$11 a=short b=2'01 y=$eq$_p1$11_y scope=_p1 @1:2994-2999
+cell eq $eq$_p1$2 a=gray b=2'01 y=$eq$_p1$2_y scope=_p1 @1:2426-2430
+cell eq $eq$_p1$3 a=gray b=2'11 y=$eq$_p1$3_y scope=_p1 @1:2426-2430
+cell eq $eq$_p1$6 a=gray_auto b=2'00 y=$eq$_p1$6_y scope=_p1 @1:2783-2792
+cell eq $eq$_p1$7 a=gray_auto b=2'01 y=$eq$_p1$7_y scope=_p1 @1:2783-2792
+cell eq $eq$_p1$8 a=gray_auto b=2'11 y=$eq$_p1$8_y scope=_p1 @1:2783-2792
+cell eq $eq$_p1$9 a=gray_auto b=2'10 y=$eq$_p1$9_y scope=_p1 @1:2783-2792
+cell eq $eq$_p11 a=short b=2'10 y=$eq$_p11_y scope=_p11 @1:3606-3618
+cell eq $eq$gray_hot a=$add$_p1_y[1:0] b=2'00 y=$eq$gray_hot_y scope=_p1 @1:2312-2320
+cell eq $eq$gray_hot$2 a=$add$_p1_y[1:0] b=2'01 y=$eq$gray_hot$2_y scope=_p1 @1:2312-2320
+cell eq $eq$gray_hot$3 a=$add$_p1_y[1:0] b=2'10 y=$eq$gray_hot$3_y scope=_p1 @1:2312-2320
+cell eq $eq$gray_hot$4 a=$add$_p1_y[1:0] b=2'11 y=$eq$gray_hot$4_y scope=_p1 @1:2312-2320
+cell lt $lt$_p12 a=hot$code b=2'10 y=$lt$_p12_y scope=_p12 @1:3651-3663
+cell mux $mux$_p0 a=2'10 b={stop,1'1} s=$or$_p0_y y=$mux$_p0_y scope=_p0 @1:1311-1312
+cell mux $mux$_p0$2 a=2'10 b={go,1'1} s=$or$_p0_y y=$mux$_p0$2_y scope=_p0 @1:1311-1312
+cell mux $mux$_p1$2 a={$eq$_p1$11_y,1'0} b=2'01 s=$eq$_p1$10_y y=$mux$_p1$2_y scope=_p1 @1:2994-2999
+cell mux $mux$aut a=4'0100 b={go,1'0,$not$aut_y,1'0} s=$or$_p0_y y=$mux$aut_y scope=_p0 @1:1311-1312
+cell mux $mux$gray_hot a={$eq$gray_hot$4_y,$eq$gray_hot$3_y,$eq$gray_hot$2_y,$eq$gray_hot_y} b=4'0001 s=$eq$_p1$5_y y=$mux$gray_hot_y scope=_p1 @1:2635-2650
+cell mux $mux$hot a=4'0100 b={stop,1'0,$not$hot_y,1'0} s=$or$_p0_y y=$mux$hot_y scope=_p0 @1:1311-1312
+cell mux $mux$wrong a=4'0100 b={stop,1'0,$not$wrong_y,1'0} s=$or$_p0_y y=$mux$wrong_y scope=_p0 @1:1311-1312
+cell not $not$_p0$20 a=$eq$_p0$21_y y=$not$_p0$20_y scope=_p0 @1:1311-1312
+cell not $not$_p0$5 a=$eq$_p0_y y=$not$_p0$5_y scope=_p0 @1:1311-1312
+cell not $not$_p0$8 a=$eq$_p0$5_y y=$not$_p0$8_y scope=_p0 @1:1311-1312
+cell not $not$_p9 a=$eq$_p9_y y=$not$_p9_y scope=_p9 @1:3508-3524
+cell not $not$aut a=go y=$not$aut_y scope=_p0 @1:1905-1908
+cell not $not$aut$2 a=stop y=$not$aut$2_y scope=_p0 @1:1905-1908
+cell not $not$hot a=stop y=$not$hot_y scope=_p0 @1:1859-1862
+cell not $not$hot$2 a=go y=$not$hot$2_y scope=_p0 @1:1859-1862
+cell not $not$wrong a=stop y=$not$wrong_y scope=_p0 @1:1929-1934
+cell not $not$wrong$2 a=go y=$not$wrong$2_y scope=_p0 @1:1929-1934
+cell or $or$_p0 a=go b=stop y=$or$_p0_y scope=_p0 @1:1496-1506
+cell or $or$_p4 a=$eq$_p0$10_y b=$eq$_p0$12_y y=$or$_p4_y scope=_p4 @1:3271-3296
+cell pmux $pmux$_p0 a=2'00 b={$mux$_p0_y,3'100,go} s={$eq$_p0$3_y,$eq$_p0$2_y,$eq$_p0_y} y=$pmux$_p0_y scope=_p0 @1:1311-1312
+cell pmux $pmux$_p0$2 a=2'00 b={$mux$_p0_y,3'100,go} s={$eq$_p0$7_y,$eq$_p0$6_y,$eq$_p0$5_y} y=$pmux$_p0$2_y scope=_p0 @1:1311-1312
+cell pmux $pmux$_p0$4 a=2'00 b={$mux$_p0$2_y,3'100,stop} s={$eq$_p0$15_y,$eq$_p0$14_y,$eq$_p0$13_y} y=$pmux$_p0$4_y scope=_p0 @1:1311-1312
+cell pmux $pmux$aut a=4'0001 b={$mux$aut_y,6'010000,stop,$not$aut$2_y} s={$eq$_p0$19_y,$eq$_p0$18_y,$eq$_p0$17_y} y=$pmux$aut_y scope=_p0 @1:1311-1312
+cell pmux $pmux$gray a=2'00 b=6'101101 s={$eq$_p1$3_y,$eq$_p1$2_y,$eq$_p1_y} y=$pmux$gray_y scope=_p1 @1:2426-2430
+cell pmux $pmux$gray_auto a=2'11 b=6'010010 s={$eq$_p1$8_y,$eq$_p1$7_y,$eq$_p1$6_y} y=$pmux$gray_auto_y scope=_p1 @1:2783-2792
+cell pmux $pmux$hot a=4'0001 b={$mux$hot_y,6'010000,go,$not$hot$2_y} s={$eq$_p0$11_y,$eq$_p0$10_y,$eq$_p0$9_y} y=$pmux$hot_y scope=_p0 @1:1311-1312
+cell pmux $pmux$wrong a=4'0001 b={$mux$wrong_y,6'010000,go,$not$wrong$2_y} s={$eq$_p0$23_y,$eq$_p0$22_y,$eq$_p0$21_y} y=$pmux$wrong_y scope=_p0 @1:1311-1312
+cell reduce_or $reduce_or$gray_hot a={gray_hot[2],gray_hot[3]} y=$reduce_or$gray_hot_y scope=_p1 @1:2312-2320
+cell reduce_or $reduce_or$gray_hot$2 a={gray_hot[1],gray_hot[3]} y=$reduce_or$gray_hot$2_y scope=_p1 @1:2312-2320
+cell reduce_or $reduce_or$hot a={hot[2],hot[3]} y=$reduce_or$hot_y scope=_p0 @1:1859-1862
+cell reduce_or $reduce_or$hot$2 a={hot[1],hot[3]} y=$reduce_or$hot$2_y scope=_p0 @1:1859-1862
+note fsm aut @1:1905-1908
+  attr edges "idle>idle idle>first first>second second>first second>second second>last last>idle"
+  attr encoding "one-hot"
+  attr reset "first"
+  attr states "4"
+  attr was "work.rtl.state_t"
+note fsm bin @1:1882-1885
+  attr edges "idle>idle idle>first first>second second>first second>second second>last last>idle"
+  attr encoding "binary"
+  attr reset "idle"
+  attr states "4"
+note fsm gray @1:2287-2291
+  attr edges "idle>first first>second second>last last>idle"
+  attr encoding "user"
+  attr reset "idle"
+  attr states "4"
+  attr was "work.rtl.gray_t"
+note fsm gray_auto @1:2339-2348
+  attr edges "idle>last first>idle second>first last>second"
+  attr encoding "user"
+  attr reset "idle"
+  attr states "4"
+  attr was "work.rtl.gray_t"
+note fsm gray_hot @1:2312-2320
+  attr edges "idle>idle idle>first first>first first>second second>second second>last last>idle last>last"
+  attr encoding "one-hot"
+  attr reset "second"
+  attr states "4"
+  attr was "work.rtl.gray_t"
+note fsm hot @1:1859-1862
+  attr edges "idle>idle idle>first first>second second>first second>second second>last last>idle"
+  attr encoding "one-hot"
+  attr reset "idle"
+  attr states "4"
+  attr was "work.rtl.state_t"
+note fsm plain @1:1813-1818
+  attr edges "idle>idle idle>first first>second second>first second>second second>last last>idle"
+  attr encoding "binary"
+  attr reset "idle"
+  attr states "4"
+note fsm short @1:2364-2369
+  attr edges "idle>run run>done done>idle"
+  attr encoding "binary"
+  attr reset "idle"
+  attr states "3"
+note fsm user @1:1836-1840
+  attr edges "idle>idle idle>first first>second second>first second>second second>last last>idle"
+  attr encoding "binary"
+  attr reset "idle"
+  attr states "4"
+note fsm wrong @1:1929-1934
+  attr edges "idle>idle idle>first first>second second>first second>second second>last last>idle"
+  attr encoding "one-hot"
+  attr reset "idle"
+  attr states "4"
+  attr was "work.rtl.state_t"
+end

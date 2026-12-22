@@ -415,6 +415,15 @@ func holdAll(v eval.Value) eval.Value {
 	return v
 }
 
+// held reports whether a scalar of v may be unassigned.
+func (vs *values) held(v eval.Value) bool {
+	if composite(v) {
+		return slices.ContainsFunc(v.E, vs.held)
+	}
+	k, h := v.Symbolic()
+	return k == symHold || k == symPart && vs.parts[h].en != b1
+}
+
 // over returns v with q's scalars where v is not assigned.
 func (vs *values) over(v, q eval.Value) (eval.Value, error) {
 	m := &merger{vs: vs}

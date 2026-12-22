@@ -552,6 +552,7 @@ func (p *proc) automaton(d *psl.Directive, letter []bit, e edge) {
 	case m.Liveness != "":
 		x.SetAttr(rtl.AttrSafety, m.Liveness)
 	case strong:
+		x.SetAttr(rtl.AttrStrong, "1")
 		p.alive(name, m, active, outcome, e)
 	}
 }

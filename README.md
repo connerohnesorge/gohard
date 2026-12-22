@@ -97,8 +97,13 @@ go go1.27.2
 * `gohard check --synth` also checks that the design is synthesizable:
   every design top, or `--top NAME` with `--generic NAME=VALUE`.
   `gohard synth --top NAME -o FILE` writes the netlist of one top
-  ([docs/rtl-ir.md](docs/rtl-ir.md) is the format). The `synth/`
+  ([docs/rtl-ir.md](docs/rtl-ir.md) is the format), and with `--format
+  report` lists its registers, memories, state machines and multipliers
+  ([docs/inference.md](docs/inference.md)). The `synth/`
   diagnostics follow [docs/synth-subset.md](docs/synth-subset.md).
+  The language server reports them on save and shows the registers,
+  memories and state machines in hovers and lenses
+  ([docs/editors.md](docs/editors.md#synthesis)).
 * `gohard check --formal` proves or refutes the assertions and PSL cover
   directives of a design without a testbench: see
   [docs/formal.md](docs/formal.md).

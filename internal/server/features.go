@@ -52,6 +52,7 @@ var methods = map[string]Feature{
 	methodTokensRange:                FeatureSemanticTokens,
 	"textDocument/signatureHelp":     FeatureSignatureHelp,
 	"textDocument/inlayHint":         FeatureInlayHints,
+	methodFSM:                        FeatureFSM,
 }
 
 // Methods returns the feature request methods, sorted.
@@ -99,7 +100,8 @@ func (s *State) begin(o *out, m call, id uint64) {
 	snap := s.snap
 	uri := p.TextDocument.URI
 	doc, hasDoc := snap.Document(uri)
-	needsDoc := strings.HasPrefix(m.method, "textDocument/")
+	needsDoc := strings.HasPrefix(m.method, "textDocument/") ||
+		m.method == methodFSM
 	if needsDoc && !hasDoc {
 		s.dropWork(id)
 		s.fail(o, m.id, jsonrpc2.CodeInvalidParams,
@@ -116,7 +118,10 @@ func (s *State) begin(o *out, m call, id uint64) {
 		s.fail(o, m.id, jsonrpc2.CodeInvalidParams, "missing range")
 		return
 	}
-	q := Query{Snap: snap, URI: uri}
+	q := Query{Snap: snap, URI: uri, Hardware: s.hardwareFor(snap)}
+	if m.method == methodFSM && p.Position == nil {
+		q.Offset = -1
+	}
 	if hasDoc && p.Position != nil {
 		q.Offset = offset(doc.index, *p.Position, s.enc)
 	}
@@ -167,7 +172,7 @@ func takesPosition(method string) bool {
 		"textDocument/rangeFormatting", "textDocument/foldingRange",
 		"textDocument/codeLens", "textDocument/codeAction",
 		methodTokensFull, methodTokensDelta, methodTokensRange,
-		"textDocument/inlayHint":
+		"textDocument/inlayHint", methodFSM:
 		return false
 	}
 	return true
@@ -179,7 +184,7 @@ func (s *State) runner(method string, q Query, p docParams,
 	an, snap, uri := s.an, q.Snap, q.URI
 	switch method {
 	case "textDocument/hover":
-		return runTask(an.Hover(q), func(h *Hover) any {
+		return runTask(s.hardwareHover(q, an.Hover(q)), func(h *Hover) any {
 			return c.hover(uri, h)
 		})
 	case "textDocument/definition":
@@ -233,9 +238,10 @@ func (s *State) runner(method string, q Query, p docParams,
 		return runTask(an.CodeActions(q, r, s.createFiles),
 			c.codeActions)
 	case "textDocument/codeLens":
-		return runTask(an.CodeLens(snap, uri), func(ls []Lens) any {
-			return c.lenses(uri, ls)
-		})
+		return runTask(s.hardwareLenses(snap, uri, an.CodeLens(snap,
+			uri)), func(ls []Lens) any { return c.lenses(uri, ls) })
+	case methodFSM:
+		return runTask(s.opts.Synthesizer.StateMachines(q), c.machines)
 	case methodTokensFull, methodTokensDelta, methodTokensRange:
 		var r *Span
 		if d, ok := snap.Document(uri); ok && p.Range != nil &&

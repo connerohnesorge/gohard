@@ -1,6 +1,7 @@
 package synth_test
 
 import (
+	"bytes"
 	"fmt"
 	"slices"
 	"strings"
@@ -297,5 +298,39 @@ func TestUnchecked(t *testing.T) {
 				t.Errorf("unchecked because %q, want %q", why, c.want)
 			}
 		})
+	}
+}
+
+// TestPropertiesInferred: a design with properties has the cells of the
+// VHDL. The shapes that synthesis finds are notes there and rewrite
+// nothing, so no proof depends on them.
+func TestPropertiesInferred(t *testing.T) {
+	notes := 0
+	for _, name := range corpus(t) {
+		p := corpusProject(t, name)
+		o := p.options("top")
+		o.Properties = true
+		r := analyze(t, p)
+		plain, _ := synth.Elaborate(r, synth.Plain(o))
+		d, _ := synth.Elaborate(r, o)
+		if (plain == nil) != (d == nil) {
+			t.Errorf("%s: only one is hardware", name)
+		}
+		if plain == nil || d == nil {
+			continue
+		}
+		for _, m := range d.Modules {
+			notes += len(m.Notes)
+			m.Notes = nil
+		}
+		for _, m := range plain.Modules {
+			m.Notes = nil
+		}
+		if a, b := rtl.Encode(plain), rtl.Encode(d); !bytes.Equal(a, b) {
+			t.Errorf("%s: without the shapes\n%s\nwith\n%s", name, a, b)
+		}
+	}
+	if notes < 20 {
+		t.Errorf("%d notes", notes)
 	}
 }

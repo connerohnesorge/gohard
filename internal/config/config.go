@@ -89,6 +89,7 @@ type InlayHints struct {
 	ParameterNames bool
 	Types          bool
 	Values         bool
+	Widths         bool
 }
 
 // Simulation holds the simulation.* keys (#35).
@@ -114,6 +115,8 @@ type Debug struct {
 
 // Synth holds the synth.* keys (#75).
 type Synth struct {
+	// CheckOnSave turns on the synth/ diagnostics of the language server.
+	CheckOnSave bool
 	// BlackBoxes lists the lib.unit names of entities that synthesis
 	// keeps as instances without contents.
 	BlackBoxes []string
@@ -238,7 +241,7 @@ func Defaults() Config {
 			},
 		},
 		Debug: Debug{CheckpointBytes: 1 << 30},
-		Synth: Synth{StepBudget: 20000000},
+		Synth: Synth{CheckOnSave: true, StepBudget: 20000000},
 		Formal: Formal{StepBudget: 200000000, Reset: "first",
 			InitialValues: "target", OnSaveDepth: 10},
 	}

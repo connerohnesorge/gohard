@@ -27,7 +27,8 @@ type lowering struct {
 	order   []int
 	domains []domain
 	claims  map[int][]claim
-	latches map[string]site
+	latches map[string]claim
+	regs    map[string]*object // by cell
 	// registers names the arrays that are no memory, wanted those a
 	// restart adds.
 	registers map[string]bool
@@ -60,6 +61,7 @@ type claim struct {
 	oe    []bit    // nil: always driven
 	reg   *rtl.Reg // drives the bits instead
 	latch bool
+	open  []arm         // the branches that make it a latch
 	bus   func(rtl.Sig) // an inout port takes the bits' net
 	// inst connects an output port to the net it drives.
 	inst  func(rtl.NetID)
@@ -195,6 +197,7 @@ func (m *lowering) signal(in *hier.Instance, x *sema.Decl,
 		o.net = m.g.Net(o.name, w)
 	}
 	m.g.M.Net(o.net).Type = m.d.typeOf(x.Type, v)
+	m.annotate(in, x, m.g.M.Net(o.net))
 	m.g.Srcs = nil
 }
 
@@ -424,10 +427,14 @@ func (p *proc) finishObject(id, by int) error {
 	}
 	leaves := make([][]leaf, len(p.m.domains)+1)
 	first := write{}
+	at := 0 // a clock edge that assigns the object
 	for d := range leaves {
 		var err error
 		if leaves[d], err = get(d); err != nil {
 			return err
+		}
+		if at == 0 && d > 0 && p.wrote[slot{id, d}].seq != 0 {
+			at = d
 		}
 		if w := p.wrote[slot{id, d}]; leaves[d] != nil &&
 			(first.seq == 0 || d > 0 && w.seq < first.seq) {
@@ -486,6 +493,11 @@ func (p *proc) finishObject(id, by int) error {
 			c.dom, c.en, c.oe = d.dom, d.s.en[i], d.s.oe[i]
 			clk.val[i] = d.s.val[i]
 		}
+		if c.dom == 0 && at != 0 && c.len != b0 && c.len != b1 {
+			// A register with a reset whose value never changes at the
+			// edge is no latch.
+			c.dom, c.en = at, b0
+		}
 		if c.dom != 0 && c.len != b0 {
 			c.constant = lvl.val[i].isConst()
 			after := p.wrote[slot{id, 0}].seq >
@@ -543,7 +555,7 @@ func (p *proc) finishBits(o *object, id, by int, c control,
 		if g.bad {
 			return nil
 		}
-		cl.latch = true
+		cl.latch, cl.open = true, p.open[id]
 		cl.reg = &rtl.Reg{D: g.sig(lvl.val[lo:hi]), En: g.sig([]bit{c.len})}
 		p.m.initial(o, base+lo, w, cl.reg)
 		add()
@@ -722,10 +734,10 @@ func (m *lowering) output(o *object, c claim, n rtl.NetID) {
 	m.implied(o, n)
 	if c.latch {
 		id := g.Latch(n, *c.reg)
-		m.latches[g.M.Cell(id).Name] = c.src
+		m.latches[g.M.Cell(id).Name] = c
 		m.d.latchName[m.latchKey(id)] = o.name
 	} else {
-		g.Dff(n, *c.reg)
+		m.regs[g.M.Cell(g.Dff(n, *c.reg)).Name] = o
 	}
 	g.Srcs, g.Scope = nil, ""
 }
