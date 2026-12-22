@@ -271,7 +271,12 @@ func random(t *testing.T, name string, n uint64, c rtltest.Config,
 		}
 		if errors.Is(err, rtltest.ErrClockX) {
 			clockX++
-			if err := plain(d, o, seed, started); err != nil {
+			// From known values, and without asynchronous loads: one
+			// that makes a clock edge races with what the clock samples.
+			if err := plain(d, o, seed, func(r *rtl.Reg) {
+				started(r)
+				synchronous(r)
+			}); err != nil {
 				t.Errorf("%s %d, from known values: %v", name, seed, err)
 			}
 			continue
