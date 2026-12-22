@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -144,7 +145,7 @@ func readFrame(r *bufio.Reader) (map[string]json.RawMessage, error) {
 		}
 	}
 	if n < 0 {
-		return nil, fmt.Errorf("no Content-Length header")
+		return nil, errors.New("no Content-Length header")
 	}
 	body := make([]byte, n)
 	if _, err := io.ReadFull(r, body); err != nil {

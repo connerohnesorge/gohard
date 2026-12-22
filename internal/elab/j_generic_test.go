@@ -3,6 +3,7 @@ package elab
 import (
 	"bytes"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -103,7 +104,7 @@ func TestJDynamicGenericsProperty(t *testing.T) {
 		var lits []string
 		for i := range ks {
 			ks[i] = next(5) - 2
-			lits = append(lits, fmt.Sprint(ks[i]))
+			lits = append(lits, strconv.Itoa(ks[i]))
 		}
 		src := `
 entity tb is end entity tb;

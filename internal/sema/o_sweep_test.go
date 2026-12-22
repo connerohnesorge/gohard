@@ -115,6 +115,7 @@ func TestOSimErrProperties(t *testing.T) {
 				t.Errorf("%q: %v lost its identity: %v", c.where, e, got)
 			}
 			var ue *UnsupportedError
+			//nolint:errorlint // the very same error
 			changed := got != e
 			if !slices.Contains(plain, e) || c.where == "" {
 				if changed {
@@ -130,6 +131,7 @@ func TestOSimErrProperties(t *testing.T) {
 			if !strings.HasSuffix(got.Error(), "please report") {
 				t.Errorf("%q: message %q", c.where, got.Error())
 			}
+			//nolint:errorlint // the very same error
 			if c.ev.simErr(got) != got {
 				t.Errorf("%q: simErr is not idempotent on %v", c.where,
 					got)

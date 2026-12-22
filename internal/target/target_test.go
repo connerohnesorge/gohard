@@ -247,7 +247,9 @@ func TestInvalidChipDB(t *testing.T) {
 		switch err := l.bad["x.xz"].err; {
 		case i == 0:
 			first = err
+		//nolint:errorlint // the very same error
 		case (err == first) != (i == 1):
+			//nolint:errorlint // the very same error
 			t.Errorf("load %d decoded: %v", i, err != first)
 		}
 	}

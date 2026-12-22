@@ -22,6 +22,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -167,7 +168,7 @@ func (b *bench) run(file string) error {
 	}
 	g.OutputsAsBad()
 	if len(g.Props) == 0 {
-		return fmt.Errorf("no property")
+		return errors.New("no property")
 	}
 	o := b.opts
 	o.Stop = func() bool {

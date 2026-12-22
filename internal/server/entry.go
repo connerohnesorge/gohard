@@ -281,7 +281,7 @@ func parseLines(lines []json.RawMessage) ([]input, project, error) {
 		}
 		var e entry
 		if err := json.Unmarshal(line, &e); err != nil {
-			return nil, p, fmt.Errorf("message %d: %v", i+1, err)
+			return nil, p, fmt.Errorf("message %d: %w", i+1, err)
 		}
 		in := input{}
 		if e.Step != nil {

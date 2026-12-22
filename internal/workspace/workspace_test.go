@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -271,7 +272,7 @@ func (reverse) Run(_, n int, job func(int)) {
 func TestReadOrderIndependent(t *testing.T) {
 	m := newMemFS(rootDir())
 	for i := range 20 {
-		m.file(ospath(fmt.Sprintf("f%02d.vhd", i)), fmt.Sprint(i))
+		m.file(ospath(fmt.Sprintf("f%02d.vhd", i)), strconv.Itoa(i))
 	}
 	m.denied[ospath("f07.vhd")] = true
 	r := discover(m)

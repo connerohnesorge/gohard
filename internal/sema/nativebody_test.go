@@ -1,8 +1,10 @@
 package sema
 
 import (
+	"errors"
 	"flag"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -254,7 +256,7 @@ func showArgs(args []eval.Value) string {
 	var s []string
 	for _, a := range args {
 		if a.Kind() != eval.KindArray {
-			s = append(s, fmt.Sprint(a.I))
+			s = append(s, strconv.FormatInt(a.I, 10))
 			continue
 		}
 		var b strings.Builder
@@ -424,7 +426,7 @@ func TestNativeCostCoversResult(t *testing.T) {
 				showArgs(args[:1]), len(v.E), b.Used(), size, size)
 		}
 		if _, err := e.native.Call(d, args,
-			eval.NewBudget(size/2)); err != eval.ErrBudget {
+			eval.NewBudget(size/2)); !errors.Is(err, eval.ErrBudget) {
 			t.Errorf("%s: under a budget of %d steps: %v, want %v",
 				d.Text, size/2, err, eval.ErrBudget)
 		}

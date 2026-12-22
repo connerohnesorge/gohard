@@ -1,6 +1,7 @@
 package mc
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -30,7 +31,7 @@ func verify(g *aig.Graph, r *Result, want int) error {
 		}
 	case Reached:
 		if want == 0 {
-			return fmt.Errorf("an unreachable property is reached")
+			return errors.New("an unreachable property is reached")
 		}
 		n := r.Trace.Steps()
 		if n < want || r.Shortest && n != want {
@@ -487,7 +488,7 @@ func FuzzModelCheck(f *testing.F) {
 		g := randomModel(seed, 1+int(latches%8))
 		r, err := Check(g, 0, Options{Budget: 5_000_000})
 		if err == nil && r.Verdict == Unknown {
-			err = fmt.Errorf("no verdict")
+			err = errors.New("no verdict")
 		}
 		if err == nil {
 			err = verify(g, r, enumerate(g, 0).steps())

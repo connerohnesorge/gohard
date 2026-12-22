@@ -1,6 +1,7 @@
 package infer
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -141,7 +142,7 @@ func parseCodes(s string, n int) ([]rtl.Const, error) {
 			len(out), n)
 	}
 	if len(out[0]) > 256 {
-		return nil, fmt.Errorf("a code has more than 256 bits")
+		return nil, errors.New("a code has more than 256 bits")
 	}
 	return out, nil
 }

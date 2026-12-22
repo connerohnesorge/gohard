@@ -92,6 +92,7 @@ func recordTree(x *ctx, tl *toolset, t target) ([]goldenFile, error) {
 	a := append([]string{"-a", "--std=" + ghdlStd(std)}, psl...)
 	a = append(a, order...)
 	if out, code, err := tt.run(w.dir, a...); err != nil || code != 0 {
+		//nolint:errorlint // err may be nil
 		return nil, fmt.Errorf("ghdl -a: exit %d %v\n%s", code, err, out)
 	}
 	r := append([]string{"--elab-run", "--std=" + ghdlStd(std)}, psl...)

@@ -3,6 +3,7 @@ package sat_test
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env"
@@ -256,7 +257,7 @@ func TestDeterminism(t *testing.T) {
 		}
 		out := fmt.Sprint(s.Solve(), s.Stats)
 		for v := range f.vars {
-			out += fmt.Sprint(s.Value(sat.MkLit(v, false)))
+			out += strconv.FormatBool(s.Value(sat.MkLit(v, false)))
 		}
 		return out
 	}

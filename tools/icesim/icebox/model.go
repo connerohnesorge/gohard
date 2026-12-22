@@ -26,6 +26,7 @@ package icebox
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"maps"
 	"regexp"
@@ -64,11 +65,11 @@ func Model(in Input) ([]byte, error) {
 	}
 	end := bytes.LastIndex(v, []byte("endmodule"))
 	if end < 0 {
-		return nil, fmt.Errorf("the Verilog has no endmodule")
+		return nil, errors.New("the Verilog has no endmodule")
 	}
 	v = slices.Concat(v[:end], []byte(macs), asyncStart(v), v[end:])
 	if bytes.Contains(v, []byte("SB_PLL40")) {
-		return nil, fmt.Errorf("the bitstream uses a PLL, which has no " +
+		return nil, errors.New("the bitstream uses a PLL, which has no " +
 			"simulation model")
 	}
 	if open := undriven(v); len(open) > 0 {
@@ -87,11 +88,11 @@ var regDecl = regexp.MustCompile(`(?m)^reg (.*?) *;$`)
 func fixRegs(v []byte) ([]byte, error) {
 	start := bytes.Index(v, []byte("\nmodule "))
 	if start < 0 {
-		return nil, fmt.Errorf("the Verilog has no module")
+		return nil, errors.New("the Verilog has no module")
 	}
 	size := bytes.Index(v[start:], []byte(");"))
 	if size < 0 {
-		return nil, fmt.Errorf("the port list does not end")
+		return nil, errors.New("the port list does not end")
 	}
 	head, body := string(v[start:start+size]), v[start+size:]
 	body = regDecl.ReplaceAllFunc(body, func(line []byte) []byte {

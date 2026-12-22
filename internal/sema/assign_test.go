@@ -2,6 +2,7 @@ package sema
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -26,7 +27,7 @@ architecture a of e is
   signal y : bit_vector(3 downto 0);
   signal w : bit_vector(0 to 5);
 %send;
-`, body), "T", fmt.Sprint(tw-1))
+`, body), "T", strconv.Itoa(tw-1))
 }
 
 func staticErrors(r *Result) []diag.Diagnostic {

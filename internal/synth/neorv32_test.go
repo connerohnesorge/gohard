@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -151,7 +152,7 @@ begin
   begin
     wait for 10 ns;
     rstn <= '1';
-    for i in 1 to ` + fmt.Sprint(cycles) + ` loop
+    for i in 1 to ` + strconv.Itoa(cycles) + ` loop
       wait for 5 ns;
       clk <= '1';
       wait for 5 ns;

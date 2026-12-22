@@ -388,7 +388,8 @@ func (y *player) peek() (at trace.Time, delta uint32, clk int, ok bool,
 ) {
 	for y.i == len(y.cur.batch) && !y.cur.done {
 		if err = y.cur.fetch(); err != nil {
-			return
+			return at, delta, clk, ok,
+				err
 		}
 		y.i = 0
 	}
@@ -414,7 +415,8 @@ func (y *player) peek() (at trace.Time, delta uint32, clk int, ok bool,
 			at, delta, clk, ok = t, 0, j, true
 		}
 	}
-	return
+	return at, delta, clk, ok,
+		err
 }
 
 // Resume implements sim.Code.

@@ -152,7 +152,7 @@ func parseLines(raw []byte) ([]json.RawMessage, error) {
 		}
 		var b bytes.Buffer
 		if err := json.Compact(&b, []byte(line)); err != nil {
-			return nil, fmt.Errorf("line %d: %v", i+1, err)
+			return nil, fmt.Errorf("line %d: %w", i+1, err)
 		}
 		out = append(out, b.Bytes())
 	}

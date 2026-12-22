@@ -18,6 +18,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -107,7 +108,7 @@ func job(part, pcf, top, vectors, keep string, args []string) (
 ) {
 	none := icebox.Job{}
 	if len(args) != 1 || top == "" {
-		return none, nil, fmt.Errorf("usage: icesim -part PART -pcf FILE " +
+		return none, nil, errors.New("usage: icesim -part PART -pcf FILE " +
 			"-top NAME -vectors FILE BITSTREAM")
 	}
 	p, err := impl.ParsePart(part, "")

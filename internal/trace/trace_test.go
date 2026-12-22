@@ -2,6 +2,7 @@ package trace_test
 
 import (
 	"bytes"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -707,5 +708,5 @@ func TestWriteRead(t *testing.T) {
 type failRename struct{ env.FS }
 
 func (failRename) Rename(string, string) error {
-	return fmt.Errorf("disk full")
+	return errors.New("disk full")
 }

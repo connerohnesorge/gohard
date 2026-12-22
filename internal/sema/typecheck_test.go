@@ -233,21 +233,21 @@ architecture a of e is
   type grapes is (sweet, sour);
   type oranges is (sweet, bitter);
   type century is array (1 to 2) of real;
-  type millenia is array (bit'('0') to bit'('1')) of real;
+  type millennia is array (bit'('0') to bit'('1')) of real;
 begin
   process
     variable g : grapes;
     variable s : string(1 to 4);
     variable b : bit_vector(0 to 1);
     variable h : century;
-    variable k : millenia;
+    variable k : millennia;
   begin
     s := string("CLSI"); -- error
     b := bit_vector(('0', '1')); -- error
     g := grapes(sweet); -- error
     g := grapes(sour);
     b := bit_vector(b);
-    k := millenia(h); -- error93
+    k := millennia(h); -- error93
     wait;
   end process;
 end;

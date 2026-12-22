@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cli"
@@ -136,7 +137,7 @@ func implCommand(e env.Env, root string, b fpgaBuild, frontend string,
 	out := root + "/" + impl.Dir + "/" + b.Name
 	if code := cli.Run(context.Background(), e, []string{"impl",
 		"--target", b.Name, "--frontend", frontend, "--seed",
-		fmt.Sprint(seed)}); code != 0 {
+		strconv.Itoa(seed)}); code != 0 {
 		return nil, out, fmt.Errorf("gohard impl: exit %d: %s", code,
 			tail(log.String()))
 	}
@@ -393,7 +394,7 @@ func checkFmax(x *ctx, d fpgaDesign, golden string) []string {
 		if own[1] != b.Name || own[2] != d.Frontend ||
 			base[1] != b.Name || base[2] != "ghdl" ||
 			own[3] != r.NetlistSHA256 ||
-			own[9] != fmt.Sprint(d.Seeds) || own[9] != base[9] {
+			own[9] != strconv.Itoa(d.Seeds) || own[9] != base[9] {
 			bad("fmax.txt is of another netlist: %s", rerun)
 			continue
 		}
@@ -484,6 +485,7 @@ func recordSlice(x *ctx, d fpgaDesign) ([]goldenFile, error) {
 			if p := d.UART; p.Port != "" {
 				text, err := v.Text(res.Out, p.Port, p.Clocks)
 				if err != nil || text != want {
+					//nolint:errorlint // err may be nil
 					return nil, fmt.Errorf("%s: %s sends %q, not %q: %v",
 						b.Name, p.Port, text, want, err)
 				}
@@ -566,7 +568,7 @@ func checkSlice(x *ctx, d fpgaDesign, golden goldenFile) []string {
 		}
 		h := sha256.Sum256(vec)
 		vectors = hex.EncodeToString(h[:])
-		cycles = fmt.Sprint(len(v.Rows))
+		cycles = strconv.Itoa(len(v.Rows))
 	}
 	var probs []string
 	for _, b := range d.Builds {

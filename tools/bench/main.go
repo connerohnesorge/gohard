@@ -182,7 +182,7 @@ func (d *driver) spawnRSS(mode, dir string, p Project, n int,
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	t0 := time.Now()
 	if err := cmd.Run(); err != nil {
-		return childOut{}, t0, 0, fmt.Errorf("%s %s: %v: %s", p.Name,
+		return childOut{}, t0, 0, fmt.Errorf("%s %s: %w: %s", p.Name,
 			mode, err, stderr.Bytes())
 	}
 	var out childOut

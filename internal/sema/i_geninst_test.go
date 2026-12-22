@@ -3,6 +3,7 @@ package sema
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -431,7 +432,7 @@ func TestIGenericCallForms(t *testing.T) {
 		k := env.Intn(rng, 1000)
 		var body []string
 		for range 4 {
-			gm := fmt.Sprint(k)
+			gm := strconv.Itoa(k)
 			if env.Intn(rng, 2) == 0 {
 				gm = "k => " + gm
 			}
@@ -465,7 +466,7 @@ func TestIGenericCallForms(t *testing.T) {
 			d := c.Decl
 			if !implicitInstance(d) || len(d.Generics) != 1 ||
 				d.Generics[0].Formal.Name != "k" ||
-				srcText(src, d.Generics[0].Actual) != fmt.Sprint(k) {
+				srcText(src, d.Generics[0].Actual) != strconv.Itoa(k) {
 				t.Errorf("%q: instance %+v", body[i], d.Generics)
 			}
 			if c.Decl.Target.Name != calls2[i].Decl.Target.Name ||

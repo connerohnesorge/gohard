@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -120,11 +121,11 @@ func DecodeOracle(data []byte) (*Oracle, error) {
 	}
 	last := strings.Fields(lines[len(lines)-1])
 	if len(last) != 3 || last[0] != "digest" {
-		return nil, fmt.Errorf("oracle: no digest line")
+		return nil, errors.New("oracle: no digest line")
 	}
 	n, err := strconv.Atoi(last[1])
 	if err != nil {
-		return nil, fmt.Errorf("oracle: bad digest line")
+		return nil, errors.New("oracle: bad digest line")
 	}
 	o.Total, o.Digest = n, last[2]
 	for n, l := range lines[4 : len(lines)-1] {
@@ -240,18 +241,18 @@ func ParseVCD(data []byte, tb string) (*Oracle, error) {
 		case w == "$scope":
 			ws, err := words("$end")
 			if err != nil || len(ws) < 2 {
-				return nil, fmt.Errorf("vcd: bad $scope")
+				return nil, errors.New("vcd: bad $scope")
 			}
 			scopes = append(scopes, strings.ToLower(ws[1]))
 		case w == "$upscope":
 			if _, err := words("$end"); err != nil || len(scopes) == 0 {
-				return nil, fmt.Errorf("vcd: bad $upscope")
+				return nil, errors.New("vcd: bad $upscope")
 			}
 			scopes = scopes[:len(scopes)-1]
 		case w == "$var":
 			ws, err := words("$end")
 			if err != nil || len(ws) < 4 {
-				return nil, fmt.Errorf("vcd: bad $var")
+				return nil, errors.New("vcd: bad $var")
 			}
 			if len(scopes) == 0 || scopes[0] != tb {
 				continue

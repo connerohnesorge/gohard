@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -166,11 +167,11 @@ func TestRename(t *testing.T) {
 		t.Errorf("renamed:\n%s%s", out["pkg.vhd"], out["top.vhd"])
 	}
 	if _, err := Rename(r, "top.vhd", off(t, "top.vhd", "inc", 0),
-		"signal"); err != ErrBadName {
+		"signal"); !errors.Is(err, ErrBadName) {
 		t.Errorf("reserved word: %v", err)
 	}
 	if _, err := Rename(r, "top.vhd", off(t, "top.vhd", "inc", 0),
-		"two words"); err != ErrBadName {
+		"two words"); !errors.Is(err, ErrBadName) {
 		t.Errorf("two words: %v", err)
 	}
 }

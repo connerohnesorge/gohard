@@ -2,10 +2,10 @@ package ide
 
 import (
 	"encoding/json"
-	"fmt"
 	"maps"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -260,7 +260,7 @@ func TestInlayHintsNeverStaleCorpus(t *testing.T) {
 				multi++
 			}
 			for id := 1; id <= ids; id++ {
-				if n := got[fmt.Sprint(id)]; n != 1 {
+				if n := got[strconv.Itoa(id)]; n != 1 {
 					t.Fatalf("%s: request %d got %d responses", name, id, n)
 				}
 			}

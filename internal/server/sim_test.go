@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -183,7 +184,7 @@ func (h *simHarness) lenses(id int) []string {
 }
 
 func (h *simHarness) response(id int) *jsonrpc2.Response {
-	rs := h.responses()[fmt.Sprint(id)]
+	rs := h.responses()[strconv.Itoa(id)]
 	if len(rs) == 0 {
 		return nil
 	}

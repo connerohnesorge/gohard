@@ -30,7 +30,7 @@ const (
 // DefaultBudget. A certificate too deep for that is an ErrBudget.
 func Check(g *aig.Graph, c *Certificate, budget int64) error {
 	if c.Index < 0 || c.Index >= len(g.Props) || c.Depth < 0 {
-		return fmt.Errorf("the certificate is not about this model")
+		return errors.New("the certificate is not about this model")
 	}
 	if name := g.Props[c.Index].Name; c.Property != name {
 		return fmt.Errorf("the certificate is about %q, but property %d "+
@@ -259,7 +259,7 @@ func (q *query) anyFails(k int, cls []Clause) {
 // matter keeps the formula small, and a formula with fewer of them is
 // harder to refute, not easier.
 func (q *query) refuteUnique(n int, latches []int, err error) error {
-	for err == errSat {
+	for errors.Is(err, errSat) {
 		type pair struct{ i, j int }
 		var same []pair
 		first := map[string]int{}

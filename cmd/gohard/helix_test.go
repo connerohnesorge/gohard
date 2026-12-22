@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -114,7 +115,7 @@ func (c *lspClient) read() (map[string]json.RawMessage, error) {
 		}
 	}
 	if n < 0 {
-		return nil, fmt.Errorf("no Content-Length header")
+		return nil, errors.New("no Content-Length header")
 	}
 	body := make([]byte, n)
 	if _, err := io.ReadFull(c.out, body); err != nil {

@@ -552,6 +552,7 @@ func TestRecorder(t *testing.T) {
 	}
 	e1 := r.Record([]byte(`{}`))
 	e2 := r.Record([]byte(`{}`))
+	//nolint:errorlint // the very same error
 	if e1 == nil || e1 != e2 {
 		t.Fatalf("errors %v, %v", e1, e2)
 	}

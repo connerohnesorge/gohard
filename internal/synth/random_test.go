@@ -1,7 +1,7 @@
 package synth_test
 
 import (
-	"fmt"
+	"strconv"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
@@ -41,7 +41,7 @@ func TestRandom(t *testing.T) {
 		n = min(n, 20)
 	}
 	for seed := range n {
-		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+		t.Run(strconv.FormatUint(seed, 10), func(t *testing.T) {
 			t.Parallel()
 			checkRandom(t, seed)
 		})

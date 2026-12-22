@@ -193,7 +193,7 @@ func (r *Reader) discard(n int64) error {
 }
 
 func unexpected(err error) error {
-	if err == io.EOF {
+	if errors.Is(err, io.EOF) {
 		return io.ErrUnexpectedEOF
 	}
 	return err
@@ -234,7 +234,7 @@ func (r *Reader) readHeader() (header, error) {
 func (r *Reader) readLine(inFrame bool) ([]byte, error) {
 	line, err := r.r.ReadSlice('\n')
 	switch {
-	case err == bufio.ErrBufferFull:
+	case errors.Is(err, bufio.ErrBufferFull):
 		return nil, &HeaderError{Msg: fmt.Sprintf(
 			"header line longer than %d bytes", MaxHeaderLine)}
 	case err == io.EOF && len(line) == 0 && !inFrame:

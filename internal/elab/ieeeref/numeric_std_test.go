@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/big"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -203,9 +204,9 @@ func (r result) String() string {
 	case kU, kS, kV:
 		return fmt.Sprintf("%d'%s", r.n, r.bits.Text(2))
 	case kB:
-		return fmt.Sprint(r.b)
+		return strconv.FormatBool(r.b)
 	}
-	return fmt.Sprint(r.i)
+	return strconv.FormatInt(r.i, 10)
 }
 
 func (r result) equal(s result) bool {
@@ -754,7 +755,7 @@ func show(os []operand) string {
 		case kU, kS, kV:
 			s = append(s, fmt.Sprintf("%d'%s", o.n, o.bits.Text(2)))
 		default:
-			s = append(s, fmt.Sprint(o.i))
+			s = append(s, strconv.FormatInt(o.i, 10))
 		}
 	}
 	return strings.Join(s, ", ")

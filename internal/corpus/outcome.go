@@ -54,8 +54,7 @@ func checkStop(want string, res *Result) []string {
 			"a time", want)}
 	}
 	if !res.Simulated {
-		return []string{fmt.Sprintf("no simulation, want stop at %s",
-			want)}
+		return []string{"no simulation, want stop at " + want}
 	}
 	if trace.Time(t) != res.StopTime {
 		return []string{fmt.Sprintf("stopped at %s, want %s",
