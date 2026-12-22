@@ -43,7 +43,8 @@ const (
 
 func newBMC(g *aig.Graph, max int) *bmc {
 	b := &bmc{g: g, r: newUnroller(g, true), max: max, n: 1,
-		grow: growGroup, room: maxUnrolled, s: &sat.Solver{Budget: sat.NoLimit}}
+		grow: growGroup, room: maxUnrolled,
+		s: &sat.Solver{Budget: sat.NoLimit}}
 	b.e = newEncoder(b.r.u, b.s)
 	return b
 }
