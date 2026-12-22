@@ -1,0 +1,6 @@
+# NVC output of testdata/conformance/port_range/lenient_default.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a lenient_default.vhd -e lenient_default_tb -r
+# source sha256: 14dc22d99b41b7ede39f1ab339353869ed8c43f414bfe6048815705581a3c955
+# exit: 0

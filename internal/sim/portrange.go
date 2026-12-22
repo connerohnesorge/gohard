@@ -22,8 +22,12 @@ type RangeCheck struct {
 	// conversion for it, whose element is named, as in "port p(1)".
 	Of, To string
 	Elem   bool
-	Inst   string
-	Src    SrcRef // the association
+	// NoDefault says that Sig is a port without a default expression:
+	// that its driver starts with the leftmost value of its type is no
+	// error.
+	NoDefault bool
+	Inst      string
+	Src       SrcRef // the association
 }
 
 // netCheck is a RangeCheck of one net; next is 1 + the index of another
@@ -55,13 +59,26 @@ func (k *Kernel) buildChecks() error {
 // checkNet ends the run with sim/runtime-error if v is no value for net
 // ni, and reports whether it did.
 func (k *Kernel) checkNet(ni int32, v eval.Value) bool {
+	return k.checkValue(ni, v, false)
+}
+
+func (k *Kernel) checkValue(ni int32, v eval.Value, initial bool) bool {
 	var bad *netCheck
 	for i := k.checked[ni]; i != 0; i = k.checks[i-1].next {
 		// The first of the model's checks counts: they are in the
 		// order of the hierarchy.
-		if c := &k.checks[i-1]; !within(v, k.m.Ranges[c.check].Type) {
-			bad = c
+		c := &k.checks[i-1]
+		r := &k.m.Ranges[c.check]
+		if within(v, r.Type) {
+			continue
 		}
+		if initial && r.NoDefault {
+			d, _ := leafAt(k.m.Signals[r.Sig].Init, int(c.leaf))
+			if v.Equal(d) {
+				continue
+			}
+		}
+		bad = c
 	}
 	if bad == nil {
 		return false
@@ -80,7 +97,7 @@ func (k *Kernel) checkNet(ni int32, v eval.Value) bool {
 // checkInitial checks the initial values.
 func (k *Kernel) checkInitial() {
 	for ni, c := range k.checked {
-		if c != 0 && k.checkNet(int32(ni), k.nets[ni].cur) {
+		if c != 0 && k.checkValue(int32(ni), k.nets[ni].cur, true) {
 			return
 		}
 	}

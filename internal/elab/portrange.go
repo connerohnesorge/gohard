@@ -19,8 +19,9 @@ import (
 const cConversion = "a conversion of an inout port, of a part of a port " +
 	"or of an unconstrained port in a port map"
 
-// converts reports whether the association as of port x converts the formal with a function, or to a type with other values,
-// so that the port and its actual cannot share a net.
+// converts reports whether the association as of port x converts the
+// formal with a function, or to a type with other values, so that the
+// port and its actual cannot share a net.
 func (d *Design) converts(as hier.PortAssoc, x *sema.Decl) bool {
 	c, whole := hier.FormalConverter(d.r, as)
 	return c != nil && (!whole || !c.Kind.IsTypeMark() ||
@@ -128,8 +129,9 @@ func (d *Design) portValues(in, parent *hier.Instance, x *sema.Decl,
 			}
 			from = t
 		}
-		if !act.T.Contains(from) {
+		if !act.T.Contains(from) { // only with lenient
 			c.To = "its actual " + as.Text(sameValues(a))
+			c.NoDefault = x.Value == nil
 			d.rangeChecks(c, act.T, port)
 		}
 	}
