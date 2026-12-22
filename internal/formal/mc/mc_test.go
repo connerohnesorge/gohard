@@ -375,3 +375,22 @@ func TestConstraintsEndTraces(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// FuzzModelCheck checks the portfolio against the explicit model on
+// random graphs.
+func FuzzModelCheck(f *testing.F) {
+	f.Add(uint64(1), byte(5))
+	f.Fuzz(func(t *testing.T, seed uint64, latches byte) {
+		g := randomModel(seed, 1+int(latches%8))
+		r, err := Check(g, 0, Options{Budget: 5_000_000})
+		if err == nil && r.Verdict == Unknown {
+			err = fmt.Errorf("no verdict")
+		}
+		if err == nil {
+			err = verify(g, r, enumerate(g, 0).steps())
+		}
+		if err != nil {
+			t.Fatalf("%v\n%s", err, g.ASCII())
+		}
+	})
+}

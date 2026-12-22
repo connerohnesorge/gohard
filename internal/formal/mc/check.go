@@ -195,9 +195,17 @@ func (o Options) defaults() Options {
 }
 
 // firstRound is the step budget of the first round. Every round has a
-// quarter more than the one before, so the last round, which waits for
-// every engine, is a fifth of the work at most.
-const firstRound = 20_000
+// quarter more than the one before, up to lastRound, so the round that
+// ends a check, which waits for every engine, is a fifth of the work at
+// most, and Stop is polled about twice a second.
+const (
+	firstRound = 20_000
+	lastRound  = 20_000_000
+)
+
+// inductionShare is the step budget of k-induction next to other
+// engines: what it can prove, it mostly proves early.
+const inductionShare = 100_000_000
 
 // portfolio runs the engines in rounds. It returns the first engine in
 // the list that finished, in the earliest round where one did, and its
@@ -210,7 +218,11 @@ func portfolio(engines []engine, o Options) (int, sat.Status) {
 		}
 		var live []int
 		for i, e := range engines {
-			if !e.stuck() && e.work() < o.Budget {
+			limit := o.Budget
+			if o.Engines[i] == KInduction && len(engines) > 1 {
+				limit = min(limit, inductionShare)
+			}
+			if !e.stuck() && e.work() < limit {
 				live = append(live, i)
 			}
 		}
@@ -227,7 +239,7 @@ func portfolio(engines []engine, o Options) (int, sat.Status) {
 				return live[i], st
 			}
 		}
-		slice += slice / 4
+		slice = min(slice+slice/4, lastRound)
 	}
 }
 

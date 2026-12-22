@@ -30,8 +30,9 @@ type pdr struct {
 
 	queue   []*obligation // a binary heap
 	seq     int
-	pushing int  // the frame propagation goes on from, 0 when blocking
-	ctg     bool // use counterexamples to generalization
+	pushing int      // the frame propagation goes on from, 0 when blocking
+	todo    []clause // the clauses of it left to try
+	ctg     bool     // use counterexamples to generalization
 
 	left  int64 // steps of this slice
 	steps int64 // steps ever
@@ -448,7 +449,11 @@ func (p *pdr) down(c cube, k, depth int) (cube, bool) {
 func (p *pdr) propagate() sat.Status {
 	for ; p.pushing < len(p.frames)-1; p.pushing++ {
 		k := p.pushing
-		for _, x := range slices.Clone(p.frames[k]) {
+		if p.todo == nil {
+			p.todo = slices.Clone(p.frames[k])
+		}
+		for ; len(p.todo) > 0; p.todo = p.todo[1:] {
+			x := p.todo[0]
 			if !slices.ContainsFunc(p.frames[k], func(d clause) bool {
 				return slices.Equal(d.c, x.c)
 			}) {
@@ -466,6 +471,7 @@ func (p *pdr) propagate() sat.Status {
 				p.add(x.c, k+1)
 			}
 		}
+		p.todo = nil
 		if len(p.frames[k]) == 0 {
 			for _, cs := range p.frames[k+1:] {
 				for _, c := range cs {

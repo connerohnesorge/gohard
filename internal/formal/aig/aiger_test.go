@@ -151,9 +151,9 @@ func TestReadErrors(t *testing.T) {
 	}
 }
 
-// FuzzRead: Read never panics, and what it accepts is stable under
+// FuzzAIGER: Read never panics, and what it accepts is stable under
 // writing and reading.
-func FuzzRead(f *testing.F) {
+func FuzzAIGER(f *testing.F) {
 	f.Add([]byte(toggle))
 	for seed := range uint64(4) {
 		g := randomGraph(seed, 3, 4, 20)

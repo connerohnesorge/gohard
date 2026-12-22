@@ -16,6 +16,7 @@
 . "$(dirname "$0")/lib.sh"
 
 TARGETS=(
+	"FuzzAIGER ./internal/formal/aig local"
 	"FuzzAnalyze ./internal/sema local"
 	"FuzzConfig ./internal/config root"
 	"FuzzElab ./internal/elab local"
@@ -23,7 +24,10 @@ TARGETS=(
 	"FuzzImport ./internal/importer local"
 	"FuzzIndex ./internal/span local"
 	"FuzzLSPReplay ./internal/server root"
+	"FuzzModelCheck ./internal/formal/mc local"
 	"FuzzParse ./internal/parser root"
+	"FuzzProof ./internal/formal/proof local"
+	"FuzzSAT ./internal/formal/sat local"
 	"FuzzSim ./internal/simrun local"
 )
 if [ "${GOHARD_FUZZ_SEEDED_CRASH:-}" = "1" ]; then

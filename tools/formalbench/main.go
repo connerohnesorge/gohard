@@ -5,7 +5,11 @@
 //
 //	go run ./tools/formalbench [-depth 0] [-seconds 60] [-p 4]
 //	    [-engines bmc,k-induction,pdr] [-check=true]
-//	    [-abc yosys-abc] [-cpuprofile FILE] DIR...
+//	    [-abc yosys-abc] [-out DIR] [-cpuprofile FILE] DIR...
+//
+// With -out it writes each trace as an AIGER witness (NAME.wit, which
+// aigsim -c reads), each certificate (NAME.proof) and each model as
+// ASCII AIGER (NAME.aag) to that directory.
 //
 // With -depth N only BMC runs, to N steps: the on-save tier. The step
 // budget is what bounds the engine; -seconds is a secondary guard that
@@ -21,6 +25,7 @@ import (
 	"flag"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -59,6 +64,7 @@ type bench struct {
 	seconds int
 	check   bool
 	abc     string
+	out     string
 	times   []time.Duration
 	solved  int
 	abcOK   int
@@ -73,9 +79,10 @@ func main() {
 	engines := flag.String("engines", "", "engines, comma-separated")
 	check := flag.Bool("check", true, "check the certificates")
 	abc := flag.String("abc", "", "ABC to compare with")
+	out := flag.String("out", "", "write traces and proofs here")
 	prof := flag.String("cpuprofile", "", "write a CPU profile here")
 	flag.Parse()
-	b := &bench{seconds: *seconds, check: *check, abc: *abc,
+	b := &bench{seconds: *seconds, check: *check, abc: *abc, out: *out,
 		opts: mc.Options{Depth: *depth, Budget: *budget, Limit: *p,
 			Jobs: env.Jobs(pool{})}}
 	if *depth > 0 {
@@ -172,6 +179,10 @@ func (b *bench) run(file string) error {
 	}
 	took := time.Since(start)
 	b.times = append(b.times, took)
+	name := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+	if err := b.save(name, g, r); err != nil {
+		return err
+	}
 	verdict, engine, check := r.Verdict.String(), "", ""
 	switch r.Verdict {
 	case mc.Reached:
@@ -199,10 +210,31 @@ func (b *bench) run(file string) error {
 		b.solved++
 	}
 	fmt.Printf("| %s | %d / %d | %s | %s | %.1fM | %.2f s | %s | %s |\n",
-		strings.TrimSuffix(filepath.Base(file), filepath.Ext(file)),
-		g.NumAnds(), len(g.Latches), verdict, engine,
+		name, g.NumAnds(), len(g.Latches), verdict, engine,
 		float64(r.Steps)/1e6, took.Seconds(), check,
 		b.runABC(file, r.Verdict))
+	return nil
+}
+
+// save writes the files of -out.
+func (b *bench) save(name string, g *aig.Graph, r *mc.Result) error {
+	if b.out == "" {
+		return nil
+	}
+	files := map[string][]byte{".aag": g.ASCII()}
+	if r.Trace != nil {
+		files[".wit"] = g.Witness(0, r.Trace)
+	}
+	if r.Proof != nil {
+		files[".proof"] = r.Proof.Encode(g)
+	}
+	for _, ext := range slices.Sorted(maps.Keys(files)) {
+		err := os.WriteFile(filepath.Join(b.out, name+ext), files[ext],
+			0o644)
+		if err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

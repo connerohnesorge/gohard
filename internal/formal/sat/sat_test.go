@@ -280,9 +280,9 @@ func TestCheckerRejects(t *testing.T) {
 	}
 }
 
-// FuzzSolver decodes the input into clauses and assumptions over eight
+// FuzzSAT decodes the input into clauses and assumptions over eight
 // variables and compares with brute force.
-func FuzzSolver(f *testing.F) {
+func FuzzSAT(f *testing.F) {
 	f.Add([]byte{0x01, 0x10, 0xff, 0x03, 0xfe, 0x22, 0xff})
 	f.Fuzz(func(t *testing.T, data []byte) {
 		form := &cnf{vars: 8}
