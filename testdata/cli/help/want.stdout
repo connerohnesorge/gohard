@@ -10,11 +10,12 @@ Commands:
   dap       debug a testbench over the Debug Adapter Protocol on stdio
   fmt       format VHDL files in place (- for stdin to stdout), or check formatting
   help      show help for gohard or one command
+  impl      build a bitstream with the open FPGA tools (Yosys, nextpnr) and record the result
   import    write gohard.yaml from a ModelSim, Vivado, Quartus, FuseSoC or OSVVM project file
   libs      find vendor libraries and print gohard.yaml lines
   lsp       run the language server, or one language-server action
   parse     report the syntax errors of a file; with --dump, print its tree
-  trace     export a simulation trace to VCD, FST or GHW
+  trace     export a simulation trace to VCD, FST or GHW, or compare two traces
   version   print the version, commit, IEEE library and Go toolchain
 
 Global flags:

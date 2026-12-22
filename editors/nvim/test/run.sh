@@ -21,6 +21,7 @@ for d in wait_forms assert_fail md_resolve; do
 done
 cp -R "$root/testdata/lsp/diagnostics/cross-file/in" "$tmp/work/cross-file"
 cp -R "$root/testdata/lsp/semantic-tokens/full/in" "$tmp/work/semantic-tokens"
+cp -R "$root/testdata/lsp/rename/constraint/in" "$tmp/work/constraint"
 # A folder with no gohard.yaml and no .git for vim.lsp.enable (#48).
 mkdir -p "$tmp/bare"
 cp -R "$root/testdata/corpus/wait_forms" "$tmp/bare/wait_forms"

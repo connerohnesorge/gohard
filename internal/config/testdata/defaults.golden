@@ -35,6 +35,13 @@ gohard.yaml:1:12: warning[config/redundant-default]: libraries is set to its def
 summary: 0 errors, 1 warning, 0 hints, 1 file
 set libraries = {}
 
+== targets
+| targets: {}
+exit 0
+gohard.yaml:1:10: warning[config/redundant-default]: targets is set to its default value {}
+summary: 0 errors, 1 warning, 0 hints, 1 file
+set targets = {}
+
 == allow_opaque
 | allow_opaque: []
 exit 0

@@ -22,9 +22,9 @@ var ErrNoCode = errors.New("this trace holds signals only: step by " +
 // debugger's moves. Its cycles are the (time, delta) points where the
 // trace has a change or a report. Moving through time, data
 // breakpoints and Why read the trace alone. The first step into code
-// (by statement or process) of a simulation trace starts the live
-// session, checks that it records what the trace says, and goes on in
-// it.
+// (by statement or process) of the trace of a simulation or a replay
+// runs the live session to its end, checks that it recorded this very
+// trace, and goes on in it.
 type Post struct {
 	hist  *history
 	hd    trace.Header
@@ -337,7 +337,8 @@ func (p *Post) enter() bool {
 		return true
 	}
 	p.err = ErrNoCode
-	if p.start == nil || p.hd.Source != trace.Sim {
+	if p.start == nil ||
+		p.hd.Source != trace.Sim && p.hd.Source != trace.Replay {
 		return false
 	}
 	s, err := p.start()
@@ -345,13 +346,19 @@ func (p *Post) enter() bool {
 		p.err = fmt.Errorf("simulating the trace again: %w", err)
 		return false
 	}
+	// The whole trace is checked, wherever the stop is: one that was cut
+	// short is right up to its end.
+	if r := s.Last(); r.Cancelled {
+		p.err = errors.New("simulating the trace again was cancelled")
+		return false
+	}
+	if err := p.same(s); err != nil {
+		p.err = err
+		return false
+	}
 	at, delta := p.hist.timeOf(max(1, p.here()))
 	if r := s.GotoTime(at, delta); r.Stop == nil {
 		p.err = errors.New("the simulation does not reach the trace")
-		return false
-	}
-	if err := p.same(s, at, delta); err != nil {
-		p.err = err
 		return false
 	}
 	p.live, p.err = s, nil
@@ -363,15 +370,26 @@ func (p *Post) enter() bool {
 	return true
 }
 
-// same checks that every change the trace has up to (at, delta) is one
-// the live session has: the sources, the configuration and gohard are
-// those that recorded the trace.
-func (p *Post) same(s *Session, at sim.Time, delta uint32) error {
+// same checks that the run of s, which is over, recorded the trace:
+// every change, every report and the end. The sources, the
+// configuration and gohard are then those that recorded it.
+func (p *Post) same(s *Session) error {
 	h, l := p.hist, s.hist
-	differ := func(path string, t sim.Time) error {
+	differ := func(what string, t sim.Time) error {
 		return fmt.Errorf("the simulation differs from the trace at "+
 			"%s, %d fs: the sources, the seed, the configuration or "+
-			"gohard changed since it was recorded", path, uint64(t))
+			"gohard changed since it was recorded", what, uint64(t))
+	}
+	last, lastDelta := h.timeOf(h.length())
+	cut := false
+	// next reports whether the trace and the run agree on having an
+	// entry; one of the run in or after the trace's last cycle shows that the
+	// trace was cut.
+	next := func(in, live bool, t sim.Time, d uint32) (more, ok bool) {
+		if !in && live && (t > last || t == last && d >= lastDelta) {
+			cut, live = true, false
+		}
+		return in, in == live
 	}
 	for i := range h.design.Signals {
 		path := h.design.Signals[i].Path
@@ -383,15 +401,46 @@ func (p *Post) same(s *Session, at sim.Time, delta uint32) error {
 		for n := 0; ; n++ {
 			x, xt, xd := h.nth(a, n)
 			y, yt, yd := l.nth(b, n)
-			xin := x != nil && (xt < at || xt == at && xd <= delta)
-			yin := y != nil && (yt < at || yt == at && yd <= delta)
-			if !xin && !yin {
+			more, ok := next(x != nil, y != nil, yt, yd)
+			switch {
+			case !ok && !more:
+				return differ(path, yt)
+			case !ok || more && yt > xt:
+				return differ(path, xt)
+			case more && (xt != yt || xd != yd || !x.v.Equal(y.v)):
+				return differ(path, yt)
+			}
+			if !more {
 				break
 			}
-			if xin != yin || xt != yt || xd != yd || !x.v.Equal(y.v) {
-				return differ(path, min(xt, yt))
-			}
 		}
+	}
+	for n := 0; n < len(h.events) || n < len(l.events); n++ {
+		var x, y reported
+		if n < len(h.events) {
+			x = h.events[n]
+		}
+		if n < len(l.events) {
+			y = l.events[n]
+		}
+		more, ok := next(n < len(h.events), n < len(l.events), y.Time,
+			y.Delta)
+		if !ok || more && (x.Time != y.Time || x.Delta != y.Delta ||
+			x.Kind != y.Kind || x.Severity != y.Severity ||
+			x.Message != y.Message) {
+			return differ("a report", max(x.Time, y.Time))
+		}
+		if !more {
+			break
+		}
+	}
+	if end := s.out.End; cut || end > p.hd.End {
+		return fmt.Errorf("the trace is cut short: its last record is "+
+			"at %d fs, delta %d, and the run has more, up to %d fs; "+
+			"debug the testbench or its repro file instead",
+			uint64(last), lastDelta, uint64(end))
+	} else if end < p.hd.End {
+		return differ("the end of the run", end)
 	}
 	return nil
 }

@@ -93,6 +93,7 @@ it directly.
 | `vocabulary.invariants` | Fixed invariant ids a design may claim. |
 | `designs` | The 24 design entries, sorted by `name`. |
 | `regression` | Parser-regression submodules, sorted by `name`. |
+| `fpga` | The designs of `testdata/fpga` that `tools/oracle` builds with the open FPGA tools (#88); see below. |
 
 Unknown keys are an error. Lists keep a fixed order (sorted by `name` or
 by `path`) so tools rewrite the file deterministically.
@@ -269,6 +270,22 @@ before pinning.
 
 The bundled IEEE packages in `internal/stdlib/` and the 24 corpus designs
 are always part of the PR set and need no entry. gohard-old is not used.
+
+## `fpga:` entries
+
+Small designs with pins for real parts. They are not oracle designs: no
+feature ids, no runs. `tools/oracle/doc.go` describes the sections.
+
+| Field | Meaning |
+| --- | --- |
+| `name`, `path`, `top` | the design, its folder and its top-level entity |
+| `files` | VHDL-2008 sources in analysis order, library `work` |
+| `builds` | per target: `name`, `part`, `constraints` and, for Gowin, `chip` |
+| `cases` | per constraint format (`pcf`, `lpf`, `cst`), the files of `cases/` that the `constraints` section judges |
+| `vectors` | the testbench that writes `<name>.vec` for the `icesim` section |
+| `impl_sha256` | over `golden/<target>.record.json` and `<target>.replay.gz` |
+| `bitstream_sha256`, `ports_sha256`, `constraints_sha256` | over `golden/bitstream.txt`, `ports.txt`, `constraints.txt` |
+| `icesim_sha256` | over `golden/<name>.vec` and `icesim.txt` |
 
 ## Tooling
 

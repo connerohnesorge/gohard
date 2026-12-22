@@ -91,7 +91,7 @@ func Start(o Options) *Running {
 	elabCode := psl.Wrap(code)
 	b := eval.NewBudget(o.Sim.StepBudget)
 	d, ds := elab.Elaborate(o.Result, elab.Options{Top: o.Testbench,
-		Budget: b, Code: elabCode, Env: io.Env})
+		Budget: b, Code: elabCode, Env: io.Env, Generics: o.Generics})
 	out.Diagnostics = append(out.Diagnostics, ds...)
 	r.done = true
 	if d == nil || len(ds) > 0 && failed(ds) {
@@ -120,6 +120,17 @@ func Start(o Options) *Running {
 		out.Diagnostics = append(out.Diagnostics, dg)
 		return r
 	}
+	source, inputs := trace.Sim, []trace.Input(nil)
+	if o.Replay != nil {
+		plan, ds := o.Replay.Bind(d.Model)
+		if len(ds) > 0 {
+			out.Status = sim.Failed
+			out.Diagnostics = append(out.Diagnostics, ds...)
+			return r
+		}
+		out.Replay = plan
+		source, inputs = trace.Replay, o.Replay.Inputs()
+	}
 	var w trace.Writer
 	if r.stream = o.Stream; r.stream != nil {
 		w = r.stream
@@ -140,7 +151,8 @@ func Start(o Options) *Running {
 		Order: Order(o.Seed), TimeBudget: sim.Time(o.Sim.TimeBudget),
 		DeltaBudget: o.Sim.DeltaBudget, Budget: b,
 		StopLevel: StopLevel(o.Sim.StopLevel), Writer: w,
-		NonReproducible: r.real, Cause: o.Cause,
+		NonReproducible: r.real, Source: source, Inputs: inputs,
+		Cause:    o.Cause,
 		Uncached: o.Coverage}
 	if o.Coverage {
 		// Installed after elaboration: coverage counts what the run

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/config"
+	"github.com/connerohnesorge/gohard/v2/internal/constraint"
 	"github.com/connerohnesorge/gohard/v2/internal/jsonrpc2"
 	"github.com/connerohnesorge/gohard/v2/internal/span"
 	"github.com/connerohnesorge/gohard/v2/internal/stdlib"
@@ -173,9 +174,9 @@ func (s *State) didSave(o *out, params json.RawMessage) {
 	case ok && path == filepath.Join(s.root, config.FileName):
 		s.rereading = s.loaded
 		o.do(LoadConfig{Folder: s.folder})
-	case ok && s.loaded && isVHDLPath(path) && within(s.root, path):
+	case ok && s.loaded && isSourcePath(path) && within(s.root, path):
 		s.rereading = true
-		o.do(LoadWorkspace{Root: s.root})
+		o.do(s.loadWorkspace())
 	}
 	if ok {
 		s.didSaveSim(path)
@@ -183,7 +184,13 @@ func (s *State) didSave(o *out, params json.RawMessage) {
 }
 
 // watchGlobs are the files the server asks the client to watch.
-var watchGlobs = []string{"**/*.vhd", "**/*.vhdl", "**/" + config.FileName}
+var watchGlobs = func() []string {
+	gs := []string{"**/*.vhd", "**/*.vhdl", "**/" + config.FileName}
+	for _, e := range constraint.Extensions() {
+		gs = append(gs, "**/*"+e)
+	}
+	return gs
+}()
 
 // registerWatchers asks a client that supports it to report changes
 // made outside the editor (deletes, git checkouts, generators).
@@ -227,25 +234,32 @@ func (s *State) didChangeWatchedFiles(o *out, params json.RawMessage) {
 	if json.Unmarshal(params, &p) != nil || s.root == "" || !s.loaded {
 		return
 	}
-	cfg, vhdl := false, false
+	cfg, src := false, false
 	for _, c := range p.Changes {
 		path, ok := URIToPath(c.URI)
 		switch {
 		case !ok || !within(s.root, path):
 		case path == filepath.Join(s.root, config.FileName):
 			cfg = true
-		case isVHDLPath(path):
-			vhdl = true
+		case isSourcePath(path):
+			src = true
 		}
 	}
 	switch {
 	case cfg:
 		s.rereading = true
 		o.do(LoadConfig{Folder: s.folder})
-	case vhdl:
+	case src:
 		s.rereading = true
-		o.do(LoadWorkspace{Root: s.root})
+		o.do(s.loadWorkspace())
 	}
+}
+
+// isSourcePath reports a file the workspace is reread for: VHDL and
+// constraint files (#82).
+func isSourcePath(p string) bool {
+	return isVHDLPath(p) ||
+		constraint.FormatOf(p) != constraint.FormatNone
 }
 
 func isVHDLPath(p string) bool {

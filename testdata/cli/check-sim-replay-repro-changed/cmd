@@ -1,0 +1,1 @@
+gohard check --repro .gohard/traces/cnt-0.replay.repro.json

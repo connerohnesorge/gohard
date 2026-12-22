@@ -36,7 +36,11 @@ func (s *toolset) get(name string) (*tool, error) {
 			"nix develop -c go run ./tools/oracle --update", name)
 	}
 	t := &tool{name: name, path: p}
-	out, _, err := t.run("", "--version")
+	flag := "--version"
+	if name == "iverilog" {
+		flag = "-V"
+	}
+	out, _, err := t.run("", flag)
 	if err != nil {
 		return nil, err
 	}
@@ -52,9 +56,19 @@ func (s *toolset) get(name string) (*tool, error) {
 }
 
 // parseVersion reads the version from the first line of --version:
-// "GHDL 6.0.0 (...) [...]" or "nvc 1.23.0 (...)".
+// "GHDL 6.0.0 (...) [...]", "nvc 1.23.0 (...)", "Yosys 0.72 (...)" or
+// "Icarus Verilog version 12.0 (...)".
 func parseVersion(name, out string) (string, error) {
 	line, _, _ := strings.Cut(out, "\n")
+	if name == "iverilog" {
+		line = strings.Replace(line, "Icarus Verilog version", name, 1)
+	}
+	if _, v, ok := strings.Cut(line, " (Version "); ok {
+		return strings.TrimSuffix(v, ")"), nil // nextpnr
+	}
+	if line == "unknown SBY version" {
+		return "unknown", nil // a build without a tag
+	}
 	f := strings.Fields(line)
 	if len(f) < 2 || !strings.EqualFold(f[0], name) {
 		return "", fmt.Errorf("%s --version: unexpected %q", name, line)

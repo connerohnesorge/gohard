@@ -86,4 +86,8 @@
 // reader and writer are the only goroutines (#4 P8). RunAction runs
 // `gohard lsp <action>` as a whole in-memory session, so the CLI and
 // the editor share one code path (#26).
+//
+// The waveform viewer (#76) is one more source of input: the Driver
+// owns its connection, and what arrives from it is queued and recorded
+// like a client message.
 package server

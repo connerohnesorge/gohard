@@ -32,7 +32,7 @@ func TestStateFields(t *testing.T) {
 			"waiters", "compactAt"}, []string{"resolve", "users"}},
 		// Sites are the debugger's own: a run without it has none.
 		{netForce{}, []string{"forced", "force", "oforced", "oforce",
-			"init", "at"}, []string{"proc", "site"}},
+			"init", "at", "over", "deposit"}, []string{"proc", "site"}},
 		{waiter{}, []string{"proc", "gen"}, nil},
 		{driver{}, []string{"proc", "net", "cur", "null", "wave"},
 			[]string{"site"}},

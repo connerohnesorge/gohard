@@ -1,0 +1,16 @@
+gohard-trace 1
+testbench tb
+end 40000000
+type std_logic logic
+type std_logic_vector array std_logic
+signal tb.clk std_logic signal
+signal tb.q std_logic_vector signal 1 downto 0
+process 1 tb.clkgen
+process 2 tb.count
+0 0 tb.clk 0 -
+0 0 tb.q 00 -
+10000000 0 tb.clk 1 p1
+10000000 1 tb.q 01 p2
+20000000 0 tb.clk 0 p1
+30000000 0 tb.clk 1 p1
+30000000 1 tb.q 10 p2

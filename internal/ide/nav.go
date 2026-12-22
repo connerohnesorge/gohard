@@ -82,7 +82,10 @@ func (an *Analysis) HoverAt(q server.Query) *server.Hover {
 // Hover implements server.Analyzer.
 func (a *Analyzer) Hover(q server.Query) server.Task[*server.Hover] {
 	return Query(a, q.Snap, func(an *Analysis) *server.Hover {
-		return an.HoverAt(q)
+		if h := an.constraintHover(q); h != nil {
+			return h
+		}
+		return an.portHover(q, an.HoverAt(q))
 	})
 }
 
@@ -91,6 +94,9 @@ func (a *Analyzer) Hover(q server.Query) server.Task[*server.Hover] {
 func (a *Analyzer) Definition(q server.Query,
 ) server.Task[[]server.Location] {
 	return Query(a, q.Snap, func(an *Analysis) []server.Location {
+		if ls, ok := an.constraintDefinition(q); ok {
+			return ls
+		}
 		return an.LocationsAll(an.DefinitionAll(q))
 	})
 }
@@ -112,6 +118,10 @@ func (an *Analysis) ReferencesAll(q server.Query,
 func (a *Analyzer) References(q server.Query, includeDecl bool,
 ) server.Task[[]server.Location] {
 	return Query(a, q.Snap, func(an *Analysis) []server.Location {
+		if d := an.portAt(q); d != nil {
+			return append(an.ReferencesOf(d, includeDecl),
+				an.constraintUses(d)...)
+		}
 		return an.ReferencesAll(q, includeDecl)
 	})
 }
@@ -133,6 +143,9 @@ func (an *Analysis) PrepareRenameAt(q server.Query) *server.Span {
 // PrepareRename implements server.Analyzer.
 func (a *Analyzer) PrepareRename(q server.Query) server.Task[*server.Span] {
 	return Query(a, q.Snap, func(an *Analysis) *server.Span {
+		if sp := an.constraintName(q); sp != nil {
+			return sp
+		}
 		return an.PrepareRenameAt(q)
 	})
 }
@@ -187,6 +200,6 @@ func refusal(an *Analysis, q server.Query, newName string,
 func (a *Analyzer) Rename(q server.Query, newName string,
 ) server.Task[server.Renamed] {
 	return Query(a, q.Snap, func(an *Analysis) server.Renamed {
-		return an.RenameAt(q, newName)
+		return an.renamePort(q, newName)
 	})
 }

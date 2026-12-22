@@ -1,0 +1,15 @@
+targets:
+  ok: {top: a, part: b}
+  "": {top: a, part: b}
+  -x: {top: a, part: b}
+  a b: {top: a, part: b}
+  no_top: {part: b}
+  no_part: {top: a}
+  both: {top: a, part: b, board: c}
+  empty: {top: "", part: b}
+  unknown: {top: a, part: b, device: c}
+  twice: {top: a, top: b, part: b}
+  list: {top: a, part: b, constraints: x.pcf}
+  items: {top: a, part: b, constraints: ["", {}, yes]}
+  scalar: x
+  null_target: ~

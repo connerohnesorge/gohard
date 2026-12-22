@@ -1,0 +1,1 @@
+gohard check --sim --replay cex.trace --replay-map m.map --replay-setup "2 ns" --generic limit=2

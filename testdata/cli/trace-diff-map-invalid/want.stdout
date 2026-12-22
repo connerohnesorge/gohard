@@ -1,0 +1,2 @@
+gohard: error[trace/map-invalid]: invalid map file m.map: the first line is not "gohard-map 1"
+summary: 1 error, 0 warnings, 0 hints, 0 files

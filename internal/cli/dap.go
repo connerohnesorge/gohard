@@ -95,6 +95,10 @@ func dapLaunch(inv *Invocation, a dap.LaunchArgs) (*dap.Launched,
 		}
 	}
 	post, err := simdbg.Open(r, func() (*simdbg.Session, error) {
+		if run.Repro == "" && r.Header().Source == trace.Replay {
+			return nil, errors.New("the repro file of the replay, " +
+				"which names what it replays, is not next to the trace")
+		}
 		x, s, err := dapRun(inv, run)
 		if err != nil {
 			return nil, err
@@ -150,6 +154,22 @@ func dapRun(inv *Invocation, a dap.LaunchArgs) (*dap.Launched,
 		want, seed = r.Testbench, r.Seed
 	}
 	cands := simrun.Candidates(in.res, in.cfg.Simulation)
+	var rds []diag.Diagnostic
+	// The session reads the replayed trace again and again, and so must
+	// not see it replaced.
+	snap := env.NewSnapshot(inv.Env.FS)
+	rd := sub
+	rd.Env.FS = snap
+	if in.replay, rds = loadReplay(&rd, in); len(rds) == 0 &&
+		in.replay.src != nil {
+		// Any entity can be the top of a replay (#100).
+		want, rds = replayTop(&sub, in, in.replay)
+		cands = []string{want}
+	}
+	if len(rds) > 0 {
+		return nil, nil, errors.New(string(diag.RenderText(&diag.Report{
+			Diagnostics: rds})))
+	}
 	if want == "" && len(cands) == 1 {
 		want = cands[0]
 	}
@@ -173,8 +193,9 @@ func dapRun(inv *Invocation, a dap.LaunchArgs) (*dap.Launched,
 	}
 	o := simrun.Options{Result: in.res, Sim: in.cfg.Simulation,
 		Testbench: tb, Seed: seed, Forces: forces(h),
+		Replay: in.replay.src, Generics: in.replay.generics,
 		Env: simrun.Env{ToolVersion: Version, Root: in.root,
-			FS: env.NewSnapshot(inv.Env.FS), RunDir: repro.RunDir(h)},
+			FS: snap, RunDir: repro.RunDir(h)},
 		Cancelled: func() bool { return inv.Ctx.Err() != nil }}
 	s := simdbg.StartBudget(o, in.cfg.Debug.CheckpointBytes)
 	return &dap.Launched{Session: s, Root: in.root, Report: rep,
@@ -192,7 +213,6 @@ func dapRun(inv *Invocation, a dap.LaunchArgs) (*dap.Launched,
 func forkRun(inv *Invocation, in simInput, o simrun.Options,
 	h repro.Header, more []simrun.Force,
 ) (dap.Forked, error) {
-	name := trace.FileName(strings.ToLower(o.Testbench), o.Seed)
 	h.Forces = slices.Clone(h.Forces)
 	for _, f := range more {
 		h.Forces = append(h.Forces, repro.Force{
@@ -204,23 +224,21 @@ func forkRun(inv *Invocation, in simInput, o simrun.Options,
 		t, _ := config.ParseTime(b.Time)
 		return cmp.Or(cmp.Compare(s, t), cmp.Compare(a.Delta, b.Delta))
 	})
-	path := func(name string, n int) string {
-		return filepath.Join(in.root, filepath.FromSlash(
-			repro.ForkName(name, n)))
+	path := func(name string) string {
+		return filepath.Join(in.root, filepath.FromSlash(name))
 	}
-	reproName := repro.FileName(strings.ToLower(o.Testbench), o.Seed)
-	out := dap.Forked{Base: repro.ForkName(name, h.Fork)}
+	out := dap.Forked{Base: traceName(&h)}
 	for h.Fork = 1; h.Fork < repro.MaxFork; h.Fork++ {
 		// A fork with one of its files deleted still has its number.
-		_, err := inv.Env.FS.Stat(path(name, h.Fork))
-		_, err2 := inv.Env.FS.Stat(path(reproName, h.Fork))
+		_, err := inv.Env.FS.Stat(path(traceName(&h)))
+		_, err2 := inv.Env.FS.Stat(path(h.FileName()))
 		if errors.Is(err, fs.ErrNotExist) &&
 			errors.Is(err2, fs.ErrNotExist) {
 			break
 		}
 	}
 	o.Forces, o.Env.RunDir = forces(h), repro.RunDir(h)
-	file := trace.NewFileWriter(inv.Env.FS, path(name, h.Fork),
+	file := trace.NewFileWriter(inv.Env.FS, path(traceName(&h)),
 		trace.StreamOptions{DumpScope: o.Sim.DumpScope})
 	defer file.Abort() // after a Commit it does nothing
 	o.Stream = file.StreamWriter
@@ -240,8 +258,8 @@ func forkRun(inv *Invocation, in simInput, o simrun.Options,
 	if len(ds) > 0 {
 		return out, errors.New(ds[0].Message)
 	}
-	out.Trace = repro.ForkName(name, h.Fork)
-	out.Repro = repro.ForkName(reproName, h.Fork)
+	out.Trace = traceName(&h)
+	out.Repro = h.FileName()
 	out.Status = run.Status.String() + " at " +
 		config.Time(run.End).String()
 	return out, nil

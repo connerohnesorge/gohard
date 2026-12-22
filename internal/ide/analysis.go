@@ -6,6 +6,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/resolve"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/server"
+	"github.com/connerohnesorge/gohard/v2/internal/target"
 )
 
 // Analysis is the analyzed workspace of one snapshot and the query
@@ -20,6 +21,10 @@ type Analysis struct {
 
 	key   string
 	uriOf map[string]string // sema path -> URI
+	// targets are the targets of gohard.yaml and consURI the URIs of
+	// their constraint files by path (#82).
+	targets []*target.Target
+	consURI map[string]string
 	// libs is the host the "library not found" quick fix searches
 	// (Options.Libraries).
 	libs libs.Host

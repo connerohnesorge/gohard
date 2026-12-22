@@ -19,19 +19,39 @@ import (
 // byte (#29): the reread is in the recording, so the replay needs
 // neither the file as it was at the start nor as it was left.
 func TestServeRecordsDiskChanges(t *testing.T) {
-	const pkg = "/work/a.vhd"
-	old := []byte("package p is\nend package;\n") // no K: b fails
-	fixed := []byte("package p is\n  constant K : integer := 1;\n" +
-		"end package;\n")
-	use := []byte("use work.p.all;\nentity b is end;\n" +
-		"architecture a of b is\n  constant C : integer := K;\n" +
-		"begin\nend;\n")
+	t.Run("vhdl", func(t *testing.T) {
+		testDiskChange(t, map[string][]byte{
+			"/work/a.vhd": []byte("package p is\nend package;\n"),
+			"/work/b.vhd": []byte("use work.p.all;\nentity b is end;\n" +
+				"architecture a of b is\n  constant C : integer := K;\n" +
+				"begin\nend;\n")},
+			"/work/a.vhd", []byte("package p is\n  constant K : integer "+
+				":= 1;\nend package;\n"), "/work/b.vhd",
+			"sema/undefined")
+	})
+	// A constraint file a target names (#82).
+	t.Run("constraint", func(t *testing.T) {
+		testDiskChange(t, map[string][]byte{
+			"/work/gohard.yaml": []byte("targets:\n  t: {top: b, part: " +
+				"iCE40UP5K-SG48, constraints: [pins/b.pcf]}\n"),
+			"/work/pins/b.pcf": []byte("set_io x 11\n"),
+			"/work/b.vhd":      []byte("entity b is port (y : in bit); end;\n"),
+		}, "/work/pins/b.pcf", []byte("set_io y 11\n"), "/work/b.vhd",
+			"constraint/unconstrained-port")
+	})
+}
+
+// testDiskChange runs a session over files in which path becomes
+// fixed, which clears the one diagnostic code of the file cleared.
+func testDiskChange(t *testing.T, files map[string][]byte, path string,
+	fixed []byte, cleared, code string,
+) {
 	msgs := []string{
 		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":` +
 			`{"rootUri":"file:///work","capabilities":{}}}`,
 		`{"jsonrpc":"2.0","method":"initialized","params":{}}`,
 		`{"jsonrpc":"2.0","method":"workspace/didChangeWatchedFiles",` +
-			`"params":{"changes":[{"uri":"file:///work/a.vhd",` +
+			`"params":{"changes":[{"uri":"file://` + path + `",` +
 			`"type":2}]}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"shutdown"}`,
 		`{"jsonrpc":"2.0","method":"exit"}`,
@@ -41,7 +61,6 @@ func TestServeRecordsDiskChanges(t *testing.T) {
 		k := []int{0, 0, 1, 2, 2}[i]
 		parts[k] = jsonrpc2.AppendFrame(parts[k], []byte(m))
 	}
-	files := map[string][]byte{pkg: old, "/work/b.vhd": use}
 	sim := simenv.New(simenv.Options{Dir: workDir, Files: files})
 	e := sim.Env()
 	h, err := server.SessionHeader(e, workDir, cli.Version)
@@ -53,16 +72,16 @@ func TestServeRecordsDiskChanges(t *testing.T) {
 			Jobs: e.Jobs, Limit: 1})}
 	gates := []chan struct{}{make(chan struct{}), make(chan struct{})}
 	out := &gatedWriter{gates: gates, trigger: []byte(
-		`"uri":"file:///work/b.vhd","diagnostics"`)}
+		`"uri":"file://` + cleared + `","diagnostics"`)}
 	e.Transport.Stdin = &stagedReader{parts: parts, gates: gates,
 		before: map[int]func(){1: func() {
-			if err := sim.FS.WriteFile(pkg, fixed, 0o644); err != nil {
+			if err := sim.FS.WriteFile(path, fixed, 0o644); err != nil {
 				panic(err)
 			}
 		}}}
 	e.Transport.Stdout = out
 	var lines []json.RawMessage
-	code := server.Serve(context.Background(), e, opts, 1,
+	exit := server.Serve(context.Background(), e, opts, 1,
 		func(a server.Arrival) error {
 			if l := a.Line(); l != nil {
 				lines = append(lines, l)
@@ -70,29 +89,28 @@ func TestServeRecordsDiskChanges(t *testing.T) {
 			return nil
 		})
 	live := out.buf.Bytes()
-	if code != 0 {
-		t.Fatalf("exit %d", code)
+	if exit != 0 {
+		t.Fatalf("exit %d", exit)
 	}
-	if n := bytes.Count(live, []byte("sema/undefined")); n != 1 {
-		t.Fatalf("live: %d sema/undefined, want 1 (before the "+
-			"change only):\n%s", n, live)
+	if n := bytes.Count(live, []byte(code)); n != 1 {
+		t.Fatalf("live: %d %s, want 1 (before the "+
+			"change only):\n%s", n, code, live)
 	}
-	if !bytes.Contains(live, []byte(`"uri":"file:///work/b.vhd",`+
+	if !bytes.Contains(live, []byte(`"uri":"file://`+cleared+`",`+
 		`"diagnostics":[]`)) {
-		t.Fatalf("live: the reread did not clear b.vhd:\n%s", live)
+		t.Fatalf("live: the reread did not clear %s:\n%s", cleared, live)
 	}
 	sess := repro.Session{Header: h, Messages: lines}
-	replay := func(data []byte, s repro.Session) server.Replayed {
+	replay := func(s repro.Session) server.Replayed {
 		t.Helper()
-		fs := map[string][]byte{pkg: data, "/work/b.vhd": use}
 		got, err := server.Replay(s, simenv.New(simenv.Options{
-			Dir: "/elsewhere", Files: fs}).Env().FS, opts, "live")
+			Dir: "/elsewhere", Files: files}).Env().FS, opts, "live")
 		if err != nil {
 			t.Fatal(err)
 		}
 		return got
 	}
-	got := replay(old, sess)
+	got := replay(sess)
 	if len(got.Diagnostics) > 0 {
 		t.Fatal(got.Diagnostics)
 	}
@@ -110,7 +128,7 @@ func TestServeRecordsDiskChanges(t *testing.T) {
 		t.Fatal("no workspace reread was recorded")
 	}
 	sess.Messages = stripped
-	if got := replay(old, sess); bytes.Equal(live, got.Output) {
+	if got := replay(sess); bytes.Equal(live, got.Output) {
 		t.Fatal("a replay without the recorded reread matched")
 	}
 }

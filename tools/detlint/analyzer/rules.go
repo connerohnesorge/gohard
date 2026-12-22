@@ -86,7 +86,8 @@ func (r Rule) door() string {
 	case Stdio:
 		return "write through the Transport door of env.Env"
 	case Net:
-		return "the network is not an env.Env door; use Transport"
+		return "reach a program on this machine through the Net door " +
+			"of env.Env; nothing reaches another"
 	case Process:
 		return "use the Executor door of env.Env or return an exit code"
 	case Go, Select:

@@ -1,0 +1,20 @@
+gohard-rtl 1
+top q5_assume
+module q5_assume logic work q5_assume rtl
+generic constrained 1
+net $not$a_free_y 1
+net $not$no_req_y 1
+net b 1
+net busy 1
+net clk 1
+net req 1
+port in clk
+port in req
+port out busy
+assign busy b
+cell dff $dff$b clk=clk d=req init=1'0 from=declaration y=b
+cell not $not$a_free a=b y=$not$a_free_y
+cell not $not$no_req a=req y=$not$no_req_y
+cell assert a_free a=$not$a_free_y s=1'1
+cell assume no_req a=$not$no_req_y s=1'1
+end

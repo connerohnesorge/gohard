@@ -1,0 +1,4 @@
+targets:
+  board: {top: blinky, board: icebraker, constraints: [none.pcf]}
+  part: {top: blink, part: iCE40UP5K-TQ144, constraints: [pins.txt]}
+  gowin: {top: blinky, part: GW1NR-LV9QN88PC6/I5}

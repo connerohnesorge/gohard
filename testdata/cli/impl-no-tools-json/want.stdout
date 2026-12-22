@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "status": "tool_error",
+  "exit": 2,
+  "summary": {
+    "errors": 1,
+    "warnings": 0,
+    "hints": 0,
+    "files": 1
+  },
+  "diagnostics": [
+    {
+      "path": "",
+      "line": 0,
+      "col": 0,
+      "end_line": 0,
+      "end_col": 0,
+      "severity": "error",
+      "code": "impl/tool-missing",
+      "message": "ghdl was not found on PATH. gohard impl needs ghdl, icepack, nextpnr-ice40, yosys for ice40 parts; see docs/impl.md",
+      "related": []
+    }
+  ],
+  "incomplete": [],
+  "error": {
+    "code": "impl/tool-missing",
+    "message": "ghdl was not found on PATH. gohard impl needs ghdl, icepack, nextpnr-ice40, yosys for ice40 parts; see docs/impl.md"
+  }
+}

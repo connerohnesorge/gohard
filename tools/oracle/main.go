@@ -44,7 +44,8 @@ type target struct {
 // (trace, tree).
 var sections = []*section{formatSection, semerrSection,
 	traceSection, treeSection, goldenSection, coverageSection,
-	stdlibSection, conformanceSection}
+	stdlibSection, conformanceSection, implSection, bitstreamSection,
+	portsSection, constraintsSection, icesimSection, rtlSection}
 
 // ctx is the state shared by the sections: the repository root, the
 // corpus.yaml bytes and their parsed form.

@@ -1,0 +1,9 @@
+# Every mistake nextpnr-ice40 finds only after synthesis.
+set_io clk 35
+set_io -nowarn btm 10
+set_io led[0] 11
+set_io LED[1] 37
+set_io led[3] 38
+set_io led[2] 100
+set_io -pullup maybe uart 9
+set_frequency btn 12

@@ -1,0 +1,5 @@
+targets:
+  up5k:
+    top: blinky
+    part: iCE40UP5K-SG48
+    constraints: [up5k.pcf]

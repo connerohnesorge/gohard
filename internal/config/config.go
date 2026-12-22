@@ -52,6 +52,8 @@ type Config struct {
 	InlayHints InlayHints
 	Simulation Simulation
 	Debug      Debug
+	// Targets are the FPGA targets, sorted by name.
+	Targets []Target
 
 	// set records the position of every key the file set validly.
 	set map[string]Pos
@@ -128,6 +130,38 @@ type Library struct {
 type Folder struct {
 	Path string
 	Pos
+}
+
+// Target is one entry of targets: (#82, #83): a top entity on a part,
+// with its constraint files. internal/target resolves it.
+type Target struct {
+	Name string
+	// Top names an entity: "blinky" or "lib.blinky".
+	Top string
+	// TopPos is where the file writes Top, PartPos where it writes
+	// Part or Board.
+	TopPos, PartPos Pos
+	// Part is a part number and Board a board GoHard knows; exactly
+	// one is set.
+	Part, Board string
+	// Family is the die revision of a Gowin part, if any.
+	Family string
+	// ChipDB is an Apicula chip database for a Gowin part, if any.
+	ChipDB Folder
+	// Constraints are the constraint files, relative to the project
+	// root.
+	Constraints []Folder
+	Pos         // of the name
+}
+
+// Target returns the target called name.
+func (c *Config) Target(name string) (Target, bool) {
+	for _, t := range c.Targets {
+		if t.Name == name {
+			return t, true
+		}
+	}
+	return Target{}, false
 }
 
 // Define is one user conditional-analysis identifier.

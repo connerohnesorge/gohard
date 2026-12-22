@@ -166,6 +166,9 @@ func TestRejectedAndConfigLines(t *testing.T) {
 	for _, bad := range []string{
 		`{"$gohard":"rejected","reason":"x"}`,
 		`{"$gohard":"rejected","id":null}`,
+		`{"$gohard":"waveform","name":"input","data":"AA=="}`,
+		`{"$gohard":"waveform","step":3}`,
+		`{"$gohard":"waveform","step":3,"name":"sent"}`,
 		`{"$gohard":"config","path":"x.yaml"}`,
 		`{"$gohard":"config","path":"/gohard.yaml"}`,
 		`{"$gohard":"config","path":"a/../gohard.yaml"}`,

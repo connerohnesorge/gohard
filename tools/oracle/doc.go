@@ -107,6 +107,50 @@
 //     nvc-differs. Start a recording by creating the file empty. No
 //     hash: the source hash inside each recording makes it stale.
 //
+//   - impl (#84, #88): `gohard impl`'s flow for each build of the
+//     corpus.yaml `fpga` list. golden/<target>.replay.gz holds every
+//     tool run with its files, <target>.record.json the implementation
+//     record. The check runs the flow again on the replay and requires
+//     the same record. Hash: impl_sha256.
+//
+//   - bitstream (#88): each build runs twice in separate folders and
+//     must give the same bytes; golden/bitstream.txt has the hashes,
+//     which show that the shell is hermetic. Hash: bitstream_sha256.
+//
+//   - ports (#88): the top-level ports of the netlist Yosys reads,
+//     golden/ports.txt, against the names and widths GoHard derives
+//     from the entity (#81). Hash: ports_sha256.
+//
+//   - constraints (#88): nextpnr's verdict (accept, reject or crash)
+//     and messages for each file of cases/, golden/constraints.txt,
+//     the reference for GoHard's own constraint checks (#82). Hash:
+//     constraints_sha256.
+//
+//   - icesim (#107): the iCE40 bitstreams, decoded and simulated by
+//     tools/icesim, against the vectors the design's testbench writes
+//     under GoHard's simulator (golden/<name>.vec). The check writes the
+//     vectors again and requires golden/icesim.txt to name them and the
+//     recorded bitstreams. Hash: icesim_sha256.
+//
+//   - rtl (#92): the netlists internal/rtl/export writes behave like
+//     the design. The reference is the cycle evaluator. Yosys's sim runs
+//     the RTLIL, JSON and BLIF of every cell kind, register, latch and
+//     memory shape and of random designs, and Icarus Verilog runs them
+//     with Yosys's simlib.v; testdata/rtl/oracle/<group>.txt has the
+//     bits compared and unknown. equiv.txt has SymbiYosys proofs that
+//     the examples of internal/rtl/testdata refine what yosys -m ghdl
+//     makes of the same VHDL, each with a fault that must fail.
+//     ice40.txt has their way to a bitstream. Every line has the hash of
+//     the exports, inputs and outputs, which the check computes again.
+//     It needs yosys (with ghdl), iverilog, sby, nextpnr-ice40 and
+//     icepack. No corpus.yaml hash.
+//
+// The sections impl to icesim run the tools of the .#fpga shell and
+// refuse other versions than impl.Pinned:
+//
+//	nix develop .#fpga -c go run ./tools/oracle --update impl \
+//	    bitstream ports constraints icesim
+//
 // Several sections may feed one hash field (oracle_sha256 covers the
 // GHDL/NVC traces and the --disp-tree output): the
 // field is the hash over every golden file of every section that names

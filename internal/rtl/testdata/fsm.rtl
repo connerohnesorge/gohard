@@ -1,0 +1,38 @@
+gohard-rtl 1
+file rtl/fsm.vhd
+type ieee.std_logic_1164.std_logic logic 1
+type work.fsm(rtl).state_t enum 2 idle=2'00 run=2'01 done=2'10
+top work.fsm(rtl)
+module work.fsm(rtl) logic work fsm rtl @1:44-57
+net $eq$busy_y 1 @1:329-340
+net $eq$state$2_y 1 @1:605-616
+net $eq$state$3_y 1 @1:707-719
+net $eq$state_y 1 @1:505-517
+net $mux$state$2_y 2 @1:629-647
+net $mux$state_y 2 @1:530-546
+net $pmux$state_y 2 @1:481-494
+net busy 1 type=ieee.std_logic_1164.std_logic @1:175-179
+net clk 1 type=ieee.std_logic_1164.std_logic @1:71-74
+net go 1 type=ieee.std_logic_1164.std_logic @1:123-125
+net rst 1 type=ieee.std_logic_1164.std_logic @1:97-100
+net state 2 type=work.fsm(rtl).state_t @1:280-302
+net stop 1 type=ieee.std_logic_1164.std_logic @1:149-153
+port in clk
+port in rst
+port in go
+port in stop
+port out busy
+assign busy $eq$busy_y
+cell dff $dff$state clk=clk d=$pmux$state_y srst=rst value=2'00 init=2'00 from=reset y=state scope=p_state @1:447-460|1:561-573|1:662-675
+cell eq $eq$busy a=state b=2'01 y=$eq$busy_y @1:329-340
+cell eq $eq$state a=state b=2'00 y=$eq$state_y scope=p_state @1:505-517
+cell eq $eq$state$2 a=state b=2'01 y=$eq$state$2_y scope=p_state @1:605-616
+cell eq $eq$state$3 a=state b=2'10 y=$eq$state$3_y scope=p_state @1:707-719
+cell mux $mux$state a=state b=2'01 s=go y=$mux$state_y scope=p_state @1:530-546
+cell mux $mux$state$2 a=state b=2'10 s=stop y=$mux$state$2_y scope=p_state @1:629-647
+cell pmux $pmux$state a=2'xx b={2'00,$mux$state$2_y,$mux$state_y} s={$eq$state$3_y,$eq$state$2_y,$eq$state_y} y=$pmux$state_y scope=p_state @1:481-494
+note fsm state @1:243-276
+  attr encoding "binary"
+  attr reset "idle"
+  attr states "3"
+end

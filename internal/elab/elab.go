@@ -68,6 +68,9 @@ type Options struct {
 	// reference the natives are checked against. Values and traces
 	// are the same either way; step counts differ.
 	InterpretedBodies bool
+	// Generics replace the defaults of the top's generics. A bad one
+	// is cli/usage.
+	Generics []hier.Override
 }
 
 // Proc is one elaborated process: a process statement or a concurrent
@@ -174,13 +177,17 @@ func Elaborate(r *sema.Result, o Options) (*Design, []diag.Diagnostic) {
 	}
 	h := hier.Build(r, hier.Options{Tops: []string{o.Top}, Steps: steps,
 		TotalSteps: steps, Natives: d.natives(o.Env),
-		Reporter: elabReporter{d: d}, NativeBodies: d.native})
+		Reporter: elabReporter{d: d}, NativeBodies: d.native,
+		Generics: o.Generics})
 	if d.charge(h.Steps, sim.SrcRef{}) {
 		return d, d.diags
 	}
 	if len(h.Tops) == 0 {
 		return nil, []diag.Diagnostic{diag.New(diag.SimUnknownTestbench,
 			o.Top, "none")}
+	}
+	for _, bad := range h.BadGenerics {
+		d.diags = append(d.diags, diag.New(diag.CLIUsage, bad))
 	}
 	for _, dg := range h.Diagnostics {
 		// gohard check finds it in the entities nothing instantiates.
@@ -229,10 +236,11 @@ func Elaborate(r *sema.Result, o Options) (*Design, []diag.Diagnostic) {
 }
 
 // unboundGeneric returns a generic constant of the top instance top
-// that has no default, nil if there is none.
+// that has neither a default nor an override, nil if there is none.
 func unboundGeneric(top *hier.Instance) *sema.Decl {
 	for _, g := range top.Generics {
-		if x := g.Decl; x.Kind == sema.DeclGeneric && x.Value == nil {
+		if x := g.Decl; x.Kind == sema.DeclGeneric && x.Value == nil &&
+			!g.Known {
 			return x
 		}
 	}

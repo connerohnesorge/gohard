@@ -240,6 +240,66 @@ exit 2
 gohard.yaml:1:13: error[config/type]: a key under libraries must be a string, not a list
 summary: 1 error, 0 warnings, 0 hints, 1 file
 
+== targets: {a: 1}
+| targets: {a: 1}
+exit 2
+gohard.yaml:1:14: error[config/type]: targets.a must be a mapping, not the number 1
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets: [1, 2]
+| targets: [1, 2]
+exit 2
+gohard.yaml:1:10: error[config/type]: targets must be a mapping, not a list
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets: ~
+| targets: ~
+exit 2
+gohard.yaml:1:10: error[config/type]: targets must be a mapping, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets: a
+| targets: a
+exit 2
+gohard.yaml:1:10: error[config/type]: targets must be a mapping, not the string a
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets: {a: [1]}
+| targets: {a: [1]}
+exit 2
+gohard.yaml:1:14: error[config/type]: targets.a must be a mapping, not a list
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets: {a: {b: 1}}
+| targets: {a: {b: 1}}
+exit 2
+gohard.yaml:1:15: error[config/unknown-key]: unknown key targets.a.b
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets: {a: ~}
+| targets: {a: ~}
+exit 2
+gohard.yaml:1:14: error[config/type]: targets.a must be a mapping, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets: {"": x}
+| targets: {"": x}
+exit 2
+gohard.yaml:1:11: error[config/type]: a key under targets must be a target name (letters, digits, '_', '-' and '.'), not the string ""
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets: {9a: x}
+| targets: {9a: x}
+exit 2
+gohard.yaml:1:15: error[config/type]: targets.9a must be a mapping, not the string x
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== targets: {[a]: x}
+| targets: {[a]: x}
+exit 2
+gohard.yaml:1:11: error[config/type]: a key under targets must be a string, not a list
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
 == allow_opaque: {a: 1}
 | allow_opaque: {a: 1}
 exit 2

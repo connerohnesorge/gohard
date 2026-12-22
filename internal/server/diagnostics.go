@@ -31,8 +31,18 @@ func (s *State) publishResults(o *out, res any) {
 // diagnostics of the last runs after them.
 func (s *State) publishAll(o *out) {
 	byURI := map[string][]lspDiagnostic{}
+	cfg := ""
+	if s.snap.config != nil {
+		cfg = s.snap.config.URI
+	}
 	for _, fd := range s.anDiags {
 		d, ok := s.snap.Document(fd.URI)
+		if fd.URI == cfg {
+			// About the text the configuration was read from, also
+			// while gohard.yaml is open.
+			d, ok = s.snap.config, true
+			byURI[cfg] = slices.Clone(s.cfgDiags)
+		}
 		if !ok {
 			continue
 		}
@@ -47,16 +57,20 @@ func (s *State) publishAll(o *out) {
 	}
 	now := sortedKeys(byURI)
 	for _, uri := range now {
-		d, _ := s.snap.Document(uri)
+		d, ok := s.snap.Document(uri)
 		var version *int32
-		if d.Open {
+		if ok && d.Open && uri != cfg {
 			version = &d.Version
 		}
 		s.publish(o, uri, version, byURI[uri])
 	}
 	for _, uri := range s.published {
 		if _, ok := slices.BinarySearch(now, uri); !ok {
-			s.publish(o, uri, nil, nil)
+			var ds []lspDiagnostic
+			if uri == cfg {
+				ds = s.cfgDiags
+			}
+			s.publish(o, uri, nil, ds)
 		}
 	}
 	s.published = now

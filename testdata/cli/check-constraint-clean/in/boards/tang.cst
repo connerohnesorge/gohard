@@ -1,0 +1,6 @@
+IO_LOC "clk" 52;
+IO_LOC "btn" 3;
+IO_PORT "btn" PULL_MODE=UP IO_TYPE=LVCMOS18;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;

@@ -32,7 +32,8 @@
   },
   "main": "./out/src/extension.js",
   "activationEvents": [
-    "onDebugResolve:gohard"
+    "onDebugResolve:gohard",
+    "workspaceContains:gohard.yaml"
   ],
   "capabilities": {
     "untrustedWorkspaces": {

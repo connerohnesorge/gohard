@@ -8,4 +8,8 @@ set_global_assignment -name VHDL_FILE src/top.vhd
 set_global_assignment -name VHDL_FILE tb/tb_top.vhd
 set_global_assignment -name SDC_FILE counter.sdc
 set_location_assignment PIN_AF14 -to clk
+set_location_assignment PIN_V16 -to count[0]
+set_location_assignment PIN_W16 -to count[1]
+set_location_assignment PIN_V17 -to count[2]
+set_location_assignment PIN_V18 -to count[3]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to clk

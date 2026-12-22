@@ -1,0 +1,17 @@
+gohard-rtl 1
+top q4_delta
+module q4_delta logic work q4_delta rtl
+net clk 1
+net clk_copy 1
+net d 1
+net q 1
+net q1 1
+net q2 1
+port in clk
+port in d
+port out q2
+assign clk_copy clk
+assign q2 q
+cell dff $dff$q clk=clk_copy d=q1 init=1'0 from=declaration y=q
+cell dff $dff$q1 clk=clk d=d init=1'0 from=declaration y=q1
+end

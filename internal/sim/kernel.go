@@ -57,6 +57,9 @@ type Options struct {
 	// (coverage, #62) sees every call. Values, the trace and step
 	// counts are the same either way.
 	Uncached bool
+	// Source and Inputs go to the header of the trace.
+	Source trace.Source
+	Inputs []trace.Input
 }
 
 // Status is how far a run got.
@@ -135,6 +138,10 @@ type netForce struct {
 	at   uint64
 	proc int32
 	site int64
+	// over is 1 + the index of the net's Override driver, 0 for none;
+	// deposit is Override.UntilDriven.
+	over    int32
+	deposit bool
 }
 
 type waiter struct {
@@ -302,6 +309,13 @@ func New(m *Model, o Options) (*Kernel, error) {
 			})
 		}
 	}
+	for i, p := range m.Processes {
+		for _, o := range p.Overrides {
+			if err := k.newOverride(int32(i), o); err != nil {
+				return nil, fmt.Errorf("sim: process %s: %w", p.Path, err)
+			}
+		}
+	}
 	for i, s := range m.Signals {
 		if s.Implicit != ImplicitNone {
 			j := 0
@@ -313,6 +327,21 @@ func New(m *Model, o Options) (*Kernel, error) {
 	}
 	k.ctx.k = k
 	return k, nil
+}
+
+// Nets returns the net of each scalar subelement of every signal of m,
+// in the order of Signal.Init's leaves: a port that is associated with a
+// signal has that signal's nets. The nets are numbered from 0.
+func (m *Model) Nets() ([][]int32, error) {
+	k := Kernel{m: m}
+	if err := k.buildNets(); err != nil {
+		return nil, err
+	}
+	out := make([][]int32, len(k.sigs))
+	for i := range k.sigs {
+		out[i] = k.sigs[i].nets
+	}
+	return out, nil
 }
 
 func (k *Kernel) buildNets() error {
@@ -490,6 +519,9 @@ func (k *Kernel) span(t Target) (int, int, error) {
 // it (with the signal's initial value) on first use.
 func (k *Kernel) driverFor(p int32, s SigID, j int) int32 {
 	n := k.sigs[s].nets[j]
+	if d := k.override(&k.nets[n]); d != nil && d.proc == p {
+		return k.forced[k.nets[n].forced-1].over - 1
+	}
 	for _, d := range k.nets[n].drivers {
 		if k.drivers[d].proc == p {
 			return d
@@ -508,6 +540,43 @@ func (k *Kernel) newDriver(p int32, s SigID, j int, init eval.Value) {
 		}
 	}
 	k.addDriver(p, n, init)
+}
+
+// newOverride adds the override drivers of o for process p.
+func (k *Kernel) newOverride(p int32, o Override) error {
+	lo, hi, err := k.span(o.Target)
+	if err != nil {
+		return err
+	}
+	if len(o.Init) != hi-lo {
+		return eval.LengthError(int64(hi-lo), int64(len(o.Init)))
+	}
+	for j, ni := range k.sigs[o.Target.Sig].nets[lo:hi] {
+		n := &k.nets[ni]
+		if n.forced != 0 {
+			return errors.New("two overrides of " +
+				k.m.Signals[o.Target.Sig].Path)
+		}
+		k.drivers = append(k.drivers, driver{proc: p, net: ni,
+			cur: o.Init[j]})
+		k.forced = append(k.forced, netForce{init: n.cur,
+			over: int32(len(k.drivers)), deposit: o.UntilDriven})
+		n.forced = int32(len(k.forced))
+	}
+	return nil
+}
+
+// override returns the override driver of n, nil if it has none. While
+// the driver is null, the override is not in effect.
+func (k *Kernel) override(n *net) *driver {
+	if n.forced == 0 {
+		return nil
+	}
+	o := k.forced[n.forced-1].over
+	if o == 0 {
+		return nil
+	}
+	return &k.drivers[o-1]
 }
 
 func (k *Kernel) addDriver(p, n int32, init eval.Value) int32 {
@@ -661,6 +730,9 @@ func (k *Kernel) initialize() {
 		}
 		n.cur, n.last = v, v
 	}
+	if len(k.forced) > 0 {
+		k.initOverrides()
+	}
 	k.emitInitial()
 	order := make([]int32, 0, len(k.procs))
 	var post []int32
@@ -676,6 +748,28 @@ func (k *Kernel) initialize() {
 		k.runProcs(post)
 	}
 	k.afterProcs()
+}
+
+// initOverrides gives the overridden nets their initial values, and
+// each S'DELAYED that of S (LRM 16.2.4).
+func (k *Kernel) initOverrides() {
+	for i := range k.nets {
+		n := &k.nets[i]
+		if d := k.override(n); d != nil {
+			n.cur, n.last = d.cur, d.cur
+		}
+	}
+	for i := range k.m.Signals { // a prefix comes before its attributes
+		s := &k.m.Signals[i]
+		if s.Implicit != ImplicitDelayed {
+			continue
+		}
+		for j, ni := range k.sigs[i].nets {
+			n := &k.nets[ni]
+			v := k.nets[k.sigs[s.Prefix].nets[j]].cur
+			n.cur, n.last, k.drivers[n.drivers[0]].cur = v, v, v
+		}
+	}
 }
 
 // cycle runs one simulation cycle (LRM 14.7.5.3).
@@ -739,6 +833,10 @@ func (k *Kernel) cycle() {
 			if d.proc >= 0 && (n.actProc < 0 || d.proc < n.actProc) {
 				n.actProc = d.proc
 			}
+			if o := k.override(n); o != nil && o != d &&
+				k.forced[n.forced-1].deposit {
+				o.null, o.wave = true, nil
+			}
 			if k.step(1) {
 				return
 			}
@@ -801,12 +899,18 @@ func (k *Kernel) updateNet(ni int32, changed *[]int32) bool {
 	nf := &noForce
 	if n.forced != 0 {
 		nf = &k.forced[n.forced-1]
+		if o := k.override(n); o != nil && o.null && n.actProc == o.proc {
+			n.actProc = -1 // an override that ends is a release
+		}
 	}
 	switch {
 	case nf.forced:
 		v = nf.force
 	case nf.oforced:
 		v = nf.oforce
+	case nf.over > 0 && !k.drivers[nf.over-1].null:
+		v = k.drivers[nf.over-1].cur
+		n.actProc = k.drivers[nf.over-1].proc
 	case n.resolve != nil && len(n.drivers) > 0:
 		var err error
 		v, err = k.resolveNet(n)

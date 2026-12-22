@@ -1,0 +1,21 @@
+# From gohard; not tested with EQY.
+[gold]
+ghdl --std=08 counter.vhd -e counter
+prep -flatten -top counter
+memory_map
+
+[gate]
+read_rtlil gate.il
+prep -flatten -top counter
+memory_map
+
+[collect counter]
+bind count
+
+[strategy sat]
+use sat
+depth 5
+
+[strategy pdr]
+use sby
+engine abc pdr

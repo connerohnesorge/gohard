@@ -1,0 +1,7 @@
+gohard.yaml:2:31: error[constraint/unknown-part]: target board: unknown board icebraker; the boards are blackice_ii, butterstick, colorlight_5a75b_r7_0, fomu_pvt, ice40_hx8k_b_evn, ice40_up5k_b_evn, icebreaker, icebreaker_bitsy, icestick, icesugar, icesugar_nano, nandland_go, orangecrab_r0_2_25f, orangecrab_r0_2_85f, tang_nano, tang_nano_9k, tang_primer_20k_dock, tinyfpga_bx, ulx3s_12f, ulx3s_25f, ulx3s_45f, ulx3s_85f, upduino_v3, versa_ecp5_5g
+gohard.yaml:2:56: error[constraint/unreadable]: cannot read none.pcf: it does not exist
+gohard.yaml:3:15: error[constraint/unknown-top]: target part: the project has no entity blink
+gohard.yaml:3:28: error[constraint/unknown-part]: target part: iCE40UP5K-TQ144: unknown package; choose one of sg48, uwg30
+gohard.yaml:3:59: error[constraint/unreadable]: cannot read pins.txt: a constraint file ends in .cst, .lpf, .pcf, .pdc, .qsf, .sdc, .xdc
+gohard.yaml:4:30: error[constraint/unknown-part]: target gowin: GW1NR-LV9QN88PC6/I5: the die is not known from the part number; choose one of GW1N-9, GW1N-9C
+summary: 6 errors, 0 warnings, 0 hints, 1 file

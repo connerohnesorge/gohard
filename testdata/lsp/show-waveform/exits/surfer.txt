@@ -1,0 +1,6 @@
+# The recording of ../signal, cut by hand: the viewer exits while it loads.
+> {"type":"greeting","version":"0","commands":["waveforms_loaded","goto_declaration","add_drivers","add_loads"]}
+< {"type":"greeting","version":"0","commands":["add_variables","set_viewport_to","cursor_set","reload","add_scope","add_items","get_item_list","set_item_color","get_item_info","clear_item","focus_item","clear","load","zoom_to_fit","add_markers","set_viewport_range_to"]}
+> {"type":"command","command":"load","source":"$WORK/.gohard/traces/hier_generate_tb-0.fst"}
+< {"type":"response","command":"ack"}
+< EOF

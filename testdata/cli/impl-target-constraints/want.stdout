@@ -1,0 +1,4 @@
+up5k.pcf:2:12: error[constraint/unknown-pin]: iCE40UP5K-SG48 has no user pin 99
+up5k.pcf:3:8: error[constraint/port-case]: Led is not matched, because constraint names are case sensitive; the port is led
+  blinky.vhd:11:5: note: port led is declared here
+summary: 2 errors, 0 warnings, 0 hints, 1 file

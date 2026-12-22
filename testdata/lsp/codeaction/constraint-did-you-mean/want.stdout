@@ -1,0 +1,1 @@
+{"title":"Change ledd[1] to led[1]","kind":"quickfix","isPreferred":true,"edit":{"changes":{"file://$WORK/pins/ice.pcf":[{"range":{"start":{"line":4,"character":7},"end":{"line":4,"character":14}},"newText":"led[1]"}]}}}

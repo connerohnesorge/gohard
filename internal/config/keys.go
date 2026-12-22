@@ -39,6 +39,8 @@ const (
 	ItemFolders                    // a list of non-empty folder or file paths
 	ItemVarName                    // non-empty, without '=' or NUL
 	ItemDefine                     // an identifier that is not built in
+	ItemTargetName                 // a target name
+	ItemTarget                     // a mapping with the TargetFields
 )
 
 // Key is one row of the key table: the single definition of a
@@ -99,8 +101,8 @@ func same[T comparable](a, b T) bool { return a == b }
 func empty[T any](a, _ []T) bool { return len(a) == 0 }
 
 // Value returns the value of key in c (a bool, int64, uint64, string,
-// Time, time.Time, []string, []Library, []Define, []Model or []Var), or
-// nil for an unknown key.
+// Time, time.Time, []string, []Library, []Define, []Model, []Var or
+// []Target), or nil for an unknown key.
 func (c *Config) Value(key string) any {
 	k, ok := lookupKey(key)
 	if !ok {
@@ -246,6 +248,45 @@ func isVarName(s string) bool {
 	return s != "" && !strings.ContainsAny(s, "=\x00")
 }
 
+// IsTargetName reports whether s can name a target: letters, digits,
+// '_', '-' and '.', starting with a letter or digit, so the name can
+// also be a folder name.
+func IsTargetName(s string) bool {
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if !isLetter(c) && (c < '0' || c > '9') &&
+			(i == 0 || c != '_' && c != '-' && c != '.') {
+			return false
+		}
+	}
+	return s != ""
+}
+
+// Field is one field of a structured map value.
+type Field struct {
+	Name  string
+	Items Item // ItemFolders for a list of paths
+	Doc   string
+}
+
+// TargetFields are the fields of a targets: entry.
+func TargetFields() []Field { return slices.Clone(targetFields) }
+
+var targetFields = []Field{
+	{"top", ItemNonEmpty, "The top entity: `name` or `lib.name`."},
+	{"part", ItemNonEmpty, "The part number, such as " +
+		"`iCE40UP5K-SG48`, `LFE5U-25F-6BG381C` or " +
+		"`GW1NR-LV9QN88PC6/I5`."},
+	{"board", ItemNonEmpty, "A board GoHard knows, instead of `part`."},
+	{"family", ItemNonEmpty, "The die of a Gowin part whose number " +
+		"names several, such as `GW1N-9C`."},
+	{"chipdb", ItemNonEmpty, "An Apicula chip database " +
+		"(`GW1N-9C.msgpack.xz`), which gives GoHard the pins of a " +
+		"Gowin part."},
+	{"constraints", ItemFolders, "Constraint files: `.pcf`, `.lpf`, " +
+		"`.cst`, `.sdc`, `.qsf`, `.xdc` or `.pdc`."},
+}
+
 // mapKeyWant is the description of a map key kind for messages.
 func mapKeyWant(it Item) (string, func(string) bool) {
 	switch it {
@@ -253,6 +294,9 @@ func mapKeyWant(it Item) (string, func(string) bool) {
 		return "a lib.unit name", IsUnitName
 	case ItemVarName:
 		return "a variable name without '='", isVarName
+	case ItemTargetName:
+		return "a target name (letters, digits, '_', '-' and '.')",
+			IsTargetName
 	}
 	return "a VHDL identifier", IsIdentifier
 }
@@ -307,6 +351,18 @@ var keys = []Key{
 			"setup error (exit 2).",
 		acc: bind(func(c *Config) *[]Library { return &c.Libraries },
 			empty[Library], (*parser).libraries),
+	},
+	{
+		Name: "targets", Type: TypeMap, MapKeys: ItemTargetName,
+		Items: ItemTarget, Default: "{}",
+		TypeDoc: "map: target name to fields",
+		Doc: "The FPGA targets of the project: each has a `top` " +
+			"entity, a `part` or a `board`, and the `constraints` " +
+			"files `gohard check` and the language server compare " +
+			"with the ports of the top. See [constraints](" +
+			"constraints.md).",
+		acc: bind(func(c *Config) *[]Target { return &c.Targets },
+			empty[Target], (*parser).targets),
 	},
 	listKey("allow_opaque", ItemUnit, "list of `lib.unit`",
 		"Encrypted units that may stay opaque. It downgrades "+
@@ -474,6 +530,79 @@ func (p *parser) timestamp(key string, n *yaml.Node) (time.Time, bool) {
 		p.report(diag.New(diag.ConfigBadTimestamp, key, display(n)), n)
 	}
 	return t, ok
+}
+
+func (p *parser) targets(key string, n *yaml.Node) ([]Target, bool) {
+	out := []Target{}
+	want, valid := mapKeyWant(ItemTargetName)
+	ok := p.entries(key, n, want, valid, false,
+		func(k string, kp Pos, vn *yaml.Node) bool {
+			t := Target{Name: k, Pos: kp}
+			ok := p.target(key+"."+k, vn, &t)
+			out = append(out, t)
+			return ok
+		})
+	slices.SortStableFunc(out, func(a, b Target) int {
+		return strings.Compare(a.Name, b.Name)
+	})
+	return out, ok
+}
+
+// target decodes the fields of one target.
+func (p *parser) target(key string, n *yaml.Node, t *Target) bool {
+	bad := false
+	ok := p.entries(key, n, "a field name", nonEmpty, false,
+		func(k string, kp Pos, vn *yaml.Node) bool {
+			full := key + "." + k
+			var dst *string
+			at := &Pos{}
+			switch k {
+			case "top":
+				dst, at = &t.Top, &t.TopPos
+			case "part":
+				dst, at = &t.Part, &t.PartPos
+			case "board":
+				dst, at = &t.Board, &t.PartPos
+			case "family":
+				dst = &t.Family
+			case "chipdb":
+				dst, at = &t.ChipDB.Path, &t.ChipDB.Pos
+			case "constraints":
+				return p.list(full, vn, func(key string,
+					e *yaml.Node,
+				) bool {
+					s, ok := p.item(key, ItemNonEmpty, e)
+					t.Constraints = append(t.Constraints,
+						Folder{Path: s, Pos: p.pos(e)})
+					return ok
+				})
+			default:
+				p.reportAt(diag.New(diag.ConfigUnknownKey, full), kp)
+				bad = true
+				return true
+			}
+			*at = p.pos(vn)
+			s, ok := p.item(full, ItemNonEmpty, vn)
+			*dst = s
+			return ok
+		})
+	if !ok || bad {
+		return ok && !bad
+	}
+	lacks := ""
+	switch {
+	case t.Top == "":
+		lacks = "a mapping without a top"
+	case t.Part == "" && t.Board == "":
+		lacks = "a mapping without a part or board"
+	case t.Part != "" && t.Board != "":
+		lacks = "a mapping with both a part and a board"
+	default:
+		return true
+	}
+	p.reportAt(diag.New(diag.ConfigType, key, "a mapping with a top "+
+		"and a part or a board", lacks), t.Pos)
+	return false
 }
 
 func (p *parser) libraries(key string, n *yaml.Node) ([]Library, bool) {

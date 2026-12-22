@@ -37,6 +37,11 @@ import (
 //	    or files changed on disk), in order, with every project file
 //	    it read (P relative to the project root). Replay puts exactly
 //	    these files in place before the reread.
+//	{"$gohard":"waveform","step":N,"name":"dialed","reason":TEXT}
+//	{"$gohard":"waveform","step":N,"name":"input","data":BASE64}
+//	    the waveform viewer after N events (#76): the connection to it
+//	    was made (or not: "reason"), or bytes arrived from it (or it
+//	    ended: "reason"). Replay has no viewer but these.
 //	{"$gohard":"end","step":N}
 //	    the client's input ended after N events, while the core was
 //	    busy; an end at idle is not written.
@@ -64,6 +69,7 @@ const (
 	entryFile      = "file"
 	entryAnalyzer  = "analyzer"
 	entryWorkspace = "workspace"
+	entryWave      = "waveform"
 )
 
 type entry struct {
@@ -106,6 +112,9 @@ type Arrival struct {
 	// Workspace, when set, is not client input but a workspace reread
 	// (after the first load) the server performed after Step events.
 	Workspace *WorkspaceRead
+	// Wave, when set, is not client input but what the waveform viewer
+	// did after Step events.
+	Wave *WaveEvent
 }
 
 // WorkspaceRead is one reread of the project files by the live
@@ -156,6 +165,13 @@ func (a Arrival) Line() []byte {
 		step = &a.Step
 	}
 	switch {
+	case a.Wave != nil:
+		e := entry{Kind: entryWave, Step: &a.Step, Name: "input",
+			Data: a.Wave.Data, Reason: a.Wave.Err}
+		if a.Wave.Dialed {
+			e.Name = "dialed"
+		}
+		return marshalEntry(e)
 	case a.Workspace != nil:
 		e := entry{Kind: entryWorkspace, Step: &a.Step,
 			Files: []entryFileData{}}
@@ -241,6 +257,7 @@ func cleanRel(p string, up bool) bool {
 type input struct {
 	body   []byte // nil: the end of the input (unless reject is set)
 	reject *Rejected
+	wave   *WaveEvent
 	step   uint64
 	timed  bool // queue after exactly step events
 }
@@ -282,6 +299,14 @@ func parseLines(lines []json.RawMessage) ([]input, project, error) {
 			}
 			in.body = e.Raw
 		case entryEnd:
+		case entryWave:
+			if !in.timed || e.Name != "dialed" && e.Name != "input" {
+				return nil, p, fmt.Errorf("message %d: a waveform "+
+					"entry needs a step and the name dialed or input",
+					i+1)
+			}
+			in.wave = &WaveEvent{Dialed: e.Name == "dialed",
+				Data: e.Data, Err: e.Reason}
 		case entryRejected:
 			var id jsonrpc2.ID
 			if id.UnmarshalJSON(e.ID) != nil || id.IsNull() {

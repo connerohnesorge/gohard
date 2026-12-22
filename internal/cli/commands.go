@@ -83,7 +83,10 @@ var commands = []Command{
 			defineFlag,
 			envFlag,
 			checkFormatFlag,
+			genericFlag,
 			realEnvFlag,
+			replayFlags[0], replayFlags[1], replayFlags[2],
+			replayFlags[3],
 			{
 				Name: "repro", Kind: String, Value: "FILE",
 				Usage: "rerun the simulation recorded in a " +
@@ -145,6 +148,77 @@ var commands = []Command{
 		Name: "help", Args: "[COMMAND]",
 		Summary: "show help for gohard or one command",
 		// Run is set in init: runHelp reads this table.
+	},
+	{
+		Name: "impl", Args: "[PATH...]",
+		Summary: "build a bitstream with the open FPGA tools " +
+			"(Yosys, nextpnr) and record the result",
+		Flags: []Flag{
+			{
+				Name: "allow-unconstrained", Kind: Bool,
+				Usage: "let nextpnr choose the pins of ports without " +
+					"a constraint (iCE40, ECP5)",
+			},
+			{
+				Name: "chip", Kind: String, Value: "NAME",
+				Usage: "Gowin chip when the part number does not " +
+					"tell, such as GW1N-9C",
+			},
+			{
+				Name: "constraints", Kind: Strings, Value: "FILE",
+				Usage: "a .pcf, .lpf or .cst pin file, or an .sdc " +
+					"timing file, in place of the target's",
+			},
+			defineFlag,
+			formatFlag,
+			{
+				Name: "freq", Kind: String, Value: "MHZ",
+				Usage: "target frequency of clocks without a " +
+					"constraint",
+			},
+			{
+				Name: "frontend", Kind: String, Value: "NAME",
+				Default: "ghdl",
+				Enum:    []string{"ghdl", "ghdl-plugin"},
+				Usage: "read VHDL with ghdl, or with the GHDL " +
+					"plugin of Yosys (ghdl-plugin)",
+			},
+			{
+				Name: "generic", Kind: Strings, Value: "NAME=VALUE",
+				Usage: "set a generic of the top-level entity",
+			},
+			{
+				Name: "netlist", Kind: String, Value: "FILE",
+				Usage: "build a netlist instead of the VHDL: RTLIL " +
+					"(.il), or mapped Yosys JSON (.json)",
+			},
+			{
+				Name: "part", Kind: String, Value: "NAME",
+				Usage: "the device, such as ice40-up5k-sg48 " +
+					"(default: the target's)",
+			},
+			{
+				Name: "seed", Kind: Int, Value: "N", Default: "1",
+				Usage: "place and route seed",
+			},
+			strictFlag,
+			{
+				Name: "target", Kind: String, Value: "NAME",
+				Usage: "a target of gohard.yaml (default: the only " +
+					"one), or with --part just the folder of the " +
+					"results below .gohard/impl",
+			},
+			{
+				Name: "timeout", Kind: String, Value: "DURATION",
+				Default: "30m",
+				Usage:   "stop a tool that runs longer than this",
+			},
+			{
+				Name: "top", Kind: String, Value: "NAME",
+				Usage: "the top-level entity (default: the target's, " +
+					"or the only one)",
+			},
+		},
 	},
 	{
 		Name: "import", Args: "FILE [CORE...]",
@@ -222,21 +296,11 @@ var commands = []Command{
 		},
 	},
 	{
-		Name: "trace", Args: "export TRACE",
-		Summary: "export a simulation trace to VCD, FST or GHW",
-		Subs:    []string{"export"},
-		Flags: []Flag{
-			{
-				Name: "format", Kind: String, Value: "vcd|fst|ghw",
-				Usage: "export format (required)",
-			},
-			{
-				Name: "out", Short: "o", Kind: String,
-				Value: "FILE",
-				Usage: "write the export to FILE (a temp file, " +
-					"then rename) instead of standard output",
-			},
-		},
+		Name: "trace", Args: "export TRACE | diff A B",
+		Summary: "export a simulation trace to VCD, FST or GHW, or " +
+			"compare two traces",
+		Subs:  []string{"export", "diff"},
+		Flags: traceFlags,
 	},
 	{
 		Name: "version", Summary: "print the version, commit, IEEE " +

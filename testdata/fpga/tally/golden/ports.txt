@@ -1,0 +1,8 @@
+sources ce732e561f9d3847d2861cf9a2c4eb827f5e6d0f8884cd78a2af9fb907df524e
+tools ghdl 6.1.0, yosys 0.72+post (git sha1 v0.72)
+clk input 1
+hit input 3
+parity output 1
+ready output 1
+rst input 1
+total output 6

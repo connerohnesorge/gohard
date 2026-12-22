@@ -77,7 +77,7 @@ const (
 	sizeSig     = 240
 	sizeProc    = 104
 	sizeItem    = 32
-	sizeForce   = 256
+	sizeForce   = 264
 	sizeForceOp = 96
 	sizeDiag    = 112
 	sizeTrace   = 104
@@ -256,6 +256,8 @@ func (k *Kernel) appendQueues(e *enc) {
 		e.v(f.oforce)
 		e.v(f.init)
 		e.u(f.at)
+		e.i(int64(f.over))
+		e.t(f.deposit)
 	}
 	e.list(k.post)
 	e.list(k.multi)

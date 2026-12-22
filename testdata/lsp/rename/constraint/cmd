@@ -1,0 +1,1 @@
+gohard lsp rename --at pins/ulx3s.lpf:4:16 lamp

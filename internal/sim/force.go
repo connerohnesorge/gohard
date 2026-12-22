@@ -94,7 +94,7 @@ func (c *Ctx) Forced(s SigID) bool {
 // process is named as its cause.
 func (k *Kernel) ForceTraced(ti, elem int, v trace.Value) error {
 	if len(k.traceSigs) == 0 {
-		k.declareAll() // a Clone of a kernel that had not started
+		_, k.traceSigs = k.m.traceDesign() // a Clone of a kernel that had not started
 	}
 	if ti < 0 || ti >= len(k.traceSigs) || k.current >= 0 {
 		return errors.New("no such signal")

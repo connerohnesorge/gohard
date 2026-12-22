@@ -1,0 +1,6 @@
+differs (gold); the first difference:
+30 ns (edge 1): tb.q
+  a: 01 from tb.count since 10 ns delta 1
+  b: 0X from tb.count since 10 ns delta 1
+a is a.trace
+b is b.trace

@@ -25,6 +25,7 @@ compared project tree.
 | `want.stderr` | yes | The exact expected stderr bytes (may be empty). |
 | `in/` | no | A project tree copied into a fresh temp directory, which becomes the run's current directory. Without it the run starts in an empty temp directory. |
 | `stdin` | no | Bytes fed to standard input. |
+| `surfer.txt` | no | A recorded session with Surfer (#76): `> ` lines are what gohard must send, `< ` lines what Surfer answers, `< EOF` is where it closes the connection. `"$WORK/PATH"` is a file of the project. Without this file every connection is refused, whatever runs on the machine. |
 | `setup` | no | World changes `in/` cannot express, one directive per line (`#` starts a comment); see below. |
 | `want/` | no | If present, the whole temp directory after the run must equal this tree (every file, byte for byte). Use it for commands that write files, such as `gohard fmt`. Git does not keep empty directories, so `want/` needs at least one file. |
 
@@ -42,6 +43,7 @@ compared project tree.
 | `libs-host OS DIR` | `gohard libs detect` and the "library not found" quick fix search a host of OS (`linux`, `darwin` or `windows`) whose file-system root is the folder DIR: host path `/opt/Xilinx` is read at `DIR/opt/Xilinx` and `C:\Xilinx` at `DIR/C/Xilinx` (`libs.WithHost`, #1). Output shows host paths, so the case gives the same bytes on every OS. |
 | `rand STATE` | Replaces the Env's random source with `env.SplitMix64{State: STATE}`, so `--seed random` picks the same seed every run. |
 | `viewers [NAME...]` | Replaces the Env's Executor with a simulated one whose `PATH` holds exactly the named programs (none when no name is given), for Open waveform (#36). |
+| `fpga-tools FILE` | Replaces the Env's Executor with the replay of FILE, a recording of `tools/oracle` below `testdata/fpga` (#84); a command line that was not recorded fails. `viewers` with no name gives a machine without the tools. |
 | `requires interpreter` | Skips the case while no sequential interpreter is registered (`simrun.DefaultCode` is nil); the case's want files are created with `-update` once it is. |
 | `stdout broken` | Standard output fails every write, like a closed pipe (`env.ErrBrokenPipe`): the run keeps its exit code. |
 | `stdout full` | Standard output fails every write, like a full disk: the run logs `cli/output-failed` and exits 2. |

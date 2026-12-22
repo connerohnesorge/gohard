@@ -117,6 +117,19 @@ func Verify(fsys env.FS, root string, h Header, version string) (
 			c.Changed = append(c.Changed, f.Path)
 		}
 	}
+	if r := h.Replay; r != nil {
+		files := []File{r.Trace}
+		if r.Map != nil {
+			files = append(files, *r.Map)
+		}
+		for _, f := range files {
+			data, err := ReadInput(fsys, filepath.Join(root,
+				filepath.FromSlash(f.Path)))
+			if err != nil || Hash(data) != f.SHA256 {
+				c.Changed = append(c.Changed, f.Path)
+			}
+		}
+	}
 	for _, f := range h.Listings {
 		sum, err := env.ProjectListing(fsys, root, f.Path)
 		if err != nil || sum != f.SHA256 {
@@ -156,6 +169,19 @@ var (
 // Verify can hash: it counts as changed (exit 2).
 func unusable(err error) bool {
 	return errors.Is(err, ErrNotRegular) || errors.Is(err, ErrTooLarge)
+}
+
+// ReadInput reads the file name if it is a regular one, of any size: a
+// trace may be larger than a source.
+func ReadInput(fsys env.FS, name string) ([]byte, error) {
+	fi, err := fsys.Stat(name)
+	if err != nil {
+		return nil, err
+	}
+	if !fi.Mode().IsRegular() {
+		return nil, ErrNotRegular
+	}
+	return fsys.ReadFile(name)
 }
 
 // readRegular reads name only if it is a regular file of at most
