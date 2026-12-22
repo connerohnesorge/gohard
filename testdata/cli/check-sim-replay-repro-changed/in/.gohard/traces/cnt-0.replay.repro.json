@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "version": "0.0.0-dev",
+  "commit": "unknown",
+  "ieee": "1076-2019 16a012320947d378611cc7457f64ed76cb52bac4",
+  "go": "unknown",
+  "standard": "2008",
+  "testbench": "cnt",
+  "seed": 0,
+  "defines": {},
+  "budgets": {
+    "time": "1 ms",
+    "delta": 10000,
+    "step": 50000000
+  },
+  "models": {},
+  "config": null,
+  "sources": [
+    {
+      "path": "cnt.vhd",
+      "sha256": "fe2f96900b7c9bbe5859f24c8910557e954e385780a5b98e8b9278d1d000e044"
+    }
+  ],
+  "env": {
+    "epoch": "2000-01-01T00:00:00Z",
+    "vars": {},
+    "real": false
+  },
+  "replay": {
+    "trace": {
+      "path": "cex.trace",
+      "sha256": "21ef6115eab4665f00133b8750f50a6fba4b777a098b3e84b81283e3521d7680"
+    },
+    "map": null,
+    "gaps": "fail",
+    "setup": "",
+    "generics": []
+  }
+}
