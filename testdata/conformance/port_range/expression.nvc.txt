@@ -1,0 +1,17 @@
+# NVC output of testdata/conformance/port_range/expression.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a expression.vhd -e expression_tb -r
+# source sha256: 6bbc183c28bb05ebd6c3e108a01400171f56d38c66e743cc0f1963ae651b4f6e
+# exit: 1
+** Note: 0ms+0: p = 0
+   Process :expression_tb:dut:show at expression.vhd:12
+** Note: 0ms+1: p = 1
+   Process :expression_tb:dut:show at expression.vhd:12
+** Note: 0ms+2: p = 3
+   Process :expression_tb:dut:show at expression.vhd:12
+** Fatal: 1ns+1: value 8 outside of INTEGER range 0 to 7 for port P
+    > expression.vhd:24
+    |
+ 24 |   dut : entity work.leaf port map (p => n / 2 + 1);
+    |                                    ^^^^^^^^^^^^^^
