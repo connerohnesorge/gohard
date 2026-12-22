@@ -1,0 +1,12 @@
+# GHDL output of testdata/conformance/port_range/conversion_out.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 conversion_out.vhd -r conversion_out_tb
+# source sha256: 4925a8930bd47c700be3a3e8d5ea93e59ecc7f041a6d65f74eb55ac06964c7ef
+# exit: 1
+conversion_out.vhd:34:5:@0ms:(report note): n = 0
+conversion_out.vhd:34:5:@0ms:(report note): n = 5
+conversion_out.vhd:30:45:error: value out of range
+  dut : entity work.counter port map (narrow(p) => n);
+                                            ^
+ghdl:error: simulation failed

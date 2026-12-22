@@ -1,0 +1,36 @@
+# GHDL output of testdata/conformance/port_range/incompatible.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 incompatible.vhd -r incompatible_tb
+# source sha256: 7f4afbe6e4caf980594504cf8d9706b51077c4eb5a08923c4de69d8f66b53cc3
+# exit: 1
+incompatible.vhd:84:45:error: bounds or direction of actual don't match with port "i"
+  scalars : entity work.sink port map (i => i, e => e, r => r, t => t);
+                                            ^
+incompatible.vhd:84:53:error: bounds or direction of actual don't match with port "e"
+  scalars : entity work.sink port map (i => i, e => e, r => r, t => t);
+                                                    ^
+incompatible.vhd:84:61:error: bounds or direction of actual don't match with port "r"
+  scalars : entity work.sink port map (i => i, e => e, r => r, t => t);
+                                                            ^
+incompatible.vhd:84:69:error: bounds or direction of actual don't match with port "t"
+  scalars : entity work.sink port map (i => i, e => e, r => r, t => t);
+                                                                    ^
+incompatible.vhd:85:45:error: bounds or direction of actual don't match with port "i"
+  element : entity work.sink port map (i => p.a);
+                                            ^
+incompatible.vhd:86:45:error: bounds or direction of actual don't match with port "i"
+  indexed : entity work.sink port map (i => v(1));
+                                            ^
+incompatible.vhd:87:57:error: bounds or direction of actual don't match with port "p"
+  member  : entity work.sink port map (p.a => i, p.b => i);
+                                                        ^
+incompatible.vhd:88:45:error: bounds or direction of actual don't match with port "i"
+  convert : entity work.sink port map (i => twice(i));
+                                            ^
+incompatible.vhd:90:47:error: bounds or direction of actual don't match with port "o"
+  modes   : entity work.source port map (o => s, io => io, b => b);
+                                              ^
+incompatible.vhd:90:56:error: bounds or direction of actual don't match with port "io"
+  modes   : entity work.source port map (o => s, io => io, b => b);
+                                                       ^

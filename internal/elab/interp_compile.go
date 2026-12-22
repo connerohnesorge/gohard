@@ -12,6 +12,7 @@ import (
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
+	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/sim"
 	"github.com/connerohnesorge/gohard/v2/internal/token"
@@ -92,8 +93,9 @@ type program struct {
 	sensitive bool
 	sens      []sim.Target
 	// actual makes the program one assignment to the port port.
-	actual *sema.Expr
-	port   sim.Target
+	actual   *sema.Expr
+	port     sim.Target
+	portType *eval.Type
 	// implicit are the implicit signals ('stable, 'quiet, 'delayed,
 	// 'transaction) of the attribute names in the process.
 	implicit map[*sema.Expr]sim.SigID // lookup only
@@ -487,8 +489,7 @@ func (w *world) program(p *Proc) (*program, error) {
 	switch {
 	case p.Actual != nil:
 		prog.actual = p.Actual
-		prog.port = sim.Target{Sig: p.Port,
-			N: leaves(pc.d.Model.Signals[p.Port].Init)}
+		prog.port, prog.portType = p.Target, p.Type
 		prog.body = []*node{{s: &sema.SeqStmt{Kind: sema.SeqVarAssign,
 			Node: p.Actual.Node, Value: p.Actual}}}
 		prog.sens = pc.reads(p, prog.body, nil)

@@ -1,0 +1,12 @@
+# GHDL output of testdata/conformance/port_range/compatible.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 compatible.vhd -r compatible_tb
+# source sha256: 54d45f1f0b4ca6da20aea3d49307530b5a64d9167d27e926cdf5619fe24bc0ef
+# exit: 0
+compatible.vhd:43:5:@0ms:(report note): i = 0, d = 9, x = 0
+compatible.vhd:43:5:@0ms:(report note): i = 0, d = 9, x = 15
+compatible.vhd:43:5:@0ms:(report note): i = 6, d = 9, x = 15
+compatible.vhd:43:5:@0ms:(report note): i = 6, d = 9, x = 8
+compatible.vhd:43:5:@0ms:(report note): i = 6, d = 9, x = 14
+compatible.vhd:68:5:@3ns:(report note): o = 5, both = 12, b = 6

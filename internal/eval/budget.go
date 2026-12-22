@@ -152,10 +152,12 @@ func errf(c Code, msg string) error { return &Error{Code: c, Msg: msg} }
 // RangeError is the error for v outside the subtype t.
 func RangeError(v Value, t *Type) error {
 	return errf(ErrCodeRange, "value "+v.Image()+" is out of range "+
-		rangeText(t))
+		t.RangeText())
 }
 
-func rangeText(t *Type) string {
+// RangeText returns the range of the scalar subtype t as messages show
+// it: "0 to 7", "a to c", "0.0 to 1.0".
+func (t *Type) RangeText() string {
 	switch t.Kind {
 	case KindFloating:
 		return realImage(t.Real.Left) + " " + t.Real.Dir.String() + " " +
@@ -252,4 +254,31 @@ func Check(v Value, t *Type) (Value, error) {
 		v.T = t
 	}
 	return v, nil
+}
+
+// Contains reports whether every value of the scalar subelements of u
+// belongs to the subtype of the same subelement of t: a subtype with a
+// null range has no values. It is true of types that do not match.
+func (t *Type) Contains(u *Type) bool {
+	if t == u || t == nil || u == nil || t.Kind != u.Kind {
+		return true
+	}
+	switch t.Kind {
+	case KindInteger, KindEnum, KindPhysical:
+		return u.Range.Null() || t.Range.Contains(u.Range.Low()) &&
+			t.Range.Contains(u.Range.High())
+	case KindFloating:
+		return u.Real.Low() > u.Real.High() ||
+			t.Real.Contains(u.Real.Low()) &&
+				t.Real.Contains(u.Real.High())
+	case KindArray:
+		return t.Elem.Contains(u.Elem)
+	case KindRecord:
+		for i := range min(len(t.Fields), len(u.Fields)) {
+			if !t.Fields[i].Type.Contains(u.Fields[i].Type) {
+				return false
+			}
+		}
+	}
+	return true
 }

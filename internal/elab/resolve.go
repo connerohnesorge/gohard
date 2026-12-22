@@ -26,6 +26,8 @@ type FuncResolver struct {
 	// (#59). rt is then the result subtype, STD_ULOGIC.
 	native bool
 	rt     *eval.Type
+	// out is the result subtype, nil when it is not known.
+	out *eval.Type
 }
 
 // Memoizable implements sim.Memoizable: a resolution function is pure
@@ -116,6 +118,7 @@ func (d *Design) resolver(fn *sema.Decl) (sim.Resolver, error) {
 	}
 	ev.SetNativeBodies(d.native)
 	fr := &FuncResolver{Fn: fn, ev: ev.WithMemo(), arr: arr}
+	fr.out, _ = ev.Layout(fn.Type)
 	if d.native && nativeResolved(fn) {
 		if fr.rt, err = ev.Layout(fn.Type); err != nil {
 			return nil, err

@@ -1,0 +1,19 @@
+# GHDL output of testdata/conformance/port_range/conversion_array.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 conversion_array.vhd -r conversion_array_tb
+# source sha256: c2ce7dc11f9c76bd08979ebd23d6a2d8ed1ba214322e2abb121ce3265eba9ece
+# exit: 2
+
+******************** GHDL Bug occurred ***************************
+Please report this bug on https://github.com/ghdl/ghdl/issues
+GHDL release: 6.1.0 (tarball) [Dunoon edition]
+Compiled with GNAT Version: 16.2.0
+Target: x86_64-unknown-linux-gnu
+$WORK/
+Command line:
+/home/user/fpga/env/bin/ghdl -c --std=08 conversion_array.vhd -r conversion_array_tb
+Exception ADA.ASSERTIONS.ASSERTION_ERROR raised
+Exception information:
+raised ADA.ASSERTIONS.ASSERTION_ERROR : synth-vhdl_expr.adb:1551
+******************************************************************
