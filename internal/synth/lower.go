@@ -67,8 +67,8 @@ type claim struct {
 
 // fatal reports whether err ends the lowering of the module.
 func (m *lowering) fatal(err error) bool {
-	return eval.CodeOf(err) == eval.ErrCodeBudget ||
-		errors.Is(err, errCells)
+	var l *limitError
+	return eval.CodeOf(err) == eval.ErrCodeBudget || errors.As(err, &l)
 }
 
 // report records the error of a statement: a memory that is none makes
@@ -247,6 +247,8 @@ func (m *lowering) process(ep *elab.Proc, by int) {
 	at := site{ep.File, ep.Stmt.Node}
 	m.g.Scope, m.g.Hint = path, path
 	defer func() { m.g.Scope, m.g.Hint = "", "" }()
+	// Logic between the statements comes from the process.
+	defer p.enterStmt(ep.Stmt.Node)()
 	ss := ep.Stmt.Seq
 	if ep.Stmt.Kind == sema.StmtProcess {
 		if idle(ss) {

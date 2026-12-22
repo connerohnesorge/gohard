@@ -272,25 +272,20 @@ func opaqueDep(u *Unit, standIns map[*Unit]*Unit,
 }
 
 // boundEntities returns, per unit, the entities its component
-// instantiations bind to by default (LRM 7.3.3: the entity named like
-// the component in the unit's working library), sorted by Index. A
+// instantiations bind to by default (defaultEntity), sorted by Index. A
 // component bound explicitly names its entity, which is a Dep already.
 func (s *session) boundEntities() map[*Unit][]*Unit {
 	out := map[*Unit][]*Unit{}
 	for _, u := range s.units {
-		l, ok := s.libs[u.Library]
-		if !ok {
-			continue
-		}
 		var es []*Unit
 		var walk func([]*Stmt)
 		walk = func(ss []*Stmt) {
 			for _, st := range ss {
 				if st.Kind == StmtInstance && st.Component != nil {
-					e, ok := l.Unit(st.Component.Name)
-					if ok && e != u && e.Kind == UnitEntity &&
-						!slices.Contains(es, e) {
-						es = append(es, e)
+					if e := defaultEntity(st, s.std, s.libs); e != nil &&
+						e.Unit != nil && e.Unit != u &&
+						!slices.Contains(es, e.Unit) {
+						es = append(es, e.Unit)
 					}
 				}
 				walk(st.Body)

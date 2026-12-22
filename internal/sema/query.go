@@ -1,5 +1,7 @@
 package sema
 
+import "github.com/connerohnesorge/gohard/v2/internal/token"
+
 // Queries over a Result for the language server (internal/resolve):
 // the region at an offset and the names visible there.
 
@@ -64,6 +66,53 @@ func (r *Result) LookupAt(path string, off int, k Key) []*Decl {
 	}
 	f, _ := r.File(path)
 	return lookup(reg, f, off, k, r.Standard, r.libs).Decls
+}
+
+// DefaultEntity returns the entity the component instantiation s binds to
+// by default, or nil (LRM 7.3.3).
+func (r *Result) DefaultEntity(s *Stmt) *Decl {
+	return defaultEntity(s, r.Standard, r.libs)
+}
+
+// defaultEntity looks for the entity with the simple name of s's
+// component: one that a use clause makes visible, but for the component;
+// else one in the library with the component's declaration; else, as
+// other tools do, one in the library of the instantiating unit.
+func defaultEntity(s *Stmt, std token.Standard,
+	libs map[Key]*Library,
+) *Decl {
+	if s.Label == nil || s.Label.Unit == nil || s.Component == nil {
+		return nil
+	}
+	u, c := s.Label.Unit, s.Component
+	if u.Region != nil && u.File != nil {
+		off := s.Node.Span().Start
+		var es []*Decl
+		for _, d := range potential(innermost(u.Region, u.File, off),
+			u.File, off, c.Name, std, libs) {
+			if d.Kind == DeclEntity {
+				es = append(es, d)
+			}
+		}
+		if len(es) == 1 {
+			return es[0]
+		}
+	}
+	names := []Key{u.Library}
+	if c.Unit != nil && c.Unit.Library != u.Library {
+		names = []Key{c.Unit.Library, u.Library}
+	}
+	for _, n := range names {
+		l, ok := libs[n]
+		if !ok {
+			continue
+		}
+		e, ok := l.Unit(c.Name)
+		if ok && e.Kind == UnitEntity && e.Decl != nil {
+			return e.Decl
+		}
+	}
+	return nil
 }
 
 // AllUnits returns the bundled and project units in canonical order.

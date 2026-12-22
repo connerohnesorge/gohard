@@ -281,7 +281,8 @@ func aliasesObject(decls []*Decl) bool {
 	for _, d := range decls {
 		if d.Kind.IsObject() || d.Kind == DeclElement ||
 			d.Kind == DeclAlias && d.Value != nil ||
-			d.Denotes().Kind.IsObject() {
+			d.Denotes().Kind.IsObject() ||
+			d.Denotes().Kind == DeclAlias && d.Denotes().Value != nil {
 			return true
 		}
 	}

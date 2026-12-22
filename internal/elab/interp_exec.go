@@ -1179,20 +1179,63 @@ func (m *machine) assignAggregate(target *sema.Expr, v eval.Value,
 	if v.Kind() != eval.KindArray && v.Kind() != eval.KindRecord {
 		return errors.New("aggregate target of a scalar value")
 	}
-	if len(target.Assocs) != len(v.E) {
-		return eval.LengthError(int64(len(target.Assocs)),
-			int64(len(v.E)))
-	}
-	for i, a := range target.Assocs {
+	at := 0
+	for _, a := range target.Assocs {
 		if len(a.Choices) > 0 {
 			return sema.NewUnsupported("named associations in "+
 				"aggregate targets", nil)
 		}
-		if err := set(a.Value, v.E[i]); err != nil {
+		if at >= len(v.E) {
+			return eval.LengthError(int64(at+1), int64(len(v.E)))
+		}
+		x := v.E[at]
+		n, slice, err := m.sliceTarget(a.Value, v)
+		if err != nil {
+			return err
+		}
+		if at += n; at > len(v.E) {
+			return eval.LengthError(int64(at), int64(len(v.E)))
+		}
+		if slice {
+			x = eval.Value{T: v.T, E: v.E[at-n : at],
+				B: []eval.Range{{Left: 1, Right: int64(n)}}}
+			if x.T != nil && x.T.Bounds != nil {
+				x.T = x.T.BaseType()
+			}
+		}
+		if err := set(a.Value, x); err != nil {
 			return err
 		}
 	}
+	if at != len(v.E) {
+		return eval.LengthError(int64(at), int64(len(v.E)))
+	}
 	return nil
+}
+
+// sliceTarget returns how many elements of v the element e of an
+// aggregate target takes: one, or if slice is set those of an array of
+// v's own type (VHDL-2008, LRM 10.6.2.1).
+func (m *machine) sliceTarget(e *sema.Expr, v eval.Value,
+) (n int, slice bool, err error) {
+	if v.Kind() != eval.KindArray || len(v.E) == 0 ||
+		e.Kind == sema.ExprAggregate || e.Type.Unknown() ||
+		e.Type.Base().Class != sema.TypeArray {
+		return 1, false, nil
+	}
+	p, err := m.placeOf(e)
+	if err != nil {
+		return 0, false, err
+	}
+	x, err := m.placeValue(p)
+	if err != nil {
+		return 0, false, err
+	}
+	if v.E[0].Kind() == eval.KindArray && (x.T == nil || v.T == nil ||
+		x.T.BaseType() != v.T.BaseType()) {
+		return 1, false, nil
+	}
+	return len(x.E), true, nil
 }
 
 // evalFor evaluates the value e assigned to target. An aggregate with
