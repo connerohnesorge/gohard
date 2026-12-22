@@ -106,6 +106,9 @@ type flow struct {
 	dir      string // slash path below Root
 	tools    map[string]string
 	commands [][]string
+	// fullMHz has the rate of each clock net in the last full build, for
+	// an incremental run.
+	fullMHz map[string]float64
 }
 
 // stop is a failure that is already a diagnostic.
@@ -423,8 +426,9 @@ func (f *flow) place(netlist, pins string) Step {
 }
 
 // implement runs nextpnr, from the build before if there is a lock, and
-// once more without one if that fails: a change can leave no way to
-// place or to route the rest.
+// once more without one if that fails or makes the design slower: a
+// change can leave no way, or only a long one, to place and to route the
+// rest.
 func (f *flow) implement(ctx context.Context, s Step, lock []byte,
 	rec *Record,
 ) (env.Result, error) {
@@ -443,14 +447,24 @@ func (f *flow) implement(ctx context.Context, s Step, lock []byte,
 				return res, err
 			}
 			if msg == "" {
-				rec.Incremental.kept(append(slices.Clone(res.Stdout),
+				inc := *rec.Incremental
+				inc.kept(append(slices.Clone(res.Stdout),
 					res.Stderr...))
-				return res, nil
+				// A run that kept nothing was a full one.
+				if inc.Full == "" {
+					if msg, err = f.slower(); err != nil {
+						return res, err
+					}
+				}
+				if msg == "" {
+					*rec.Incremental = inc
+					return res, nil
+				}
 			}
 		} else if !ok {
 			return res, err
 		}
-		f.Log("incremental run failed, running in full: %s", msg)
+		f.Log("no incremental build, running in full: %s", msg)
 		rec.Incremental.Full = msg
 		f.commands = f.commands[:n]
 	}
@@ -647,6 +661,12 @@ func (f *flow) finish(rec *Record, netlist string) ([]diag.Diagnostic,
 	rec.Ports, rec.Cells = nl.ports(), nl.cells()
 	rec.Utilization = rep.utilization()
 	rec.Clocks = rep.clocks(loc)
+	if rec.Incremental != nil && rec.Incremental.Full == "" {
+		for i := range rec.Clocks {
+			c := &rec.Clocks[i]
+			c.FullMHz = f.fullMHz[c.Net]
+		}
+	}
 	rec.CriticalPaths = rep.paths(loc)
 	rec.Diagnostics = notes(f.Notes)
 	rec.Instances = nl.instances(rec.Top, f.Instances)

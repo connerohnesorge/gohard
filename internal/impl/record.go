@@ -124,6 +124,9 @@ type Clock struct {
 	AchievedMHz   float64 `json:"achieved_mhz"`
 	ConstraintMHz float64 `json:"constraint_mhz"`
 	Met           bool    `json:"met"`
+	// FullMHz is AchievedMHz of the last full build, for a build that
+	// kept cells of the one before.
+	FullMHz float64 `json:"full_mhz,omitempty"`
 }
 
 // Path is the critical path between two clock events, such as

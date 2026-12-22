@@ -2,6 +2,7 @@ package impl
 
 import (
 	"bytes"
+	"cmp"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -36,6 +37,13 @@ var lockRoute string
 // and the run is a full one: on tools/implbench's HX8K design, freeing
 // 40 % took half the CPU time of a full run but lost 6 to 14 % fmax.
 const MaxChanged = 0.3
+
+// MaxLoss is how much slower than the last full build a clock may be
+// after an incremental run; with more, a full one follows. New cells get
+// what the kept ones left free: a new lane of tools/implbench's HX8K
+// design is spread over the holes between 27 others, and new registers
+// end up eight rows from the carry chains they feed.
+const MaxLoss = 0.05
 
 // Incremental says how much of the build before a build kept.
 type Incremental struct {
@@ -91,6 +99,10 @@ func (f *flow) base() (data []byte, inc *Incremental, why string) {
 	placed, err := f.read(f.dir + "/placed.json")
 	if err != nil || hash(Normalize(placed)) != r.PlacedSHA256 {
 		return nil, nil, "placed.json is not that of the build before"
+	}
+	f.fullMHz = map[string]float64{}
+	for _, c := range r.Clocks {
+		f.fullMHz[c.Net] = cmp.Or(c.FullMHz, c.AchievedMHz)
 	}
 	data, err = lockData(placed, links[f.Part.Family])
 	if err != nil {
@@ -214,6 +226,26 @@ func (inc *Incremental) kept(out []byte) {
 	if inc.CellsKept == 0 {
 		inc.Full = "too much of the netlist changed"
 	}
+}
+
+// slower says which clock lost more than MaxLoss, "" if none did.
+func (f *flow) slower() (string, error) {
+	text, err := f.read(f.dir + "/report.json")
+	if err != nil {
+		return "", err
+	}
+	rep, err := parseReport(text)
+	if err != nil {
+		return "", nil // finish reports it
+	}
+	for _, net := range sortedKeys(rep.Fmax) {
+		now, was := rep.Fmax[net].Achieved, f.fullMHz[net]
+		if now < was*(1-MaxLoss) {
+			return fmt.Sprintf("%s would only reach %s MHz, after %s in "+
+				"the last full build", net, mhz(now), mhz(was)), nil
+		}
+	}
+	return "", nil
 }
 
 // lutPip is a pip through a LUT or to one of its inputs, as iCE40 and
