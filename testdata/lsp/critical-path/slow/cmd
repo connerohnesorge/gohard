@@ -1,0 +1,2 @@
+# The steps of the critical path of a build, and one without a source (#87).
+gohard lsp critical-path --at slow.vhd:1:1 up5k

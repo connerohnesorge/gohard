@@ -1,0 +1,2 @@
+# What the reports of Quartus say, above each entity and instance (#90).
+gohard lsp codelens --at slow.vhd:1:1

@@ -2,8 +2,10 @@ package libs
 
 import (
 	"cmp"
+	"io/fs"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -11,7 +13,7 @@ import (
 // Install is one vendor tool install, or one GHDL library index, that
 // the search found.
 type Install struct {
-	// Product is the tool id: vivado, quartus, diamond or ghdl.
+	// Product is the tool id of vendors.go, such as "vivado", or ghdl.
 	Product string
 	// Name is the tool as people call it ("Xilinx Vivado").
 	Name string
@@ -57,7 +59,7 @@ type Result struct {
 }
 
 // Detect searches h for vendor library sources (#1): the usual
-// Vivado, Quartus and Diamond install folders of h.OS, the folders
+// install folders of the vendor tools (products) on h.OS, the folders
 // named by the vendor variables and the vendor programs on PATH, and
 // GHDL library indexes (in GHDL's vendors folder and anywhere in the
 // project) followed back to their VHDL sources. root is the project
@@ -152,7 +154,9 @@ func (d *detector) product(p product) []Install {
 	for _, c := range cands {
 		ver := versionOf(c.dir)
 		if seen[c.dir] || seen["v:"+ver] ||
-			!d.h.isDir(path.Join(c.dir, p.marker)) {
+			!d.h.isDir(path.Join(c.dir, p.marker)) ||
+			p.id == "diamond" && d.radiant(c.dir) ||
+			p.id == "radiant" && !d.radiant(c.dir) {
 			continue
 		}
 		seen[c.dir], seen["v:"+ver] = true, true
@@ -168,6 +172,27 @@ func (d *detector) product(p product) []Install {
 			cmp.Compare(a.Dir, b.Dir))
 	})
 	return out
+}
+
+// radiant tells an install of Radiant from one of Diamond: both have
+// the same folders and are named by FOUNDRY. The program or the folder
+// of all of them is called radiant.
+func (d *detector) radiant(dir string) bool {
+	if slices.ContainsFunc(strings.Split(dir, "/"), func(p string) bool {
+		return strings.EqualFold(p, "radiant")
+	}) {
+		return true
+	}
+	bin := path.Join(dir, "bin")
+	for _, sys := range d.h.readDir(bin) {
+		for _, e := range d.h.readDir(path.Join(bin, sys.Name())) {
+			n, _, _ := strings.Cut(strings.ToLower(e.Name()), ".")
+			if n == "radiantc" || n == "radiant" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // glob expands layout (one "*" element) under base.
@@ -190,12 +215,20 @@ func (d *detector) glob(base, layout string) []string {
 	return out
 }
 
+// namedVersion is a version after a name: "Libero_SoC_v2024.2",
+// "Gowin_V1.9.11_x64".
+var namedVersion = regexp.MustCompile(`_[vV]([0-9].*)$`)
+
 // versionOf is the version of an install folder: its own name or its
-// parent's, whichever starts with a digit.
+// parent's, whichever starts with a digit or ends in a version.
 func versionOf(dir string) string {
 	for _, p := range []string{dir, path.Dir(dir)} {
-		if b := path.Base(p); b != "" && '0' <= b[0] && b[0] <= '9' {
+		b := path.Base(p)
+		if b != "" && '0' <= b[0] && b[0] <= '9' {
 			return b
+		}
+		if m := namedVersion.FindStringSubmatch(b); m != nil {
+			return m[1]
 		}
 	}
 	return path.Base(dir)
@@ -267,6 +300,11 @@ func (d *detector) library(name, folder string) Library {
 		l.Unreadable = "IEEE 1735 encrypted IP"
 	case c.tool != "":
 		l.Unreadable = "precompiled for " + c.tool
+	case slices.ContainsFunc(d.h.readDir(folder), func(e fs.DirEntry,
+	) bool {
+		return strings.EqualFold(path.Ext(e.Name()), ".v")
+	}):
+		l.Unreadable = "a folder with Verilog sources only"
 	default:
 		l.Unreadable = "a folder without VHDL source files"
 	}

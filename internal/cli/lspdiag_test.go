@@ -365,13 +365,20 @@ func TestLSPDiagnosticsFixturesEqualCheck(t *testing.T) {
 			rel := strings.Split(at, ":")[0]
 			sim := simenv.New(simenv.Options{Files: files, Dir: "/work"})
 			want := checkDiags(t, sim)[rel]
-			if len(want) == 0 {
-				t.Fatalf("check reports nothing for %s", rel)
-			}
 			s := newSession(t, sim, 1)
 			s.open(rel, files["/work/"+rel])
-			if !slices.Equal(want, s.pubs[rel]) {
-				t.Fatalf("check %v\nserver %v", want, s.pubs[rel])
+			// What an implementation record says is the server's own
+			// (#87); it never changes what check says.
+			built := func(d lspDiag) bool {
+				return strings.HasPrefix(d.Code, "impl/")
+			}
+			records := slices.ContainsFunc(s.pubs[rel], built)
+			got := slices.DeleteFunc(slices.Clone(s.pubs[rel]), built)
+			if len(want) == 0 && !records {
+				t.Fatalf("check reports nothing for %s", rel)
+			}
+			if !slices.Equal(want, got) {
+				t.Fatalf("check %v\nserver %v", want, got)
 			}
 		})
 	}

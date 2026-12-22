@@ -232,6 +232,21 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 10.012,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "required_ns": 83.333,
+      "slack_ns": 73.321,
+      "start": {
+        "cell": "mem.0.0_WADDR_2_SB_DFF_Q",
+        "net": "mem.0.0_WADDR_2[0]",
+        "signal": "",
+        "spans": []
+      },
+      "end": {
+        "cell": "mem.0.0_RDATA_1_SB_DFF_Q",
+        "net": "mem.0.0_RDATA[1]",
+        "signal": "",
+        "spans": []
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -248,6 +263,7 @@
             "x": 15,
             "y": 23
           },
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -275,6 +291,7 @@
             "y": 23
           },
           "net": "mem.0.0_WADDR_2[0]",
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -301,6 +318,7 @@
             "x": 16,
             "y": 23
           },
+          "signal": "we",
           "spans": [
             {
               "path": "rom.vhd",
@@ -328,6 +346,7 @@
             "y": 23
           },
           "net": "we_SB_DFF_D_Q_SB_LUT4_I1_O_SB_LUT4_O_I3[2]",
+          "signal": "we",
           "spans": [
             {
               "path": "rom.vhd",
@@ -354,6 +373,7 @@
             "x": 16,
             "y": 23
           },
+          "signal": "we",
           "spans": [
             {
               "path": "rom.vhd",
@@ -381,6 +401,7 @@
             "y": 23
           },
           "net": "we_SB_DFF_D_Q_SB_LUT4_I1_O[1]",
+          "signal": "we",
           "spans": [
             {
               "path": "rom.vhd",
@@ -407,6 +428,7 @@
             "x": 16,
             "y": 23
           },
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -424,6 +446,13 @@
       "from": "<async>",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 13.16,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "end": {
+        "cell": "mem.0.0_RDATA_1_SB_DFF_Q",
+        "net": "mem.0.0_RDATA[1]",
+        "signal": "",
+        "spans": []
+      },
       "hops": [
         {
           "type": "source",
@@ -440,6 +469,7 @@
             "x": 9,
             "y": 0
           },
+          "signal": "addr",
           "spans": [
             {
               "path": "rom.vhd",
@@ -467,6 +497,7 @@
             "y": 23
           },
           "net": "addr[1]$SB_IO_IN",
+          "signal": "addr",
           "spans": [
             {
               "path": "rom.vhd",
@@ -493,6 +524,7 @@
             "x": 16,
             "y": 23
           },
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -520,6 +552,7 @@
             "y": 23
           },
           "net": "mem.0.0_WADDR_SB_LUT4_I2_O[2]",
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -546,6 +579,7 @@
             "x": 16,
             "y": 23
           },
+          "signal": "we",
           "spans": [
             {
               "path": "rom.vhd",
@@ -573,6 +607,7 @@
             "y": 23
           },
           "net": "we_SB_DFF_D_Q_SB_LUT4_I1_O[3]",
+          "signal": "we",
           "spans": [
             {
               "path": "rom.vhd",
@@ -599,6 +634,7 @@
             "x": 16,
             "y": 23
           },
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -616,6 +652,12 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "<async>",
       "delay_ns": 11.196,
+      "start": {
+        "cell": "mem.0.0_RDATA_1_SB_DFF_Q",
+        "net": "mem.0.0_RDATA[1]",
+        "signal": "",
+        "spans": []
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -632,6 +674,7 @@
             "x": 16,
             "y": 23
           },
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -659,6 +702,7 @@
             "y": 22
           },
           "net": "mem.0.0_RDATA[1]",
+          "signal": "mem",
           "spans": [
             {
               "path": "rom.vhd",
@@ -685,6 +729,7 @@
             "x": 18,
             "y": 22
           },
+          "signal": "dout",
           "spans": [
             {
               "path": "rom.vhd",
@@ -712,6 +757,7 @@
             "y": 0
           },
           "net": "dout[0]$SB_IO_OUT",
+          "signal": "dout",
           "spans": [
             {
               "path": "rom.vhd",
@@ -724,6 +770,84 @@
           "approximate": true
         }
       ]
+    }
+  ],
+  "late_registers": [],
+  "instances": [
+    {
+      "path": "rom",
+      "entity": "work.rom",
+      "cells": [
+        {
+          "type": "SB_DFF",
+          "count": 14
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 27
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "signal": "addr",
+      "span": {
+        "path": "rom.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 9
+      },
+      "fanout": 4
+    },
+    {
+      "signal": "clk",
+      "span": {
+        "path": "rom.vhd",
+        "line": 9,
+        "column": 5,
+        "end_line": 9,
+        "end_column": 8
+      },
+      "fanout": 16
+    },
+    {
+      "signal": "din",
+      "span": {
+        "path": "rom.vhd",
+        "line": 12,
+        "column": 5,
+        "end_line": 12,
+        "end_column": 8
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "dout",
+      "span": {
+        "path": "rom.vhd",
+        "line": 13,
+        "column": 5,
+        "end_line": 13,
+        "end_column": 9
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "we",
+      "span": {
+        "path": "rom.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 7
+      },
+      "fanout": 1
     }
   ]
 }

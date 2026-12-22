@@ -23,7 +23,12 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
 	"github.com/connerohnesorge/gohard/v2/internal/impl"
 	"github.com/connerohnesorge/gohard/v2/internal/impl/replay"
+	"github.com/connerohnesorge/gohard/v2/internal/parts"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
+	"github.com/connerohnesorge/gohard/v2/internal/span"
+	"github.com/connerohnesorge/gohard/v2/internal/synth"
+	"github.com/connerohnesorge/gohard/v2/internal/techmap"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
 
@@ -48,6 +53,10 @@ type fpgaBuild struct {
 	Part        string `yaml:"part"`
 	Chip        string `yaml:"chip"`
 	Constraints string `yaml:"constraints"`
+	// Frontend is "" or "ghdl" for GHDL, "ghdl-plugin", or "gohard" for
+	// GoHard's own netlist: mapped by GoHard on iCE40, by Yosys on the
+	// other families.
+	Frontend string `yaml:"frontend"`
 }
 
 // fpgaRoot is the project folder in the simulated environment.
@@ -362,13 +371,54 @@ func fpgaOptions(x *ctx, d fpgaDesign, b fpgaBuild, e env.Env,
 	if err != nil {
 		return impl.Options{}, err
 	}
+	front, err := fpgaFrontend(b, part, res, des)
+	if err != nil {
+		return impl.Options{}, err
+	}
 	return impl.Options{Env: e, Root: root, Target: b.Name,
 		Gohard: "oracle", Part: part, Seed: 1, Top: des.Top,
-		Signals: des.Signals, Timeout: 10 * time.Minute,
-		Frontend: impl.VHDL{Files: des.Files, Standard: "2008",
-			Top: des.Top},
+		Signals: des.Signals, Instances: des.Instances,
+		Timeout:  10 * time.Minute,
+		Frontend: front,
 		Constraints: []impl.File{{Path: constraints, Data: pins,
 			Role: "constraints"}}}, nil
+}
+
+// fpgaFrontend makes the front end of the build b.
+func fpgaFrontend(b fpgaBuild, part parts.Part, res *sema.Result,
+	des impl.Design,
+) (impl.Frontend, error) {
+	if b.Frontend != "gohard" {
+		return impl.VHDL{Files: des.Files, Standard: "2008",
+			Top: des.Top, Plugin: b.Frontend == "ghdl-plugin"}, nil
+	}
+	d, ds := synth.Elaborate(res, synth.Options{
+		Top: "work." + strings.ToLower(des.Top)})
+	if d == nil {
+		return nil, fmt.Errorf("synthesis: %v", ds)
+	}
+	lines := map[string]*span.Index{}
+	for _, f := range des.Files {
+		lines[f.Path] = span.NewIndex(f.Data)
+	}
+	o := export.Options{Texts: func(f span.FileID) *span.Index {
+		return lines[d.FilePath(f)]
+	}}
+	if part.Family != parts.ICE40 {
+		text, err := export.RTLIL(d, o)
+		return impl.RTLIL{Text: text, Inputs: des.Files}, err
+	}
+	dev := techmap.UP5K
+	if part.Device == "hx1k" {
+		dev = techmap.HX1K
+	}
+	d, _, err := techmap.Map(d, techmap.Options{Device: dev})
+	if err != nil {
+		return nil, err
+	}
+	o.Mapped = true
+	text, err := export.JSON(d, o)
+	return impl.Mapped{JSON: text, Inputs: des.Files}, err
 }
 
 // analyzeFPGA is GoHard's analysis of the design, which must be clean.
@@ -458,21 +508,48 @@ func replayBuild(x *ctx, d fpgaDesign, b fpgaBuild, recording []byte) (
 	if err != nil {
 		return nil, err
 	}
-	e := simenv.New(simenv.Options{Dir: fpgaRoot}).Env()
+	sim := simenv.New(simenv.Options{Dir: fpgaRoot})
+	if b.Frontend == "ghdl-plugin" {
+		if err := placePlugin(sim.FS, rec); err != nil {
+			return nil, err
+		}
+	}
+	e := sim.Env()
 	e.Executor = rec.Executor(e.FS)
 	o, err := fpgaOptions(x, d, b, e, fpgaRoot, b.Constraints)
 	if err != nil {
 		return nil, err
 	}
 	r, ds := impl.Run(context.Background(), o)
-	if len(ds) > 0 {
-		return nil, errors.New(ds[0].Message)
+	for _, dd := range ds {
+		if dd.Code != diag.ImplTiming { // slow misses it on purpose
+			return nil, errors.New(dd.Message)
+		}
 	}
 	if r == nil {
 		return nil, errors.New("no record")
 	}
 	return e.FS.ReadFile(fpgaRoot + "/" + impl.Dir + "/" + b.Name + "/" +
 		impl.RecordFile)
+}
+
+// placePlugin puts the pinned GHDL plugin next to the recorded Yosys:
+// the flow takes its version from the link.
+func placePlugin(fsys *simenv.FS, rec replay.Recording) error {
+	for _, r := range rec.Runs {
+		if path.Base(r.Path) != "yosys" {
+			continue
+		}
+		dir := path.Join(path.Dir(path.Dir(r.Path)), "share", "yosys",
+			"plugins")
+		if err := fsys.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+		return fsys.Symlink("/nix/store/"+strings.Repeat("0", 32)+"-"+
+			impl.Pinned["ghdl-plugin"]+"/ghdl.so",
+			path.Join(dir, "ghdl.so"))
+	}
+	return errors.New("yosys did not run")
 }
 
 // yosysPorts reads the ports of the only module of a write_json file.

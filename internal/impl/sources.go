@@ -22,6 +22,15 @@ type Design struct {
 	// Signals are the signals and ports of the elaborated hierarchy
 	// under the names the netlist gives them.
 	Signals []Signal
+	// Instances are the design entities of the hierarchy, the top
+	// first.
+	Instances []Instance
+}
+
+// Instance is an instantiated design entity.
+type Instance struct {
+	// Path is its path from the top entity, Entity "library.name".
+	Path, Entity string
 }
 
 // Select finds the design below the top-level entity top ("name" or
@@ -57,13 +66,29 @@ func Select(r *sema.Result, top string) (Design, error) {
 	in := h.Tops[0]
 	d := Design{Top: in.Entity.Text, Files: files(r, in.Entity.Unit)}
 	signals(in, "", &d.Signals)
+	d.Instances = entities(in, nil)
 	return d, nil
+}
+
+func entities(in *hier.Instance, out []Instance) []Instance {
+	if in.Kind == hier.KindEntity && in.Entity != nil &&
+		in.Entity.Unit != nil {
+		out = append(out, Instance{Path: in.Path, Entity: string(
+			in.Entity.Unit.Library) + "." + string(in.Entity.Name)})
+	}
+	for _, c := range in.Children {
+		out = entities(c, out)
+	}
+	return out
 }
 
 func hasPorts(ent *sema.Decl) bool {
 	return ent.Region != nil && slices.ContainsFunc(ent.Region.Decls,
 		func(d *sema.Decl) bool { return d.Kind == sema.DeclPort })
 }
+
+// Files are the files the design unit top needs, as in Design.
+func Files(r *sema.Result, top *sema.Unit) []File { return files(r, top) }
 
 // files is the transitive closure of the files top depends on, each
 // file after the files it depends on. A component stands for the entity
@@ -183,6 +208,10 @@ func signals(in *hier.Instance, prefix string, out *[]Signal) {
 			regions = append(regions, in.Stmt.Region)
 		}
 	}
+	_, path, _ := strings.Cut(in.Path, ".")
+	if path != "" {
+		path += "."
+	}
 	for _, r := range regions {
 		if r == nil {
 			continue
@@ -195,6 +224,7 @@ func signals(in *hier.Instance, prefix string, out *[]Signal) {
 			line, col := d.File.Lines.LineCol(d.Span.Start)
 			eline, ecol := d.File.Lines.LineCol(d.Span.End)
 			*out = append(*out, Signal{Name: prefix + d.Text,
+				Path: path + d.Text, Port: d.Kind == sema.DeclPort,
 				Span: Span{Path: d.File.Path, Line: line, Column: col,
 					EndLine: eline, EndColumn: ecol}})
 		}

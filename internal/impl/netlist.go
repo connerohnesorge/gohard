@@ -30,6 +30,7 @@ type jsonPort struct {
 
 type jsonCell struct {
 	Type        string            `json:"type"`
+	Parameters  map[string]any    `json:"parameters"`
 	Attributes  map[string]any    `json:"attributes"`
 	Directions  map[string]string `json:"port_directions"`
 	Connections map[string][]bit  `json:"connections"`
@@ -206,7 +207,7 @@ func (n *netlist) clockName(net string) string {
 
 // packedSuffixes are what nextpnr adds to the name of a cell it packed
 // into a logic cell.
-var packedSuffixes = []string{"_DFFLC", "_LC", "$COMB",
+var packedSuffixes = []string{"_DFFLC", "_LC", "$CARRY", "$COMB",
 	"$CCU2_COMB0", "$CCU2_COMB1"}
 
 // cellSrc is the src attribute of a placed cell: its own, or that of
