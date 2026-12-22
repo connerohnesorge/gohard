@@ -70,3 +70,30 @@ func TestForcesHeader(t *testing.T) {
 		}
 	}
 }
+
+// TestForkOfReplay: the header of a fork of a replayed run has both, and
+// its files are named after both.
+func TestForkOfReplay(t *testing.T) {
+	h := repro.Header{Schema: repro.Schema, Standard: "2008",
+		Testbench: "tb", Seed: 3, Fork: 2, Forces: []repro.Force{
+			{Time: "30 ns", Signal: "tb.n", Value: "7"}},
+		Replay: &repro.Replay{Trace: repro.File{Path: "a.trace",
+			SHA256: strings.Repeat("0", 64)}, Generics: []string{}}}
+	h.Budgets.Time, h.Budgets.Delta, h.Budgets.Step = "1 ms", 1, 1
+	if got := h.FileName(); got !=
+		".gohard/traces/tb-3.replay.fork-2.repro.json" {
+		t.Errorf("the file is %s", got)
+	}
+	b, err := repro.Marshal(h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := repro.Unmarshal(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Fork != 2 || len(got.Forces) != 1 || got.Replay == nil ||
+		got.Replay.Trace != h.Replay.Trace {
+		t.Errorf("read back %+v", got)
+	}
+}

@@ -334,6 +334,12 @@ func TestDAPFork(t *testing.T) {
 		string(before) {
 		t.Error("the fork changed the run's trace")
 	}
+	const traces = ".gohard/traces/wait_forms_tb-0"
+	if out := traceDiff(t, bin, dir, 1, traces+".trace",
+		traces+".fork-1.trace"); !strings.Contains(out,
+		"the first difference:\n30 ns delta 1: wait_forms_tb.b\n  a: ") {
+		t.Errorf("trace diff of the run and its fork:\n%s", out)
+	}
 	i := 0
 	for ; i < min(len(base.Changes), len(fork.Changes)); i++ {
 		x, y := base.Changes[i], fork.Changes[i]
@@ -427,4 +433,85 @@ func TestDAPPostMortem(t *testing.T) {
 func realFS(t *testing.T) env.FS {
 	t.Helper()
 	return realenv.New(realenv.Options{}).FS
+}
+
+// traceDiff runs `gohard trace diff`, which must exit with code, and
+// returns its output.
+func traceDiff(t *testing.T, bin, dir string, code int, args ...string,
+) string {
+	t.Helper()
+	cmd := exec.Command(bin, append([]string{"trace", "diff"}, args...)...)
+	cmd.Dir = dir
+	out, _ := cmd.CombinedOutput()
+	if got := cmd.ProcessState.ExitCode(); got != code {
+		t.Fatalf("trace diff %v: exit %d, want %d\n%s", args, got, code,
+			out)
+	}
+	return string(out)
+}
+
+// TestDAPReplayedRun: a run whose signals a trace replays (#100) opens
+// by its repro file and by its trace, travels, and forks; the fork's
+// repro file, which has the replay and the forces, gives it again.
+func TestDAPReplayedRun(t *testing.T) {
+	bin := buildGohard(t)
+	dir := copyDesign(t, "wait_forms")
+	check := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command(bin, append([]string{"check", "--sim"},
+			args...)...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil &&
+			cmd.ProcessState.ExitCode() != 1 {
+			t.Fatalf("check %v: %v\n%s", args, err, out)
+		}
+	}
+	const traces = ".gohard/traces/"
+	check("--tb", "wait_forms_tb")
+	check("--tb", "wait_forms", "--replay", traces+"wait_forms_tb-0.trace")
+	const run = traces + "wait_forms-0.replay"
+	was, err := os.ReadFile(filepath.Join(dir, run+".trace"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	d, done := editors[0].open(t, bin, dir, map[string]any{
+		"repro": run + ".repro.json", "stopOnEntry": true})
+	d.stopped("entry")
+	d.repl("at 110 ns 0")
+	d.event("continued", nil)
+	st := d.at(d.stopped("goto"), "at 110 ns, delta 0")
+	d.move("stepBack", st, "step", "at ")
+	d.repl("at 110 ns 0")
+	d.event("continued", nil)
+	d.at(d.stopped("goto"), "at 110 ns, delta 0")
+	if got := d.repl("fork x = '0'"); !strings.Contains(got,
+		"wait_forms-0.replay.fork-1.trace") {
+		t.Fatalf("fork: %s", got)
+	}
+	done()
+
+	out := traceDiff(t, bin, dir, 1, run+".trace", run+".fork-1.trace")
+	if !strings.Contains(out, "110 ns delta 1: wait_forms.x\n") {
+		t.Errorf("the replayed run and its fork:\n%s", out)
+	}
+	fork := filepath.Join(dir, run+".fork-1.trace")
+	if err := os.Rename(fork, filepath.Join(dir, "first.trace")); err !=
+		nil {
+		t.Fatal(err)
+	}
+	check("--repro", run+".fork-1.repro.json")
+	traceDiff(t, bin, dir, 0, "--strict", "first.trace",
+		run+".fork-1.trace")
+	if now, err := os.ReadFile(filepath.Join(dir, run+".trace")); err !=
+		nil || string(now) != string(was) {
+		t.Errorf("the fork changed the replayed run's trace (%v)", err)
+	}
+
+	// The finished trace of the fork, and a step into its code.
+	d, done = editors[1].open(t, bin, dir, map[string]any{
+		"trace": run + ".fork-1.trace"})
+	st = d.at(d.stopped("goto"), "end of the trace, at 112 ns")
+	d.move("stepBack", st, "step", "statement")
+	done()
 }
