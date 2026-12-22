@@ -1,0 +1,333 @@
+command: ghdl --synth --std=08 top.vhd -e top
+version: GHDL 6.1.0 (tarball) [Dunoon edition]
+exit: 0
+--- stderr
+--- stdout
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+entity top is
+  port (
+    clk: in std_logic;
+    d: in std_logic_vector (7 downto 0);
+    sel: in std_logic_vector (1 downto 0);
+    q: out std_logic_vector (7 downto 0);
+    p: out std_logic_vector (2 downto 0);
+    busv: out std_logic_vector (3 downto 0);
+    padi: out std_logic
+  );
+end entity;
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity leaf_Brtl_4_9ac521e32f8e19473bc914e1af8ae423a6d8c122 is
+  port (
+    clk : in std_logic;
+    a : in std_logic_vector (3 downto 0);
+    b : in std_logic;
+    y : out std_logic_vector (3 downto 0);
+    par : out std_logic);
+end entity leaf_Brtl_4_9ac521e32f8e19473bc914e1af8ae423a6d8c122;
+
+architecture rtl of leaf_Brtl_4_9ac521e32f8e19473bc914e1af8ae423a6d8c122 is
+  signal r : std_logic_vector (3 downto 0);
+  signal n68 : std_logic;
+  signal n69 : std_logic_vector (3 downto 0);
+  signal n70 : std_logic_vector (3 downto 0) := "0000";
+begin
+  y <= r;
+  par <= n68;
+  -- top.vhd:15:10
+  r <= n70; -- (isignal)
+  -- top.vhd:28:10
+  n68 <= r(0) xor r(1) xor r(2) xor r(3);
+  -- top.vhd:19:5
+  n69 <= r when b = '0' else a;
+  -- top.vhd:19:5
+  process (clk)
+  begin
+    if rising_edge (clk) then
+      n70 <= n69;
+    end if;
+  end process;
+end rtl;
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity leaf_Brtl_4_4a1b1ab62a2eec0f594a4168892b434c9f963967 is
+  port (
+    clk : in std_logic;
+    a : in std_logic_vector (3 downto 0);
+    b : in std_logic;
+    y : out std_logic_vector (3 downto 0);
+    par : out std_logic);
+end entity leaf_Brtl_4_4a1b1ab62a2eec0f594a4168892b434c9f963967;
+
+architecture rtl of leaf_Brtl_4_4a1b1ab62a2eec0f594a4168892b434c9f963967 is
+  signal r : std_logic_vector (3 downto 0);
+  signal n78 : std_logic_vector (3 downto 0);
+  signal n81 : std_logic;
+  signal n82 : std_logic_vector (3 downto 0);
+  signal n83 : std_logic_vector (3 downto 0) := "0101";
+begin
+  y <= r;
+  par <= n81;
+  -- top.vhd:15:10
+  r <= n83; -- (isignal)
+  -- top.vhd:21:14
+  n78 <= not a;
+  -- top.vhd:28:10
+  n81 <= r(0) xor r(1) xor r(2) xor r(3);
+  -- top.vhd:19:5
+  n82 <= r when b = '0' else n78;
+  -- top.vhd:19:5
+  process (clk)
+  begin
+    if rising_edge (clk) then
+      n83 <= n82;
+    end if;
+  end process;
+end rtl;
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity leaf_Brtl_2_9ac521e32f8e19473bc914e1af8ae423a6d8c122 is
+  port (
+    clk : in std_logic;
+    a : in std_logic_vector (1 downto 0);
+    b : in std_logic;
+    y : out std_logic_vector (1 downto 0);
+    par : out std_logic);
+end entity leaf_Brtl_2_9ac521e32f8e19473bc914e1af8ae423a6d8c122;
+
+architecture rtl of leaf_Brtl_2_9ac521e32f8e19473bc914e1af8ae423a6d8c122 is
+  signal r : std_logic_vector (1 downto 0);
+  signal n93 : std_logic;
+  signal n94 : std_logic_vector (1 downto 0);
+  signal n95 : std_logic_vector (1 downto 0) := "00";
+begin
+  y <= r;
+  par <= n93;
+  -- top.vhd:15:10
+  r <= n95; -- (isignal)
+  -- top.vhd:28:10
+  n93 <= r(0) xor r(1);
+  -- top.vhd:19:5
+  n94 <= r when b = '0' else a;
+  -- top.vhd:19:5
+  process (clk)
+  begin
+    if rising_edge (clk) then
+      n95 <= n94;
+    end if;
+  end process;
+end rtl;
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity pad_Brtl is
+  port (
+    oe : in std_logic;
+    o : in std_logic;
+    p : inout std_logic;
+    i : out std_logic);
+end entity pad_Brtl;
+
+architecture rtl of pad_Brtl is
+  signal \n97.o\ : std_logic;
+  signal n100 : std_logic;
+begin
+  i <= p;
+  -- top.vhd:35:50
+  p <= n100; -- (inout - port)
+  -- top.vhd:39:10
+  n100 <= o when (oe = '1') else 'Z';
+end rtl;
+
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+architecture rtl of top is
+  signal wrap_clk: std_logic;
+  subtype typ_wrap_d is std_logic_vector (7 downto 0);
+  signal wrap_d: typ_wrap_d;
+  subtype typ_wrap_sel is std_logic_vector (1 downto 0);
+  signal wrap_sel: typ_wrap_sel;
+  subtype typ_wrap_q is std_logic_vector (7 downto 0);
+  signal wrap_q: typ_wrap_q;
+  subtype typ_wrap_p is std_logic_vector (2 downto 0);
+  signal wrap_p: typ_wrap_p;
+  subtype typ_wrap_busv is std_logic_vector (3 downto 0);
+  signal wrap_busv: typ_wrap_busv;
+  signal wrap_padi: std_logic;
+  signal shared_bus : std_logic_vector (3 downto 0);
+  signal line : std_logic;
+  signal mid : std_logic_vector (7 downto 0);
+  signal n4 : std_logic_vector (3 downto 0);
+  constant n5 : std_logic := '1';
+  signal hi_n6 : std_logic_vector (3 downto 0);
+  signal hi_n7 : std_logic;
+  signal \hi.y\ : std_logic_vector (3 downto 0);
+  signal \hi.par\ : std_logic;
+  signal \lo.y\ : std_logic_vector (3 downto 0);
+  signal \lo.par\ : std_logic;
+  signal n12 : std_logic_vector (2 downto 0);
+  signal n13 : std_logic;
+  signal n14 : std_logic_vector (3 downto 0);
+  signal n15 : std_logic;
+  signal n16 : std_logic;
+  signal n17 : std_logic;
+  signal n19 : std_logic;
+  signal n20 : std_logic;
+  signal n21 : std_logic;
+  signal n22 : std_logic;
+  signal \g[0]_small_u.y\ : std_logic_vector (1 downto 0);
+  signal \g[0]_small_u.par\ : std_logic;
+  signal n23 : std_logic_vector (1 downto 0);
+  signal n24 : std_logic;
+  signal n27 : std_logic;
+  signal n28 : std_logic_vector (3 downto 0);
+  signal n30 : std_logic;
+  signal n33 : std_logic_vector (3 downto 0);
+  signal n35 : std_logic;
+  signal n39 : std_logic;
+  signal n41 : std_logic;
+  signal n42 : std_logic;
+  signal n43 : std_logic_vector (3 downto 0);
+  signal n45 : std_logic;
+  signal n46 : std_logic;
+  signal n48 : std_logic;
+  signal n49 : std_logic;
+  signal n50 : std_logic;
+  signal n53 : std_logic_vector (3 downto 0);
+  signal n54 : std_logic_vector (3 downto 0);
+  signal n55 : std_logic_vector (3 downto 0);
+  signal n56 : std_logic;
+  signal n57 : std_logic_vector (7 downto 0);
+  signal n58 : std_logic_vector (2 downto 0);
+begin
+  wrap_clk <= clk;
+  wrap_d <= typ_wrap_d(d);
+  wrap_sel <= typ_wrap_sel(sel);
+  q <= std_logic_vector(wrap_q);
+  p <= std_logic_vector(wrap_p);
+  busv <= std_logic_vector(wrap_busv);
+  padi <= wrap_padi;
+  wrap_q <= mid;
+  wrap_p <= n58;
+  wrap_busv <= n43;
+  -- top.vhd:67:10
+  shared_bus <= n55; -- (signal)
+  -- top.vhd:68:10
+  line <= n56; -- (signal)
+  -- top.vhd:69:10
+  mid <= n57; -- (signal)
+  -- top.vhd:72:33
+  n4 <= wrap_d (7 downto 4);
+  -- top.vhd:72:52
+  hi_n6 <= \hi.y\; -- (signal)
+  -- top.vhd:73:14
+  hi_n7 <= \hi.par\; -- (signal)
+  -- top.vhd:71:3
+  hi : entity work.leaf_Brtl_4_9ac521e32f8e19473bc914e1af8ae423a6d8c122 port map (
+    clk => wrap_clk,
+    a => n4,
+    b => '1',
+    y => \hi.y\,
+    par => \hi.par\);
+  -- top.vhd:74:3
+  lo : entity work.leaf_Brtl_4_4a1b1ab62a2eec0f594a4168892b434c9f963967 port map (
+    clk => wrap_clk,
+    a (3 downto 1) => wrap_d (2 downto 0),
+    a (0) => wrap_sel (0),
+    b => n17,
+    y => \lo.y\,
+    par => open);
+  -- top.vhd:76:45
+  n12 <= wrap_d (2 downto 0);
+  -- top.vhd:76:70
+  n13 <= wrap_sel (0);
+  -- top.vhd:76:44
+  n14 <= n12 & n13;
+  -- top.vhd:77:15
+  n15 <= wrap_sel (1);
+  -- top.vhd:77:23
+  n16 <= wrap_d (7);
+  -- top.vhd:77:19
+  n17 <= n15 or n16;
+  -- top.vhd:77:36
+  n19 <= \lo.y\ (3);
+  -- top.vhd:77:52
+  n20 <= \lo.y\ (2);
+  -- top.vhd:77:68
+  n21 <= \lo.y\ (1);
+  -- top.vhd:78:15
+  n22 <= \lo.y\ (0);
+  -- top.vhd:85:7
+  \g[0]_small_u\ : entity work.leaf_Brtl_2_9ac521e32f8e19473bc914e1af8ae423a6d8c122 port map (
+    clk => wrap_clk,
+    a => n23,
+    b => n24,
+    y => open,
+    par => \g[0]_small_u.par\);
+  -- top.vhd:86:25
+  n23 <= wrap_d (1 downto 0);
+  -- top.vhd:86:42
+  n24 <= wrap_sel (0);
+  -- top.vhd:88:15
+  n27 <= wrap_d(0) xor wrap_d(1) xor wrap_d(2) xor wrap_d(3) xor wrap_d(4) xor wrap_d(5) xor wrap_d(6) xor wrap_d(7);
+  -- top.vhd:92:18
+  n28 <= wrap_d (3 downto 0);
+  -- top.vhd:92:40
+  n30 <= '1' when wrap_sel = "01" else '0';
+  -- top.vhd:93:18
+  n33 <= wrap_d (7 downto 4);
+  -- top.vhd:93:40
+  n35 <= '1' when wrap_sel = "10" else '0';
+  -- top.vhd:94:31
+  n39 <= '1' when wrap_sel = "01" else '0';
+  -- top.vhd:94:45
+  n41 <= '1' when wrap_sel = "10" else '0';
+  -- top.vhd:94:38
+  n42 <= n39 or n41;
+  -- top.vhd:94:22
+  n43 <= "0000" when n42 = '0' else shared_bus;
+  -- top.vhd:96:3
+  one : entity work.pad_Brtl port map (
+    oe => n45,
+    o => n46,
+    p => line,
+    i => wrap_padi);
+  -- top.vhd:96:38
+  n45 <= wrap_sel (0);
+  -- top.vhd:96:44
+  n46 <= wrap_d (0);
+  -- top.vhd:97:12
+  n48 <= wrap_d (1);
+  -- top.vhd:97:24
+  n49 <= wrap_sel (0);
+  -- top.vhd:97:28
+  n50 <= not n49;
+  -- top.vhd:93:31
+  n53 <= n33 when (n35 = '1') else "ZZZZ";
+  -- top.vhd:92:31
+  n54 <= n28 when (n30 = '1') else "ZZZZ";
+  -- top.vhd:93:3
+  n55 <= n54;
+  n55 <= n53;
+  -- top.vhd:97:16
+  n56 <= n48 when (n50 = '1') else 'Z';
+  -- top.vhd:69:10
+  n57 <= hi_n6 & n22 & n21 & n20 & n19;
+  -- top.vhd:53:5
+  n58 <= hi_n7 & n27 & \g[0]_small_u.par\;
+end rtl;

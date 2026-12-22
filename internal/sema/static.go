@@ -45,6 +45,8 @@ type Evaluator struct {
 	// dyn is the simulator's run-time context (dynamic.go); nil for
 	// static evaluation.
 	dyn Dynamic
+	// sym is dyn if it also evaluates symbolic values (synthesis).
+	sym eval.Symbolic
 	// memo enables the memoization of pure calls (memo.go).
 	memo bool
 	// std is the standard of the analysis: it picks the layout of
@@ -148,6 +150,15 @@ func (ev *Evaluator) Used() int64 { return ev.used }
 func (ev *Evaluator) Value(e *Expr) (eval.Value, error) {
 	b := eval.NewBudget(ev.steps)
 	v, err := ev.value(e, b)
+	ev.used = b.Used()
+	return v, err
+}
+
+// ValueAs evaluates e as Value does, for an object of subtype t (see
+// EvalAs).
+func (ev *Evaluator) ValueAs(e *Expr, t *eval.Type) (eval.Value, error) {
+	b := eval.NewBudget(ev.steps)
+	v, err := ev.EvalAs(e, t, b)
 	ev.used = b.Used()
 	return v, err
 }
@@ -274,7 +285,7 @@ func (ev *Evaluator) value(e *Expr, b *eval.Budget) (eval.Value, error) {
 	if err != nil {
 		return eval.Value{}, err
 	}
-	m := &eval.Machine{Env: ev, Budget: b}
+	m := ev.Machine(b)
 	v, err := m.Eval(x)
 	return v, ev.simErr(err) // interp.go
 }
@@ -876,7 +887,7 @@ func (ev *Evaluator) attr(e *Expr, b *eval.Budget) (eval.Expr, error) {
 			return nil, err
 		}
 		if argIsDim {
-			m := &eval.Machine{Env: ev, Budget: b}
+			m := ev.Machine(b)
 			dv, err := m.Eval(ax)
 			if err != nil {
 				return nil, err
@@ -994,7 +1005,7 @@ func (ev *Evaluator) rangeOf(rc *RangeCons, b *eval.Budget,
 	if err != nil {
 		return eval.Range{}, err
 	}
-	m := &eval.Machine{Env: ev, Budget: b}
+	m := ev.Machine(b)
 	return m.EvalRange(r)
 }
 
@@ -1067,6 +1078,11 @@ func (ev *Evaluator) aggregate(e *Expr, b *eval.Budget) (eval.Expr, error) {
 	if err != nil {
 		return nil, err
 	}
+	return ev.aggregateOf(e, t, b)
+}
+
+func (ev *Evaluator) aggregateOf(e *Expr, t *eval.Type, b *eval.Budget,
+) (eval.Expr, error) {
 	ag := &eval.Aggregate{T: t}
 	for _, as := range e.Assocs {
 		if as.Slice {

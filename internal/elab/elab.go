@@ -68,6 +68,14 @@ type Options struct {
 	// reference the natives are checked against. Values and traces
 	// are the same either way; step counts differ.
 	InterpretedBodies bool
+	// Constants, if set, computes the initial values that call impure
+	// functions, and the constants Design.Constant is asked for, with
+	// the interpreter in a world of these options. Nil leaves the
+	// former unsupported.
+	Constants *InterpOptions
+	// Generics replace the defaults of the top's generics. A bad one
+	// is cli/usage.
+	Generics []hier.Override
 }
 
 // Proc is one elaborated process: a process statement or a concurrent
@@ -83,6 +91,11 @@ type Proc struct {
 	// bound.
 	Ev   *sema.Evaluator
 	File *sema.File
+	// Actual, if set, makes the process the implicit one that drives
+	// the port Port of an instance with an expression that is not
+	// static (VHDL-2008, LRM 6.5.6.3). Stmt is the instance.
+	Actual *sema.Expr
+	Port   sim.SigID
 }
 
 // Design is an elaborated testbench.
@@ -107,6 +120,8 @@ type Design struct {
 	stopped      bool
 	// interp is the world Interpret's processes share.
 	interp *world
+	// consts is the world of Options.Constants.
+	consts *world
 	// varPorts binds each variable port (VHDL-2019 shared-variable
 	// ports of protected type) of an entity instance to the shared
 	// object it denotes; lookup only. ownPorts are the ports that are
@@ -168,19 +183,26 @@ func Elaborate(r *sema.Result, o Options) (*Design, []diag.Diagnostic) {
 		parent:   map[*hier.Instance]*hier.Instance{},
 		modeled:  map[*hier.Instance]bool{},
 		varPorts: map[sigKey]sharedKey{}, native: !o.InterpretedBodies}
+	if o.Constants != nil {
+		d.consts = newWorld(d, *o.Constants)
+	}
 	steps := b.Limit()
 	if steps <= 0 {
 		steps = eval.EditorSteps
 	}
 	h := hier.Build(r, hier.Options{Tops: []string{o.Top}, Steps: steps,
 		TotalSteps: steps, Natives: d.natives(o.Env),
-		Reporter: elabReporter{d: d}, NativeBodies: d.native})
+		Reporter: elabReporter{d: d}, NativeBodies: d.native,
+		Generics: o.Generics})
 	if d.charge(h.Steps, sim.SrcRef{}) {
 		return d, d.diags
 	}
 	if len(h.Tops) == 0 {
 		return nil, []diag.Diagnostic{diag.New(diag.SimUnknownTestbench,
 			o.Top, "none")}
+	}
+	for _, bad := range h.BadGenerics {
+		d.diags = append(d.diags, diag.New(diag.CLIUsage, bad))
 	}
 	for _, dg := range h.Diagnostics {
 		// gohard check finds it in the entities nothing instantiates.
@@ -229,10 +251,11 @@ func Elaborate(r *sema.Result, o Options) (*Design, []diag.Diagnostic) {
 }
 
 // unboundGeneric returns a generic constant of the top instance top
-// that has no default, nil if there is none.
+// that has neither a default nor an override, nil if there is none.
 func unboundGeneric(top *hier.Instance) *sema.Decl {
 	for _, g := range top.Generics {
-		if x := g.Decl; x.Kind == sema.DeclGeneric && x.Value == nil {
+		if x := g.Decl; x.Kind == sema.DeclGeneric && x.Value == nil &&
+			!g.Known {
 			return x
 		}
 	}
@@ -636,6 +659,9 @@ func (d *Design) layout(in *hier.Instance, x *sema.Decl,
 		v, err = vev.Value(x.Value)
 		if d.charge(vev.Used(), src) {
 			return nil, eval.Value{}, false
+		}
+		if _, no := sema.UnsupportedWhat(err); no && d.consts != nil {
+			v, err = d.initial(in, x)
 		}
 		if err == nil && d.infers(x, shape) {
 			// VHDL-2019 inferred constraints (LRM 6.4.2.1): the

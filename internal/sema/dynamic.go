@@ -32,12 +32,14 @@ type Dynamic interface {
 		ok bool, err error)
 }
 
-// WithDynamic returns a copy of ev that evaluates through dy. The copy
+// WithDynamic returns a copy of ev that evaluates through dy, which
+// may also be an eval.Symbolic. The copy
 // shares ev's bindings and caches; values that read dy are never
 // cached. It memoizes pure calls (memo.go).
 func (ev *Evaluator) WithDynamic(dy Dynamic) *Evaluator {
 	c := *ev
 	c.dyn = dy
+	c.sym, _ = dy.(eval.Symbolic)
 	c.fr = nil
 	c.memo = true
 	return &c
@@ -52,6 +54,24 @@ func (ev *Evaluator) Eval(e *Expr, b *eval.Budget) (eval.Value, error) {
 	return ev.value(e, b)
 }
 
+// EvalAs evaluates e for an object of subtype t, which gives an array
+// aggregate its index constraint (LRM 9.3.3.3). The type of such an
+// actual of a port map names generics of the instance, which the
+// evaluator of the port map does not know.
+func (ev *Evaluator) EvalAs(e *Expr, t *eval.Type, b *eval.Budget,
+) (eval.Value, error) {
+	if e.Kind != ExprAggregate || t == nil ||
+		t.Kind != eval.KindArray || !t.Constrained() {
+		return ev.Eval(e, b)
+	}
+	x, err := ev.aggregateOf(e, t, b)
+	if err != nil {
+		return eval.Value{}, err
+	}
+	v, err := ev.Machine(b).Eval(x)
+	return v, ev.simErr(err)
+}
+
 // Lower lowers e to evaluator IR charging b; the caller evaluates it
 // with Machine.
 func (ev *Evaluator) Lower(e *Expr, b *eval.Budget) (eval.Expr, error) {
@@ -60,7 +80,7 @@ func (ev *Evaluator) Lower(e *Expr, b *eval.Budget) (eval.Expr, error) {
 
 // Machine returns an evaluation machine over ev charging b.
 func (ev *Evaluator) Machine(b *eval.Budget) *eval.Machine {
-	return &eval.Machine{Env: ev, Budget: b}
+	return &eval.Machine{Env: ev, Budget: b, Sym: ev.sym}
 }
 
 // EvalRange evaluates the range constraint rc charging b.

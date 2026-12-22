@@ -1,0 +1,41 @@
+gohard-rtl 1
+file testdata/synth/static-while-ok/top.vhd cf70e53bfcd05f4072ece59652bca8021f110d8b82e4ce4971fb4b2dc2b53cc6
+type ieee.numeric_std.unresolved_unsigned array 8 7 downto 0 std_ulogic
+type std.standard.integer int 4 0 8
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:77-80
+net $add$ones$2_y 2 @1:814-825
+net $add$ones$3_y 3 @1:814-825
+net $add$ones$4_y 3 @1:814-825
+net $add$ones$5_y 3 @1:814-825
+net $add$ones$6_y 3 @1:814-825
+net $add$ones$7_y 4 @1:814-825
+net $add$ones_y 2 @1:814-825
+net $mux$ones$2_y 2 @1:790-800
+net $mux$ones$3_y 3 @1:790-800
+net $mux$ones$4_y 3 @1:790-800
+net $mux$ones$5_y 3 @1:790-800
+net $mux$ones$6_y 3 @1:790-800
+net $mux$ones$7_y 4 @1:790-800
+net $mux$ones_y 2 @1:790-800
+net n 4 type=std.standard.integer @1:131-132
+net x 8 type=ieee.numeric_std.unresolved_unsigned @1:97-98
+port in x
+port out n
+assign n $mux$ones$7_y
+cell add $add$ones a={1'0,x[0]} b=2'01 y=$add$ones_y scope=ones @1:814-825
+cell add $add$ones$2 a=$mux$ones_y b=2'01 y=$add$ones$2_y scope=ones @1:814-825
+cell add $add$ones$3 a={1'0,$mux$ones$2_y} b=3'001 y=$add$ones$3_y scope=ones @1:814-825
+cell add $add$ones$4 a=$mux$ones$3_y b=3'001 y=$add$ones$4_y scope=ones @1:814-825
+cell add $add$ones$5 a=$mux$ones$4_y b=3'001 y=$add$ones$5_y scope=ones @1:814-825
+cell add $add$ones$6 a=$mux$ones$5_y b=3'001 y=$add$ones$6_y scope=ones @1:814-825
+cell add $add$ones$7 a={1'0,$mux$ones$6_y} b=4'0001 y=$add$ones$7_y scope=ones @1:814-825
+cell mux $mux$ones a={1'0,x[0]} b=$add$ones_y s=x[1] y=$mux$ones_y scope=ones @1:790-800
+cell mux $mux$ones$2 a=$mux$ones_y b=$add$ones$2_y s=x[2] y=$mux$ones$2_y scope=ones @1:790-800
+cell mux $mux$ones$3 a={1'0,$mux$ones$2_y} b=$add$ones$3_y s=x[3] y=$mux$ones$3_y scope=ones @1:790-800
+cell mux $mux$ones$4 a=$mux$ones$3_y b=$add$ones$4_y s=x[4] y=$mux$ones$4_y scope=ones @1:790-800
+cell mux $mux$ones$5 a=$mux$ones$4_y b=$add$ones$5_y s=x[5] y=$mux$ones$5_y scope=ones @1:790-800
+cell mux $mux$ones$6 a=$mux$ones$5_y b=$add$ones$6_y s=x[6] y=$mux$ones$6_y scope=ones @1:790-800
+cell mux $mux$ones$7 a={1'0,$mux$ones$6_y} b=$add$ones$7_y s=x[7] y=$mux$ones$7_y scope=ones @1:790-800
+end

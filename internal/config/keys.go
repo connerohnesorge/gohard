@@ -456,6 +456,14 @@ var keys = []Key{
 		acc: bind(func(c *Config) *[]Var { return &c.Simulation.Env.Vars },
 			empty[Var], (*parser).vars),
 	},
+	listKey("synth.blackboxes", ItemUnit, "list of `lib.unit`",
+		"Entities that synthesis keeps as instances without "+
+			"contents. A component without an entity and an "+
+			"encrypted unit are such black boxes by themselves.",
+		func(c *Config) *[]string { return &c.Synth.BlackBoxes }),
+	intKey("synth.step_budget", 1, "20000000",
+		"Evaluation steps allowed per synthesized top.",
+		func(c *Config) *int64 { return &c.Synth.StepBudget }),
 }
 
 func (p *parser) timestamp(key string, n *yaml.Node) (time.Time, bool) {
@@ -553,6 +561,7 @@ var groupDocs = map[string]string{
 	"inlay_hints":    inlayHintsDoc,
 	"simulation":     "Elaboration and simulation (#35).",
 	"simulation.env": "The deterministic `std.env` environment (v1.1).",
+	"synth":          "Synthesis (`gohard synth`, `check --synth`; #75).",
 }
 
 // GroupDoc returns the description of a key group.

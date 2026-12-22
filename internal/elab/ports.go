@@ -2,6 +2,7 @@ package elab
 
 import (
 	"slices"
+	"strconv"
 
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
@@ -118,7 +119,7 @@ func (d *Design) ports(in *hier.Instance) {
 				// An expression actual (a constant, a function of
 				// constants): the port's initial value.
 				ev := parent.Evaluator()
-				v, err := ev.Value(actual)
+				v, err := ev.ValueAs(actual, t)
 				if d.charge(ev.Used(), sig.Src) {
 					return
 				}
@@ -126,6 +127,11 @@ func (d *Design) ports(in *hier.Instance) {
 					if v, err = eval.Check(v, t); err == nil {
 						sig.Init = v
 					}
+				}
+				if err != nil && dirOf(x.Mode) == trace.In {
+					d.resolution(&sig, x.Type)
+					d.drivePort(in, parent, d.add(in, x, sig), actual)
+					continue
 				}
 				if err != nil {
 					d.unsupported(sig.Src, "port actual "+
@@ -136,6 +142,23 @@ func (d *Design) ports(in *hier.Instance) {
 		}
 		d.add(in, x, sig)
 	}
+}
+
+// drivePort adds the process that assigns the expression actual of the
+// instance in's association to its port id (LRM 6.5.6.3).
+func (d *Design) drivePort(in, parent *hier.Instance, id sim.SigID,
+	actual *sema.Expr,
+) {
+	f := d.fileOf(parent)
+	s := d.Model.Signals[id]
+	p := sim.Process{Path: s.Path + ".actual",
+		Src: srcOf(f, actual.Node.Span()), Modeled: d.standIn(parent),
+		Drivers: []sim.Target{{Sig: id, N: leaves(s.Init)}}}
+	idx := len(d.Model.Processes)
+	d.Model.Processes = append(d.Model.Processes, p)
+	d.Procs = append(d.Procs, &Proc{Index: idx, Path: p.Path,
+		Inst: parent, Stmt: in.Stmt, Ev: parent.Evaluator(), File: f,
+		Actual: actual, Port: id})
 }
 
 // varPort binds the variable port x of entity instance in (VHDL-2019,
@@ -272,9 +295,17 @@ func (d *Design) partialPort(in, parent *hier.Instance, x *sema.Decl,
 			return
 		}
 		if err != nil {
-			d.unsupported(src, "port subelement actual that is not "+
-				"a signal name")
-			return
+			if dirOf(x.Mode) != trace.In || sub.T == nil {
+				d.unsupported(src, "port subelement actual that is "+
+					"not a signal name")
+				return
+			}
+			// An expression drives a signal of its own.
+			id := d.Model.AddSignal(sim.Signal{Path: in.Path + "." +
+				string(x.Name) + "$" + strconv.Itoa(first), Type: sub.T,
+				Init: sub, Dir: trace.In, Src: src})
+			d.drivePort(in, parent, id, a.Actual)
+			tgt = sim.Target{Sig: id, N: leaves(sub)}
 		}
 		if tgt.N != leaves(sub) {
 			d.runtime(src, in.Path, eval.LengthError(int64(leaves(sub)),

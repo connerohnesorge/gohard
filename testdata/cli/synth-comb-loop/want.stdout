@@ -1,0 +1,3 @@
+top.vhd:25:3: error[synth/comb-loop]: combinational loop through q, y
+  top.vhd:11:3: note: the loop goes through here
+summary: 1 error, 0 warnings, 0 hints, 1 file

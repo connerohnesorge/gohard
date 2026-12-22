@@ -1,0 +1,2 @@
+gohard: error[cli/usage]: --generic must be NAME=VALUE, not "step"; run 'gohard help' for usage
+summary: 1 error, 0 warnings, 0 hints, 2 files

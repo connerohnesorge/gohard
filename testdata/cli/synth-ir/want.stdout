@@ -1,0 +1,19 @@
+gohard-rtl 1
+file counter.vhd "4687f23295b208474f63f092063f0c4580d00a2c5a0b54fec32afd5428b6f807"
+type ieee.numeric_std.unresolved_unsigned array 4 3 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector array 4 3 downto 0 std_ulogic
+type std_ulogic logic 1
+top work.counter(rtl)#74d96073
+module work.counter(rtl)#74d96073 logic work counter rtl @1:77-84
+generic step 3
+generic width 4
+net $add$_p0_y 4 @1:400-414
+net c 4 type=ieee.numeric_std.unresolved_unsigned @1:282-283
+net clk 1 type=std_ulogic @1:152-155
+net q 4 type=ieee.std_logic_1164.std_ulogic_vector @1:177-178
+port in clk
+port out q
+assign q c
+cell add $add$_p0 a=c b=4'0011 y=$add$_p0_y scope=_p0 @1:400-414
+cell dff $dff$c clk=clk d=$add$_p0_y init=4'0000 from=declaration y=c scope=_p0 @1:400-401
+end
