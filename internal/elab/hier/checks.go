@@ -16,11 +16,19 @@ import (
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 
-// defaults binds every generic of a top to its default value.
+// defaults binds every generic of a top to its value in
+// Options.Generics, else to its default.
 func (b *builder) defaults(in *Instance) {
+	set := map[sema.Key]string{}
+	for _, o := range b.o.Generics {
+		set[sema.IdentKey(o.Name)] = o.Value
+	}
 	for _, g := range interfaceDecls(in.Entity.Region, true) {
 		gen := Generic{Decl: g}
-		if g.Kind == sema.DeclGeneric && g.Value != nil {
+		if text, ok := set[g.Name]; ok && g.Kind == sema.DeclGeneric {
+			delete(set, g.Name)
+			b.override(in, &gen, text)
+		} else if g.Kind == sema.DeclGeneric && g.Value != nil {
 			b.value(in, &gen, in.ev, in.ev, g.Value, g)
 		} else {
 			gen.Err = eval.NotStatic("generic " + g.Text)
@@ -29,6 +37,27 @@ func (b *builder) defaults(in *Instance) {
 			in.ev = in.ev.Bind(g, gen.Value)
 		}
 		in.Generics = append(in.Generics, gen)
+	}
+	for _, o := range b.o.Generics {
+		if _, unused := set[sema.IdentKey(o.Name)]; unused {
+			b.out.BadGenerics = append(b.out.BadGenerics,
+				in.Path+" has no generic constant "+o.Name)
+		}
+	}
+}
+
+// override gives gen the value of text.
+func (b *builder) override(in *Instance, gen *Generic, text string) {
+	t, err := in.ev.Layout(gen.Decl.Type)
+	if err == nil {
+		gen.Value, err = eval.Parse(text, t)
+	}
+	if err == nil {
+		gen.Value, err = eval.Check(gen.Value, t)
+	}
+	if gen.Err, gen.Known = err, err == nil; err != nil {
+		b.out.BadGenerics = append(b.out.BadGenerics,
+			"generic "+gen.Decl.Text+": "+err.Error())
 	}
 }
 

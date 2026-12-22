@@ -99,6 +99,23 @@ type Header struct {
 	// listings differ is repro/source-changed. The key is omitted when
 	// the design listed no directory.
 	Listings []File `json:"listings,omitempty"`
+	// Replay is what drove the inputs of Testbench (#100). The key is
+	// omitted for a run of a test bench.
+	Replay *Replay `json:"replay,omitempty"`
+}
+
+// Replay is the --replay of a run. Field order is the JSON key order.
+type Replay struct {
+	// Trace and Map are the replayed trace and its map file, nil without
+	// one. The hash of a trace in chunks covers those of its chunks.
+	Trace File  `json:"trace"`
+	Map   *File `json:"map"`
+	// Gaps is the gap policy and Setup the setup time, "" for the
+	// default.
+	Gaps  string `json:"gaps"`
+	Setup string `json:"setup"`
+	// Generics are the --generic NAME=VALUE arguments.
+	Generics []string `json:"generics"`
 }
 
 // Env is the recorded std.env environment. Field order is the JSON key
@@ -286,6 +303,11 @@ func canonical(h Header) Header {
 			return cmp.Compare(a.Path, b.Path)
 		})
 	}
+	if h.Replay != nil && h.Replay.Generics == nil {
+		r := *h.Replay
+		r.Generics = []string{}
+		h.Replay = &r
+	}
 	if h.Env != nil {
 		e := *h.Env
 		if e.Vars == nil {
@@ -347,6 +369,16 @@ func Validate(h Header) error {
 			if !config.IsVarName(name) {
 				return fmt.Errorf("env.hidden: %q is not a variable name",
 					name)
+			}
+		}
+	}
+	if r := h.Replay; r != nil {
+		if err := validFile(r.Trace); err != nil {
+			return fmt.Errorf("replay.trace: %w", err)
+		}
+		if r.Map != nil {
+			if err := validFile(*r.Map); err != nil {
+				return fmt.Errorf("replay.map: %w", err)
 			}
 		}
 	}
@@ -546,6 +578,16 @@ func FileName(tb string, seed uint64) string {
 		strconv.FormatUint(seed, 10) + ".repro.json"
 }
 
+// FileName is FileName of the run of h; a replay has a name of its own,
+// so that it does not overwrite the run it replays.
+func (h *Header) FileName() string {
+	n := FileName(h.Testbench, h.Seed)
+	if h.Replay != nil {
+		n = strings.TrimSuffix(n, ".repro.json") + ".replay.repro.json"
+	}
+	return n
+}
+
 func escape(s string) string {
 	var b strings.Builder
 	for i := range len(s) {
@@ -562,7 +604,7 @@ func escape(s string) string {
 	return b.String()
 }
 
-// Write stores h under root at FileName(h.Testbench, h.Seed), creating
+// Write stores h under root at h.FileName(), creating
 // the trace directory, through a temporary file and a rename so a
 // reader never sees half a file. It returns the name relative to root.
 func Write(fsys env.FS, root string, h Header) (string, error) {
@@ -570,7 +612,7 @@ func Write(fsys env.FS, root string, h Header) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	name := FileName(h.Testbench, h.Seed)
+	name := h.FileName()
 	file := filepath.Join(root, filepath.FromSlash(name))
 	if err := fsys.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return "", err

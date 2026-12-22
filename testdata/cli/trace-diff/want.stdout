@@ -1,0 +1,6 @@
+differs (exact); the first difference:
+10 ns delta 1: tb.q
+  a: 01 from tb.count
+  b: 0X from tb.count
+a is a.trace
+b is b.trace

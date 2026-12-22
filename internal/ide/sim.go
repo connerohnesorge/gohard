@@ -161,7 +161,8 @@ func (an *Analysis) simulate(tb string, seed uint64,
 	}
 	opts := simrun.Options{Result: an.Result, Sim: cfg.Simulation,
 		Testbench: name, Seed: seed, Env: w}
-	return simTask{opts: opts, base: all, sh: &simShared{}}
+	return simTask{opts: opts, base: all, uri: an.URI,
+		sh: &simShared{}}
 }
 
 // candidate matches name case-insensitively; a library prefix (work.tb)
@@ -188,6 +189,7 @@ func candidate(cands []string, name string) (string, bool) {
 type simTask struct {
 	opts simrun.Options
 	base []diag.Diagnostic
+	uri  func(path string) (string, bool)
 	sh   *simShared
 	pos  int // slices run before this one
 }
@@ -211,6 +213,7 @@ func (t simTask) Run(int) server.Slice[server.SimResult] {
 		sh.pos++
 	}
 	if sh.r.Done() {
+		t.sh = sh
 		return server.Slice[server.SimResult]{Done: true,
 			Value: t.result(sh.r.Outcome())}
 	}
@@ -220,7 +223,8 @@ func (t simTask) Run(int) server.Slice[server.SimResult] {
 			config.Time(sh.r.Now()).String()
 	}
 	return server.Slice[server.SimResult]{
-		Next:   simTask{opts: t.opts, base: t.base, sh: sh, pos: sh.pos},
+		Next: simTask{opts: t.opts, base: t.base, uri: t.uri, sh: sh,
+			pos: sh.pos},
 		Report: &server.Report{Message: msg, Percentage: -1}}
 }
 
@@ -247,6 +251,9 @@ func (t simTask) result(out simrun.Outcome) server.SimResult {
 			panic(err) // a recorded trace is valid
 		}
 		r.Trace = &f
+		if d := t.sh.r.Design(); d != nil {
+			r.Waves = waves(d, out.Trace, t.uri)
+		}
 	}
 	r.Report = server.NewSimReport(out.Testbench, &seed,
 		out.Status.String(), end, append(slices.Clone(t.base), ds...))

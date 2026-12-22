@@ -1,0 +1,2 @@
+gohard: error[cli/usage]: gohard lsp show-waveform: Surfer does not listen on 127.0.0.1:54321, and no surfer is on PATH to start; docs/editors.md has the setup (the waveform is in .gohard/traces/hier_generate_tb-0.fst); run 'gohard help' for usage
+summary: 1 error, 0 warnings, 0 hints, 0 files

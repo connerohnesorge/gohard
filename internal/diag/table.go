@@ -142,6 +142,8 @@ const (
 	SimModelPorts       Code = "sim/model-ports"
 	SimNeedsFormal      Code = "sim/needs-formal"
 	SimRace             Code = "sim/race"
+	SimReplayGap        Code = "sim/replay-gap"
+	SimReplayInvalid    Code = "sim/replay-invalid"
 	SimRuntimeError     Code = "sim/runtime-error"
 	SimStopStatus       Code = "sim/stop-status"
 	SimUnknownTestbench Code = "sim/unknown-testbench"
@@ -153,7 +155,9 @@ const (
 	ReproVersionMismatch Code = "repro/version-mismatch"
 
 	// trace: trace files and exports (#36).
+	TraceIncomparable  Code = "trace/incomparable"
 	TraceInvalid       Code = "trace/invalid"
+	TraceMapInvalid    Code = "trace/map-invalid"
 	TraceUnknownFormat Code = "trace/unknown-format"
 
 	// lsp: `gohard lsp` actions and replay (#26).
@@ -788,6 +792,19 @@ var table = []Info{
 			"differ between seed {seed_a} and seed {seed_b}",
 	},
 	{
+		Code: SimReplayGap, Severity: Error, Class: Tool,
+		Owner:   100,
+		Summary: "the replayed trace lacks a value the design needs",
+		Message: "{trace} has {problem} {signal} at {time}; choose " +
+			"what to drive with --replay-gap hold, x or keep",
+	},
+	{
+		Code: SimReplayInvalid, Severity: Error, Class: Tool,
+		Owner:   100,
+		Summary: "the trace cannot drive the design",
+		Message: "cannot replay {trace}: {reason}",
+	},
+	{
 		Code: SimRuntimeError, Severity: Error, Class: Design,
 		Owner:   35,
 		Summary: "a runtime check failed during simulation",
@@ -874,9 +891,21 @@ var table = []Info{
 			"under VHDL-1993",
 	},
 	{
+		Code: TraceIncomparable, Severity: Error, Class: Tool,
+		Owner:   76,
+		Summary: "two traces cannot be compared",
+		Message: "cannot compare {a} and {b}: {reason}",
+	},
+	{
 		Code: TraceInvalid, Severity: Error, Class: Tool, Owner: 36,
 		Summary: "a trace file cannot be read",
 		Message: "invalid trace {path}: {reason}",
+	},
+	{
+		Code: TraceMapInvalid, Severity: Error, Class: Tool,
+		Owner:   76,
+		Summary: "a name map file cannot be read",
+		Message: "invalid map file {path}: {reason}",
 	},
 	{
 		Code: TraceUnknownFormat, Severity: Error, Class: Tool,

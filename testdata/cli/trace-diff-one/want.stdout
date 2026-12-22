@@ -1,0 +1,2 @@
+gohard: error[cli/usage]: gohard trace diff takes two trace files; run 'gohard help' for usage
+summary: 1 error, 0 warnings, 0 hints, 0 files

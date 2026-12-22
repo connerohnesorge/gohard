@@ -357,7 +357,8 @@ func searched(args []string) string {
 
 func simRequested(inv *Invocation) bool {
 	for _, f := range []string{"sim", "tb", "seed", "repro", "env",
-		"real-env", "coverage"} {
+		"real-env", "coverage", "replay", "replay-gap", "replay-map",
+		"replay-setup", "generic"} {
 		if inv.IsSet(f) {
 			return true
 		}

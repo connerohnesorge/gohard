@@ -153,7 +153,13 @@ type Options struct {
 	// natively (sema.Evaluator.SetNativeBodies): elaboration for a
 	// simulation (#59).
 	NativeBodies bool
+	// Generics replace the defaults of the tops' generics.
+	Generics []Override
 }
+
+// Override gives the generic Name of a top the value the text Value
+// denotes (eval.Parse).
+type Override struct{ Name, Value string }
 
 // Result is the hierarchy and its diagnostics.
 type Result struct {
@@ -166,6 +172,8 @@ type Result struct {
 	Incomplete []string
 	// Steps counts the steps of the per-instance evaluations.
 	Steps int64
+	// BadGenerics says what is wrong with Options.Generics.
+	BadGenerics []string
 }
 
 // Build elaborates the hierarchy of r.
