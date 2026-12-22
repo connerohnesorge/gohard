@@ -167,7 +167,7 @@ func (a *analyzer) genericArrayClass(def cst.TypeDef, d *Decl) {
 	if def.Kind() == cst.KindAccessIncompleteTypeDef {
 		// type t is access d: t designates d (LRM 6.5.3), so p.all
 		// and DEALLOCATE (predef.go) apply to its objects.
-		si := cst.AccessIncompleteTypeDef{Node: def.Node}.Subtype()
+		si := cst.AccessIncompleteTypeDef(def).Subtype()
 		if !si.IsZero() {
 			d.Type.Designated = a.subtypeIndication(si)
 		}

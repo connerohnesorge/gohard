@@ -447,7 +447,7 @@ func check(t *testing.T, tr *trace.Trace, blockChanges int) *file {
 		switch h.kind {
 		case "var":
 			nv++
-			if f.lens[nv-1] != uint32(h.len) && !f.isReal[nv-1] {
+			if uint64(f.lens[nv-1]) != uint64(h.len) && !f.isReal[nv-1] {
 				t.Fatalf("var %s: hierarchy length %d, geometry %d",
 					h.name, h.len, f.lens[nv-1])
 			}

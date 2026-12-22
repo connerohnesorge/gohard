@@ -176,9 +176,10 @@ func (r *raiser) cell(c *Cell, attrs []rtl.Attr) error {
 			return err
 		}
 		k, s, n := compare[t], as && bs, max(a.Width(), b.Width())
-		if t == "$eqx" {
+		switch t {
+		case "$eqx":
 			k = rtl.Eq
-		} else if t == "$nex" {
+		case "$nex":
 			k = rtl.Ne
 		}
 		return add(rtl.Cell{

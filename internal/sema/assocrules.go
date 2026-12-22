@@ -56,7 +56,7 @@ func converted(x Association, f *Decl) bool {
 	if fn.IsZero() || fn.Kind() != cst.KindCallOrIndexName {
 		return false
 	}
-	p := cst.CallOrIndexName{Node: fn.Node}.Prefix()
+	p := cst.CallOrIndexName(fn).Prefix()
 	return p.Kind() != cst.KindSimpleName ||
 		TokenKey(p.FirstToken()) != f.Name
 }
@@ -313,7 +313,7 @@ func (a *analyzer) formalIndex(x Association, f *Decl) {
 	defer func() { a.quiet = saved }()
 	switch fn.Kind() {
 	case cst.KindCallOrIndexName:
-		c := cst.CallOrIndexName{Node: fn.Node}
+		c := cst.CallOrIndexName(fn)
 		n := 0
 		var arg cst.Node
 		for item := range c.Args().Items() {
@@ -329,7 +329,7 @@ func (a *analyzer) formalIndex(x Association, f *Decl) {
 				f.Text+" is outside its range")
 		}
 	case cst.KindSliceName:
-		rc := a.discreteRange(sliceRange(cst.SliceName{Node: fn.Node}), nil)
+		rc := a.discreteRange(sliceRange(cst.SliceName(fn)), nil)
 		l, r, down, ok := litRange(a.std, rc)
 		if !ok || x.Actual == nil {
 			return

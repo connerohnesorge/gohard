@@ -134,8 +134,7 @@ func (g *graph) isAnd(l lit) bool { return g.n[l>>1].kind == kAnd }
 
 // trivial returns a & b if that needs no node.
 func (g *graph) trivial(a, b lit) lit {
-	switch {
-	case a > b:
+	if a > b {
 		a, b = b, a
 	}
 	switch {

@@ -577,9 +577,7 @@ end architecture;
 `
 	var msgs []string
 	r := kSim(t, src, "tb", kOpts{gc: GCOptions{Every: 1}})
-	for _, d := range r.diags {
-		msgs = append(msgs, d)
-	}
+	msgs = append(msgs, r.diags...)
 	if len(msgs) != 1 || !strings.HasSuffix(msgs[0], "501") {
 		t.Fatalf("diags %v", msgs)
 	}

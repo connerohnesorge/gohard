@@ -83,8 +83,7 @@ func (p *driver) Resume(c *sim.Ctx) (sim.Wait, error) {
 	p.calls++
 	n := p.calls - 1 // 0: time 0; then one call every 5 ns
 	wait := sim.Wait{For: 5 * ns, HasFor: true}
-	switch {
-	case n%2 == 0: // 10i ns: drive w[i], clock low
+	if n%2 == 0 { // 10i ns: drive w[i], clock low
 		i := n / 2
 		if i > 0 {
 			// the falling edge after rising edge i-1

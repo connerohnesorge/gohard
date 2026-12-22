@@ -173,7 +173,7 @@ func (bc *blockConfig) blocks(lbl string) iter.Seq[cst.BlockConfiguration] {
 			if item.Kind() != cst.KindBlockConfiguration {
 				continue
 			}
-			n := cst.BlockConfiguration{Node: item.Node}
+			n := cst.BlockConfiguration(item)
 			if string(sema.TokenKey(n.Spec().Node.FirstToken())) == lbl &&
 				!yield(n) {
 				return
@@ -371,7 +371,7 @@ func (b *builder) componentBinding(s *sema.Stmt, sc scope,
 		var specs []cst.ComponentSpecification
 		for item := range bc.node.Items() {
 			if item.Kind() == cst.KindComponentConfiguration {
-				cc := cst.ComponentConfiguration{Node: item.Node}
+				cc := cst.ComponentConfiguration(item)
 				ccs = append(ccs, cc)
 				specs = append(specs, cc.Spec())
 			}

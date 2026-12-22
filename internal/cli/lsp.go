@@ -409,10 +409,10 @@ func applyEdits(fsys env.FS, result json.RawMessage) error {
 	}
 	created := map[string]bool{}
 	for _, c := range we.DocumentChanges {
-		switch {
-		case c.Kind == "create":
+		switch c.Kind {
+		case "create":
 			created[c.URI] = true
-		case c.Kind == "":
+		case "":
 			uri := c.TextDocument.URI
 			if err := applyFileEdits(fsys, uri, c.Edits,
 				created[uri]); err != nil {

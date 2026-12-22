@@ -159,7 +159,7 @@ func TestNoRaceAcrossSeeds(t *testing.T) {
 	r := newRNG(77)
 	for i := range 300 {
 		d := genDesign(r)
-		mk := func() *Model { return d.model() }
+		mk := d.model
 		ds, err := CheckRaces(mk(), []uint64{0, 1, 2, 3},
 			func(seed uint64) (RaceRun, error) {
 				return raceRun(t, mk, seed), nil

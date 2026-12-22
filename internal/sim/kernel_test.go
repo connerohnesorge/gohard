@@ -123,8 +123,7 @@ func TestProject(t *testing.T) {
 		var b []string
 		for _, x := range ts {
 			b = append(b, strings.TrimSpace(
-				strings.Join([]string{itoa(int64(x.at)), itoa(x.v.I)},
-					":")))
+				itoa(int64(x.at))+":"+itoa(x.v.I)))
 		}
 		return strings.Join(b, " ")
 	}

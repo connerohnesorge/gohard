@@ -290,12 +290,12 @@ func FuzzSAT(f *testing.F) {
 		s, r := form.solver()
 		var c []sat.Lit
 		for _, b := range data[:min(len(data), 400)] {
-			switch {
-			case b == 0xff:
+			switch b {
+			case 0xff:
 				s.AddClause(c...)
 				form.clauses = append(form.clauses, c)
 				c = nil
-			case b == 0xfe:
+			case 0xfe:
 				check(t, form, s, r, c)
 				c = nil
 			default:

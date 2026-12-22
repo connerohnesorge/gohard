@@ -287,8 +287,8 @@ func TestAlwaysFaults(t *testing.T) {
 	// A failed WriteFile leaves a strict prefix behind.
 	f.faults = Faults{}
 	b, err := f.ReadFile("f")
-	if err != nil || !bytes.HasPrefix([]byte("new content"), b) ||
-		len(b) == len("new content") {
+	if whole := []byte("new content"); err != nil ||
+		!bytes.HasPrefix(whole, b) || len(b) == len(whole) {
 		t.Fatalf("after failed write: %q, %v", b, err)
 	}
 }

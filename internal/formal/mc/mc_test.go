@@ -60,17 +60,17 @@ func TestEngines(t *testing.T) {
 			{BMC}, {KInduction}, {PDR}, nil,
 		} {
 			o := Options{Engines: es, Budget: 5_000_000, Depth: 300}
-			if es != nil && es[0] == KInduction {
+			if len(es) > 0 && es[0] == KInduction {
 				o.Budget = 200_000 // it may need every state on a path
 			}
 			r, err := Check(g, 0, o)
 			if err != nil {
 				t.Fatalf("seed %d %v: %v", seed, es, err)
 			}
-			if (es == nil || es[0] == PDR) && r.Verdict == Unknown {
+			if (len(es) == 0 || es[0] == PDR) && r.Verdict == Unknown {
 				t.Fatalf("seed %d %v: no verdict", seed, es)
 			}
-			if es != nil && es[0] == BMC && want > 0 &&
+			if len(es) > 0 && es[0] == BMC && want > 0 &&
 				r.Verdict != Reached {
 				t.Fatalf("seed %d: BMC misses a trace of %d", seed, want)
 			}

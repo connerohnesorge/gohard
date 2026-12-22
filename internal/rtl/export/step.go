@@ -317,7 +317,7 @@ func (s *stepSide) finish(id string) error {
 	}
 	slices.Sort(left)
 	if len(left) > 0 {
-		return fmt.Errorf("%d register bits are in no cut: %s ...",
+		return fmt.Errorf("%d register bits are in no cut, such as %s",
 			len(left), left[:min(len(left), 40)])
 	}
 	return nil

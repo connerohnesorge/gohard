@@ -77,11 +77,11 @@ func junction(k pKind, xs []*prop) *prop {
 	}
 	var args []*prop
 	for _, x := range xs {
-		switch {
-		case x.k == zero.k:
+		switch x.k {
+		case zero.k:
 			return zero
-		case x.k == unit.k:
-		case x.k == k:
+		case unit.k:
+		case k:
 			args = append(args, x.args...)
 		default:
 			args = append(args, x)

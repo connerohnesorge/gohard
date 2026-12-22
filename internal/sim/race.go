@@ -328,7 +328,7 @@ func consistent(cand [][2]int32, a RaceRun, more []RaceRun, c int,
 // inversions returns the pairs (p, q), p < q, of processes that ran in
 // both orders with p and q in a different relative order, sorted.
 func inversions(a, b []int32) [][2]int32 {
-	pos := func(o []int32, p int32) int { return slices.Index(o, p) }
+	pos := slices.Index[[]int32]
 	var out [][2]int32
 	for i, p := range a {
 		for _, q := range a[i+1:] {

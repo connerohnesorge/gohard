@@ -473,9 +473,10 @@ func (r *rtlilReader) wireLine() (err error) {
 			w.Signed = true
 		case "input", "output", "inout":
 			w.Dir = rtl.In
-			if t == "output" {
+			switch t {
+			case "output":
 				w.Dir = rtl.Out
-			} else if t == "inout" {
+			case "inout":
 				w.Dir = rtl.InOut
 			}
 			w.Port, err = r.number()

@@ -1,6 +1,7 @@
 package ide
 
 import (
+	"bytes"
 	"maps"
 	"path"
 	"slices"
@@ -261,9 +262,8 @@ func roundTrips(t *testing.T, label string, q project, rel, name string,
 
 	// Instantiate entity: `<name>;` becomes the instance again.
 	bare := slices.Concat(tb[:sp.Start], []byte(name+";"), tb[sp.End:])
-	if got := act(bare, sp.Start, "Instantiate entity work."+name); string(
+	if got := act(bare, sp.Start, "Instantiate entity work."+name); !bytes.Equal(
 		got,
-	) != string(
 		tb,
 	) {
 		t.Fatalf("%s: instantiate gave\n%s\nwant\n%s", label, got, tb)
@@ -277,9 +277,8 @@ func roundTrips(t *testing.T, label string, q project, rel, name string,
 	if len(items) > 1 {
 		cut := slices.Concat(tb[:items[0].Node.Span().End],
 			tb[items[len(items)-1].Node.Span().End:])
-		if got := act(cut, sp.Start, "Complete port map"); string(
+		if got := act(cut, sp.Start, "Complete port map"); !bytes.Equal(
 			got,
-		) != string(
 			tb,
 		) {
 			t.Fatalf("%s: complete gave\n%s\nwant\n%s", label, got, tb)
@@ -508,7 +507,7 @@ func TestInstantiateKeepsNextStatement(t *testing.T) {
 			i := strings.LastIndex(string(want), ");\n") + 2
 			want = slices.Concat(want[:i], []byte(" -- here"), want[i:])
 		}
-		if string(got) != string(want) {
+		if !bytes.Equal(got, want) {
 			t.Fatalf("%q then %q gave\n%s\nwant\n%s", c.name, c.next,
 				got, want)
 		}

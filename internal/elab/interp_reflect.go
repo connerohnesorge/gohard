@@ -683,8 +683,7 @@ func (m *machine) scalarMethod(x *sema.Decl, n *mnode, rt *eval.Type,
 		"high": 3}
 	if n.class == classFloating {
 		r := et.Real
-		switch name {
-		case "ascending":
+		if name == "ascending" {
 			return eval.Bool(r.Dir == eval.To), nil
 		}
 		b, ok := bounds[name]

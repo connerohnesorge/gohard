@@ -124,14 +124,26 @@ func (b *Builder) Binary(k Kind, x, y Sig, signed bool) Sig {
 	return b.op(Cell{Kind: k, A: x, B: y, Signed: signed}, w)
 }
 
-// Not, And, Or, Xor, Add, Sub and Eq are the common Unary and Binary.
-func (b *Builder) Not(a Sig) Sig    { return b.Unary(Not, a) }
+// Not is Unary(Not, a).
+func (b *Builder) Not(a Sig) Sig { return b.Unary(Not, a) }
+
+// And adds the bitwise and of x and y.
 func (b *Builder) And(x, y Sig) Sig { return b.Binary(And, x, y, false) }
-func (b *Builder) Or(x, y Sig) Sig  { return b.Binary(Or, x, y, false) }
+
+// Or adds the bitwise or of x and y.
+func (b *Builder) Or(x, y Sig) Sig { return b.Binary(Or, x, y, false) }
+
+// Xor adds the bitwise exclusive or of x and y.
 func (b *Builder) Xor(x, y Sig) Sig { return b.Binary(Xor, x, y, false) }
+
+// Add adds the unsigned sum of x and y.
 func (b *Builder) Add(x, y Sig) Sig { return b.Binary(Add, x, y, false) }
+
+// Sub adds the unsigned difference of x and y.
 func (b *Builder) Sub(x, y Sig) Sig { return b.Binary(Sub, x, y, false) }
-func (b *Builder) Eq(x, y Sig) Sig  { return b.Binary(Eq, x, y, false) }
+
+// Eq adds one bit, whether they are equal of x and y.
+func (b *Builder) Eq(x, y Sig) Sig { return b.Binary(Eq, x, y, false) }
 
 // MulTo adds a multiplication with a result of w bits.
 func (b *Builder) MulTo(w int, x, y Sig, signed bool) Sig {

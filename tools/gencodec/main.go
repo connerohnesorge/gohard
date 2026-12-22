@@ -169,9 +169,8 @@ func (g *gen) walk(t types.Type) error {
 		}
 		return g.walk(u.Elem())
 	case *types.Basic:
-		switch u.Info() & (types.IsInteger | types.IsFloat |
-			types.IsBoolean | types.IsString) {
-		case 0:
+		if u.Info()&(types.IsInteger|types.IsFloat|
+			types.IsBoolean|types.IsString) == 0 {
 			return fmt.Errorf("unsupported basic type %s", u)
 		}
 		if u.Kind() == types.Float32 || u.Kind() == types.Uintptr {

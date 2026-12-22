@@ -119,7 +119,7 @@ func (a *analyzer) literalLength(e *Expr, t *Type) {
 		return
 	}
 	cons := t.Constraints()
-	if cons == nil || cons[0] == nil || cons[0].Attr != nil {
+	if len(cons) == 0 || cons[0] == nil || cons[0].Attr != nil {
 		return
 	}
 	l, ok1 := literalInt(cons[0].Left)
@@ -534,10 +534,11 @@ func (a *analyzer) conversion(n cst.Node, t *Type,
 	for item := range args.Items() {
 		if count == 0 {
 			x = a.operand(item.Actual().Node, nil)
-			if a.typeMarkValue(x, item.Actual().Node) {
+			switch {
+			case a.typeMarkValue(x, item.Actual().Node):
 				x.Type = UnknownType
-			} else if a.contextOperand(x) { // typecheck.go
-			} else if x.pend != nil {
+			case a.contextOperand(x): // typecheck.go
+			case x.pend != nil:
 				if s, _ := fit(x, t); s > 0 {
 					a.settle(x, t)
 				} else {
@@ -672,13 +673,14 @@ func (a *analyzer) aggregate(n cst.Node, want *Type) *Expr {
 			for c := range choices.Items() {
 				ce, ft := a.recordChoice(c.Node, want)
 				assoc.Choices = append(assoc.Choices, ce)
-				if ce.Kind == ExprOthers {
+				switch {
+				case ce.Kind == ExprOthers:
 					assoc.Others = true
 					ft = a.recordOthers(c.Node, want, covered)
-				} else if ce.Decl != nil && ce.Decl.Pos < len(covered) {
+				case ce.Decl != nil && ce.Decl.Pos < len(covered):
 					a.recordElement(c.Node, b, ce.Decl.Pos, covered,
 						&wrong)
-				} else {
+				default:
 					wrong = true // an unknown element, reported
 				}
 				if vt == nil {

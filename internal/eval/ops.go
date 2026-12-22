@@ -34,7 +34,7 @@ const (
 	OpMatchGe
 	OpSll
 	OpSrl
-	OpSla
+	OpSla //nolint:staticcheck // VHDL's sla, not an SLA
 	OpSra
 	OpRol
 	OpRor

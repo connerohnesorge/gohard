@@ -1,6 +1,7 @@
 package psl
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
@@ -236,7 +237,7 @@ func TestPSLSimple(t *testing.T) {
 		text := trace.Encode(tr)
 		if seed == 0 {
 			first = text
-		} else if string(text) != string(first) {
+		} else if !bytes.Equal(text, first) {
 			t.Fatalf("seed %d: trace differs from seed 0", seed)
 		}
 	}

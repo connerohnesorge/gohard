@@ -1,6 +1,7 @@
 package elab
 
 import (
+	"bytes"
 	"reflect"
 	"slices"
 	"testing"
@@ -85,7 +86,7 @@ func TestCloneForgetsWorld(t *testing.T) {
 				t.Fatal("a cloned process holds the old one")
 			}
 		}
-		if string(c.AppendState(nil)) != string(k.AppendState(nil)) ||
+		if !bytes.Equal(c.AppendState(nil), k.AppendState(nil)) ||
 			c.CloneSize() != k.CloneSize() {
 			t.Fatal("the clone's state differs")
 		}

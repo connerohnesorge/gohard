@@ -743,14 +743,14 @@ func (l *Lexer) stringLit(i int) int {
 	q := l.src[i]
 	j := i + 1
 	for j < len(l.src) {
-		switch c := l.src[j]; {
-		case c == q:
+		switch c := l.src[j]; c {
+		case q:
 			if l.at(j+1) == q {
 				j += 2
 				continue
 			}
 			return j + 1
-		case c == '\n', c == '\r':
+		case '\n', '\r':
 			l.syntaxError(i, j, "unterminated string literal")
 			return j
 		}

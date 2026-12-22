@@ -552,8 +552,7 @@ func (x *memMapper) port(mem *rtl.Memory, i int) int {
 	r := mem.Reads[i]
 	b.Srcs = rtl.MergeSrcs(r.Srcs, b.Srcs)
 	name := b.Hint
-	var hold func(s rtl.Sig, en rtl.Sig, init rtl.Const) rtl.Sig
-	hold = func(s, en rtl.Sig, init rtl.Const) rtl.Sig {
+	hold := func(s, en rtl.Sig, init rtl.Const) rtl.Sig {
 		q := b.Net(name+"$hold", s.Width())
 		reg := rtl.Reg{Clock: r.Clock, ClockNeg: r.ClockNeg, D: s, En: en}
 		if init != "" {

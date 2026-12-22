@@ -199,7 +199,7 @@ func locallyStatic(e *Expr, depth int, std token.Standard,
 				return true, false
 			}
 			cons := t.Constraints()
-			if cons == nil || cons[0] == nil {
+			if len(cons) == 0 || cons[0] == nil {
 				return false, true
 			}
 			if cons[0].Attr != nil {

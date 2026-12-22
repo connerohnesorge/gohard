@@ -1,6 +1,7 @@
 package replay_test
 
 import (
+	"bytes"
 	"fmt"
 	"slices"
 	"strings"
@@ -423,7 +424,7 @@ func TestCut(t *testing.T) {
 func TestRepeat(t *testing.T) {
 	s := source(t, formal, "")
 	a, b := run(t, cnt, "cnt", s), run(t, cnt, "cnt", s)
-	if string(trace.Encode(a.Trace)) != string(trace.Encode(b.Trace)) {
+	if !bytes.Equal(trace.Encode(a.Trace), trace.Encode(b.Trace)) {
 		t.Error("two runs differ")
 	}
 	c := run(t, cnt, "cnt", source(t, strings.Replace(formal,

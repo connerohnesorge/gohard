@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -383,7 +384,7 @@ func stripped(srcs []workspace.Source) ([]workspace.Source, bool) {
 	changed := false
 	for i, s := range srcs {
 		t := synth.Strip(s.Text)
-		changed = changed || string(t) != string(s.Text)
+		changed = changed || !bytes.Equal(t, s.Text)
 		s.Text = t
 		out[i] = s
 	}

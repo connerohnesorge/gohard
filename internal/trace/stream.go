@@ -223,7 +223,7 @@ func (w *StreamWriter) cycle() error {
 		w.add(r)
 		if !r.event {
 			l := &w.last[r.sig]
-			own := append(l.val[:0], r.val...)
+			own := append(l.val[:0], r.val...) //nolint:gocritic // l owns it
 			l.set, l.raw = true, *r
 			l.val = own
 		}

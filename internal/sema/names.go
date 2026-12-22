@@ -860,7 +860,7 @@ func (a *analyzer) sliceDirection(rc *RangeCons, t *Type) {
 		return
 	}
 	cons := t.Constraints()
-	if cons == nil || cons[0] == nil {
+	if len(cons) == 0 || cons[0] == nil {
 		return
 	}
 	idx := cons[0]
@@ -1725,17 +1725,18 @@ func (a *analyzer) userAttribute(an cst.AttributeName, p named,
 		}
 	}
 	for _, d := range r.Decls {
-		if d.Denotes().Kind == DeclAttribute {
-			a.ref(dtok, d, RefRead)
-			a.unspecified(p, an.Node, d.Denotes())
-			v := &Expr{Kind: ExprAttr, Node: an.Node,
-				Attr: TokenKey(dtok), Prefix: p.expr, Decl: d,
-				Type: orUnknown(d.Denotes().Type)}
-			if argNode.IsZero() {
-				return named{expr: v}
-			}
-			return named{expr: a.attrIndex(an.Node, v, argNode)}
+		if d.Denotes().Kind != DeclAttribute {
+			continue
 		}
+		a.ref(dtok, d, RefRead)
+		a.unspecified(p, an.Node, d.Denotes())
+		v := &Expr{Kind: ExprAttr, Node: an.Node,
+			Attr: TokenKey(dtok), Prefix: p.expr, Decl: d,
+			Type: orUnknown(d.Denotes().Type)}
+		if argNode.IsZero() {
+			return named{expr: v}
+		}
+		return named{expr: a.attrIndex(an.Node, v, argNode)}
 	}
 	if !argNode.IsZero() {
 		a.expr(argNode, nil)

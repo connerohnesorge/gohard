@@ -325,7 +325,7 @@ func (s *session) blockConfigRules(u *Unit, bc cst.BlockConfiguration,
 	for item := range bc.Items() {
 		switch item.Kind() {
 		case cst.KindBlockConfiguration:
-			nb := cst.BlockConfiguration{Node: item.Node}
+			nb := cst.BlockConfiguration(item)
 			tok := nb.Spec().Node.FirstToken()
 			k := TokenKey(tok)
 			if k == "" {
@@ -350,7 +350,7 @@ func (s *session) blockConfigRules(u *Unit, bc cst.BlockConfiguration,
 					"statement of "+where+" (LRM 3.4.2)")
 			}
 		case cst.KindComponentConfiguration:
-			cc := cst.ComponentConfiguration{Node: item.Node}
+			cc := cst.ComponentConfiguration(item)
 			spec := cc.Spec()
 			want := lastIdent(spec.Component().Node)
 			s.fullyBound(u, cc, owner, insts)

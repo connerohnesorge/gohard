@@ -359,9 +359,10 @@ func (c *cover) arrive() {
 		if !c.on[i] {
 			continue
 		}
-		if n.kind == kCarry {
+		switch n.kind {
+		case kCarry:
 			c.arr[i] = c.carryArrival(n)
-		} else if n.kind == kAnd {
+		case kAnd:
 			c.arr[i] = c.cutArrival(&c.cuts[i][c.best[i]])
 		}
 	}

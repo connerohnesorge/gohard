@@ -1,6 +1,7 @@
 package rtl_test
 
 import (
+	"bytes"
 	"flag"
 	"os"
 	"path/filepath"
@@ -221,7 +222,7 @@ func TestExamples(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if string(got) != string(want) {
+			if !bytes.Equal(got, want) {
 				t.Fatalf("got:\n%s", got)
 			}
 			back, err := rtl.Decode(got)

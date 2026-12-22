@@ -152,7 +152,8 @@ func readFrame(r *bufio.Reader) (map[string]json.RawMessage, error) {
 		return nil, err
 	}
 	var m map[string]json.RawMessage
-	return m, json.Unmarshal(body, &m)
+	err := json.Unmarshal(body, &m)
+	return m, err
 }
 
 // debug logs every message on stderr (BENCH_DEBUG=1).

@@ -236,7 +236,9 @@ func (c *classes) refuteStep(repl []aig.Lit, left *int64) ([]bool,
 // with 63 variations of it that satisfy the constraints.
 func (c *classes) split(repl []aig.Lit, in []bool) {
 	vary := func(b bool) uint64 {
-		w := c.rnd.Uint64() & c.rnd.Uint64() & c.rnd.Uint64() &^ 1
+		w := c.rnd.Uint64()
+		w &= c.rnd.Uint64()
+		w &= c.rnd.Uint64() &^ 1
 		return word(b) ^ w
 	}
 	n := len(c.g.Latches)

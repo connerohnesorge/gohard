@@ -1,6 +1,7 @@
 package format
 
 import (
+	"bytes"
 	"errors"
 	"strings"
 	"testing"
@@ -439,7 +440,7 @@ func TestRangeFormatting(t *testing.T) {
 		}
 	}
 	all := Apply([]byte(src), Range(res, Default(), 0, len(src)))
-	if string(all) != string(full.Text) {
+	if !bytes.Equal(all, full.Text) {
 		t.Errorf("whole range:\n%s\nwant\n%s", all, full.Text)
 	}
 	// Formatting the second line only fixes that line.
@@ -476,8 +477,8 @@ func TestRangeEditsOnLargerFiles(t *testing.T) {
 		for k := 0; k+3 < len(starts); k += 3 {
 			s, e := starts[k], starts[k+3]
 			out := Apply(src, Range(res, Default(), s, e))
-			if string(out[:s]) != string(src[:s]) ||
-				string(out[len(out)-(len(src)-e):]) != string(src[e:]) {
+			if !bytes.Equal(out[:s], src[:s]) ||
+				!bytes.Equal(out[len(out)-(len(src)-e):], src[e:]) {
 				t.Fatalf("%s: range [%d,%d) changed text outside it",
 					p, s, e)
 			}
@@ -495,7 +496,7 @@ func TestEditsAreMinimal(t *testing.T) {
 		t.Error("Changed is false")
 	}
 	same := Format(parser.Parse(r.Text, parser.Options{}), Default())
-	if same.Changed() || string(same.Text) != string(r.Text) {
+	if same.Changed() || !bytes.Equal(same.Text, r.Text) {
 		t.Errorf("formatted text changes again: %+v", same.Edits)
 	}
 }
@@ -620,7 +621,7 @@ func TestHooks(t *testing.T) {
 		r.Text) != want {
 		t.Errorf("got %q", r.Text)
 	}
-	if string(Apply([]byte(src), r.Edits)) != string(r.Text) {
+	if !bytes.Equal(Apply([]byte(src), r.Edits), r.Text) {
 		t.Error("edits do not match the text")
 	}
 }

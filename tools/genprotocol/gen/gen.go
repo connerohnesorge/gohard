@@ -411,7 +411,7 @@ func stripNull(t *Type) (*Type, bool) {
 
 func (g *generator) declare(name string) error {
 	if g.emitted[name] {
-		return fmt.Errorf("Go name %s declared twice", name)
+		return fmt.Errorf("name %s declared twice", name)
 	}
 	g.emitted[name] = true
 	return nil

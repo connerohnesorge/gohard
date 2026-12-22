@@ -87,8 +87,7 @@ func SummaryLine(c Counts) string {
 // location is "path:line:col", shortened when parts are unknown; a
 // diagnostic about the run itself is located at "gohard".
 func location(path string, line, col int) string {
-	switch {
-	case path == "":
+	if path == "" {
 		return "gohard"
 	}
 	// Always file:line:col (#20); At already places file-level

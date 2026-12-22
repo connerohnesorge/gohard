@@ -737,7 +737,7 @@ func (m *Machine) arrayAggregate(a *Aggregate) (Value, error) {
 		return flatten(t, r, out)
 	}
 	v := Value{T: t, B: []Range{r}, E: out}
-	if t.Bounds != nil && r != t.Bounds[0] {
+	if len(t.Bounds) > 0 && r != t.Bounds[0] {
 		return Check(v, t)
 	}
 	return v, nil

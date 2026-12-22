@@ -691,10 +691,11 @@ func (o *operand) convertArray(s *operand, bad func(string) error,
 	for i := range len(text) {
 		c := text[i]
 		k := -1
-		if s.et.Kind == trace.Logic {
+		switch s.et.Kind {
+		case trace.Logic:
 			k = strings.IndexByte(trace.LogicChars,
 				strings.ToUpper(string(rune(c)))[0])
-		} else if s.et.Kind == trace.Enum {
+		case trace.Enum:
 			k = slices.Index(s.et.Literals, "'"+string(rune(c))+"'")
 		}
 		if k < 0 {

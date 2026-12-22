@@ -256,7 +256,8 @@ func extend(bs []bit, w int, signed bool) []bit {
 // cell adds the cell c with an output of w bits unless there is one
 // already. key makes the operands' widths part of the identity.
 func (g *gates) cell(c rtl.Cell, w int, ops ...[]bit) []bit {
-	k := append(g.key[:0], byte(c.Kind), 0)
+	g.key = append(g.key[:0], byte(c.Kind), 0)
+	k := g.key
 	if c.Signed {
 		k[1] = 1
 	}

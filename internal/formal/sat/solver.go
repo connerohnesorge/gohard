@@ -338,14 +338,15 @@ func (s *Solver) propagate() cref {
 			}
 			found := false
 			for k := 2; k < len(ls); k++ {
-				if l := ls[k]; vals[l] >= 0 {
-					ls[0], ls[1] = first, l
-					ls[k] = np
-					s.watches[l] = append(s.watches[l],
-						watch{first, w.c})
-					found = true
-					break
+				l := ls[k]
+				if vals[l] < 0 {
+					continue
 				}
+				ls[0], ls[1] = first, l
+				ls[k] = np
+				s.watches[l] = append(s.watches[l], watch{first, w.c})
+				found = true
+				break
 			}
 			if found {
 				continue

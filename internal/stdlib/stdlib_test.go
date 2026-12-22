@@ -1,6 +1,7 @@
 package stdlib
 
 import (
+	"bytes"
 	"context"
 	"io/fs"
 	"path"
@@ -151,7 +152,7 @@ func TestVerifyTamper(t *testing.T) {
 			t.Errorf("tamper %s: class %v, want tool", p, ds[0].Class())
 		}
 		after, _ := sources.ReadFile(p)
-		if string(before) != string(after) {
+		if !bytes.Equal(before, after) {
 			t.Fatalf("tamper %s changed the embedded bytes", p)
 		}
 	}

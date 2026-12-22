@@ -105,7 +105,8 @@ func Serve(ctx context.Context, e env.Env, o Options, jobs int,
 	for {
 		// While there is work the wake is always ready. Idle, the server
 		// also waits for the waveform viewer.
-		wake, idle := (<-chan time.Time)(ready), d.Idle()
+		var wake <-chan time.Time = ready
+		idle := d.Idle()
 		if idle {
 			wake = d.Wake()
 		}

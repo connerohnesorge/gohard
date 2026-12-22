@@ -827,13 +827,14 @@ func (x pslParser) forall() {
 		x.expect(token.RParen)
 	}
 	x.expectKw(token.KwIn)
-	if x.atOp(token.KwBoolean) {
+	switch {
+	case x.atOp(token.KwBoolean):
 		x.open(cst.KindPSLValueSet)
 		x.bump()
 		x.close()
-	} else if x.atOp(token.LBrace) {
+	case x.atOp(token.LBrace):
 		x.parsePSLValueSet()
-	} else {
+	default:
 		x.open(cst.KindPSLValueSet)
 		x.expect(token.LBrace)
 		x.close()

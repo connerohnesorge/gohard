@@ -8,6 +8,7 @@ import (
 	"io"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -64,7 +65,7 @@ func identify(ctx context.Context, e env.Env, name, file string,
 		if err != nil {
 			return "", err
 		}
-		out := append(res.Stdout, res.Stderr...)
+		out := slices.Concat(res.Stdout, res.Stderr)
 		if m := q.re.FindSubmatch(out); m != nil {
 			v := strings.TrimSpace(string(m[1]))
 			if name == "yosys" && strings.Contains(v, "(") {
@@ -95,7 +96,8 @@ func pluginVersion(e env.Env, file string) (string, error) {
 	so := filepath.Join(filepath.Dir(filepath.Dir(resolve(e.FS, file))),
 		"share", "yosys", "plugins", "ghdl.so")
 	if _, err := e.FS.Lstat(so); err != nil {
-		return "", errors.New("Yosys has no ghdl plugin")
+		return "", errors.New( //nolint:staticcheck // Yosys is a name
+			"Yosys has no ghdl plugin")
 	}
 	if pkg := storePackage(resolve(e.FS, so)); pkg != "" {
 		return pkg, nil

@@ -1,6 +1,7 @@
 package simdbg_test
 
 import (
+	"bytes"
 	"slices"
 	"strconv"
 	"strings"
@@ -122,7 +123,7 @@ func TestDebuggingKeepsTrace(t *testing.T) {
 				}
 				for i, f := range got.Files {
 					if f.Path != plain.Files[i].Path ||
-						string(f.Data) != string(plain.Files[i].Data) {
+						!bytes.Equal(f.Data, plain.Files[i].Data) {
 						t.Fatalf("file %s differs", f.Path)
 					}
 				}

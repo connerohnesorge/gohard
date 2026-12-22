@@ -958,7 +958,7 @@ func physOverflow(e *Expr, depth int) bool {
 // It returns the typed expression, nil for a waveform or unaffected.
 func (a *analyzer) whenValue(v cst.WhenValue, t *Type) *Expr {
 	if v.Kind() == cst.KindWaveform {
-		a.waveform(cst.Waveform{Node: v.Node}, t)
+		a.waveform(cst.Waveform(v), t)
 		return nil
 	}
 	if v.Kind() == cst.KindUnaffectedExpr || v.IsZero() {
@@ -1452,10 +1452,10 @@ func (a *analyzer) blockConfiguration(bc cst.BlockConfiguration,
 	for item := range bc.Items() {
 		switch item.Kind() {
 		case cst.KindBlockConfiguration:
-			a.blockConfiguration(cst.BlockConfiguration{Node: item.Node},
+			a.blockConfiguration(cst.BlockConfiguration(item),
 				nil)
 		case cst.KindComponentConfiguration:
-			cc := cst.ComponentConfiguration{Node: item.Node}
+			cc := cst.ComponentConfiguration(item)
 			comp := a.componentSpec(cc.Spec())
 			a.bindingIndication(cc.Binding(), comp)
 			a.vunitBindings(cc.Node) // vunitbind.go

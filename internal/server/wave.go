@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"path/filepath"
@@ -720,7 +721,7 @@ func (s *State) cursorRun(uri string) (simRun, bool) {
 func (s *State) sameText(r simRun, uri string) bool {
 	a, ok := r.snap.Document(uri)
 	b, ok2 := s.snap.Document(uri)
-	return ok && ok2 && (a == b || string(a.Text()) == string(b.Text()))
+	return ok && ok2 && (a == b || bytes.Equal(a.Text(), b.Text()))
 }
 
 // showActions adds the code action of CmdShow for the signals declared by

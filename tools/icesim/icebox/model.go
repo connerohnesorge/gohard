@@ -295,10 +295,10 @@ func (db *chipDB) macs(in Input, v []byte) (string, error) {
 		x, _ := strconv.Atoi(string(m[1]))
 		y, _ := strconv.Atoi(string(m[2]))
 		n := string(m[3])
-		switch {
-		case n == "clk":
+		switch n {
+		case "clk":
 			n = "lutff_global/clk"
-		case n == "sr":
+		case "sr":
 			n = "lutff_global/s_r"
 		default:
 			n = "lutff_" + n[3:4] + "/in_" + n[5:]

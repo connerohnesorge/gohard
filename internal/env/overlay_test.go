@@ -1,6 +1,7 @@
 package env_test
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"io/fs"
@@ -67,7 +68,7 @@ func TestOverlayReadsThroughWritesStay(t *testing.T) {
 	}
 	for i := range want {
 		if got[i].Path != want[i].Path ||
-			string(got[i].Data) != string(want[i].Data) {
+			!bytes.Equal(got[i].Data, want[i].Data) {
 			t.Errorf("file %d = %s %q, want %s %q", i, got[i].Path,
 				got[i].Data, want[i].Path, want[i].Data)
 		}
@@ -215,7 +216,7 @@ func TestOverlayDeterministic(t *testing.T) {
 		}
 		for i := range ref {
 			if got[i].Path != ref[i].Path ||
-				string(got[i].Data) != string(ref[i].Data) {
+				!bytes.Equal(got[i].Data, ref[i].Data) {
 				t.Errorf("seed %d: file %d = %+v, want %+v", seed, i,
 					got[i], ref[i])
 			}

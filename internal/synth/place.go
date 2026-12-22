@@ -218,7 +218,8 @@ func (p *proc) assignParts(target *sema.Expr, v eval.Value, signal bool,
 			}
 			slice = isSlice(pl.shape, v)
 		}
-		if len(a.Choices) > 0 {
+		switch {
+		case len(a.Choices) > 0:
 			pos = pos[:0]
 			for _, c := range a.Choices {
 				k, err := p.position(c, v)
@@ -227,12 +228,12 @@ func (p *proc) assignParts(target *sema.Expr, v eval.Value, signal bool,
 				}
 				pos = append(pos, k...)
 			}
-		} else if slice {
+		case slice:
 			pos = pos[:0]
 			for k := range pl.shape.E {
 				pos = append(pos, at+k)
 			}
-		} else if v.Kind() == eval.KindRecord {
+		case v.Kind() == eval.KindRecord:
 			pos[0] = i
 		}
 		at += len(pos)

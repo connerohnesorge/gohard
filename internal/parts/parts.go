@@ -248,7 +248,7 @@ func resolveECP5(name, s string) (Part, error) {
 		dies = append(dies, d.name)
 	}
 	m := ecp5RE.FindStringSubmatch(s)
-	if m == nil || !slices.Contains(dies, m[1]) {
+	if len(m) == 0 || !slices.Contains(dies, m[1]) {
 		return Part{}, &PartError{name, ErrDevice, dies}
 	}
 	p := Part{Name: name, Family: ECP5, Device: m[1]}

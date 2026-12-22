@@ -27,10 +27,7 @@ func NewResolver(m *Module) *Resolver {
 // Bit resolves one bit.
 func (r *Resolver) Bit(b SigBit) SigBit {
 	var path []SigBit
-	for {
-		if b.Net == 0 || len(r.m.Nets[b.Net].Assign) == 0 {
-			break
-		}
+	for b.Net != 0 && len(r.m.Nets[b.Net].Assign) != 0 {
 		if r.bits[b.Net] == nil {
 			r.bits[b.Net] = r.m.Nets[b.Net].Assign.Bits()
 			r.done[b.Net] = make([]uint8, len(r.bits[b.Net]))

@@ -49,14 +49,14 @@ func TestStdTable(t *testing.T) {
 	for _, r := range rtl.StdTable {
 		s := string(r.Char)
 		want := rtl.Equal
-		if strings.Contains("UXW-", s) {
+		if strings.IndexByte("UXW-", r.Char) >= 0 {
 			want = rtl.Refined
 		}
 		if got := rtl.Agree(s, rtl.Const(r.Bit.String())); got != want {
 			t.Errorf("%s against itself: %s", s, got)
 		}
 		if r.Defined != (want == rtl.Equal) ||
-			r.Weak != strings.Contains("WLH", s) || r.Uninit != (s == "U") {
+			r.Weak != (strings.IndexByte("WLH", r.Char) >= 0) || r.Uninit != (s == "U") {
 			t.Errorf("wrong flags for %s", s)
 		}
 	}

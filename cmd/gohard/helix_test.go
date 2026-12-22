@@ -122,7 +122,8 @@ func (c *lspClient) read() (map[string]json.RawMessage, error) {
 		return nil, err
 	}
 	var m map[string]json.RawMessage
-	return m, json.Unmarshal(body, &m)
+	err := json.Unmarshal(body, &m)
+	return m, err
 }
 
 // await returns messages until match accepts one, answering server
@@ -193,7 +194,11 @@ func buildGohard(t *testing.T) string {
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
-	gobin := filepath.Join(runtime.GOROOT(), "bin", "go")
+	// The go command that runs this test, not a wrapper on PATH that may
+	// wait for it (flake.nix).
+	gobin := filepath.Join(
+		runtime.GOROOT(), //nolint:staticcheck // set by go test
+		"bin", "go")
 	cmd := exec.Command(gobin, "build", "-o", bin, ".")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)

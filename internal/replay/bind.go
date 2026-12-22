@@ -117,9 +117,7 @@ func (s *Source) Bind(m *sim.Model) (*Plan, []diag.Diagnostic) {
 			Target: c.target, Init: []eval.Value{c.off}})
 	}
 	if s.Gaps == DriveX {
-		for _, x := range b.missing {
-			proc.Overrides = append(proc.Overrides, x)
-		}
+		proc.Overrides = append(proc.Overrides, b.missing...)
 	}
 	proc.Code = newPlayer(p)
 	m.Processes = append(m.Processes, proc)
@@ -393,7 +391,7 @@ func (b *binder) uncovered() error {
 			continue
 		}
 		for first, v := range sim.Leaves(s.Init) {
-			if s.LeafDirs != nil && s.LeafDirs[first] != trace.In {
+			if len(s.LeafDirs) > 0 && s.LeafDirs[first] != trace.In {
 				continue
 			}
 			if _, ok := b.taken[b.nets[i][first]]; ok {

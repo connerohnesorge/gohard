@@ -61,7 +61,8 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 		}
 		a, parts := m.d.actual(c, f.decl)
 		var err error
-		if f.dir == rtl.In {
+		switch {
+		case f.dir == rtl.In:
 			var bs []bit
 			if bs, err = p.input(f, a, parts); err == nil {
 				conn(f, rtl.In, m.g.sig(bs))
@@ -70,9 +71,9 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 				m.g.bad = false
 				err = errEdgeData
 			}
-		} else if m.d.d.Converted(c, f.decl) {
+		case m.d.d.Converted(c, f.decl):
 			err = errFormalConversion
-		} else {
+		default:
 			err = p.output(f, a, parts, path, by, at,
 				func(s rtl.Sig) { conn(f, f.dir, s) })
 		}

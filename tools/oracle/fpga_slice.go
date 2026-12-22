@@ -457,14 +457,14 @@ func recordSlice(x *ctx, d fpgaDesign) ([]goldenFile, error) {
 		if err != nil {
 			return nil, err
 		}
-		for seed := 1; seed <= max(d.Placements, 1); seed++ {
+		run := func(seed int) error {
 			_, r, bits, err := commandBuild(x, d, b, d.Frontend, seed)
 			if err != nil {
-				return nil, fmt.Errorf("%s: %w", b.Name, err)
+				return fmt.Errorf("%s: %w", b.Name, err)
 			}
 			w, err := newWorkDir(nil, nil)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			defer w.close()
 			e := realenv.New(realenv.Options{Dir: w.dir})
@@ -473,10 +473,10 @@ func recordSlice(x *ctx, d fpgaDesign) ([]goldenFile, error) {
 				Vectors: v}
 			res, err := icebox.Run(context.Background(), e, j)
 			if err != nil {
-				return nil, fmt.Errorf("%s: %w", b.Name, err)
+				return fmt.Errorf("%s: %w", b.Name, err)
 			}
 			if res.Mismatches > 0 {
-				return nil, fmt.Errorf("%s, seed %d: the bitstream "+
+				return fmt.Errorf("%s, seed %d: the bitstream "+
 					"differs from the simulator: %s", b.Name, seed,
 					strings.Join(res.Report, "; "))
 			}
@@ -486,22 +486,22 @@ func recordSlice(x *ctx, d fpgaDesign) ([]goldenFile, error) {
 				text, err := v.Text(res.Out, p.Port, p.Clocks)
 				if err != nil || text != want {
 					//nolint:errorlint // err may be nil
-					return nil, fmt.Errorf("%s: %s sends %q, not %q: %v",
+					return fmt.Errorf("%s: %s sends %q, not %q: %v",
 						b.Name, p.Port, text, want, err)
 				}
 				fmt.Fprintf(&out, "%s seed %d %s %q\n", b.Name, seed,
 					p.Port, text)
 			}
 			if seed > 1 || d.Faults == 0 {
-				continue
+				return nil
 			}
 			in, err := icebox.RunFaults(context.Background(), e, j,
 				d.Faults)
 			if err != nil {
-				return nil, fmt.Errorf("%s: %w", b.Name, err)
+				return fmt.Errorf("%s: %w", b.Name, err)
 			}
 			if len(in.Missed) > 0 && !d.Slow {
-				return nil, fmt.Errorf("%s: faults not noticed: %s",
+				return fmt.Errorf("%s: faults not noticed: %s",
 					b.Name, strings.Join(in.Missed, ", "))
 			}
 			fmt.Fprintf(&out, "%s seed %d faults %d noticed %d\n",
@@ -509,6 +509,12 @@ func recordSlice(x *ctx, d fpgaDesign) ([]goldenFile, error) {
 			for _, m := range in.Missed {
 				fmt.Fprintf(&out, "%s seed %d missed %s\n", b.Name, seed,
 					m)
+			}
+			return nil
+		}
+		for seed := 1; seed <= max(d.Placements, 1); seed++ {
+			if err := run(seed); err != nil {
+				return nil, err
 			}
 		}
 	}
@@ -583,7 +589,7 @@ func checkSlice(x *ctx, d fpgaDesign, golden goldenFile) []string {
 		}
 		for seed := 1; seed <= max(d.Placements, 1); seed++ {
 			m := found[fmt.Sprint(b.Name, " ", seed)]
-			if m == nil || m[3] != r.NetlistSHA256 ||
+			if len(m) == 0 || m[3] != r.NetlistSHA256 ||
 				seed == 1 && m[4] != r.Bitstream.SHA256 ||
 				!d.Slow && (m[5] != vectors || m[6] != cycles) {
 				probs = append(probs, fmt.Sprintf("%s, seed %d: "+

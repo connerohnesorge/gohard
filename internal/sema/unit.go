@@ -369,13 +369,13 @@ func (a *analyzer) contextClause(cc cst.ContextClause) {
 		}
 		switch item.Kind() {
 		case cst.KindLibraryClause:
-			for n := range (cst.LibraryClause{Node: item.Node}).Names() {
+			for n := range (cst.LibraryClause(item)).Names() {
 				a.libraryName(n)
 			}
 		case cst.KindUseClause:
-			a.useClause(cst.UseClause{Node: item.Node})
+			a.useClause(cst.UseClause(item))
 		case cst.KindContextReference:
-			cr := cst.ContextReference{Node: item.Node}
+			cr := cst.ContextReference(item)
 			for n := range cr.Names() {
 				a.contextRef(n.Node)
 			}

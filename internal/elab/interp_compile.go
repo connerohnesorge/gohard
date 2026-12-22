@@ -420,7 +420,7 @@ func (pc *progCache) whenValue(f *sema.File, v cst.WhenValue) ([]wave,
 	case v.IsZero() || v.Kind() == cst.KindUnaffectedExpr:
 		return nil, true, nil
 	case v.Kind() == cst.KindWaveform:
-		ws, err := pc.waveform(f, cst.Waveform{Node: v.Node})
+		ws, err := pc.waveform(f, cst.Waveform(v))
 		return ws, false, err
 	}
 	e, err := pc.mustExpr(f, v.Node)

@@ -125,9 +125,9 @@ func (a *analyzer) interfaceList(l cst.InterfaceList, k DeclKind,
 		switch item.Kind() {
 		case cst.KindInterfaceObjectDecl:
 			out = append(out, a.interfaceObject(
-				cst.InterfaceObjectDecl{Node: item.Node}, k)...)
+				cst.InterfaceObjectDecl(item), k)...)
 		case cst.KindInterfaceTypeDecl:
-			it := cst.InterfaceTypeDecl{Node: item.Node}
+			it := cst.InterfaceTypeDecl(item)
 			d := a.newDecl(DeclGenericType, it.Name(), item.Node)
 			d.Type = &Type{Class: TypeGeneric, Decl: d}
 			a.genericArrayClass(it.Def(), d)
@@ -135,7 +135,7 @@ func (a *analyzer) interfaceList(l cst.InterfaceList, k DeclKind,
 			a.predefined(d.Type, d)
 			out = append(out, d)
 		case cst.KindInterfaceSubprogramDecl:
-			is := cst.InterfaceSubprogramDecl{Node: item.Node}
+			is := cst.InterfaceSubprogramDecl(item)
 			d := a.subprogramSpec(is.Spec().Node, DeclGenericSubprogram)
 			if d != nil {
 				a.declare(d)
@@ -145,7 +145,7 @@ func (a *analyzer) interfaceList(l cst.InterfaceList, k DeclKind,
 				out = append(out, d)
 			}
 		case cst.KindInterfacePackageDecl:
-			ip := cst.InterfacePackageDecl{Node: item.Node}
+			ip := cst.InterfacePackageDecl(item)
 			d := a.newDecl(DeclGenericPackage, ip.Name(), item.Node)
 			r := a.resolveName(ip.Package().Node, RefSelect, nil)
 			if len(r.decls) == 1 {
