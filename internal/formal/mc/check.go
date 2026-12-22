@@ -246,8 +246,7 @@ func portfolio(engines []engine, o Options) (int, sat.Status) {
 // shorten looks for a trace shorter than t with half the work that
 // found t. It reports whether the trace it returns is a shortest one.
 func shorten(b *bmc, t *aig.Trace, work int64) (*aig.Trace, bool) {
-	b.max = t.Steps() - 1
-	b.over = false
+	b.limit(t.Steps() - 1)
 	if b.run(work/2) == sat.Sat {
 		return b.trace, true
 	}

@@ -89,7 +89,7 @@ func (d *kind) run(steps int64) sat.Status {
 			}
 		}
 	}
-	d.base.max = d.k
+	d.base.limit(d.k)
 	st := d.base.run(end - d.work())
 	switch {
 	case st == sat.Sat:
