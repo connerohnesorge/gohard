@@ -100,6 +100,9 @@ func Run(ctx context.Context, e env.Env, j Job) (Result, error) {
 	if err != nil {
 		return none, err
 	}
+	if err := j.Vectors.covers(model); err != nil {
+		return none, err
+	}
 	err = errors.Join(write("model.v", model), write("cells.v", cells),
 		write("tb.v", j.Vectors.Bench(j.Top)))
 	if err != nil {

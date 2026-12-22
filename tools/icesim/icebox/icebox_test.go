@@ -159,7 +159,8 @@ func TestVectors(t *testing.T) {
 		"clock c\nin a\nout q\n00 | 0\n", "clock c\nin a\nout q\n0 | 2\n",
 		"clock c\nin a\n0 |\n", "clock c\nout q\n| 1\nin a\n",
 		"clock c\nout q;x\n| 0\n", "clock c\nout q:0\n|\n",
-		"clock c\nout q:99999999999\n|\n", "out q\n| 0\n"} {
+		"clock c\nout q:99999999999\n|\n", "out q\n| 0\n",
+		"clock c\nout q r\n| 0-\n| 1-\n", "clock c);\nout q\n| 0\n"} {
 		if _, err := ParseVectors([]byte(bad)); err == nil {
 			t.Errorf("%q was accepted", bad)
 		}
@@ -197,7 +198,9 @@ func world(t *testing.T, vvp string, exit map[string]int) env.Env {
 }
 
 func TestRun(t *testing.T) {
-	v, err := ParseVectors([]byte("clock clk\nout q:2\n| 01\n| 11\n"))
+	v, err := ParseVectors([]byte("clock clk\nout q:16\n| " +
+		strings.Repeat("0", 16) + "\n| 01" + strings.Repeat("-", 14) +
+		"\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,6 +222,17 @@ func TestRun(t *testing.T) {
 		if _, err := Run(ctx, e, job); err == nil {
 			t.Errorf("%s: no error", name)
 		}
+	}
+	// An output nobody looks at is no pass.
+	short := job
+	short.Vectors, err = ParseVectors([]byte("clock clk\nout q:2\n" +
+		"| 01\n| 11\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Run(ctx, world(t, bad, nil), short); err == nil ||
+		!strings.Contains(err.Error(), "do not name the output q[") {
+		t.Errorf("outputs left out: %v", err)
 	}
 	e := world(t, bad, nil)
 	e.Executor = simenv.NewExecutor(nil, nil)

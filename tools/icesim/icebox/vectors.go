@@ -1,8 +1,10 @@
 package icebox
 
 import (
+	"bytes"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -21,8 +23,9 @@ import (
 // from 0 and makes one of a single element a scalar. The inputs of a
 // row are applied after the clock has fallen; the outputs are compared
 // just before the rising edge that ends the cycle, so they show the
-// state the earlier rows made. "-" is not compared. Spaces between bits
-// mean nothing.
+// state the earlier rows made. "-" is not compared, but some row must
+// compare each output, or a design that does nothing would pass. Spaces
+// between bits mean nothing.
 type Vectors struct {
 	Clock string
 	// In and Out are the single port bits, in row order.
@@ -52,7 +55,8 @@ func ParseVectors(data []byte) (*Vectors, error) {
 		}
 		switch f[0] {
 		case "clock":
-			if len(f) != 2 || v.Clock != "" {
+			if len(f) != 2 || v.Clock != "" ||
+				portName.FindString(f[1]) == "" {
 				return nil, bad("want one clock")
 			}
 			v.Clock = f[1]
@@ -93,7 +97,30 @@ func ParseVectors(data []byte) (*Vectors, error) {
 	case len(v.Rows) == 0:
 		return nil, fmt.Errorf("no rows")
 	}
+	for i, p := range v.Out {
+		if !slices.ContainsFunc(v.Rows, func(r Row) bool {
+			return r.Out[i] != '-'
+		}) {
+			return nil, fmt.Errorf("no row compares output %s", p)
+		}
+	}
 	return v, nil
+}
+
+var outputPort = regexp.MustCompile(`\boutput (?:reg )?\\?([^\s,)]+)`)
+
+// covers reports an output of the module in model that v does not name:
+// a verdict must not leave a port out without a word.
+func (v *Vectors) covers(model []byte) error {
+	_, head, _ := bytes.Cut(model, []byte("\nmodule "))
+	head, _, _ = bytes.Cut(head, []byte(");"))
+	for _, m := range outputPort.FindAllSubmatch(head, -1) {
+		if p := string(m[1]); !slices.Contains(v.Out, p) {
+			return fmt.Errorf("the vectors do not name the output %s",
+				p)
+		}
+	}
+	return nil
 }
 
 func portBits(words []string) ([]string, error) {

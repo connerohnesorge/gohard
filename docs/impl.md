@@ -125,6 +125,9 @@ A testbench can write that file from GoHard's simulator;
   were checked. Two cascaded blocks are refused.
 * SPRAM, PLLs, oscillators and the hard IP are refused, never read as X.
 
+The vectors must name every output of the design and compare each one in
+at least one cycle; otherwise icesim gives no verdict (exit 2).
+
 The model has no delays: timing is nextpnr's answer, in `clocks`.
 
 ## Recordings
