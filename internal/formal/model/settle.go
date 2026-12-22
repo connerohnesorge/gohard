@@ -117,6 +117,26 @@ func (f *frame) level(dom int) ts.Node {
 }
 
 func (f *frame) next(i int) ts.Node {
+	b, v := f.b, f.loaded(i)
+	own, ok := b.own[i]
+	if !ok {
+		return v
+	}
+	at := level{own.bit, own.low}
+	g := f.released[at]
+	if g == nil {
+		in := b.set(f.in, own.bit, b.s.Bool(own.low))
+		g = b.frame(in, f.elem, f.hold, f.mem)
+		if f.released == nil {
+			f.released = map[level]*frame{}
+		}
+		f.released[at] = g
+	}
+	return b.s.Ite(own.on, g.loaded(i), v)
+}
+
+// loaded is next with the inputs as they are.
+func (f *frame) loaded(i int) ts.Node {
 	s, e := f.b.s, &f.b.elems[i]
 	r := f.b.m.Cell(e.cell).Reg
 	v, en := f.sig(r.D, e.cell, "d"), s.Bool(true)

@@ -70,13 +70,20 @@ The rules are in [semantics.md](semantics.md). In short:
   verdicts begin after that. `formal.reset` changes it, and an `assume`
   about the reset replaces it.
 * A synchronous reset is an input that gives a register a constant at
-  one of its levels, whatever the other signals are. If the synthesis
-  folds it into the other gates, as with `if rst then s <= idle; else
-  case s is ...`, it is found by its name. With logic in front of it, as
-  in `rst and enable`, it is not found; the run of a refuted assertion
-  then starts in a state that the reset would have left. An input that
-  does it at one level for one register and at the other for another is
-  no reset.
+  one of its levels only, whatever the other signals are. If the
+  synthesis folds it into the other gates, as with `if rst then s <=
+  idle; else case s is ...`, it is found all the same. With logic in
+  front of it, as in `rst and enable`, it is not found; the run of a
+  refuted assertion then starts in a state that the reset would have
+  left. An input that does it at one level for one register or latch and
+  at the other for another is no reset, also if only the values of the
+  logic show it, and neither is one for which that is too hard to decide.
+* A reset that an enable gates, as in `if en then if rst then ...`,
+  counts if nothing else is a reset, gated or not, at the other level.
+  If the synthesis folds it into the other gates it is not found.
+* A reset may pass through registers that only copy it, as in a
+  synchronizer (at most eight, without an enable or a reset of their
+  own). It is active for one edge more for each of them.
 * Any input that alone decides whether a register is loaded with a
   constant at a clock edge looks like a synchronous reset: `if clear =
   '1' then n <= 0`. It is taken for one only if its name says `rst` or
@@ -85,8 +92,10 @@ The rules are in [semantics.md](semantics.md). In short:
   that starts before the first one. Each run lists
   the resets and what is none: `resets: none found; not clear, as the
   name does not say reset`. An asynchronous reset counts whatever its
-  name is. `formal.reset: free` takes no input for a reset, and neither
-  is one that an assumption reads.
+  name is if registers use the input directly. Through a register the
+  name has to say it, as any data may take that way. `formal.reset: free`
+  takes no input for a reset, and neither is one that an assumption
+  reads, unless the assumption is true whatever its value is.
 * A register without a reset or a declared value starts with any value
   of its type. A declared value counts only if the hardware loads it. By
   default the `targets` of the project say so: those whose `top` is the
@@ -101,13 +110,17 @@ The rules are in [semantics.md](semantics.md). In short:
   free. `formal.initial_values: free` or `declared` decides it for every
   target. Each run says which rule applied and why:
   `declared initial values are free (no target is configured)`.
+* A signal that no statement can ever load is no register: it is the
+  constant of its declaration, whatever `formal.initial_values` says.
 * The reset value of a register counts as declared too if the reset does
   not bring it there first, for example since an `assume` keeps it off,
   logic is in front of it, an enable gates it or the register's clock
   stands still during the reset.
 * An asynchronous reset may be released at the very moment of a clock
   edge. A register that samples the reset then sees its old value, while
-  one that it resets already loads. What is true but for such runs is
+  one that it resets already loads, with or without what its own logic
+  still sees of the reset. The same goes for the inputs of a reset with
+  logic in front of it. What is true but for such runs is
   `formal/unknown`, and the reason says so.
 * A trace cannot hold the first contents of a memory. If a violation
   needs them it is reported with the note that a simulation does not

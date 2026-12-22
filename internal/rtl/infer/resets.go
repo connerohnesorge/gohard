@@ -30,7 +30,9 @@ func (c *cofactor) next(id rtl.CellID) (rtl.Const, bool) {
 	if r.Reset == rtl.ResetSync {
 		on := c.sig(r.Rst)[0].v
 		if on > tri1 {
-			return "", false
+			// Whether it is reset does not matter if it loads the same.
+			v, ok := c.constant(d)
+			return v, ok && en == tri1 && v == r.Value
 		}
 		if (on == tri1) != r.RstLow {
 			if !r.EnGatesReset {
@@ -42,6 +44,12 @@ func (c *cofactor) next(id rtl.CellID) (rtl.Const, bool) {
 	if en != tri1 {
 		return "", false
 	}
+	return c.constant(d)
+}
+
+// constant returns the value of d, and false if some bit of it is not a
+// constant under what c assumes.
+func (c *cofactor) constant(d rtl.Sig) (rtl.Const, bool) {
 	out := make([]byte, d.Width())
 	for i, v := range c.sig(d) {
 		if v.v > tri1 {

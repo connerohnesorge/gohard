@@ -139,6 +139,8 @@ type frame struct {
 
 	val  []ts.Node // by net
 	done []bool    // by group
+
+	released map[level]*frame // with an input at a level: see choose
 }
 
 func (b *builder) frame(in, elem, hold []ts.Node,

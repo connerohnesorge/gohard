@@ -119,7 +119,11 @@ nobody drives.
   module active for at least one edge of each clock, then releases them.
   A register with a synchronous reset only says that an input clears it
   at an edge, which a design may also do while it runs. So such an input
-  counts only if its name says `rst` or `reset` (`TestResets`).
+  counts only if its name says `rst` or `reset` (`TestResets`), and only
+  if no register or latch gets a constant at its other level alone.
+  [formal.md](formal.md#what-a-proof-takes-for-granted) has the exact
+  rules, and `TestResetJudge` checks them without the code that finds
+  the resets.
 * **The user can replace it** with PSL `assume` on the reset input. A
   configuration key is left to #85.
 * **Before the reset** a register holds what the power-up rule says:

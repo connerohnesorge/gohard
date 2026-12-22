@@ -192,3 +192,68 @@ func TestUndecidedLeftSide(t *testing.T) {
 		t.Errorf("%s %q", r.Findings[0].Status, r.Undecided)
 	}
 }
+
+// TestResetRules: the shapes in which TestResetJudge found an input that
+// was taken for a reset and is none, or for longer than it has to be.
+func TestResetRules(t *testing.T) {
+	const edge = " process (clk) begin if rising_edge(clk) then "
+	const end = " end if; end process; "
+	for _, c := range []struct{ name, body, resets string }{
+		{"plain", edge + "if rst = '1' then q <= '0'; else q <= a; end if;" +
+			end, "rst active first"},
+		{"a constant at the other level, by cases", edge +
+			"if rst = '1' then q <= '0'; else q <= a; end if; " +
+			"if b = '0' then r <= '1'; elsif b = '1' xor rst = '1' then " +
+			"r <= '1'; else r <= '0'; end if;" + end, "none found"},
+		{"by loading or keeping it", edge +
+			"if rst = '1' then q <= '0'; else q <= a; end if; " +
+			"if r = '1' and rst = '0' then r <= '0'; end if;" + end,
+			"none found"},
+		{"by a latch", edge +
+			"if rst = '0' then q <= '0'; else q <= a; end if;" + end +
+			"process (all) begin if rst = '1' then r <= '1'; end if; " +
+			"end process; ", "none found"},
+		{"by a register that follows", edge + "s <= rst; " +
+			"if rst = '1' then q <= '0'; else q <= a; end if; " +
+			"if s = '0' then r <= '0'; else r <= b; end if;" + end,
+			"none found"},
+		{"both constants are the same", edge +
+			"if rst = '1' then q <= '1'; elsif q = '0' then q <= '1'; " +
+			"end if;" + end, "none found"},
+		{"gated", edge + "if a = '1' then if rst = '1' then n <= \"01\"; " +
+			"else n <= b & a; end if; end if;" + end, "rst active first"},
+		{"gated by itself", edge + "if rst = '0' then if rst = '1' then " +
+			"q <= '0'; else q <= b; end if; end if;" + end, "none found"},
+		{"gated at both levels", edge +
+			"if a = '1' then if rst = '1' then n <= \"01\"; " +
+			"else n <= b & q; end if; end if; if b = '1' then if rst = '0' then " +
+			"r <= '0'; else r <= a; end if; end if;" + end, "none found"},
+		{"data through a register", edge + "s <= a;" + end +
+			"process (all) begin if s = '1' then q <= '0'; elsif " +
+			"rising_edge(clk) then q <= b; end if; end process; ",
+			"none found; not a, as the name does not say reset"},
+		{"a reset through a register", edge + "s <= rst;" + end +
+			"process (all) begin if s = '1' then q <= '0'; elsif " +
+			"rising_edge(clk) then q <= b; end if; end process; ",
+			"rst active first"},
+		{"its enable", edge + "if a = '1' then s <= rst; end if; " +
+			"if s = '1' then q <= '0'; else q <= b; end if;" + end,
+			"none found"},
+	} {
+		o := sourceOptions(t, "library ieee; use ieee.std_logic_1164.all;\n"+
+			"entity top is port (clk, rst, a, b : in std_logic; "+
+			"y : out std_logic_vector(4 downto 0)); end;\n"+
+			"architecture rtl of top is signal q, r, s : std_logic; "+
+			"signal n : std_logic_vector(1 downto 0); "+
+			"default clock is rising_edge(clk); begin\n"+c.body+
+			"y <= q & r & s & n;\n p : assert always q = '0'; end;",
+			config.Defaults())
+		r, err := check.Run(o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Resets != c.resets {
+			t.Errorf("%s: %q, want %q", c.name, r.Resets, c.resets)
+		}
+	}
+}

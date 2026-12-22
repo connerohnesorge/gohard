@@ -19,6 +19,8 @@ type reset struct {
 	bit
 	low   bool
 	depth int // registers between the input and the reset
+	// weak says that it only acts at a clock edge: see confirmed.
+	weak bool
 }
 
 // plan is what the design reads. Its indices are the same for every
@@ -124,9 +126,13 @@ func (b *builder) plan() plan {
 		}
 		rst := f.active(e.cell)
 		in, _, direct := b.direct(rst)
-		if direct && !clocks[in.input] &&
-			!slices.Contains(p.still, in) {
-			p.still = append(p.still, in)
+		if direct && !clocks[in.input] {
+			p.hold(in)
+		} else if !direct {
+			b.holds(&p, clocks, rst)
+		}
+		if r.Reset == rtl.ResetLoad {
+			b.holds(&p, clocks, f.sig(r.Load, e.cell, "load"))
 		}
 		if r.Reset == rtl.ResetLoad {
 			need(none(rst, f.sig(r.Load, e.cell, "load")))
@@ -167,7 +173,29 @@ func (b *builder) plan() plan {
 	return p
 }
 
-// seen returns those of the inputs, which are asynchronous resets, for
+// hold adds an input to p.still.
+func (p *plan) hold(in bit) {
+	if !slices.Contains(p.still, in) {
+		p.still = append(p.still, in)
+	}
+}
+
+// holds adds the inputs that n depends on, except clocks. They take part
+// in an asynchronous reset, which a simulation of a run, where an input
+// changes after the edge, does not see change at the edge either.
+func (b *builder) holds(p *plan, clocks map[int]bool, n ts.Node) {
+	for _, i := range slices.Sorted(maps.Keys(b.reads(n))) {
+		v := &b.s.Inputs[i]
+		if clocks[i] || v.Kind != ts.Port {
+			continue
+		}
+		for k := range b.s.Width(v.Node) {
+			p.hold(bit{input: i, bit: k})
+		}
+	}
+}
+
+// seen returns those of the inputs, which asynchronous resets read, for
 // which a change at the very moment of a clock edge may do what no
 // change before or after it does. For all others
 //
@@ -475,31 +503,39 @@ const maxDepth = 8
 
 // resets finds the inputs that reset registers, directly or through a
 // chain of registers. One that an assumption reads is left to it, and
-// so is one that is active at both levels. Any input that gives a
-// register a constant at a clock edge is a synchronous reset in the IR,
-// a clear in normal operation too. If its name does not say reset it is
-// none here, as a proof would leave out all runs without it.
+// one that is active at both levels is none (see confirmed too). Any
+// input that gives a register a constant at a clock edge is a synchronous
+// reset in the IR, a clear in normal operation too. If its name does not
+// say reset it is none here, as a proof would leave out all runs without
+// it.
 func (b *builder) resets(f *frame, clock int) (out, clears []reset) {
 	bad, sure := map[bit]bool{}, map[bit]bool{}
-	add := func(n ts.Node, async bool) {
+	add := func(n ts.Node, async, weak bool) {
 		for depth := 0; depth <= maxDepth; depth++ {
 			in, neg, ok := b.direct(n)
 			if ok {
 				if in.input == clock {
 					return
 				}
-				sure[in] = sure[in] || async ||
-					NamesReset(b.s.Inputs[in.input].Name)
+				// What goes through a register may be any data, so
+				// that way it neither is a reset nor makes one longer.
+				named := NamesReset(b.s.Inputs[in.input].Name)
+				sure[in] = sure[in] || async && depth == 0 || named
+				depth := depth
+				if !named {
+					depth = 0
+				}
 				i := slices.IndexFunc(out, func(r reset) bool {
 					return r.bit == in
 				})
 				switch {
 				case i < 0:
-					out = append(out, reset{in, neg, depth})
+					out = append(out, reset{in, neg, depth, weak})
 				case out[i].low != neg:
 					bad[in] = true
 				default:
 					out[i].depth = max(out[i].depth, depth)
+					out[i].weak = out[i].weak && weak
 				}
 				return
 			}
@@ -521,6 +557,9 @@ func (b *builder) resets(f *frame, clock int) (out, clears []reset) {
 				return
 			}
 			c := b.m.Cell(b.elems[i].cell)
+			if len(c.Reg.En) > 0 || c.Reg.Reset != rtl.ResetNone {
+				return // it need not follow the input
+			}
 			n = b.s.Slice(f.sig(c.Reg.D, b.elems[i].cell, "d"), at, 1)
 			if neg {
 				n = b.s.Not(n)
@@ -530,13 +569,14 @@ func (b *builder) resets(f *frame, clock int) (out, clears []reset) {
 	for i := 1; i < len(b.m.Cells); i++ {
 		c, id := &b.m.Cells[i], rtl.CellID(i)
 		if c.Reg != nil && c.Reg.Reset != rtl.ResetNone {
-			add(f.active(id), c.Reg.Reset != rtl.ResetSync)
+			add(f.active(id), c.Reg.Reset != rtl.ResetSync,
+				c.Reg.Reset == rtl.ResetSync)
 		}
 		if c.Mem != nil {
 			for j, r := range c.Mem.Reads {
 				if len(r.Rst) > 0 {
 					add(f.sig(r.Rst, id, fmt.Sprintf("read%d.rst", j)),
-						false)
+						false, false)
 				}
 			}
 		}
@@ -567,7 +607,7 @@ func (b *builder) resets(f *frame, clock int) (out, clears []reset) {
 			clears = append(clears, r)
 		}
 	}
-	return out, clears
+	return b.confirmed(f, out), clears
 }
 
 // NamesReset reports whether a name says that a signal is a reset.
@@ -595,7 +635,7 @@ func (b *builder) folded(clock int) (out []reset, both []bit) {
 	level, twice := infer.Resets(b.m, bits)
 	for _, x := range bits {
 		if high, ok := level[x]; ok {
-			out = append(out, reset{at[x], !high, 0})
+			out = append(out, reset{at[x], !high, 0, true})
 		}
 		if twice[x] {
 			both = append(both, at[x])
@@ -784,6 +824,7 @@ func (b *builder) cycle(p plan) (*Model, error) {
 	// The resets at the moment of the edge and after it.
 	at := b.in
 	if !b.o.Still {
+		b.choose(p)
 		at = b.change(p, started)
 	}
 	high, _ := b.settle(idle, always,
@@ -800,6 +841,45 @@ func (b *builder) cycle(p plan) (*Model, error) {
 	}
 	b.finish(end, started)
 	return b.out, nil
+}
+
+// choose lets registers that an asynchronous reset releases at a clock
+// edge see it as active or not in what they load. The source says that
+// they load with the reset released, but logic that reads the reset too,
+// which synthesis may keep, has its old value.
+func (b *builder) choose(p plan) {
+	f, on := b.start(b.in), map[bit]ts.Node{}
+	for i := range b.elems {
+		e := &b.elems[i]
+		if e.read >= 0 ||
+			b.m.Cell(e.cell).Reg.Reset != rtl.ResetAsync {
+			continue
+		}
+		x, low, ok := b.direct(f.active(e.cell))
+		if !ok || !slices.Contains(p.seen, x) {
+			continue
+		}
+		if on[x] == 0 {
+			v := &b.s.Inputs[x.input]
+			on[x] = b.input(ts.BitName(v.Name, x.bit,
+				b.s.Width(v.Node))+".own", 1, ts.Pulse, v.Srcs, 0)
+		}
+		b.own[i] = ownReset{x, low, on[x]}
+	}
+}
+
+// level is an input bit and a value.
+type level struct {
+	bit
+	high bool
+}
+
+// ownReset is the input that resets a register without a clock. While on
+// is 1 the register loads what it does with the reset released.
+type ownReset struct {
+	bit
+	low bool
+	on  ts.Node
 }
 
 // change returns the inputs with other values for the resets that change
@@ -917,6 +997,9 @@ func (b *builder) instant(p plan) *Model {
 	b.out.Encoding, b.out.Early = Instant, p.early
 	b.out.Clears = b.resetInputs(p.clears)
 	b.out.Still = b.bitNames(p.seen)
+	if !b.o.Still {
+		b.choose(p)
+	}
 	b.presample(b.in)
 	f := b.start(b.in)
 	prev := &remembered{frame: f, ports: map[portKey]ts.Node{}}

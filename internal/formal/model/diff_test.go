@@ -105,6 +105,9 @@ func (p *pair) inputs(val map[string]rtl.Const) {
 				w = ^uint64(0)
 			}
 		}
+		if strings.HasSuffix(v.Name, ".own") {
+			w = 0 // the reference has the old value of the reset
+		}
 		p.sim.SetInput(i, w)
 	}
 }
@@ -258,6 +261,9 @@ func (p *pair) run(steps int) error {
 				after[k] = v
 			}
 			for _, v := range p.m.Inputs {
+				if strings.HasSuffix(v.Name, ".own") {
+					continue // see inputs
+				}
 				if n, ok := strings.CutSuffix(v.Name, ".edge"); ok {
 					edge[n] = p.r.Const(1, "01")
 					val[v.Name] = edge[n]

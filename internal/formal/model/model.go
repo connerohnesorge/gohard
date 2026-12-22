@@ -47,7 +47,7 @@ type Options struct {
 	// gives (rtl.AttrImplied), which some synthesizers drop.
 	KeepInit, FreeLatches, FreeImplied bool
 
-	// Still leaves out the runs in which the input of an asynchronous
+	// Still leaves out the runs in which an input of an asynchronous
 	// reset changes at the same moment as a clock edge. They matter if
 	// Model.Still is not empty.
 	Still bool
@@ -261,7 +261,8 @@ type builder struct {
 	doms     []domain
 	domOf    map[domKey]int
 	frees    map[freeKey]ts.Node
-	released map[bit]ts.Node // ResetOnce: see reset
+	released map[bit]ts.Node  // ResetOnce: see reset
+	own      map[int]ownReset // by element: see choose
 	names    map[string]int
 	looped   map[int]bool // the inputs that are values of loops
 
@@ -295,6 +296,7 @@ func newBuilder(d *rtl.Design, o Options,
 		tris:   map[rtl.NetID][]triDriver{},
 		memOf:  map[rtl.CellID]int{}, domOf: map[domKey]int{},
 		frees: map[freeKey]ts.Node{}, released: map[bit]ts.Node{},
+		own:    map[int]ownReset{},
 		names:  map[string]int{},
 		looped: map[int]bool{},
 		in:     make([]ts.Node, len(m.Nets)),
