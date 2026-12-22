@@ -219,28 +219,28 @@ func (s *mirrorState) appendState(e *stateEnc) {
 		e.t(f.generic)
 	}
 	done := map[mlink]bool{}
-	for {
-		var ls []mlink
-		for l := range s.links { // sorted below
-			if _, ok := ids[l.n]; ok && !done[l] {
-				ls = append(ls, l)
-			}
-		}
-		if len(ls) == 0 {
-			break
-		}
-		slices.SortFunc(ls, func(a, b mlink) int {
-			return cmp.Or(cmp.Compare(ids[a.n], ids[b.n]),
-				cmp.Compare(a.what, b.what), cmp.Compare(a.i, b.i))
+	for more := true; more; {
+		more = false
+		// The links of nodes with no number yet come in any order and
+		// are left out.
+		ls := slices.SortedFunc(maps.Keys(s.links),
+			func(a, b mlink) int {
+				return cmp.Or(cmp.Compare(ids[a.n], ids[b.n]),
+					cmp.Compare(a.what, b.what), cmp.Compare(a.i, b.i))
+			})
+		ls = slices.DeleteFunc(ls, func(l mlink) bool {
+			_, ok := ids[l.n]
+			return !ok || done[l]
 		})
 		for _, l := range ls {
-			done[l] = true
+			done[l], more = true, true
 			id(s.links[l])
 			e.i(ids[l.n], int64(l.what), l.i, ids[s.links[l]])
 		}
 	}
-	var fs [][3]int64
-	for k, v := range s.faces { // sorted below
+	type face struct{ node, generic, handle int64 }
+	var fs []face
+	for k, v := range s.faces {
 		n, ok := ids[k.n]
 		if !ok {
 			n = -1
@@ -249,13 +249,15 @@ func (s *mirrorState) appendState(e *stateEnc) {
 		if k.generic {
 			g = 1
 		}
-		fs = append(fs, [3]int64{n, g, v.I})
+		fs = append(fs, face{n, g, v.I})
 	}
-	slices.SortFunc(fs, func(a, b [3]int64) int {
-		return slices.Compare(a[:], b[:])
+	slices.SortFunc(fs, func(a, b face) int {
+		return cmp.Or(cmp.Compare(a.node, b.node),
+			cmp.Compare(a.generic, b.generic),
+			cmp.Compare(a.handle, b.handle))
 	})
 	for _, f := range fs {
-		e.i(f[:]...)
+		e.i(f.node, f.generic, f.handle)
 	}
 }
 
@@ -277,9 +279,12 @@ const (
 func (c *code) CloneSize() int64 {
 	m := c.m
 	n := int64(sizeMachine)
+	value := func(v eval.Value) {
+		n += sizeSlotEntry + (v.Count()-1)*sim.SizeValue
+	}
 	slots := func(vs map[*sema.Decl]slot) {
-		for _, s := range vs {
-			n += sizeSlotEntry + (s.v.Count()-1)*sim.SizeValue
+		for _, d := range slices.SortedFunc(maps.Keys(vs), compareDecl) {
+			value(vs[d].v)
 		}
 	}
 	for i := range m.frames {
@@ -291,15 +296,16 @@ func (c *code) CloneSize() int64 {
 		return n
 	}
 	w := m.w
-	for _, s := range w.shared {
-		n += sizeSlotEntry + (s.v.Count()-1)*sim.SizeValue
+	for _, k := range slices.SortedFunc(maps.Keys(w.shared),
+		compareShared) {
+		value(w.shared[k].v)
 	}
-	for _, v := range w.heap {
-		n += sizeSlotEntry + (v.Count()-1)*sim.SizeValue
+	for _, h := range slices.Sorted(maps.Keys(w.heap)) {
+		value(w.heap[h])
 	}
-	for _, o := range w.objs {
+	for _, h := range slices.Sorted(maps.Keys(w.objs)) {
 		n += sizeFrame
-		slots(o.vars)
+		slots(w.objs[h].vars)
 	}
 	for _, f := range w.files {
 		n += sizeFile + int64(len(f.data))

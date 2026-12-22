@@ -3,8 +3,8 @@ package sim
 import (
 	"reflect"
 	"slices"
+	"strconv"
 	"testing"
-	"unsafe"
 
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
@@ -71,7 +71,7 @@ func TestStateFields(t *testing.T) {
 // 64-bit machine, so the checkpoint budget (debug.checkpoint_bytes)
 // means bytes.
 func TestSizes(t *testing.T) {
-	if unsafe.Sizeof(uintptr(0)) != 8 {
+	if strconv.IntSize != 64 {
 		t.Skip("not a 64-bit machine")
 	}
 	for _, c := range []struct {
@@ -79,18 +79,18 @@ func TestSizes(t *testing.T) {
 		real uintptr
 		size int64
 	}{
-		{"net", unsafe.Sizeof(net{}), sizeNet},
-		{"driver", unsafe.Sizeof(driver{}), sizeDriver},
-		{"txn", unsafe.Sizeof(txn{}), sizeTxn},
-		{"waiter", unsafe.Sizeof(waiter{}), sizeWaiter},
-		{"sigState", unsafe.Sizeof(sigState{}), sizeSig},
-		{"procState", unsafe.Sizeof(procState{}), sizeProc},
-		{"qitem", unsafe.Sizeof(qitem{}), sizeItem},
-		{"netForce", unsafe.Sizeof(netForce{}), sizeForce},
-		{"forceOp", unsafe.Sizeof(forceOp{}), sizeForceOp},
-		{"Diagnostic", unsafe.Sizeof(diag.Diagnostic{}), sizeDiag},
-		{"traceSig", unsafe.Sizeof(traceSig{}), sizeTrace},
-		{"Value", unsafe.Sizeof(eval.Value{}), SizeValue},
+		{"net", reflect.TypeOf(net{}).Size(), sizeNet},
+		{"driver", reflect.TypeOf(driver{}).Size(), sizeDriver},
+		{"txn", reflect.TypeOf(txn{}).Size(), sizeTxn},
+		{"waiter", reflect.TypeOf(waiter{}).Size(), sizeWaiter},
+		{"sigState", reflect.TypeOf(sigState{}).Size(), sizeSig},
+		{"procState", reflect.TypeOf(procState{}).Size(), sizeProc},
+		{"qitem", reflect.TypeOf(qitem{}).Size(), sizeItem},
+		{"netForce", reflect.TypeOf(netForce{}).Size(), sizeForce},
+		{"forceOp", reflect.TypeOf(forceOp{}).Size(), sizeForceOp},
+		{"Diagnostic", reflect.TypeOf(diag.Diagnostic{}).Size(), sizeDiag},
+		{"traceSig", reflect.TypeOf(traceSig{}).Size(), sizeTrace},
+		{"Value", reflect.TypeOf(eval.Value{}).Size(), SizeValue},
 	} {
 		if int64(c.real) != c.size {
 			t.Errorf("a %s has %d bytes, CloneSize counts %d", c.name,

@@ -2,12 +2,12 @@ package simdbg_test
 
 import (
 	"fmt"
-	"runtime"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v2/internal/env/realenv"
 	"github.com/connerohnesorge/gohard/v2/internal/simdbg"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
 )
@@ -16,6 +16,7 @@ import (
 // random cycles of each session, and reports the median and the 95th percentile.
 func stepsBack(b *testing.B, ss []*simdbg.Session, n int) {
 	b.Helper()
+	clock := realenv.New(realenv.Options{}).Clock
 	rng := &env.SplitMix64{State: 1}
 	var took []time.Duration
 	for b.Loop() {
@@ -28,9 +29,9 @@ func stepsBack(b *testing.B, ss []*simdbg.Session, n int) {
 					b.Fatal("no stop")
 				}
 				g := granularities[env.Intn(rng, len(granularities))]
-				t := time.Now()
+				t := clock.Now()
 				s.Step(simdbg.StepBack, g)
-				took = append(took, time.Since(t))
+				took = append(took, clock.Now().Sub(t))
 			}
 		}
 	}
@@ -117,28 +118,20 @@ func BenchmarkStepBackCounters(b *testing.B) {
 }
 
 // TestCloneSize: CloneSize, which the checkpoint budget counts with,
-// is within a factor of two of the heap a checkpoint holds.
+// is within a factor of two of what a checkpoint allocates.
 func TestCloneSize(t *testing.T) {
 	r := simrun.Start(inline(t, counters(50), "tb"))
 	r.Step(30)
-	heap := func() uint64 {
-		runtime.GC()
-		runtime.GC()
-		var m runtime.MemStats
-		runtime.ReadMemStats(&m)
-		return m.HeapAlloc
-	}
-	const n = 40
-	cps := make([]*simrun.Checkpoint, n)
-	before := heap()
-	for i := range cps {
-		cps[i] = r.Checkpoint()
-	}
-	real := int64(heap()-before) / n
-	size := cps[0].Size()
-	t.Logf("a checkpoint counts %d bytes and holds %d", size, real)
+	size := r.Checkpoint().Size()
+	real := testing.Benchmark(func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			r.Checkpoint()
+		}
+	}).AllocedBytesPerOp()
+	t.Logf("a checkpoint counts %d bytes and allocates %d", size, real)
 	if size > 2*real || real > 2*size {
-		t.Errorf("a checkpoint counts %d bytes and holds %d", size, real)
+		t.Errorf("a checkpoint counts %d bytes and allocates %d", size,
+			real)
 	}
-	runtime.KeepAlive(cps)
 }
