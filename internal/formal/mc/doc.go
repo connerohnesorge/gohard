@@ -12,5 +12,6 @@
 //
 // A Reached verdict carries a trace of the graph given to Check, which
 // aig.Graph.CheckTrace has replayed on that graph, not on a reduced
-// one. A Holds verdict carries a certificate for internal/formal/proof.
+// one. A Holds verdict carries a certificate that
+// internal/formal/proof has accepted, on the given graph as well.
 package mc

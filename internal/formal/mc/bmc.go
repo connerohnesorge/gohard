@@ -18,6 +18,8 @@ type bmc struct {
 	k    int  // frames 0 to k-1 are safe
 	max  int  // frames to check, 0 for no limit
 	over bool // there is nothing left to check
+	// ended says that the constraints end every trace before frame k.
+	ended bool
 
 	// The group of frames being checked: bads[i] says that frame k+i is
 	// bad and that every constraint holds up to it.
@@ -29,6 +31,7 @@ type bmc struct {
 	trace *aig.Trace
 
 	extra int64 // steps spent outside the solver
+	room  int   // maxUnrolled, less in tests
 }
 
 // Groups grow by a frame, up to maxGroup, after each group that took
@@ -40,7 +43,8 @@ const (
 
 func newBMC(g *aig.Graph, max int) *bmc {
 	b := &bmc{g: g, r: newUnroller(g, true), max: max, n: 1,
-		grow: growGroup, s: &sat.Solver{Budget: sat.NoLimit}}
+		grow: growGroup, room: maxUnrolled,
+		s: &sat.Solver{Budget: sat.NoLimit}}
 	b.e = newEncoder(b.r.u, b.s)
 	return b
 }
@@ -69,7 +73,7 @@ func (b *bmc) run(steps int64) sat.Status {
 	end := b.work() + steps
 	for b.max == 0 || b.k < b.max {
 		if b.bads == nil {
-			if b.r.size() > maxUnrolled {
+			if b.r.size() > b.room {
 				break
 			}
 			b.group()
@@ -88,7 +92,7 @@ func (b *bmc) run(steps int64) sat.Status {
 			return sat.Sat // nothing before it is bad
 		}
 		if len(b.s.Core()) == 0 {
-			b.max = b.k // the constraints end every trace here
+			b.max, b.ended = b.k, true
 			break
 		}
 		b.s.AddClause(b.goal ^ 1)

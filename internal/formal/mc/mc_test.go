@@ -185,6 +185,108 @@ func TestMutatedProofs(t *testing.T) {
 	}
 }
 
+// TestInductionProofs: the checker accepts no certificate with a depth,
+// with or without unique states and with whatever clauses, about a
+// property that a trace reaches.
+func TestInductionProofs(t *testing.T) {
+	accepted, unique := 0, 0
+	for seed := range count(t, 3000) {
+		r := &env.SplitMix64{State: seed + 77}
+		n := 2 + env.Intn(r, 5)
+		g := randomModel(seed+40000, n)
+		reached := enumerate(g, 0).steps() > 0
+		var cls []proof.Clause
+		if seed%2 == 0 {
+			_, q := prepare(g, 0)
+			cls = q.certificate(g, 0, nil, 0, false).Clauses
+		}
+		lit := func() proof.LatchLit {
+			return proof.LatchLit{Latch: env.Intn(r, n),
+				Value: env.Intn(r, 4) == 0}
+		}
+		for range env.Intn(r, 4) {
+			a, b := lit(), lit()
+			switch env.Intn(r, 3) {
+			case 0:
+				cls = append(cls, proof.Clause{a})
+			case 1: // one side of an equality
+				cls = append(cls, proof.Clause{a, b})
+			default:
+				c, d := a, b
+				c.Value, d.Value = !a.Value, !b.Value
+				cls = append(cls, proof.Clause{a, b}, proof.Clause{d, c})
+			}
+		}
+		for depth := range 6 {
+			for _, u := range []bool{false, true} {
+				c := &proof.Certificate{Property: "p", Depth: depth,
+					Unique: u, Clauses: cls}
+				if proof.Check(g, c, 0) != nil {
+					continue
+				}
+				if reached {
+					t.Fatalf("seed %d: a false proof\n%s\n%s", seed,
+						c.Encode(g), g.ASCII())
+				}
+				accepted++
+				if u && depth > 0 {
+					c.Unique = false
+					if proof.Check(g, c, 0) != nil {
+						unique++
+					}
+				}
+			}
+		}
+	}
+	if accepted == 0 || unique == 0 {
+		t.Errorf("%d accepted, %d for unique states", accepted, unique)
+	}
+}
+
+// TestReducedInduction: the certificate of a k-induction on a reduced
+// model passes on the given one, where a latch that was replaced has a
+// cone of its own.
+func TestReducedInduction(t *testing.T) {
+	g := ring(3)
+	g.Props = nil
+	z := g.AddLatch("z", aig.Init0)
+	carry := aig.True
+	for range 6 {
+		b := g.AddLatch("", aig.Init0)
+		g.SetNext(b, g.Xor(b, carry))
+		carry = g.And(carry, b)
+	}
+	g.SetNext(z, g.And(z, carry))
+	in := g.AddInput("")
+	a, b := aig.MkLit(g.Latches[0].Node, false),
+		aig.MkLit(g.Latches[1].Node, false)
+	g.AddBad("", g.Or(g.AndN(in, a, b), z))
+	r, err := Check(g, 0, Options{Engines: []Engine{KInduction}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Verdict != Holds || !r.Proof.Unique ||
+		len(r.Proof.Clauses) != 1 {
+		t.Fatalf("%+v", r)
+	}
+}
+
+// TestBaseTooLarge: k-induction whose base case outgrows its unrolling
+// has no verdict, not a proof.
+func TestBaseTooLarge(t *testing.T) {
+	g := aig.New()
+	a, b := g.AddLatch("a", aig.Init1), g.AddLatch("b", aig.Init0)
+	g.SetNext(a, aig.False)
+	g.SetNext(b, a)
+	g.AddBad("", b) // reached at the second step
+	d := newKind(g)
+	d.base.room = 0
+	d.holds, d.k = true, 2
+	if st := d.run(1 << 30); st != sat.Unknown || !d.stuck() {
+		t.Errorf("%v, stuck: %v", st, d.stuck())
+	}
+}
+
 // ring returns a model that needs an invariant: a token moves around n
 // one-hot latches when the input says so; the bad state has two.
 func ring(n int) *aig.Graph {
@@ -461,14 +563,23 @@ func TestCorrespond(t *testing.T) {
 
 // TestGroups: BMC that checks frames in groups from the start still
 // finds a shortest trace, in one run or in slices, and none beyond its
-// limit.
+// limit or that breaks a constraint.
 func TestGroups(t *testing.T) {
 	long := 0
 	for seed := range count(t, 600) {
 		g := randomModel(seed+20000, 1+int(seed%8))
 		want := enumerate(g, 0).steps()
 		small, m := prepare(g, 0)
-		if want == 0 || small.Props[0].Lit == aig.False {
+		if small.Props[0].Lit == aig.False {
+			continue
+		}
+		if want == 0 {
+			// A constraint may fail only at the last frame of a group.
+			b := newBMC(small, 12)
+			b.grow = 0
+			if st := b.run(1 << 40); st != sat.Unknown || !b.stuck() {
+				t.Fatalf("seed %d: %v, but no trace exists", seed, st)
+			}
 			continue
 		}
 		if want > 3 {

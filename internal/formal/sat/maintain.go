@@ -129,8 +129,8 @@ func (s *Solver) kill(c cref) {
 	s.wasted += int(s.arena[c]) + hdr
 }
 
-// reduce deletes the worst three quarters of the learned clauses that are neither
-// good nor used lately.
+// reduce deletes the worst three quarters of the learned clauses that
+// are neither good nor used lately.
 func (s *Solver) reduce() {
 	var cands []cref
 	for _, c := range s.learnts {

@@ -24,7 +24,8 @@ contributors; the VHDL front end that makes the graphs and the
   itself and accepts an answer of the SAT solver only after replaying
   each learned clause by unit propagation, so it trusts neither the
   engines nor the solver. The certificate of a justice property is about
-  `LiveToSafe(j)`.
+  `LiveToSafe(j)`. `mc.Check` runs it on the given graph before it says
+  Holds, and says Unknown when the proof is too large to check.
 * **Unknown**: the step budget or the BMC depth ran out. `Result.Safe`
   is the number of steps known to be safe.
 
@@ -54,7 +55,9 @@ model; it is still a proof when `Check` accepts it.
   k-induction next to other engines stops at 100 million steps.
 * A model has at most 2^30 nodes, an unrolling 2^27 table entries.
 * `Options.Budget` covers the engines. The search for equal registers
-  before them has its own fixed budget of 20 million steps.
+  before them has its own fixed budget of 20 million steps. So has
+  each query of the certificate check after them: 2 billion steps, a
+  variable costing 500.
 
 ## Benchmark
 
