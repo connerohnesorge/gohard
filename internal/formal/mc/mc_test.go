@@ -458,3 +458,50 @@ func TestCorrespond(t *testing.T) {
 		t.Fatal(r, err)
 	}
 }
+
+// TestGroups: BMC that checks frames in groups from the start still
+// finds a shortest trace, in one run or in slices, and none beyond its
+// limit.
+func TestGroups(t *testing.T) {
+	long := 0
+	for seed := range count(t, 600) {
+		g := randomModel(seed+20000, 1+int(seed%8))
+		want := enumerate(g, 0).steps()
+		small, m := prepare(g, 0)
+		if want == 0 || small.Props[0].Lit == aig.False {
+			continue
+		}
+		if want > 3 {
+			long++
+		}
+		for _, steps := range []int64{1 << 40, 1000} {
+			for _, limit := range []int{0, want, want - 1} {
+				b := newBMC(small, 0)
+				b.limit(limit)
+				b.grow = 0
+				st := sat.Unknown
+				for st == sat.Unknown && !b.stuck() && want > 1 {
+					st = b.run(steps)
+				}
+				switch {
+				case want == 1:
+				case limit == want-1:
+					if st != sat.Unknown || b.k != limit {
+						t.Fatalf("seed %d: %v at %d of %d", seed, st, b.k,
+							limit)
+					}
+				case st != sat.Sat || b.trace.Steps() != want:
+					t.Fatalf("seed %d: %v, want %d steps", seed, st, want)
+				default:
+					err := g.CheckTrace(0, m.trace(g, b.trace))
+					if err != nil {
+						t.Fatalf("seed %d: %v", seed, err)
+					}
+				}
+			}
+		}
+	}
+	if long == 0 {
+		t.Error("no trace is longer than a group")
+	}
+}

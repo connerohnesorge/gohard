@@ -21,7 +21,8 @@ type bmc struct {
 
 	// The group of frames being checked: bads[i] says that frame k+i is
 	// bad and that every constraint holds up to it.
-	n     int // the size of the next group
+	n     int   // the size of the next group
+	grow  int64 // the steps of a group that make the next one larger
 	bads  []aig.Lit
 	goal  sat.Lit // one of bads
 	began int64   // solver steps when the group was made
@@ -39,7 +40,7 @@ const (
 
 func newBMC(g *aig.Graph, max int) *bmc {
 	b := &bmc{g: g, r: newUnroller(g, true), max: max, n: 1,
-		s: &sat.Solver{Budget: sat.NoLimit}}
+		grow: growGroup, s: &sat.Solver{Budget: sat.NoLimit}}
 	b.e = newEncoder(b.r.u, b.s)
 	return b
 }
@@ -91,7 +92,7 @@ func (b *bmc) run(steps int64) sat.Status {
 			break
 		}
 		b.s.AddClause(b.goal ^ 1)
-		if b.s.Stats.Steps-b.began >= growGroup && b.n < maxGroup {
+		if b.s.Stats.Steps-b.began >= b.grow && b.n < maxGroup {
 			b.n++
 		}
 		b.k += len(b.bads)

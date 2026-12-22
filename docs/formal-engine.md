@@ -48,6 +48,14 @@ end
 `Certificate.Stale` tells that it was written for another version of the
 model; it is still a proof when `Check` accepts it.
 
+## Limits
+
+* BMC reaches the cost of a SAT problem that grows with the depth;
+  k-induction next to other engines stops at 100 million steps.
+* A model has at most 2^30 nodes, an unrolling 2^27 table entries.
+* `Options.Budget` covers the engines. The search for equal registers
+  before them has its own fixed budget of 20 million steps.
+
 ## Benchmark
 
 `go run ./tools/formalbench -abc yosys-abc DIR` runs the engine on each
@@ -56,4 +64,26 @@ on-save tier next to `bmc3`. The set of #85 is eleven files of
 <https://fmv.jku.at/hwmcc20/hwmcc20benchmarks.tar.xz>, which states no
 licence, so they are not in the repository:
 
-BENCHTABLE
+Measured on 2026-12-22 on 4 shared virtual CPUs under heavy load
+(1-minute load average 17 to 35, from other builds), ABC being the
+`yosys-abc` of Yosys 0.72. Both columns were run one after the other
+under that load; on a quiet machine each is about twice as fast.
+
+| Benchmark | Verdict | GoHard, `-p 4` | ABC `pdr -T 60` | GoHard depth 10 | ABC `bmc3 -F 10` |
+| --- | --- | --- | --- | --- | --- |
+| simple_alu | safe | 1.42 s | 0.05 s | 0.00 s | 0.08 s |
+| vcegar_QF_BV_itc99_b13_p10 | safe | 0.00 s | 0.06 s | 0.00 s | 0.11 s |
+| cal21 | safe | 1.85 s | 0.08 s | 0.46 s | 1.36 s |
+| elevator.4.prop1-func-interl | safe | 0.39 s | 0.11 s | 0.10 s | 0.07 s |
+| zipcpu-pfcache-p01 | safe | 1.36 s | 0.36 s | 0.26 s | 0.10 s |
+| vis_arrays_am2901 | unsafe, 17 steps | 0.39 s | 0.05 s | 0.72 s | 0.97 s |
+| shift_register_top_w16_d8_e0 | unsafe, 17 steps | 7.94 s | 0.98 s | 0.22 s | 0.24 s |
+| vis_arrays_buf_bug | unsafe, 19 steps | 5.99 s | 38.68 s | 0.06 s | 0.12 s |
+| circular_pointer_top_w8_d16_e0 | unsafe, 20 steps | 36.50 s | unknown (56.6 s at load 1) | 0.28 s | 0.44 s |
+| arbitrated_top_n2_w8_d16_e0 | unsafe, 19 steps | 39.52 s | unknown | 0.26 s | 0.30 s |
+| brp2.2.prop1-func-interl | (unsafe) | unknown, safe to 52 | unknown | 0.06 s | 0.06 s |
+
+GoHard solves 10 of 11 within 60 s and ABC 9 on a quiet machine, with
+no wrong verdict. Over eight runs at depth 10 the slowest file took 0.61
+to 0.97 s. On 39 other small files of the archive, 20 s each, GoHard
+solved 24 and ABC 25, again without a disagreement.
