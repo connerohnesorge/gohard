@@ -181,8 +181,11 @@ accepted on 2026-12-22:
 * Proofs: SymbiYosys, Yosys's equivalence passes, abc and z3 may take the
   place of EQY ([export.md](export.md#equivalence)).
   **The gate for equivalence is not met yet**: the proofs of `macc`,
-  `bram` and the system had gaps. They are fixed and recorded again; what
-  is missing is a review of the fixes by someone who did not write them.
+  `bram` and the system had gaps. The review of the first fixes found
+  more: open pins of a netlist, ports that only one side has, and resets
+  of the read ports of a memory. Those are fixed and recorded again, and
+  every proof still holds without a new assumption; what is missing is a
+  review of these last fixes by someone who did not write them.
 * Clock rate: the median over the recorded seeds counts.
 
 `testdata/rtl/oracle/techmap.txt` has the small designs, each placed three
