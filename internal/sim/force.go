@@ -122,7 +122,7 @@ func (k *Kernel) ForceTraced(ti, elem int, v trace.Value) error {
 		if ts.real {
 			e = eval.Value{T: leaf.T, F: x.Real}
 		}
-		e, err := eval.Check(e, leafType(k.m.Signals[ts.sig].Type,
+		e, err := eval.Check(e, LeafType(k.m.Signals[ts.sig].Type,
 			k.m.Signals[ts.sig].Init, first+i))
 		if err != nil {
 			return err
@@ -134,9 +134,9 @@ func (k *Kernel) ForceTraced(ti, elem int, v trace.Value) error {
 	return nil
 }
 
-// leafType is the subtype of leaf i of a signal of type t with the shape
-// v; the type of its value when t does not say.
-func leafType(t *eval.Type, v eval.Value, i int) *eval.Type {
+// LeafType is the subtype of leaf i of a signal of type t with the shape
+// v: the type of its value when t does not say.
+func LeafType(t *eval.Type, v eval.Value, i int) *eval.Type {
 	for !isLeaf(v) && len(v.E) > 0 {
 		e := 0
 		for ; e < len(v.E)-1 && i >= leaves(v.E[e]); e++ {

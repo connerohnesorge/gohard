@@ -1,0 +1,11 @@
+# GHDL output of testdata/conformance/port_range/expression.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 expression.vhd -r expression_tb
+# source sha256: 6bbc183c28bb05ebd6c3e108a01400171f56d38c66e743cc0f1963ae651b4f6e
+# exit: 1
+expression.vhd:14:5:@0ms:(report note): p = 0
+expression.vhd:14:5:@0ms:(report note): p = 1
+expression.vhd:14:5:@0ms:(report note): p = 3
+ghdl:error: range check error on signal at expression.vhd:24
+ghdl:error: simulation failed

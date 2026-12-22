@@ -1,0 +1,11 @@
+# gohard check --sim --seed 0 --tb lenient_tb (VHDL-2008)
+exit 1
+== stdout
+lenient.vhd:17:5: hint[sim/assert-note]: report note: p = 0
+lenient.vhd:17:5: hint[sim/assert-note]: report note: p = 5
+lenient.vhd:27:39: error[sim/runtime-error]: value 12 of q is out of range 0 to 7 of port p in lenient_tb.dut.u at 1 ns
+lenient.vhd:27:39: warning[sema/relaxed]: the range 0 to 15 of q is not within the range 0 to 7 of port p in lenient_tb.dut.u (allowed by lenient)
+summary: 1 error, 1 warning, 2 hints, 1 file
+== stderr
+gohard: simulated lenient_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/lenient_tb-0.repro.json

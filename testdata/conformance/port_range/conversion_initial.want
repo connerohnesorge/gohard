@@ -1,0 +1,8 @@
+# gohard check --sim --seed 0 --tb conversion_initial_tb (VHDL-2008)
+exit 1
+== stdout
+conversion_initial.vhd:25:41: error[sim/runtime-error]: value -2147483648 of n is out of range 0 to 7 of narrow(n) in conversion_initial_tb.dut at 0 fs
+summary: 1 error, 0 warnings, 0 hints, 1 file
+== stderr
+gohard: simulated conversion_initial_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/conversion_initial_tb-0.repro.json

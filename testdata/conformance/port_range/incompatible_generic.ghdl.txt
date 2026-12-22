@@ -1,0 +1,9 @@
+# GHDL output of testdata/conformance/port_range/incompatible_generic.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 incompatible_generic.vhd -r incompatible_generic_tb
+# source sha256: 3f5c228135c0f01fa138989e46d0ba5eeb0ddeb2ba29b29619c235613c76f810
+# exit: 1
+incompatible_generic.vhd:23:67:error: range of formal "p" is different from formal range
+  small : entity work.leaf generic map (max => 14) port map (p => n);
+                                                                  ^

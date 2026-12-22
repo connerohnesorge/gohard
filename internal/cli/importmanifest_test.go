@@ -473,7 +473,8 @@ include PoC.pro
 // errors and no other. Then it imports PoC's files after the OSVVM
 // libraries in regression.tcl's order (pocRegression), with every
 // script of the pinned checkouts unchanged, adds lenient: true, and
-// checks that gohard check passes on PoC's files.
+// checks that gohard check passes on PoC's files, which has no more than
+// a warning for the one port map with an incompatible range.
 func TestImportPoC(t *testing.T) {
 	poc := pinned(t, "testdata/poc")
 	dir := t.TempDir()
@@ -526,8 +527,13 @@ func TestImportPoC(t *testing.T) {
 		"others": regexp.MustCompile(`: error\[sema/error\]: others ` +
 			`needs an index range from the context, and ` +
 			`STD_LOGIC_VECTOR is unconstrained$`),
+		// TC_Slot is a natural and Slot a natural range 0 to 1, which
+		// LRM 14.3.5 does not allow and GHDL rejects too.
+		"range": regexp.MustCompile(`^src/io/io_GlitchFilter\.vhdl: ` +
+			`error\[sema/static-error\]: the range .* of TC_Slot ` +
+			`is not within the range 0 to 1 of port Slot in `),
 	})
-	if got["axi4"] != 14 || got["others"] != 8 {
+	if got["axi4"] != 14 || got["others"] != 8 || got["range"] != 1 {
 		t.Errorf("errors: %v\n%s", got, out)
 	}
 

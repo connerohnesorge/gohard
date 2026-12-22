@@ -1,0 +1,6 @@
+# NVC output of testdata/conformance/port_range/incompatible_generic.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a incompatible_generic.vhd -e incompatible_generic_tb -r
+# source sha256: 3f5c228135c0f01fa138989e46d0ba5eeb0ddeb2ba29b29619c235613c76f810
+# exit: 0

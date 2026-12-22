@@ -18,6 +18,9 @@ type traceSig struct {
 	tmpl  eval.Value
 	logic bool // element or scalar type is std_ulogic-like
 	real  bool
+	// foreign says that a net may hold a value that the type has not
+	// (foreignValues), so each value is checked.
+	foreign bool
 }
 
 // typeTable names the trace types of one run; names are unique.
@@ -255,7 +258,8 @@ func (k *declarer) addTraceSig(s SigID, first, n int, tmpl eval.Value,
 	logic, real bool,
 ) {
 	k.sigs = append(k.sigs, traceSig{sig: s, first: first,
-		n: n, tmpl: tmpl, logic: logic, real: real})
+		n: n, tmpl: tmpl, logic: logic, real: real,
+		foreign: !logic && k.m.foreignValues(s, first, tmpl.T)})
 }
 
 // traceValue converts the current value of trace signal ts.
@@ -267,12 +271,26 @@ func (k *Kernel) traceValue(ts *traceSig) trace.Value {
 		}
 		return trace.Int(v.I)
 	}
+	cur := func(i int) eval.Value {
+		v := k.nets[nets[i]].cur
+		if t := scalarOf(ts.tmpl.T); !within(v, t) {
+			return k.ownValue(ts.sig, ts.first+i, t)
+		}
+		return v
+	}
 	if ts.tmpl.T != nil && ts.tmpl.T.Kind == eval.KindArray {
 		e := make([]trace.Value, len(nets))
 		for i, ni := range nets {
-			e[i] = conv(k.nets[ni].cur)
+			if ts.foreign {
+				e[i] = conv(cur(i))
+			} else {
+				e[i] = conv(k.nets[ni].cur)
+			}
 		}
 		return trace.Value{Elems: e}
+	}
+	if ts.foreign {
+		return conv(cur(0))
 	}
 	return conv(k.nets[nets[0]].cur)
 }
