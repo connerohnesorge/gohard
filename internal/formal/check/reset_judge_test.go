@@ -3,7 +3,6 @@ package check_test
 import (
 	"flag"
 	"fmt"
-	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -54,7 +53,7 @@ type flop struct {
 	init   int
 	clear  int                // the value of async
 	fixed  bool               // nothing loads it: see tidy
-	glitch bool               // see always
+	glitch bool               // see wakes
 	tied   bool               // by a reset that is always active
 	async  *sig               // nil if there is none
 	next   func(w *now) int   // at the clock edge
@@ -521,13 +520,28 @@ func (g *rtlMaker) loose() *rtlMaker {
 	return &x
 }
 
-// always says whether a reset without a clock is active for good. The
-// register is a constant then, but a simulation starts with its declared
-// value, which may do something to others at time 0.
-func (g *rtlMaker) always() bool {
-	return slices.ContainsFunc(g.flops, func(f *flop) bool {
-		return f.glitch
-	})
+// wakes says whether a declared value may act at time 0 although a reset
+// replaces it there: a simulation has it for a moment, in which it may
+// reset another register, and the hardware need not.
+func (g *rtlMaker) wakes(declared bool) bool {
+	for i, f := range g.flops {
+		if f.glitch {
+			return true
+		}
+		if !declared || f.async == nil || f.init == f.clear {
+			continue
+		}
+		for _, other := range g.flops {
+			if other.async != nil && !g.every(func(w now) bool {
+				x := w
+				x.st[i] = f.clear
+				return other.async.is(&w) == other.async.is(&x)
+			}) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // gives says what register q gets at an edge while src has the level: a
@@ -980,7 +994,9 @@ func TestResetJudge(t *testing.T) {
 	kinds, count := map[string]int{}, map[string]int{}
 	for seed := *resetFrom; seed < *resetFrom+*resetDesigns; seed++ {
 		g, cs, src := newResetDesign(uint64(seed))
-		maps.Copy(kinds, g.kinds)
+		for k, n := range g.kinds {
+			kinds[k] += n
+		}
 		rule := []string{"first", "once", "first", "once", "free"}[seed%5]
 		declared := seed%3 == 0
 		cfg := config.Defaults()
@@ -1033,11 +1049,15 @@ func TestResetJudge(t *testing.T) {
 						r.Resets, rs, f.Property.Name, s, src)
 				}
 			}
-			if f.Diagnostic != nil && f.Diagnostic.Code ==
-				"formal/replay-mismatch" && !g.always() {
-				t.Errorf("design %d: %s\n%s", seed, f.Diagnostic.Message,
-					src)
+			if f.Diagnostic == nil || f.Diagnostic.Code !=
+				"formal/replay-mismatch" {
+				continue
 			}
+			if g.wakes(declared) {
+				count["replay differs at time 0"]++
+				continue
+			}
+			t.Errorf("design %d: %s\n%s", seed, f.Diagnostic.Message, src)
 		}
 		if found != len(cs) {
 			t.Fatalf("design %d: %d of %d properties\n%s", seed, found,
