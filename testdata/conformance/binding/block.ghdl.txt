@@ -1,0 +1,16 @@
+# GHDL output of testdata/conformance/binding/block.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 block.vhd -r whole
+# source sha256: 569e54006298b71888a7f7d6af4ea44218336c634906f18f250ef036de5f8baf
+# exit: 0
+block.vhd:37:5:warning: instance "u" of component "c" is not bound [-Wbinding]
+    u : c port map (s, i, o(i));
+    ^
+block.vhd:60:15:warning: (in configuration "whole")
+block.vhd:52:7:@500ps:(report note): o(0) = 4
+block.vhd:52:7:@500ps:(report note): o(1) = 2
+block.vhd:52:7:@500ps:(report note): o(2) = 4
+block.vhd:52:7:@500ps:(report note): o(3) = 20
+block.vhd:52:7:@500ps:(report note): o(4) = 51
+block.vhd:55:5:@1500ps:(report note): o(4) = 61

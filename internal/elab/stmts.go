@@ -91,14 +91,15 @@ func (s *Statements) Concurrent(p *Proc) (*sema.SeqStmt, error) {
 
 // PortActual returns the actual of port x of the entity instance in:
 // nil if there is none, or the subelement associations of x if it is
-// associated in parts.
-func (d *Design) PortActual(in *hier.Instance, x *sema.Decl) (*sema.Expr,
-	[]sema.Association,
+// associated in parts. They are names of in.Outer(), written in file.
+func (d *Design) PortActual(in *hier.Instance, x *sema.Decl) (a *sema.Expr,
+	parts []hier.PortAssoc, file *sema.File,
 ) {
-	if parts := d.partsOf(in, x); parts != nil {
-		return nil, parts
+	if parts = d.partsOf(in, x); parts != nil {
+		return nil, parts, parts[0].File
 	}
-	return d.actualOf(in, x), nil
+	as := d.assocOf(in, x)
+	return as.Actual, nil, as.File
 }
 
 // SameValues returns the operand of a conversion that changes only the

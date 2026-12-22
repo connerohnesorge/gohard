@@ -1,0 +1,12 @@
+# gohard check --sim --seed 0 --tb whole (VHDL-2008)
+exit 1
+== stdout
+errors.vhd:30:64: error[sema/error]: port a of mode in cannot be the actual of formal port y of mode out
+errors.vhd:31:43: error[sema/error]: port x of leaf has mode in and no default, so it must be associated
+errors.vhd:44:29: error[sema/error]: port x already has an actual in the configuration specification of the instance (LRM 7.3.2.1)
+errors.vhd:46:24: error[sema/error]: a configuration specification binds aspect already, so its component configuration has no entity aspect (LRM 7.3.2.1)
+errors.vhd:48:53: error[sema/error]: w is not a port of leaf
+errors.vhd:48:66: error[sema/undefined]: d is not declared
+errors.vhd:50:30: error[sema/error]: a binding indication with the entity aspect open has no generic map or port map (LRM 7.3.2.2)
+summary: 7 errors, 0 warnings, 0 hints, 1 file
+== stderr

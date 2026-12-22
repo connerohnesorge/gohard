@@ -150,6 +150,10 @@ func (m *lowering) signal(in *hier.Instance, x *sema.Decl,
 	if !ok {
 		return
 	}
+	if id, ok := m.sharesNet(in, x, v); ok {
+		m.sigs[sigKey{in, x}] = id
+		return
+	}
 	o := &object{name: prefix + string(x.Name), decl: x, file: x.File,
 		shape: v, signal: true, given: x.Value != nil}
 	id := len(m.objs)

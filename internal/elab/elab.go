@@ -311,8 +311,8 @@ func (d *Design) varPortKey(in *hier.Instance, x *sema.Decl) (sharedKey,
 	bool,
 ) {
 	for ; in != nil; in = d.parent[in] {
-		if in.Kind == hier.KindEntity {
-			k, ok := d.varPorts[sigKey{in, x}]
+		if k, ok := d.varPorts[sigKey{in, x}]; ok ||
+			in.Kind == hier.KindEntity {
 			return k, ok
 		}
 	}
@@ -632,9 +632,12 @@ func (d *Design) declarations(in *hier.Instance, r *sema.Region,
 
 func (d *Design) add(in *hier.Instance, x *sema.Decl, s sim.Signal,
 ) sim.SigID {
+	s.Hidden = in.Kind == hier.KindComponent
 	id := d.Model.AddSignal(s)
 	d.sigs[sigKey{in, x}] = id
-	d.byPath[strings.ToLower(s.Path)] = id
+	if !s.Hidden {
+		d.byPath[strings.ToLower(s.Path)] = id
+	}
 	d.resolvedValues(id)
 	return id
 }

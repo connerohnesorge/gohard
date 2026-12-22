@@ -1372,8 +1372,9 @@ func (k *Kernel) endStep() {
 		}
 		s := &k.m.Signals[i]
 		// An implicit signal ('stable, 'quiet, 'transaction)
-		// pulses for one delta by definition: no glitch.
-		if s.Implicit != ImplicitNone {
+		// pulses for one delta by definition: no glitch. A hidden
+		// signal shares its elements with one that is not.
+		if s.Implicit != ImplicitNone || s.Hidden {
 			continue
 		}
 		if k.value(SigID(i)).Equal(st.stepStart) {

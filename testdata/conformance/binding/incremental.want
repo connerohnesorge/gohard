@@ -1,0 +1,8 @@
+# gohard check --sim --seed 0 --tb whole (VHDL-2008)
+exit 0
+== stdout
+incremental.vhd:46:5: hint[sim/assert-note]: report note: 446 443 931
+incremental.vhd:50:5: hint[sim/assert-note]: report note: 546 553 931
+summary: 0 errors, 0 warnings, 2 hints, 1 file
+== stderr
+gohard: simulated whole (seed 0): quiet

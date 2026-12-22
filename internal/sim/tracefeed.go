@@ -170,7 +170,7 @@ func (m *Model) traceDesign() (trace.Design, []traceSig) {
 	k.d.Scopes = append(k.d.Scopes, m.Scopes...)
 	for i := range m.Signals {
 		s := &m.Signals[i]
-		if s.Implicit != ImplicitNone {
+		if s.Implicit != ImplicitNone || s.Hidden {
 			continue
 		}
 		dir := s.Dir

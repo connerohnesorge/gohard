@@ -205,6 +205,29 @@ writes a temp file and renames it. `docs/ci.md` is the documented CI
 example: it uploads SARIF only on exit 0 or 1, so an exit-2 run never
 wipes existing GitHub alerts.
 
+### Maps of binding indications
+
+A binding indication, in a configuration specification, a component
+configuration or a block configuration, may have a generic map and a
+port map between the entity and the component (LRM 7.3.2.1). An
+explicit map replaces the association by name: a generic or port that
+it leaves out has the entity's default. `sema/bindmap.go` checks the
+maps of a specification with its declarative part and those of a
+configuration declaration after all units, with the names of the
+architecture and block it configures; a use of a generic or port in it
+is a reference for the editor. `hier` joins a component configuration
+that has no entity aspect with the specification or the default binding
+(incremental binding). If there is a port map, `hier.Instance.Local`
+stands for the component between the statement and the entity: its ports
+are signals of the model that are `Hidden`, in no trace, debugger scope
+or path, and it goes through the same port code as every instance, so
+sources, ranges, conversions and modes are checked on both sides of
+it. Synthesis connects it without a module of its own. An error:
+an entity aspect in an incremental binding, a port that both indications
+associate, maps with the entity aspect `open`, and a generic or port of
+the component that the entity of the default binding does not have
+(LRM 7.3.3; `sema/relaxed` with `lenient: true`).
+
 ### PSL verification units (#66)
 
 A `vunit`, `vmode` or `vprop` is bound to a design entity in its
@@ -765,7 +788,9 @@ back to `~/.cache`, `%LocalAppData%` or `~/Library/Caches`;
 message naming a file there is mapped back to the bundle URI, so an
 opened copy is the bundled unit, never a `work` file. When the cache
 cannot be written the client gets one `window/showMessage` error and
-bundled locations are left out. A rename is refused (the server
+bundled locations are left out. A port or generic of a component
+is renamed with that of the entity it is bound to by default, and the
+other way round. A rename is refused (the server
 answers RequestFailed, `gohard lsp rename` exits 2) for bundled,
 predefined and library names, declarations of opaque units, stand-ins
 named like an opaque unit, and extended identifiers; each use site

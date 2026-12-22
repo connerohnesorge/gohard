@@ -1,0 +1,10 @@
+# gohard check --sim --seed 0 --tb conversion_tb (VHDL-2008)
+exit 0
+== stdout
+conversion.vhd:26:5: hint[sim/assert-note]: report note: u = 0110 b = 10
+conversion.vhd:26:5: hint[sim/assert-note]: report note: u = 1100 b = 11
+conversion.vhd:60:5: hint[sim/assert-note]: report note: 1001 6
+conversion.vhd:64:5: hint[sim/assert-note]: report note: 0011 12
+summary: 0 errors, 0 warnings, 4 hints, 1 file
+== stderr
+gohard: simulated conversion_tb (seed 0): quiet

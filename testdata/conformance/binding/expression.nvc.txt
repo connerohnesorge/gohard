@@ -1,0 +1,14 @@
+# NVC output of testdata/conformance/binding/expression.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a expression.vhd -e expression_tb -r
+# source sha256: b675f985501034c57f0ae7f48e28e8655cea621b9424f3bd5e50788c4d71e0c2
+# exit: 0
+** Note: 0ms+0: x = -1
+   Process :expression_tb:u:show at expression.vhd:15
+** Note: 0ms+1: x = 5
+   Process :expression_tb:u:show at expression.vhd:15
+** Note: 1ns+2: x = 8
+   Process :expression_tb:u:show at expression.vhd:15
+** Note: 2ns+0: o = 80
+   Process :expression_tb:stim at expression.vhd:36

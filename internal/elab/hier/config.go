@@ -34,9 +34,14 @@ type binding struct {
 	// actuals).
 	unit *sema.Unit
 	gmap []bindAssoc
-	// ports is set when the binding has a port map: the ports are not
-	// the default by-name association then.
-	ports bool
+	// generics is set when the primary binding indication has a generic
+	// map: a generic without an actual in it has its default then, not
+	// the value of the component's generic of the same name.
+	generics bool
+	// ports are the associations of the entity's ports if mapped is set:
+	// the binding has a port map. Else they are associated by name.
+	ports  []PortAssoc
+	mapped bool
 	// aspect is set when the binding indication has an entity aspect.
 	aspect bool
 	// vunits are the PSL verification units the binding's verification
@@ -51,6 +56,9 @@ type bindAssoc struct {
 	// entity is not known where it is written.
 	name   sema.Key
 	actual *sema.Expr
+	// part is set for an association of a part or a conversion of the
+	// generic, which has no value.
+	part bool
 }
 
 // generic returns the binding's association of the entity generic g.
@@ -360,60 +368,105 @@ func inParens(n cst.Node) cst.Node {
 // configuration of bc, else a configuration specification of the
 // declarative part sc, else the default binding. A component
 // configuration without an entity aspect (incremental binding) keeps
-// the entity of the specification or the default and adds its generic
-// map and block configuration.
+// the entity of the specification or the default, and what its maps
+// associate, and adds its own maps and block configuration.
 func (b *builder) componentBinding(s *sema.Stmt, sc scope,
 	bc *blockConfig,
 ) *binding {
-	var inc *binding
-	if bc != nil && !bc.node.IsZero() {
-		var ccs []cst.ComponentConfiguration
-		var specs []cst.ComponentSpecification
-		for item := range bc.node.Items() {
-			if item.Kind() == cst.KindComponentConfiguration {
-				cc := cst.ComponentConfiguration{Node: item.Node}
-				ccs = append(ccs, cc)
-				specs = append(specs, cc.Spec())
+	cc, ok := componentConfig(s, bc)
+	if !ok {
+		return b.primaryBinding(s, sc)
+	}
+	bi := cc.Binding()
+	var bd *binding
+	if incremental := bi.IsZero() || bi.Entity().IsZero(); !incremental {
+		bd = b.bindingOf(bc.unit, s, bi, nil)
+	} else {
+		bd = b.primaryBinding(s, sc)
+		if !bi.IsZero() && bd.entity != nil {
+			inc := b.bindingOf(bc.unit, s, bi, bd.entity)
+			if inc.mapped && !bd.mapped {
+				bd.ports = byName(s.Component, bd.entity, bc.unit.File,
+					bi.PortMap().Node)
 			}
-		}
-		for _, cc := range ccs {
-			if !specMatches(cc.Spec(), s, specs) {
-				continue
-			}
-			bd := b.bindingOf(bc.unit, s, cc.Binding())
-			bd.vunits = append(bd.vunits, b.vunitsOf(bc.unit,
-				cc.Node)...)
-			if blk := cc.Block(); !blk.IsZero() {
-				bd.block = &blockConfig{unit: bc.unit, node: blk}
-				if sp := blk.Spec(); !sp.IsZero() &&
-					sp.Kind() == cst.KindSimpleName && bd.arch == "" {
-					bd.arch = sema.TokenKey(sp.FirstToken())
-				}
-			}
-			if bd.entity != nil || bd.open() {
-				return bd
-			}
-			inc = bd
-			break
+			bd.add(inc)
 		}
 	}
-	bd := b.specBinding(s, sc)
-	if bd == nil {
-		bd = &binding{entity: b.r.DefaultEntity(s)}
-	}
-	if inc != nil {
-		if len(inc.gmap) > 0 {
-			bd.gmap, bd.unit = inc.gmap, inc.unit
+	bd.vunits = append(bd.vunits, b.vunitsOf(bc.unit, cc.Node)...)
+	if blk := cc.Block(); !blk.IsZero() {
+		bd.block = &blockConfig{unit: bc.unit, node: blk}
+		if sp := blk.Spec(); !sp.IsZero() &&
+			sp.Kind() == cst.KindSimpleName && bd.arch == "" {
+			bd.arch = sema.TokenKey(sp.FirstToken())
 		}
-		if inc.block != nil {
-			bd.block = inc.block
-		}
-		if inc.arch != "" && bd.arch == "" {
-			bd.arch = inc.arch
-		}
-		bd.vunits = append(bd.vunits, inc.vunits...)
 	}
 	return bd
+}
+
+// componentConfig returns the component configuration of bc that applies
+// to the instance s.
+func componentConfig(s *sema.Stmt, bc *blockConfig,
+) (cst.ComponentConfiguration, bool) {
+	if bc == nil || bc.node.IsZero() {
+		return cst.ComponentConfiguration{}, false
+	}
+	var ccs []cst.ComponentConfiguration
+	var specs []cst.ComponentSpecification
+	for item := range bc.node.Items() {
+		if item.Kind() == cst.KindComponentConfiguration {
+			cc := cst.ComponentConfiguration{Node: item.Node}
+			ccs = append(ccs, cc)
+			specs = append(specs, cc.Spec())
+		}
+	}
+	for _, cc := range ccs {
+		if sema.SpecApplies(cc.Spec(), s, specs) {
+			return cc, true
+		}
+	}
+	return cst.ComponentConfiguration{}, false
+}
+
+// byName returns the associations that the default binding makes: of each
+// port of the entity ent with the port of the component comp of the same
+// name (LRM 7.3.3). They are said to be at the node at of file f.
+func byName(comp, ent *sema.Decl, f *sema.File, at cst.Node) []PortAssoc {
+	var out []PortAssoc
+	for _, p := range interfaceDecls(ent.Region, false) {
+		for _, q := range interfaceDecls(comp.Region, false) {
+			if p.Name == q.Name {
+				out = append(out, PortAssoc{sema.Association{Formal: p,
+					Actual: &sema.Expr{Kind: sema.ExprName, Node: at,
+						Decl: q, Type: q.Type}}, f})
+			}
+		}
+	}
+	return out
+}
+
+// add adds the maps of the incremental binding inc to the primary
+// binding bd (LRM 7.3.2.1): a formal that inc associates with an actual
+// has that one, any other keeps its own.
+func (bd *binding) add(inc *binding) {
+	bd.gmap = append(inc.gmap, bd.gmap...)
+	bd.unit = inc.unit
+	if !inc.mapped {
+		return
+	}
+	given := map[*sema.Decl]bool{}
+	var ports []PortAssoc
+	for _, x := range inc.ports {
+		if x.Formal != nil && x.Actual != nil {
+			given[x.Formal] = true
+			ports = append(ports, x)
+		}
+	}
+	for _, x := range bd.ports {
+		if !given[x.Formal] {
+			ports = append(ports, x)
+		}
+	}
+	bd.ports, bd.mapped = ports, true
 }
 
 // open reports a binding to open (no entity, LRM 7.3.2.1).
@@ -421,149 +474,90 @@ func (bd *binding) open() bool {
 	return bd != nil && bd.aspect && bd.entity == nil
 }
 
-// specBinding finds the configuration specification of the
-// declarative part sc that applies to s.
-func (b *builder) specBinding(s *sema.Stmt, sc scope) *binding {
-	decls := declsOf(sc.node)
-	if decls.IsZero() {
-		return nil
+// primaryBinding is the binding of s by the configuration specification
+// of the declarative part sc that applies to it, else the default
+// binding.
+func (b *builder) primaryBinding(s *sema.Stmt, sc scope) *binding {
+	cf, ok := sema.ConfigSpecOf(sc.node, s)
+	if !ok {
+		return &binding{entity: b.r.DefaultEntity(s)}
 	}
-	var cfs []cst.ConfigurationSpec
-	var specs []cst.ComponentSpecification
-	for item := range decls.Nodes() {
-		if item.Kind() == cst.KindConfigurationSpec && !item.Inactive() {
-			cf := cst.ConfigurationSpec{Node: item}
-			cfs = append(cfs, cf)
-			specs = append(specs, cf.Spec())
-		}
+	bd := b.bindingOf(sc.unit, s, cf.Binding(), nil)
+	if bd.entity == nil && cf.Binding().Entity().IsZero() {
+		bd.entity = b.r.DefaultEntity(s)
 	}
-	for _, cf := range cfs {
-		if specMatches(cf.Spec(), s, specs) {
-			bd := b.bindingOf(sc.unit, s, cf.Binding())
-			if bd.entity == nil && cf.Binding().Entity().IsZero() {
-				bd.entity = b.r.DefaultEntity(s)
-			}
-			bd.vunits = append(bd.vunits, b.vunitsOf(sc.unit,
-				cf.Node)...)
-			return bd
-		}
-	}
-	return nil
-}
-
-// declsOf returns the declarative part of an architecture, block or
-// generate body node.
-func declsOf(n cst.Node) cst.Node {
-	switch n.Kind() {
-	case cst.KindArchitectureBody:
-		return cst.ArchitectureBody{Node: n}.Decls().Node
-	case cst.KindBlockStmt:
-		return cst.BlockStmt{Node: n}.Decls().Node
-	case cst.KindGenerateBody:
-		return cst.GenerateBody{Node: n}.Decls().Node
-	}
-	return cst.Node{}
-}
-
-// specMatches reports whether the component specification sp applies
-// to the instance s; all is every specification of the same
-// declarative part (for `others`).
-func specMatches(sp cst.ComponentSpecification, s *sema.Stmt,
-	all []cst.ComponentSpecification,
-) bool {
-	if s.Component == nil || s.Label == nil {
-		return false
-	}
-	comp := sp.Component().Node
-	if comp.IsZero() || sema.TokenKey(comp.LastToken()) != s.Component.Name {
-		return false
-	}
-	insts := sp.Instances()
-	if !insts.Node.Token(token.KwAll, 0).IsZero() {
-		return true
-	}
-	if !insts.Node.Token(token.KwOthers, 0).IsZero() {
-		for _, o := range all {
-			if o.Node.Equal(sp.Node) {
-				continue
-			}
-			oc := o.Component().Node
-			if oc.IsZero() ||
-				sema.TokenKey(oc.LastToken()) != s.Component.Name {
-				continue
-			}
-			for tok := range o.Instances().Labels() {
-				if sema.TokenKey(tok) == s.Label.Name {
-					return false
-				}
-			}
-		}
-		return true
-	}
-	for tok := range insts.Labels() {
-		if sema.TokenKey(tok) == s.Label.Name {
-			return true
-		}
-	}
-	return false
+	bd.vunits = append(bd.vunits, b.vunitsOf(sc.unit, cf.Node)...)
+	return bd
 }
 
 // bindingOf reads a binding indication for the instance s, written in
-// unit u.
+// unit u. primary is the entity of the primary binding if this is an
+// incremental one, else nil.
 func (b *builder) bindingOf(u *sema.Unit, s *sema.Stmt,
-	bi cst.BindingIndication,
+	bi cst.BindingIndication, primary *sema.Decl,
 ) *binding {
 	bd := &binding{unit: u}
 	if bi.IsZero() || u == nil || u.File == nil {
 		return bd
 	}
-	ea := bi.Entity()
-	bd.aspect = !ea.IsZero()
-	if !ea.IsZero() && ea.Node.Token(token.KwOpen, 0).IsZero() {
-		n := ea.Unit().Node
-		var arch cst.Token
-		if c, ok := cst.As[cst.CallOrIndexName](n); ok {
-			n = c.Prefix().Node
-			for item := range c.Args().Items() {
-				arch = item.Actual().Node.FirstToken()
-				break
+	bd.aspect = !bi.Entity().IsZero()
+	if d, arch := u.AspectDecl(bi.Entity()); d != nil {
+		switch d.Kind {
+		case sema.DeclEntity:
+			bd.entity = d
+			if !arch.IsZero() {
+				bd.arch = sema.TokenKey(arch)
 			}
-		} else if !ea.Node.Token(token.LParen, 0).IsZero() {
-			arch = ea.Node.Token(token.Identifier, 0)
-		}
-		if ref, ok := b.r.RefAt(u.File.Path,
-			n.LastToken().Span().Start); ok && ref.Decl != nil {
-			d := ref.Decl.Denotes()
-			switch d.Kind {
-			case sema.DeclEntity:
-				bd.entity = d
-				if !arch.IsZero() {
-					bd.arch = sema.TokenKey(arch)
-				}
-			case sema.DeclConfiguration:
-				if c := b.configuration(d.Unit); c != nil {
-					c.unit, c.aspect = u, true
-					bd = c
-				}
+		case sema.DeclConfiguration:
+			if c := b.configuration(d.Unit); c != nil {
+				c.unit, c.aspect = u, true
+				bd = c
 			}
 		}
 	}
-	bd.ports = !bi.PortMap().IsZero()
+	bd.generics = !bi.GenericMap().IsZero()
+	ent := bd.entity
+	if primary != nil {
+		ent = primary
+	}
+	b.genericMap(bd, u, s, bi, ent)
+	if ent != nil && ent.Region != nil &&
+		!(bi.PortMap().IsZero() && bi.GenericMap().IsZero()) {
+		b.portMap(bd, u, s, bi, ent)
+	}
+	return bd
+}
+
+// genericMap reads the generic map of the binding indication bi of unit
+// u for the instance s, bound to ent, into bd.
+func (b *builder) genericMap(bd *binding, u *sema.Unit, s *sema.Stmt,
+	bi cst.BindingIndication, ent *sema.Decl,
+) {
 	var formals []*sema.Decl
-	if bd.entity != nil {
-		formals = interfaceDecls(bd.entity.Region, true)
+	if ent != nil {
+		formals = interfaceDecls(ent.Region, true)
 	}
 	i := 0
 	for item := range bi.GenericMap().List().Items() {
 		var f *sema.Decl
 		var name sema.Key
+		part := false
 		if fn := item.Formal(); !fn.IsZero() {
-			tok := fn.FirstToken()
-			name = sema.TokenKey(tok)
-			if ref, ok := b.r.RefAt(u.File.Path,
-				tok.Span().Start); ok && ref.Decl != nil &&
-				ref.Decl.Kind == sema.DeclGeneric {
-				f = ref.Decl
+			part = fn.Kind() == cst.KindCallOrIndexName ||
+				fn.Kind() == cst.KindSliceName ||
+				fn.Kind() == cst.KindSelectedName
+			for tok := range fn.Node.DescendantTokens() {
+				// The formal is the first generic that a part or a
+				// conversion of one names.
+				name = sema.TokenKey(tok)
+				if ref, ok := b.r.RefAt(u.File.Path,
+					tok.Span().Start); ok && ref.Decl != nil &&
+					ref.Decl.Kind == sema.DeclGeneric {
+					f = ref.Decl
+				}
+				if f != nil || !part {
+					break
+				}
 			}
 		} else if i < len(formals) {
 			f = formals[i]
@@ -572,6 +566,11 @@ func (b *builder) bindingOf(u *sema.Unit, s *sema.Stmt,
 		v := item.Actual().Node
 		if (f == nil && name == "") || v.IsZero() ||
 			v.Kind() == cst.KindOpenExpr {
+			continue
+		}
+		if part {
+			bd.gmap = append(bd.gmap, bindAssoc{formal: f, name: name,
+				part: true})
 			continue
 		}
 		e := b.exprAt(u, v)
@@ -593,7 +592,37 @@ func (b *builder) bindingOf(u *sema.Unit, s *sema.Stmt,
 				actual: e})
 		}
 	}
-	return bd
+}
+
+// portMap reads the port map of the binding indication bi of unit u for
+// the instance s, bound to ent, into bd.
+func (b *builder) portMap(bd *binding, u *sema.Unit, s *sema.Stmt,
+	bi cst.BindingIndication, ent *sema.Decl,
+) {
+	if bi.PortMap().IsZero() || s.Component == nil {
+		return
+	}
+	k := boundMap{u: u, at: bi.Node.Span().Start, reg: s.Label.Parent,
+		comp: s.Component, ent: ent}
+	m, ok := b.maps[k]
+	if !ok {
+		// Its errors are the analysis's (sema's bindmap.go).
+		m = b.r.BindingMaps(u, k.reg, k.comp, ent.Region, bi, true).Ports
+		b.maps[k] = m
+	}
+	bd.mapped = true
+	for _, as := range m {
+		bd.ports = append(bd.ports, PortAssoc{as, u.File})
+	}
+}
+
+// boundMap is a binding indication and what its names are typed with.
+type boundMap struct {
+	u    *sema.Unit
+	at   int
+	reg  *sema.Region
+	comp *sema.Decl
+	ent  *sema.Decl
 }
 
 // exprAt returns the typed top-level expression of unit u at node n.

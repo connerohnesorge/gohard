@@ -1,0 +1,31 @@
+# NVC output of testdata/conformance/binding/incremental.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a incremental.vhd -e whole -r
+# source sha256: dbcbf9da6e12dc7ecd6ae3690322efa8843fa3ef77065e5263da4cf9eeb2e437
+# exit: 1
+** Error: sorry, binding indication with generic map aspect and OPEN entity aspect is not yet supported
+    > incremental.vhd:58
+    |
+ 58 |     for one : c generic map (g => 6) port map (y => b, z => 2);
+    |                 ^^^^^^^
+** Error: sorry, binding indication with port map aspect and OPEN entity aspect is not yet supported
+    > incremental.vhd:58
+    |
+ 58 |     for one : c generic map (g => 6) port map (y => b, z => 2);
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+** Error: sorry, binding indication with port map aspect and OPEN entity aspect is not yet supported
+    > incremental.vhd:60
+    |
+ 60 |     for two : leaf port map (z => x);
+    |                    ^^^^
+** Error: sorry, binding indication with generic map aspect and OPEN entity aspect is not yet supported
+    > incremental.vhd:62
+    |
+ 62 |     for three : leaf generic map (h => 0) port map (x => 9);
+    |                      ^^^^^^^
+** Error: sorry, binding indication with port map aspect and OPEN entity aspect is not yet supported
+    > incremental.vhd:62
+    |
+ 62 |     for three : leaf generic map (h => 0) port map (x => 9);
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^

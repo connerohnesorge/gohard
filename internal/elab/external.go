@@ -218,6 +218,8 @@ func declares(in *hier.Instance, r *sema.Region) bool {
 	case hier.KindEntity:
 		return in.Entity != nil && r == in.Entity.Region ||
 			in.Arch != nil && r == in.Arch.Region
+	case hier.KindComponent:
+		return r == in.Component.Region
 	case hier.KindBlock:
 		return in.Stmt != nil && r == in.Stmt.Region
 	case hier.KindGenerate:

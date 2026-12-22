@@ -299,21 +299,21 @@ func TestIndexSpecifications(t *testing.T) {
 	h := Build(r, Options{Tops: []string{"cfg"}})
 	want := `top entity work.top(rtl) config work.cfg n=8
   top.gi(0) for-generate
-    top.gi(0).l entity work.leaf(rtl) t="zero" w=5
+    top.gi(0).l entity work.leaf(rtl) t="zero" w=0
   top.gi(1) for-generate
-    top.gi(1).l entity work.leaf(rtl) t="byconst" w=5
+    top.gi(1).l entity work.leaf(rtl) t="byconst" w=0
   top.gi(2) for-generate
     top.gi(2).l entity work.leaf(rtl) t="two" w=8
   top.gi(3) for-generate
-    top.gi(3).l entity work.leaf(rtl) t="three" w=5
+    top.gi(3).l entity work.leaf(rtl) t="three" w=0
   top.gi(4) for-generate
     top.gi(4).l entity work.leaf(rtl) t="default" w=5
   top.gc(red) for-generate
     top.gc(red).l entity work.leaf(rtl) t="default" w=5
   top.gc(green) for-generate
-    top.gc(green).l entity work.leaf(rtl) t="green" w=5
+    top.gc(green).l entity work.leaf(rtl) t="green" w=0
   top.gc(blue) for-generate
-    top.gc(blue).l entity work.leaf(rtl) t="blue" w=5
+    top.gc(blue).l entity work.leaf(rtl) t="blue" w=0
   top.u entity work.leaf(rtl) t="default" w=13
 `
 	if got := h.Dump(); got != want {

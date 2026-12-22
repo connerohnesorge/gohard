@@ -113,6 +113,9 @@ type Signal struct {
 	Implicit ImplicitKind
 	Prefix   SigID
 	Delay    int64
+	// Hidden marks a signal that is not traced: a port of the component
+	// that a binding's port map stands between.
+	Hidden bool
 	// Modeled marks a signal driven by a stand-in model (#14).
 	Modeled bool
 	Src     SrcRef

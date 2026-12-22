@@ -1537,7 +1537,7 @@ func (a *analyzer) bindingIndication(b cst.BindingIndication,
 	case a.u.Kind == UnitConfiguration:
 		// The architecture declaring the component is not a
 		// dependency of the configuration, so its ports are not
-		// known here: the actuals are checked at elaboration (#35).
+		// known here: bindingMaps types the actuals (bindmap.go).
 		saved := a.quietActuals
 		a.quietActuals = true
 		defer func() { a.quietActuals = saved }()
@@ -1546,7 +1546,9 @@ func (a *analyzer) bindingIndication(b cst.BindingIndication,
 	if !b.GenericMap().IsZero() {
 		a.bindingGenerics(gs, region, b.Entity().Node) // assocrules.go
 	}
-	a.assocMap(b.PortMap().List(), region, DeclPort)
+	ps := a.assocMap(b.PortMap().List(), region, DeclPort)
+	a.bindingPorts(ps, region, b, !b.Entity().IsZero()) // bindmap.go
+	a.openMaps(b)
 }
 
 // vunit analyzes a PSL verification unit. Its statements (directives,
