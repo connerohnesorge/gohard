@@ -195,9 +195,11 @@ end;
 			}
 		}
 	}
-	// No register samples rst here. But its release alone changes w,
-	// which q then loads only at an edge at the same moment.
-	r := read(t, "top", text(shapeHead+`
+	// No register samples rst in these.
+	for _, body := range []string{
+		// Its release alone changes w, which q then loads only at an edge
+		// at the same moment.
+		`
   process (clk, rst) begin
     if rst = '1' then q <= '1'; elsif rising_edge(clk) then q <= not w;
     end if;
@@ -206,12 +208,27 @@ end;
     if rst = '1' then w <= '1'; elsif q = '1' then w <= '0';
     elsif rising_edge(clk) then w <= '0'; end if;
   end process;
-  p : assert always q = '1';
-end;
-`)).run(t, prove.Options{})
-	if p := &r.Props[0]; p.Status != prove.Unknown ||
-		!strings.Contains(p.Reason, "rst does not change at") {
-		t.Errorf("%v %q", p.Status, p.Reason)
+  p : assert always q = '1';`,
+		// If it comes just after an edge, q is 1 in between and resets w,
+		// but if it comes with the edge, w keeps what it samples.
+		`
+  process (clk, rst) begin
+    if rst = '1' then z <= '0'; q <= '0';
+    elsif rising_edge(clk) then z <= '1'; q <= z; end if;
+  end process;
+  process (clk, q) begin
+    if q = '1' then w <= '0'; elsif rising_edge(clk) then w <= z; end if;
+  end process;
+  p : assert always w = '0';`,
+	} {
+		for _, c := range []model.Clocking{model.Auto, model.Instant} {
+			r := read(t, "top", text(shapeHead+body+"\nend;\n")).run(t,
+				prove.Options{Model: model.Options{Clocking: c}})
+			if p := &r.Props[0]; p.Status != prove.Unknown ||
+				!strings.Contains(p.Reason, "rst does not change at") {
+				t.Errorf("%v: %v %q", c, p.Status, p.Reason)
+			}
+		}
 	}
 }
 
