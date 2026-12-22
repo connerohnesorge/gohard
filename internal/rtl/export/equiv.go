@@ -1,0 +1,325 @@
+package export
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+)
+
+// flattenLimit bounds the cells of a design that is flattened to find
+// its clocks and names.
+const flattenLimit = 1 << 20
+
+// An EquivSide is one of the two netlists of an equivalence check.
+type EquivSide struct {
+	Read []string // Yosys commands that read it from Files
+	Top  string   // Yosys id of its top module, "" for the design's
+}
+
+// Equiv says what to compare. The rule is the agreement law in one
+// direction (docs/semantics.md, Q6): where Gold is 0 or 1, Gate is the
+// same; where Gold is x, Gate may be anything. So Gold is the reference:
+// GHDL's netlist when GoHard is checked, GoHard's when what a synthesis
+// tool made of it is.
+type Equiv struct {
+	Gold, Gate EquivSide
+	// Files are the files the commands read, as paths from the harness.
+	Files []string
+	// MultiClock makes one step one instant instead of one clock edge.
+	// It is always so if the design has more than one clock, a clock
+	// that is no input, or latches (docs/semantics.md, Q4).
+	MultiClock bool
+}
+
+// SBY returns a SymbiYosys file that proves with ABC's pdr that Gate
+// refines Gold on every output. d gives the ports; it is either of the
+// two or the design both come from. Inputs are 0 or 1. An unknown or
+// undriven bit of Gate may have any value, in each step another.
+//
+// Memories become registers, so it is for small ones only.
+func SBY(d *rtl.Design, e Equiv) ([]byte, error) {
+	top, err := equivTop(d)
+	if err != nil {
+		return nil, err
+	}
+	flat, err := rtl.Flatten(d, d.Top, flattenLimit)
+	if err != nil {
+		return nil, err
+	}
+	m := flat.Module(flat.Top)
+	multi := e.MultiClock || !oneClock(m)
+	miter, err := equivMiter(m)
+	if err != nil {
+		return nil, err
+	}
+	var b bytes.Buffer
+	p := func(format string, a ...any) { fmt.Fprintf(&b, format+"\n", a...) }
+	p("[options]\nmode prove")
+	step := "async2sync"
+	if multi {
+		p("multiclock on")
+		step = "clk2fflogic"
+	}
+	p("\n[engines]\nabc pdr\n\n[script]")
+	side := func(s EquivSide, name string, last ...string) {
+		id := s.Top
+		if id == "" {
+			id = top
+		}
+		for _, c := range s.Read {
+			p("%s", c)
+		}
+		p("hierarchy -check -top %s", id)
+		for _, c := range []string{
+			"proc", "flatten", "memory_map", "opt_clean", step, "dffunmap",
+		} {
+			p("%s", c)
+		}
+		for _, c := range last {
+			p("%s", c)
+		}
+		p("opt_clean\nrename %s %s\ndesign -stash %s", id, name, name)
+	}
+	// xprop makes two ports of an output: its value and which bits are x.
+	side(e.Gold, "gold", "xprop -formal -split-outputs -assume-def-inputs")
+	side(e.Gate, "gate", "setundef -undriven -anyseq")
+	p("design -copy-from gold -as gold gold")
+	p("design -copy-from gate -as gate gate")
+	p("read_rtlil miter.il\nhierarchy -check -top miter\nflatten\nopt_clean")
+	p("\n[files]")
+	for _, f := range e.Files {
+		p("%s", f)
+	}
+	p("\n[file miter.il]\n%s", miter)
+	return b.Bytes(), nil
+}
+
+func equivTop(d *rtl.Design) (string, error) {
+	m := d.Module(d.Top)
+	if m == nil {
+		return "", errors.New("no top module")
+	}
+	for _, p := range m.Ports {
+		if p.Dir == rtl.InOut {
+			return "", fmt.Errorf("port %s is inout: compare a design "+
+				"without tri-state ports", m.Net(p.Net).Name)
+		}
+	}
+	return TopID(d), nil
+}
+
+// oneClock reports whether all state of a flat module changes at one
+// edge of one input.
+func oneClock(m *rtl.Module) bool {
+	r := rtl.NewResolver(m)
+	var clock rtl.Sig
+	var neg, seen bool
+	ok := true
+	add := func(s rtl.Sig, n bool) {
+		if len(s) == 0 {
+			return
+		}
+		s = r.Sig(s)
+		if !seen {
+			clock, neg, seen = s, n, true
+			b := s.Bits()[0]
+			ok = ok && b.Net != 0 && slices.ContainsFunc(m.Ports,
+				func(p rtl.Port) bool {
+					return p.Net == b.Net && p.Dir == rtl.In
+				})
+		}
+		ok = ok && neg == n && clock.Same(s)
+	}
+	for i := range m.Cells {
+		c := &m.Cells[i]
+		if c.Kind == rtl.Latch {
+			return false
+		}
+		if c.Reg != nil {
+			add(c.Reg.Clock, c.Reg.ClockNeg)
+		}
+		if c.Mem == nil {
+			continue
+		}
+		for k := range c.Mem.Reads {
+			add(c.Mem.Reads[k].Clock, c.Mem.Reads[k].ClockNeg)
+		}
+		for k := range c.Mem.Writes {
+			add(c.Mem.Writes[k].Clock, c.Mem.Writes[k].ClockNeg)
+		}
+	}
+	return ok
+}
+
+// equivMiter returns the module that has both netlists and one
+// assertion per output: no bit differs that is not x in gold.
+func equivMiter(m *rtl.Module) ([]byte, error) {
+	out := &Module{ID: `\miter`, Wires: make([]Wire, 1)}
+	wire := func(id string, w, port int) rtl.Sig {
+		out.Wires = append(out.Wires, Wire{
+			ID: id, Width: w, Port: port, Dir: rtl.In,
+		})
+		return rtl.Sig{{
+			Net: rtl.NetID(len(out.Wires) - 1), Width: w,
+		}}
+	}
+	conn := func(id string, s rtl.Sig) PortConn {
+		return PortConn{ID: id, Sig: s}
+	}
+	gold := Cell{ID: `\u_gold`, Type: `\gold`}
+	gate := Cell{ID: `\u_gate`, Type: `\gate`}
+	cells, n := []Cell{}, 0
+	for _, p := range m.Ports {
+		x := m.Net(p.Net)
+		id := ID(x.Name)
+		if id[0] != '\\' {
+			return nil, fmt.Errorf("port %s has no public name", x.Name)
+		}
+		if p.Dir == rtl.In {
+			n++
+			s := wire(id, x.Width, n)
+			gold.Ports = append(gold.Ports, conn(id, s))
+			gate.Ports = append(gate.Ports, conn(id, s))
+			continue
+		}
+		name := id[1:]
+		v := wire("$gold$"+name, x.Width, 0)
+		u := wire("$unknown$"+name, x.Width, 0)
+		g := wire("$gate$"+name, x.Width, 0)
+		gold.Ports = append(gold.Ports, conn(id+"_d", v),
+			conn(id+"_x", u))
+		gate.Ports = append(gate.Ports, conn(id, g))
+		op := func(typ string, w int, in ...rtl.Sig) rtl.Sig {
+			c := Cell{ID: typ + "$" + name, Type: typ}
+			y := wire(c.ID+"_y", w, 0)
+			for i, s := range in {
+				port := string(rune('A' + i))
+				c.Params = append(c.Params,
+					Prop{`\` + port + "_SIGNED", num(0)},
+					Prop{`\` + port + "_WIDTH", num(s.Width())})
+				c.Ports = append(c.Ports, conn(`\`+port, s))
+			}
+			c.Params = append(c.Params, Prop{`\Y_WIDTH`, num(w)})
+			c.Ports = append(c.Ports, conn(`\Y`, y))
+			cells = append(cells, c)
+			return y
+		}
+		differ := op("$and", x.Width, op("$xor", x.Width, v, g),
+			op("$not", x.Width, u))
+		cells = append(cells, Cell{
+			ID: `\same.` + name, Type: "$assert", Ports: []PortConn{
+				conn(`\A`, op("$logic_not", 1, differ)),
+				conn(`\EN`, rtl.C("1")),
+			},
+		})
+	}
+	if len(cells) == 0 {
+		return nil, errors.New("the design has no outputs")
+	}
+	out.Cells = append([]Cell{gold, gate}, cells...)
+	return (&Netlist{Modules: []*Module{out}}).RTLIL(), nil
+}
+
+// EQY returns the same check for EQY, which cuts the design into parts
+// at the signals both sides have. Its rules come from the design: a
+// state machine's register is not matched, as the other tool may encode
+// it in another way, and an output that is also read inside stays in one
+// part with what drives it.
+//
+// It has not been run: EQY is not among the tools this project has. The
+// rules are those measured in #94.
+func EQY(d *rtl.Design, e Equiv) ([]byte, error) {
+	top, err := equivTop(d)
+	if err != nil {
+		return nil, err
+	}
+	flat, err := rtl.Flatten(d, d.Top, flattenLimit)
+	if err != nil {
+		return nil, err
+	}
+	m := flat.Module(flat.Top)
+	var b bytes.Buffer
+	p := func(format string, a ...any) { fmt.Fprintf(&b, format+"\n", a...) }
+	p("# From gohard; not tested with EQY.")
+	for _, s := range []struct {
+		name string
+		EquivSide
+	}{{"gold", e.Gold}, {"gate", e.Gate}} {
+		id := s.Top
+		if id == "" {
+			id = top
+		}
+		p("[%s]", s.name)
+		for _, c := range s.Read {
+			p("%s", c)
+		}
+		p("prep -flatten -top %s\nmemory_map", id)
+		if s.name == "gate" && id != top {
+			p("rename %s %s", id, top)
+		}
+		p("")
+	}
+	name := strings.TrimPrefix(top, `\`)
+	if states := fsmNets(m); len(states) > 0 {
+		p("[match %s]", name)
+		for _, n := range states {
+			p("gold-nomatch %s\ngate-nomatch %s", n, n)
+		}
+		p("")
+	}
+	if outs := outputsRead(m); len(outs) > 0 {
+		p("[collect %s]", name)
+		for _, n := range outs {
+			p("bind %s", n)
+		}
+		p("")
+	}
+	p("[strategy sat]\nuse sat\ndepth 5\n")
+	p("[strategy pdr]\nuse sby\nengine abc pdr")
+	return b.Bytes(), nil
+}
+
+// fsmNets returns the Yosys names, without the backslash, of the
+// registers that a note calls state machines.
+func fsmNets(m *rtl.Module) []string {
+	var out []string
+	for _, n := range m.Notes {
+		if n.Kind == "fsm" {
+			out = append(out, plain(ID(n.Subject)))
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// outputsRead returns the names of the outputs that something in m
+// reads.
+func outputsRead(m *rtl.Module) []string {
+	r := rtl.NewResolver(m)
+	read := map[rtl.NetID]bool{}
+	add := func(s rtl.Sig) {
+		for _, x := range s {
+			read[x.Net] = true
+		}
+	}
+	for i := range m.Cells {
+		m.Cells[i].Inputs(func(_ string, s *rtl.Sig) {
+			add(*s)
+			add(r.Sig(*s))
+		})
+	}
+	var out []string
+	for _, p := range m.Ports {
+		drives := func(x rtl.Chunk) bool { return read[x.Net] }
+		if p.Dir == rtl.Out && (read[p.Net] ||
+			slices.ContainsFunc(r.Sig(m.Sig(p.Net)), drives)) {
+			out = append(out, plain(ID(m.Net(p.Net).Name)))
+		}
+	}
+	slices.Sort(out)
+	return out
+}

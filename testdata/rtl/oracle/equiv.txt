@@ -1,0 +1,15 @@
+# Recorded by go run ./tools/oracle --update rtl
+# yosys 0.72+post, sby unknown
+# design, gold>gate, sha256, verdict
+counter ghdl>gohard ae817bdb353d7e114b2ba67c5b5e3fea82b9bb55ae70e3fd8b047d69a26aacb3 PASS
+counter ghdl>gohard/instants 8657e4d2ca3694fdf9fe10bcb3fe45e578f46a44e55eb2eb764326e0c16c1bd2 PASS
+counter ghdl>fault ed68dffd88ce670268c9ba16b9909aa9f6f9c3a6facff47ebefa6083deee10c5 FAIL
+counter gohard>ghdl 7683c0b826e5e06c5bac016f277629eeff46fe640139cca97028e803a45a652a PASS
+fsm ghdl>gohard fbc793ec19e9af25a28aadb17d50de2d1062efc9dfbe47166eae8bd4d24dc54c PASS
+fsm ghdl>gohard/instants 28b77aea098566c97e95d05c002852624c634f7c955842512c90f15fadc8dd32 PASS
+fsm ghdl>fault f00b60a6a2d2097bedb50df7d3b4eb6266c50d8275459fea0ab31fabfe9d4c75 FAIL
+fsm gohard>ghdl 17d54f65abc6f5a86143be0a3cd6dc34c9dc1ee4a1efe448d23057fbd0e351b9 FAIL
+ram ghdl>gohard e91b99501efbb92835d9d1a3d8a5d93feae60d6e06ceb96f8c02b614f875a149 PASS
+ram ghdl>gohard/instants eb57aaa71f43628cfd0ead2d7a725a9667ff20a9b99b982e0881f71ac0dc513f PASS
+ram ghdl>fault b1021f2f7ef95e96d2891ca275aeaff06a071e77d3a80853db3279f7c2f5de3e FAIL
+ram gohard>ghdl 9e29e87b0625d94c1d4f8b89748905992220999033395a988095da2f587c9b76 PASS
