@@ -651,6 +651,35 @@ func (m *lowering) implied(o *object, n rtl.NetID) {
 	}
 }
 
+// starts marks a signal that logic drives with the value that its
+// declaration writes, for the formal model. What a register or an instance
+// drives is x in it.
+func (m *lowering) starts(o *object, cs []claim) {
+	if !m.d.o.Properties || !o.given || o.net == 0 {
+		return
+	}
+	bits, err := m.vs.flat(o.shape, o.shape)
+	if err != nil {
+		return
+	}
+	c, some := []byte(rtl.Fill(o.width, rtl.X)), false
+	for _, x := range cs {
+		if x.reg != nil || x.inst != nil {
+			continue
+		}
+		for i := x.lo; i < x.lo+x.w; i++ {
+			v := constOf(bits[i : i+1])
+			if v.Defined() && (x.bits == nil || x.oe != nil ||
+				x.bits[i-x.lo] != bits[i]) {
+				c[o.width-1-i], some = v[0], true
+			}
+		}
+	}
+	if some {
+		m.g.M.Net(o.net).SetAttr(rtl.AttrStarts, string(c))
+	}
+}
+
 // connect gives every signal its drivers.
 func (m *lowering) connect() {
 	for id, o := range m.objs {
@@ -680,6 +709,7 @@ func (m *lowering) drive(o *object, cs []claim) {
 		}
 		return
 	}
+	m.starts(o, cs)
 	if tri {
 		if o.kept {
 			m.report(errors.New("a shared bus that is assigned to "+

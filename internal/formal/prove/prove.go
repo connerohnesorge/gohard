@@ -182,7 +182,7 @@ func Start(d *rtl.Design, o Options) (*Running, error) {
 		}
 	}
 	r, err := start(d, o)
-	if err == nil && r.c != nil && len(r.c.m.Still) > 0 {
+	if err == nil && r.c != nil && len(r.c.m.Still)+len(r.c.m.Begin) > 0 {
 		o.Model.Still, o.Known, o.CheckTotal = false, nil, 0
 		r.strict, err = start(d, o)
 	}
@@ -322,9 +322,7 @@ func (r *Running) Decide(i int) error {
 	}
 	if x.c == nil || x.out.Props[i].Status != p.Status {
 		*p = r.c.describe(i)
-		p.Reason = "it is proved only for runs in which " +
-			strings.Join(r.c.m.Still, " and ") + " does not change at " +
-			"the very moment of a clock edge"
+		p.Reason = "it is proved only for runs in which " + leftOut(r.c.m)
 		if x.c == nil {
 			p.Reason += "; the others are too much for a proof"
 		} else if q := &x.out.Props[i]; q.Status == Unknown &&
@@ -333,6 +331,21 @@ func (r *Running) Decide(i int) error {
 		}
 	}
 	return err
+}
+
+// leftOut says which runs m does not have because of Options.Still.
+func leftOut(m *model.Model) string {
+	var out []string
+	if len(m.Still) > 0 {
+		out = append(out, strings.Join(m.Still, " and ")+" does not "+
+			"change at the very moment of a clock edge")
+	}
+	if len(m.Begin) > 0 {
+		out = append(out, "the declared value of a signal that is no "+
+			"register does not change "+strings.Join(m.Begin, " or ")+
+			" at time 0")
+	}
+	return strings.Join(out, " and ")
 }
 
 // limited reports whether property i counts for Options.CheckTotal.

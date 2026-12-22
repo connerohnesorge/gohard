@@ -48,8 +48,9 @@ type Options struct {
 	KeepInit, FreeLatches, FreeImplied bool
 
 	// Still leaves out the runs in which an input of an asynchronous
-	// reset changes at the same moment as a clock edge. They matter if
-	// Model.Still is not empty.
+	// reset changes at the same moment as a clock edge, and those in which
+	// one is only active until the signals have their values at time 0.
+	// They matter if Model.Still or Model.Begin is not empty.
 	Still bool
 
 	Reset    Reset
@@ -139,6 +140,9 @@ type Model struct {
 	// a register samples one it sees the old value then, and what the
 	// input resets the new one. An assumption may tie one to others.
 	Still []string
+	// Begin are the registers and latches that may change at time 0 while
+	// the signals do not have their values yet: see builder.starts.
+	Begin []string
 	// Free are the memories that are not modelled.
 	Free []string
 	// InputNet and StateNet give the net behind an input and a state,
@@ -267,6 +271,7 @@ type builder struct {
 	frees    map[freeKey]ts.Node
 	released map[bit]ts.Node  // ResetOnce: see reset
 	own      map[int]ownReset // by element: see choose
+	mixers   map[string]*mixer
 	names    map[string]int
 	looped   map[int]bool // the inputs that are values of loops
 
@@ -301,6 +306,7 @@ func newBuilder(d *rtl.Design, o Options,
 		memOf:  map[rtl.CellID]int{}, domOf: map[domKey]int{},
 		frees: map[freeKey]ts.Node{}, released: map[bit]ts.Node{},
 		own:    map[int]ownReset{},
+		mixers: map[string]*mixer{},
 		names:  map[string]int{},
 		looped: map[int]bool{},
 		in:     make([]ts.Node, len(m.Nets)),

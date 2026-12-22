@@ -93,7 +93,9 @@ The rules are in [semantics.md](semantics.md). In short:
   '1' then n <= 0`. It is taken for one only if its name says `rst` or
   `reset` (`first`, `burst`, `worst` and `thirst` do not). Else no run
   would start without a `clear`, and a proof would not cover hardware
-  that starts before the first one. Each run lists
+  that starts before the first one. In a record the name of the field
+  says it, also through arrays and other records: `ctl.rst` is a reset
+  and `rst_ctl.start` is none. Each run lists
   the resets and what is none: `resets: none found; not clear, as the
   name does not say reset`. An asynchronous reset counts whatever its
   name is if registers use the input directly. Through a register the
@@ -124,8 +126,30 @@ The rules are in [semantics.md](semantics.md). In short:
   edge. A register that samples the reset then sees its old value, while
   one that it resets already loads, with or without what its own logic
   still sees of the reset. The same goes for the inputs of a reset with
-  logic in front of it. What is true but for such runs is
+  logic in front of it. What a register reads by a signal changes one
+  delta cycle later than what it reads directly, so it may see a part of
+  the change only: with `t <= not rst`, a `q <= t xor not rst` loads 1
+  in a simulation. What is true but for such runs is
   `formal/unknown`, and the reason says so.
+* A signal that logic drives has the value of its declaration in a
+  simulation until the logic has run at time 0. With
+
+  ```vhdl
+  signal r, q : std_logic := '1';
+  ...
+  r <= '0';
+  process (all) begin
+    if r = '1' then q <= '0'; elsif rising_edge(clk) then q <= q; end if;
+  end process;
+  ```
+
+  the simulation clears `q`, and hardware, which has no register for `r`,
+  does not. If declared values count, `assert always q = '1'` is neither
+  proved nor refuted but `formal/unknown`, with this as the reason. The
+  same goes for a latch, and if `r` is a register whose reset is always
+  active, as synthesis makes it a constant. An edge that a clock has in a simulation for this
+  reason, as with `signal ck : std_logic := '0'` and `ck <= '1'`, is in
+  no run of a proof.
 * A trace cannot hold the first contents of a memory. If a violation
   needs them it is reported with the note that a simulation does not
   show it.

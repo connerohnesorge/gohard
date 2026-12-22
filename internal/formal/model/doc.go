@@ -30,8 +30,11 @@
 //
 // An asynchronous reset may also change at the very moment of the edge.
 // If that can do what no change before or after the edge does, as when a
-// register samples it, its value at the edge is another free input. With Options.Still
-// both encodings leave such runs out.
+// register samples it, its value at the edge is another free input. A
+// register that it resets then sees the signals between the two change
+// one after the other (mixer). With Options.Still both encodings leave
+// such runs out, and those in which the declared value of a signal that
+// is no register resets something at time 0 (builder.starts).
 //
 // Within an instant, registers may clock or reset each other. Every
 // such round is a copy of the logic that it reaches. If they do so in a

@@ -18,6 +18,10 @@ const (
 	// power-up value is only the default of its type: the declaration
 	// does not write one.
 	AttrImplied = "gohard.implied"
+	// AttrStarts is on the net of a signal that logic drives although its
+	// declaration writes a value. It is that value. The signal has the value in
+	// a simulation until its drivers have run for the first time.
+	AttrStarts = "gohard.starts"
 	// AttrAlive is on a net that is 1 for ever, from some step on, on a
 	// run that violates a liveness property. The net has the name of the
 	// property with AliveSuffix.

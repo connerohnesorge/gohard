@@ -127,6 +127,20 @@ func (b *builder) free(k freeKey, width int) ts.Node {
 	return n
 }
 
+// view gives the bits of signals that are not what the settled design has
+// at the moment of a frame, and 0 for all others.
+type view interface {
+	see(n rtl.SigBit) ts.Node
+}
+
+// single returns a bit as a Sig.
+func single(n rtl.SigBit) rtl.Sig {
+	if n.Net == 0 {
+		return rtl.C(rtl.Fill(1, n.Const))
+	}
+	return rtl.Sig{{Net: n.Net, Lo: n.Bit, Width: 1}}
+}
+
 // frame is the design at one moment: values of the inputs and the
 // state, and every net worked out from them when it is asked for.
 type frame struct {
@@ -141,6 +155,7 @@ type frame struct {
 	done []bool    // by group
 
 	released map[*release]*frame // see choose
+	view     view                // nil for the settled design
 }
 
 func (b *builder) frame(in, elem, hold []ts.Node,
@@ -176,6 +191,15 @@ func (f *frame) sig(s rtl.Sig, cell rtl.CellID, port string) ts.Node {
 	width, at := s.Width(), 0
 	for _, c := range s {
 		for i := range c.Width {
+			if f.view != nil && c.Net != 0 {
+				v := f.view.see(rtl.SigBit{Net: c.Net, Bit: c.Lo + i})
+				if v != 0 {
+					flush()
+					parts = append(parts, v)
+					at++
+					continue
+				}
+			}
 			var r ref
 			if c.Net != 0 {
 				r = b.resolve(c.Net, c.Lo+i)

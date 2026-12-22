@@ -126,6 +126,9 @@ func (f *frame) next(i int) ts.Node {
 	if !own.direct {
 		on = b.s.And(on, f.active(b.elems[i].cell))
 	}
+	if own.mix != nil {
+		return b.s.Ite(on, f.mixed(own, i), v)
+	}
 	return b.s.Ite(on, f.release(own.release).loaded(i), v)
 }
 

@@ -208,6 +208,7 @@ func (b *builder) holds(p *plan, clocks map[int]bool, n ts.Node) {
 func (b *builder) seen(f *frame, still []bit) (out []bit) {
 	at := b.operands(f, func(int) bool { return true })
 	var quick []ts.Node // what notices a value in between
+	mixed := map[bit]bool{}
 	for i := range b.doms {
 		quick = append(quick, f.level(i))
 	}
@@ -234,14 +235,31 @@ func (b *builder) seen(f *frame, still []bit) (out []bit) {
 		if _, _, direct := b.direct(rst); !direct {
 			quick = append(quick, rst)
 		}
+		if x := b.mixer(b.within(still, rst)); x.mixes(i) {
+			for y := range x.to {
+				mixed[y] = true
+			}
+		}
 		if r.Reset == rtl.ResetLoad {
 			quick = append(quick, f.sig(r.Load, e.cell, "load"))
 		}
 	}
 	all, reads := b.soft(quick...), b.reads(append(at, quick...)...)
 	for _, x := range still {
-		if all || reads[x.input] {
+		if all || reads[x.input] || mixed[x] {
 			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// within returns those of the inputs that the reset rst depends on.
+func (b *builder) within(of []bit, rst ts.Node) (out []bit) {
+	x, _, direct := b.direct(rst)
+	reads := b.reads(rst)
+	for _, y := range of {
+		if direct && y == x || !direct && reads[y.input] {
+			out = append(out, y)
 		}
 	}
 	return out
@@ -796,7 +814,7 @@ func (b *builder) cycle(p plan) (*Model, error) {
 	b.out.Encoding, b.out.Clock = Cycle, s.Inputs[p.clock].Name
 	b.out.ClockInputs = []int{p.clock}
 	b.out.Clears = b.resetInputs(p.clears)
-	b.out.Still = b.bitNames(p.seen)
+	b.out.Still, b.out.Begin = b.bitNames(p.seen), b.starts()
 	started := b.reset(p.resets, []ts.Node{s.Bool(true)})
 	low := b.set(b.in, clock, s.Bool(false))
 	b.legal()
@@ -883,13 +901,8 @@ func (b *builder) choose(p plan) {
 			continue
 		}
 		rst := f.active(e.cell)
-		x, low, direct := b.direct(rst)
-		var at []bit
-		for _, y := range p.seen {
-			if direct && y == x || !direct && b.reads(rst)[y.input] {
-				at = append(at, y)
-			}
-		}
+		_, low, direct := b.direct(rst)
+		at := b.within(p.seen, rst)
 		if len(at) == 0 {
 			continue
 		}
@@ -912,12 +925,19 @@ func (b *builder) choose(p plan) {
 			}
 			seen[key] = rel
 		}
-		if f.release(rel).loaded(i) == f.loaded(i) {
+		mixer := b.mixer(at)
+		mixes := mixer.mixes(i)
+		if !mixes && f.release(rel).loaded(i) == f.loaded(i) {
 			continue // it does not read them
 		}
 		on := b.input(b.m.Net(e.net).Name+".own", 1, ts.Pulse,
 			b.m.Cell(e.cell).Srcs, 0)
-		b.own[i] = ownReset{rel, on}
+		own := ownReset{release: rel, on: on}
+		if mixes {
+			own.mix = &mix{mixer: mixer, name: b.m.Net(e.net).Name,
+				srcs: b.m.Cell(e.cell).Srcs, pick: map[string]ts.Node{}}
+		}
+		b.own[i] = own
 		if !direct {
 			for _, y := range at {
 				used[y] = append(used[y], on)
@@ -959,7 +979,8 @@ type release struct {
 // register loads what it does with the reset released.
 type ownReset struct {
 	*release
-	on ts.Node
+	on  ts.Node
+	mix *mix // nil if it sees all of it at once
 }
 
 // release returns the frame with the inputs that r says.
@@ -1093,7 +1114,7 @@ func (b *builder) instant(p plan) *Model {
 	s := b.s
 	b.out.Encoding, b.out.Early = Instant, p.early
 	b.out.Clears = b.resetInputs(p.clears)
-	b.out.Still = b.bitNames(p.seen)
+	b.out.Still, b.out.Begin = b.bitNames(p.seen), b.starts()
 	if !b.o.Still {
 		b.choose(p)
 	}
