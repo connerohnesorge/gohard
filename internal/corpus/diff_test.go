@@ -31,7 +31,8 @@ func firstClock(t *trace.Trace) string {
 }
 
 // TestDiffGoldens (#76): no golden trace of the corpus differs from
-// itself, in any mode.
+// itself, in any mode; one without signals is an error where only values
+// are compared.
 func TestDiffGoldens(t *testing.T) {
 	paths, err := filepath.Glob(filepath.Join(repoRoot(t),
 		"testdata/corpus/*/golden/trace.txt"))
@@ -62,6 +63,13 @@ func TestDiffGoldens(t *testing.T) {
 			}
 			o.Max = -1
 			r, err := diff.Traces(x, x, o)
+			if len(x.Signals) == 0 && o.Mode != diff.Exact {
+				// prot_cond has only variables: no value to compare.
+				if err == nil {
+					t.Errorf("%s, %s: compared nothing, %+v", p, o.Mode, r)
+				}
+				continue
+			}
 			if err != nil {
 				t.Errorf("%s, %s: %v", p, o.Mode, err)
 				continue
