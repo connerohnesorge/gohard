@@ -164,3 +164,37 @@ end architecture;
 		t.Fatalf("got %+v", fs)
 	}
 }
+
+// TestResetMismatch: only a reset that is called one is compared with
+// the declaration, not each condition that loads a constant.
+func TestResetMismatch(t *testing.T) {
+	const design = `library ieee;
+use ieee.std_logic_1164.all;
+entity top is
+  port (clk, NAME : in std_ulogic; q : out std_ulogic_vector(3 downto 0));
+end entity;
+architecture rtl of top is
+  signal n : std_ulogic_vector(3 downto 0) := "0000";
+begin
+  process (clk)
+  begin
+    if rising_edge(clk) then
+      if NAME = '1' then
+        n <= "1000";
+      else
+        n <= '0' & n(3 downto 1);
+      end if;
+    end if;
+  end process;
+  q <= n;
+end architecture;
+`
+	for name, want := range map[string]int{"start": 0, "i_rst": 1,
+		"sync_reset_i": 1} {
+		p := file(strings.ReplaceAll(design, "NAME", name))
+		d, ds := synth.Elaborate(analyze(t, p), p.options("top"))
+		if d == nil || len(ds) != want {
+			t.Errorf("%s: %s", name, show(ds))
+		}
+	}
+}

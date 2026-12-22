@@ -177,7 +177,8 @@ func (d *design) resetMismatch(m *lowering) {
 		for k := range c.Reg.Value.Width() {
 			a, b := c.Reg.Value.Bit(k), c.Reg.Init.Bit(k)
 			if a.Defined() && b.Defined() && a != b {
-				if infer.OwnReset(m.g.M, rtl.CellID(i)) {
+				if c.Reg.Reset == rtl.ResetSync &&
+					!namedReset(m.g.M, c.Reg.Rst) {
 					break
 				}
 				d.reportSrcs(diag.New(diag.SynthResetMismatch, o.name),
@@ -186,4 +187,21 @@ func (d *design) resetMismatch(m *lowering) {
 			}
 		}
 	}
+}
+
+// namedReset reports whether the net s is called a reset. A register
+// has a synchronous reset for any condition that gives it a constant:
+// "if start = '1' then cnt <= last" is no disagreement.
+func namedReset(m *rtl.Module, s rtl.Sig) bool {
+	for _, b := range []rtl.SigBit{s.Bits()[0],
+		rtl.NewResolver(m).Bit(s.Bits()[0])} {
+		if b.Net == 0 {
+			continue
+		}
+		n := strings.ToLower(m.Net(b.Net).Name)
+		if strings.Contains(n, "rst") || strings.Contains(n, "reset") {
+			return true
+		}
+	}
+	return false
 }

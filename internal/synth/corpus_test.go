@@ -96,8 +96,6 @@ var warns = map[string]string{
 	"postponed": "17:5: synth/delay-ignored: " + noDelay,
 	"registers-ok": "24:10: synth/reset-mismatch: the initial value of " +
 		"c is not its reset value",
-	"memories-ok": "45:10: synth/reset-mismatch: the initial value of " +
-		"r is not its reset value",
 	"fsm-encoding": "21:38: synth/bad-encoding: the attribute " +
 		"fsm_encoding of wrong is ignored: \"sequential\" is none of " +
 		"none, user, one-hot, binary and auto: auto is used" +

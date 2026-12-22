@@ -316,7 +316,7 @@ holds the exact message of every example.
 | `force` | error `synth/unsupported`: `force` and `release` are for testbenches |
 | `external-name` | error `synth/unsupported`. GHDL 6.1.0 accepts a name inside the same architecture |
 | `postponed` | accepted like any process; its assignments need a delay, so `synth/delay-ignored` reports them |
-| `fsm-states` | hints `synth/unreachable-state` and `synth/dead-end-state` ([inference.md](inference.md)), and `synth/reset-mismatch` for a register whose declared initial value is not its reset value |
+| `fsm-states` | hints `synth/unreachable-state` and `synth/dead-end-state` ([inference.md](inference.md)), and `synth/reset-mismatch` for a register whose declared initial value is not its reset value (a synchronous one only if the signal has `rst` or `reset` in its name) |
 | `fsm-encoding` | hint `synth/bad-encoding` for an attribute that gives no usable encoding |
 | `sensitivity` | accepted; `lint/sensitivity-list` reports it |
 
