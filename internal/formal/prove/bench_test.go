@@ -161,7 +161,7 @@ func together(src string) bool {
 func TestBenches(t *testing.T) {
 	proofs, held, ran, seen := 0, 0, 0, 0
 	moments := map[string]int{}
-	for seed := range uint64(*benches) {
+	for seed := uint64(*from); seed < uint64(*from+*benches); seed++ {
 		src := oddDesign(seed, true)
 		x, why := analyze("top", text(src))
 		if why != "" {

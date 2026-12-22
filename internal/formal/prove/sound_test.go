@@ -19,7 +19,8 @@ import (
 
 var (
 	sound       = flag.Int("prove.sound", 80, "random designs of TestSound")
-	from        = flag.Int("prove.from", 0, "the first design of TestSound")
+	from        = flag.Int("prove.from", 0,
+		"the first design of TestSound and TestBenches")
 	soundStates = flag.Int("prove.states", 1500,
 		"states of a design that TestSound visits")
 )
