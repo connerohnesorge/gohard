@@ -52,7 +52,7 @@ func (a *Analyzer) SignatureHelp(q server.Query,
 func HintKinds(snap *server.Snapshot) resolve.HintKinds {
 	h := snap.Config.InlayHints
 	return resolve.HintKinds{ParameterNames: h.ParameterNames,
-		Types: h.Types, Values: h.Values}
+		Types: h.Types, Values: h.Values, Widths: h.Widths}
 }
 
 // InlayHintsIn returns the inlay hints of the kinds k in the document
@@ -73,7 +73,7 @@ func (an *Analysis) InlayHintsIn(uri string, r server.Span,
 			ih.Kind, ih.PadRight = server.HintParameter, true
 		case resolve.HintType:
 			ih.Kind = server.HintType
-		case resolve.HintValue:
+		case resolve.HintValue, resolve.HintWidth:
 			ih.PadLeft = true // LSP has no value kind
 		}
 		out = append(out, ih)

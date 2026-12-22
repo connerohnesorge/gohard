@@ -433,4 +433,20 @@ cell sub $sub$_p56 a=sa b={i[5],i} y=$sub$_p56_y scope=_p56 @1:4911-4927
 cell sub $sub$_p7 a=ua b={3'000,uc} y=$sub$_p7_y scope=_p7 @1:2985-3001
 cell xor $xor$_p37 a=a b=$not$_p37_y y=$xor$_p37_y scope=_p37 @1:4254-4290
 cell xor $xor$_p38 a=$not$_p38_y b=$not$_p38$2_y y=$xor$_p38_y scope=_p38 @1:4293-4337
+note macc $mul$_p14 @1:3224-3240
+  attr form "a*b"
+  attr format "signed"
+  attr size "7x4"
+note macc $mul$_p42 @1:4443-4463
+  attr form "a*b"
+  attr format "signed"
+  attr size "6x5"
+note macc $mul$_p48 @1:4574-4588
+  attr form "a*b"
+  attr format "signed"
+  attr size "6x6"
+note macc $mul$_p8 @1:3004-3020
+  attr form "a*b"
+  attr format "unsigned"
+  attr size "7x4"
 end

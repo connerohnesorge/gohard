@@ -1,0 +1,20 @@
+# Synthesis on save (#97) with the analyzer of gohard lsp. The first
+# load counts as a save: lint/latch is published, then synth/latch in
+# its place.
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"processId":null,"rootUri":"file:///work","capabilities":{"textDocument":{"publishDiagnostics":{"relatedInformation":true}},"general":{"positionEncodings":["utf-8"]},"workspace":{"codeLens":{"refreshSupport":true}}}}}
+{"jsonrpc":"2.0","method":"initialized","params":{}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///work/top.vhd","languageId":"vhdl","version":1,"text":"library ieee;\nuse ieee.std_logic_1164.all;\n\nentity top is\n  port (\n    clk, en, d : in  std_ulogic;\n    q, r       : out std_ulogic\n  );\nend entity;\n\narchitecture rtl of top is\nbegin\n  p : process (en, d) begin\n    if en = '1' then\n      q <= d;\n    end if;\n  end process;\n  r <= d when rising_edge(clk);\nend architecture;\n"}}}
+# The open changes no text: synth/latch comes back.
+{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///work/top.vhd"},"position":{"line":17,"character":2}}}
+{"jsonrpc":"2.0","id":3,"method":"textDocument/codeLens","params":{"textDocument":{"uri":"file:///work/top.vhd"}}}
+# An edit: no synth/ until the save; lenses and hovers say that the
+# hardware is that of the last save.
+{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file:///work/top.vhd","version":2},"contentChanges":[{"range":{"start":{"line":13,"character":4},"end":{"line":13,"character":4}},"text":"q <= '0';\n    "}]}}
+{"jsonrpc":"2.0","id":4,"method":"textDocument/codeLens","params":{"textDocument":{"uri":"file:///work/top.vhd"}}}
+{"jsonrpc":"2.0","id":5,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///work/top.vhd"},"position":{"line":18,"character":2}}}
+# A save: the latch is gone.
+{"jsonrpc":"2.0","method":"textDocument/didSave","params":{"textDocument":{"uri":"file:///work/top.vhd"}}}
+{"jsonrpc":"2.0","id":6,"method":"textDocument/codeLens","params":{"textDocument":{"uri":"file:///work/top.vhd"}}}
+{"jsonrpc":"2.0","id":7,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///work/top.vhd"},"position":{"line":12,"character":15}}}
+{"jsonrpc":"2.0","id":8,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

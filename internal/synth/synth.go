@@ -54,6 +54,8 @@ type Options struct {
 	// Text returns the text of a file as it is on disk, for its hash in
 	// the IR; nil: as analyzed, which Strip may have changed.
 	Text func(path string) []byte
+
+	plain bool // leaves out package infer's Run, for tests
 }
 
 // DefaultSteps is the step budget of an elaboration.
@@ -93,7 +95,9 @@ func Elaborate(r *sema.Result, o Options) (*rtl.Design,
 		procs: map[*hier.Instance][]*elab.Proc{},
 		seen:  map[string]bool{}, latchName: map[string]string{},
 		diags: ds, consts: map[constKey]constant{},
-		typeIDs: map[*sema.Type]int{}}
+		typeIDs:  map[*sema.Type]int{},
+		attrs:    map[*sema.Decl][]attrSpec{},
+		attrRead: map[*sema.Unit]bool{}, codes: map[string]string{}}
 	for _, p := range ed.Procs {
 		d.procs[p.Inst] = append(d.procs[p.Inst], p)
 	}
@@ -104,6 +108,9 @@ func Elaborate(r *sema.Result, o Options) (*rtl.Design,
 	d.out.Top = u.mod.Name
 	if d.loops(d.out.Top); hasError(d.diags) {
 		return nil, d.diags
+	}
+	if !o.plain {
+		d.infer()
 	}
 	return d.out, d.diags
 }

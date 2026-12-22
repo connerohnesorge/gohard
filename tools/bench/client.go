@@ -104,7 +104,7 @@ func start(dir string) *client {
 	}
 	an := ide.New(o)
 	opts := server.Options{Analyzer: server.WithFormatting(an,
-		cli.Version), Simulator: an, Version: cli.Version}
+		cli.Version), Simulator: an, Synthesizer: an, Version: cli.Version}
 	ctx, cancel := context.WithCancel(context.Background())
 	c.stop = cancel
 	go func() {

@@ -1,9 +1,11 @@
 package server
 
 import (
+	"bytes"
 	"maps"
 	"net/url"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -123,6 +125,16 @@ func (s *Snapshot) Document(uri string) (*Document, bool) {
 		return nil, false
 	}
 	return s.docs[i], true
+}
+
+// sameContent reports whether s and t are the same project: the root,
+// the configuration and the text of every document.
+func (s *Snapshot) sameContent(t *Snapshot) bool {
+	return s != nil && t != nil && s.Root == t.Root &&
+		slices.EqualFunc(s.docs, t.docs, func(a, b *Document) bool {
+			return a.key == b.key &&
+				bytes.Equal(a.text, b.text)
+		}) && reflect.DeepEqual(s.Config, t.Config)
 }
 
 // Documents returns every document sorted by URI. Callers must not

@@ -42,8 +42,9 @@ func replaySeed(t tb, data []byte, name string) []byte {
 	for i := range outs {
 		sim := simenv.New(simenv.Options{Seed: sess.Header.Seed,
 			Dir: workDir})
+		hw, _ := an.(server.Synthesizer)
 		outs[i], err = server.Replay(sess, sim.Env().FS, server.Options{
-			Analyzer: an, Version: sess.Header.Version}, name)
+			Analyzer: an, Synthesizer: hw, Version: sess.Header.Version}, name)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}

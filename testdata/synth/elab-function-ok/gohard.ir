@@ -23,4 +23,7 @@ cell dff $dff$count clk=clk d=$add$reg_y srst=$or$reg_y value=7'0000000 y=count 
 cell eq $eq$_p0 a=count b=7'0000000 y=$eq$_p0_y scope=_p0 @1:1278-1287
 cell eq $eq$reg a=count b=7'1100011 y=$eq$reg_y scope=reg @1:1115-1141
 cell or $or$reg a=rst b=$eq$reg_y y=$or$reg_y scope=reg @1:1115-1141
+note counter count @1:1155-1160
+  attr step "+1"
+  attr width "7"
 end

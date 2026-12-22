@@ -48,7 +48,7 @@ func sensitivity(res *sema.Result, m *meter, sev diag.Severity,
 				d := object(r.Decl)
 				if !isSignal(d) || listed[d] ||
 					r.Kind != sema.RefRead && r.Kind != sema.RefSelect ||
-					r.Kind == sema.RefSelect && targeted(root, r.Span) ||
+					writes(root, r) ||
 					attributed(u.File.Text, r.Span) ||
 					associated(root, r.Span) {
 					continue

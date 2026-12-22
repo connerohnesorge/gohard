@@ -1,0 +1,78 @@
+gohard-rtl 1
+file testdata/synth/fsm-states/top.vhd "3d5110c5ca7f1be6188628792b2dc383a1a64f48ad12628a84176a360a093a5f"
+type std_ulogic logic 1
+type work.rtl.state_t enum 2 idle=2'00 run=2'01 never=2'10 failure=2'11
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:175-178
+net $eq$_p0$2_y 1 @1:725-730
+net $eq$_p0$3_y 1 @1:725-730
+net $eq$_p0$4_y 1 @1:725-730
+net $eq$_p0$5_y 1 @1:1102-1114
+net $eq$_p0$6_y 1 @1:1154-1165
+net $eq$_p0$7_y 1 @1:1209-1224
+net $eq$_p0_y 1 @1:725-730
+net $eq$_p2$2_y 1 @1:1397-1425
+net $eq$_p2_y 1 @1:1397-1425
+net $mux$_p0$2_y 1 @1:725-730
+net $mux$_p0$3_y 2 @1:725-730
+net $mux$_p0$4_y 2 @1:1154-1165
+net $mux$_p0$5_y 2 @1:1102-1114
+net $mux$_p0_y 2 @1:884-893
+net $not$_p0$4_y 1 @1:725-730
+net $or$_p0_y 1 @1:725-730
+net $or$_p2_y 1 @1:1397-1425
+net clk 1 type=std_ulogic @1:195-198
+net copied 1 type=std_ulogic @1:300-306
+net copy 2 type=work.rtl.state_t @1:473-477
+net failed 1 type=std_ulogic @1:265-271
+net go 1 type=std_ulogic @1:205-207
+net held 2 type=work.rtl.state_t @1:479-483
+net ready 1 type=std_ulogic @1:335-340
+net rst 1 type=std_ulogic @1:200-203
+net sel 1 type=std_ulogic @1:230-233
+net start 2 type=work.rtl.state_t @1:504-509
+net state 2 type=work.rtl.state_t @1:466-471
+port in clk
+port in rst
+port in go
+port in sel
+port out failed
+port out copied
+port out ready
+assign copied $or$_p2_y
+assign failed $eq$_p0$4_y
+assign ready $eq$_p0$6_y
+cell dff $dff$copy clk=clk d=state arst=rst value=2'00 init=2'00 from=reset y=copy scope=_p0 @1:625-629
+cell dff $dff$held clk=clk d=2'00 en=1'0 arst=rst value=2'00 init=2'00 from=reset y=held scope=_p0 @1:646-650
+cell dff $dff$start clk=clk d=$mux$_p0$5_y arst=rst value=2'00 init=2'01 from=declaration y=start scope=_p0 @1:667-672
+cell dff $dff$state clk=clk d=$mux$_p0$3_y en=$mux$_p0$2_y arst=rst value=2'00 init=2'00 from=reset y=state scope=_p0 @1:604-609
+cell eq $eq$_p0 a=state b=2'00 y=$eq$_p0_y scope=_p0 @1:725-730
+cell eq $eq$_p0$2 a=state b=2'01 y=$eq$_p0$2_y scope=_p0 @1:725-730
+cell eq $eq$_p0$3 a=state b=2'10 y=$eq$_p0$3_y scope=_p0 @1:725-730
+cell eq $eq$_p0$4 a=state b=2'11 y=$eq$_p0$4_y scope=_p0 @1:725-730
+cell eq $eq$_p0$5 a=start b=2'00 y=$eq$_p0$5_y scope=_p0 @1:1102-1114
+cell eq $eq$_p0$6 a=start b=2'01 y=$eq$_p0$6_y scope=_p0 @1:1154-1165
+cell eq $eq$_p0$7 a=start b=2'11 y=$eq$_p0$7_y scope=_p0 @1:1209-1224
+cell eq $eq$_p2 a=copy b=2'11 y=$eq$_p2_y scope=_p2 @1:1397-1425
+cell eq $eq$_p2$2 a=held b=2'01 y=$eq$_p2$2_y scope=_p2 @1:1397-1425
+cell mux $mux$_p0 a=2'00 b=2'11 s=sel y=$mux$_p0_y scope=_p0 @1:884-893
+cell mux $mux$_p0$2 a=$or$_p0_y b=go s=$eq$_p0_y y=$mux$_p0$2_y scope=_p0 @1:725-730
+cell mux $mux$_p0$3 a={1'0,$not$_p0$4_y} b=$mux$_p0_y s=$eq$_p0$2_y y=$mux$_p0$3_y scope=_p0 @1:725-730
+cell mux $mux$_p0$4 a={$eq$_p0$7_y,1'0} b=2'11 s=$eq$_p0$6_y y=$mux$_p0$4_y scope=_p0 @1:1154-1165
+cell mux $mux$_p0$5 a=$mux$_p0$4_y b=2'01 s=$eq$_p0$5_y y=$mux$_p0$5_y scope=_p0 @1:1102-1114
+cell not $not$_p0$4 a=$eq$_p0$3_y y=$not$_p0$4_y scope=_p0 @1:725-730
+cell or $or$_p0 a=$eq$_p0$2_y b=$eq$_p0$3_y y=$or$_p0_y scope=_p0 @1:725-730
+cell or $or$_p2 a=$eq$_p2_y b=$eq$_p2$2_y y=$or$_p2_y scope=_p2 @1:1397-1425
+note fsm start @1:667-672
+  attr edges "idle>run run>failure never>idle failure>never"
+  attr encoding "binary"
+  attr reset "idle"
+  attr states "4"
+note fsm state @1:604-609
+  attr dead_ends "failure"
+  attr edges "idle>idle idle>run run>idle run>failure never>idle failure>failure"
+  attr encoding "binary"
+  attr reset "idle"
+  attr states "4"
+  attr unreachable "never"
+end
