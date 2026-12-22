@@ -45,11 +45,8 @@ func designs(t *testing.T) []corpus.Design {
 }
 
 // maxTime bounds the simulated time of every run in these tests. Every
-// corpus design but budget_hang ends before 3 us; budget_hang only ends
-// at the 1 ms default time budget, and its two traces of 200,000 clock
-// edges (the plain run's and the session's) took the test binary to
-// 900 MB. At 10 us it still ends at the time budget, and
-// TestReplayTrace still reaches maxStops before it does.
+// corpus design but budget_hang ends before 3 us; budget_hang ends at
+// its 10 us time budget, after TestReplayTrace has reached maxStops.
 const maxTime = 10 * config.Microsecond
 
 // options returns the run options of design d's main run at seed, with

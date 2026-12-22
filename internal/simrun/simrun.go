@@ -82,6 +82,10 @@ type Options struct {
 	// coverage (#62) in Outcome.Coverage. It changes no value, trace,
 	// diagnostic or step count.
 	Coverage bool
+	// Stream, when set, records the trace instead of memory (#73): a
+	// new writer with Sim.DumpScope, whose store the caller commits or
+	// aborts after the run. Outcome.Trace is then nil.
+	Stream *trace.StreamWriter
 	// Hook, when set and Coverage is not, is installed on the design
 	// like the coverage collector (elab.Design.SetStmtHook): the
 	// debugger's (#68). Only a DebugHook that halts the run changes
@@ -121,8 +125,13 @@ type Outcome struct {
 	// Diagnostics are the elaboration and simulation diagnostics in
 	// emission order.
 	Diagnostics []diag.Diagnostic
-	// Trace is the recorded trace; nil when the run never started.
-	Trace *trace.Trace
+	// Recorded reports that the run left a trace, which ends at End.
+	Recorded bool
+	End      sim.Time
+	// Trace is the recorded trace; nil when the run never started or
+	// wrote to Options.Stream, whose chunks are then in Chunks.
+	Trace  *trace.Trace
+	Chunks []trace.Chunk
 	// Model is the elaborated model; nil when elaboration failed.
 	Model *sim.Model
 	// Asserts are the assertion violations the kernel counted (#18):

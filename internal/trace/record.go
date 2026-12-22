@@ -14,6 +14,7 @@ type Design struct {
 	Scopes    []Scope
 	Signals   []Signal
 	Processes []Process
+	Names     []NameMap
 }
 
 // Writer receives one run as a stream: Begin once, then Change and
@@ -24,7 +25,8 @@ type Design struct {
 // (process order depends on the seed); a Writer must not depend on it.
 //
 // The simulation kernel (#35) feeds a Writer; a Recorder is the Writer
-// that builds the native Trace.
+// that builds the native Trace in memory, a StreamWriter the one that
+// stores it as it goes (#73). Both keep the Header of Begin but for End.
 type Writer interface {
 	Begin(h Header, d Design) error
 	Change(c Change) error
@@ -40,6 +42,17 @@ type Writer interface {
 // stand-in model drives as modeled. Errors are sticky: after one, every
 // call returns it.
 type Recorder struct {
+	intake
+	// frozen is what was recorded before the last Clone of this
+	// recorder or of the one it was cloned from, in recording order:
+	// clones share these entries and nothing writes them again (#68).
+	// t.Changes and t.Events hold what was recorded since.
+	frozen []segment
+}
+
+// intake is what a Recorder and a StreamWriter share: the declarations
+// in canonical order, and the checks and renumbering of each entry.
+type intake struct {
 	dumpScope []string
 	t         *Trace
 	sigMap    []int // stream signal -> trace signal, -1 if not dumped
@@ -49,11 +62,6 @@ type Recorder struct {
 	started   bool
 	ended     bool
 	err       error
-	// frozen is what was recorded before the last Clone of this
-	// recorder or of the one it was cloned from, in recording order:
-	// clones share these entries and nothing writes them again (#68).
-	// t.Changes and t.Events hold what was recorded since.
-	frozen []segment
 }
 
 // segment is a run of entries recorded before a Clone.
@@ -64,7 +72,7 @@ type segment struct {
 
 // NewRecorder returns a Recorder for the dump_scope prefixes.
 func NewRecorder(dumpScope []string) *Recorder {
-	return &Recorder{dumpScope: slices.Clone(dumpScope)}
+	return &Recorder{intake: intake{dumpScope: slices.Clone(dumpScope)}}
 }
 
 // Clone returns an independent copy of r: the copy holds what r
@@ -125,7 +133,7 @@ func (r *Recorder) thaw() {
 	r.frozen = nil
 }
 
-func (r *Recorder) fail(err error) error {
+func (r *intake) fail(err error) error {
 	if r.err == nil {
 		r.err = err
 	}
@@ -133,7 +141,9 @@ func (r *Recorder) fail(err error) error {
 }
 
 // Begin implements Writer.
-func (r *Recorder) Begin(h Header, d Design) error {
+func (r *Recorder) Begin(h Header, d Design) error { return r.begin(h, d) }
+
+func (r *intake) begin(h Header, d Design) error {
 	if r.err != nil {
 		return r.err
 	}
@@ -141,7 +151,11 @@ func (r *Recorder) Begin(h Header, d Design) error {
 		return r.fail(errors.New("trace: Begin called twice"))
 	}
 	r.started = true
-	t := &Trace{Header: Header{Testbench: h.Testbench, Seed: h.Seed}}
+	h.End = 0
+	h.Inputs = slices.SortedStableFunc(slices.Values(h.Inputs),
+		compareInputs)
+	h.Streams = slices.Clone(h.Streams)
+	t := &Trace{Header: h}
 
 	sigOrder := sortedOrder(len(d.Signals), func(i int) string {
 		return d.Signals[i].Path
@@ -195,16 +209,25 @@ func (r *Recorder) Begin(h Header, d Design) error {
 		r.procMap[i+1] = len(t.Processes) + 1
 		t.Processes = append(t.Processes, d.Processes[i])
 	}
+	for _, m := range d.Names {
+		if InScope(m.Signal, r.dumpScope) {
+			t.Names = append(t.Names, m)
+		}
+	}
+	slices.SortStableFunc(t.Names, compareNames)
 	if err := t.validateDecls(); err != nil {
 		return r.fail(fmt.Errorf("trace: %w", err))
 	}
 	t.index()
+	if err := t.validateNames(); err != nil {
+		return r.fail(fmt.Errorf("trace: %w", err))
+	}
 	r.t = t
 	return nil
 }
 
 // keepScope keeps a scope that is dumped or that holds a dumped signal.
-func (r *Recorder) keepScope(path string, sigs []Signal) bool {
+func (r *intake) keepScope(path string, sigs []Signal) bool {
 	if InScope(path, r.dumpScope) {
 		return true
 	}
@@ -233,7 +256,7 @@ func sortedBy[T any](s []T, key func(T) string) []T {
 	return out
 }
 
-func (r *Recorder) ready(at Time, delta uint32) error {
+func (r *intake) ready(at Time, delta uint32) error {
 	switch {
 	case r.err != nil:
 		return r.err
@@ -249,7 +272,7 @@ func (r *Recorder) ready(at Time, delta uint32) error {
 	return nil
 }
 
-func (r *Recorder) process(p int) (int, error) {
+func (r *intake) process(p int) (int, error) {
 	if p < 0 || p >= len(r.procMap) {
 		return 0, r.fail(fmt.Errorf("trace: no process %d", p))
 	}
@@ -261,26 +284,36 @@ func (r *Recorder) Change(c Change) error {
 	if err := r.ready(c.Time, c.Delta); err != nil {
 		return err
 	}
+	ok, err := r.change(&c)
+	if err != nil || !ok {
+		return err
+	}
+	c.Value = cloneValue(c.Value)
+	r.t.Changes = append(r.t.Changes, c)
+	return nil
+}
+
+// change checks c and renumbers it for the trace; false when its signal
+// is outside dump_scope.
+func (r *intake) change(c *Change) (bool, error) {
 	if c.Signal < 0 || c.Signal >= len(r.sigMap) {
-		return r.fail(fmt.Errorf("trace: no signal %d", c.Signal))
+		return false, r.fail(fmt.Errorf("trace: no signal %d", c.Signal))
 	}
 	p, err := r.process(c.Process)
 	if err != nil {
-		return err
+		return false, err
 	}
 	s := r.sigMap[c.Signal]
 	if s < 0 {
-		return nil // outside dump_scope
-	}
-	if err := r.t.checkValue(&r.t.Signals[s], c.Value); err != nil {
-		return r.fail(fmt.Errorf("trace: %s at %d+%d: %w",
-			r.t.Signals[s].Path, c.Time, c.Delta, err))
+		return false, nil // outside dump_scope
 	}
 	c.Signal, c.Process = s, p
-	c.Value = cloneValue(c.Value)
 	c.Modeled = c.Modeled || p > 0 && r.t.Processes[p-1].Modeled
-	r.t.Changes = append(r.t.Changes, c)
-	return nil
+	if err := r.t.checkChange(c); err != nil {
+		return false, r.fail(fmt.Errorf("trace: %s at %d+%d: %w",
+			r.t.Signals[s].Path, c.Time, c.Delta, err))
+	}
+	return true, nil
 }
 
 func cloneValue(v Value) Value {
@@ -300,17 +333,31 @@ func (r *Recorder) Event(e Event) error {
 	if err := r.ready(e.Time, e.Delta); err != nil {
 		return err
 	}
+	if err := r.event(&e); err != nil {
+		return err
+	}
+	r.t.Events = append(r.t.Events, e)
+	return nil
+}
+
+// event checks e and renumbers its process for the trace.
+func (r *intake) event(e *Event) error {
 	p, err := r.process(e.Process)
 	if err != nil {
 		return err
 	}
 	e.Process = p
-	r.t.Events = append(r.t.Events, e)
+	if err := r.t.checkEvent(e); err != nil {
+		return r.fail(fmt.Errorf("trace: event at %d+%d: %w", e.Time,
+			e.Delta, err))
+	}
 	return nil
 }
 
 // End implements Writer.
-func (r *Recorder) End(at Time) error {
+func (r *Recorder) End(at Time) error { return r.end(at) }
+
+func (r *intake) end(at Time) error {
 	switch {
 	case r.err != nil:
 		return r.err
@@ -347,8 +394,7 @@ func (r *Recorder) Trace() (*Trace, error) {
 	for i := 1; i < len(t.Changes); i++ {
 		a, b := &t.Changes[i-1], &t.Changes[i]
 		if a.Time == b.Time && a.Delta == b.Delta && a.Signal == b.Signal {
-			return nil, fmt.Errorf("trace: %s changes twice at %d+%d",
-				t.Signals[a.Signal].Path, a.Time, a.Delta)
+			return nil, twice(t, a.Signal, a.Time, a.Delta)
 		}
 	}
 	last := make([]*Value, len(t.Signals))

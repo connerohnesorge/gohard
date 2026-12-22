@@ -166,6 +166,20 @@ func itemSchema(it Item) obj {
 		return obj{{"type", "string"}, {"pattern", unitPattern}}
 	case ItemVarName:
 		return obj{{"type", "string"}, {"pattern", varPattern}}
+	case ItemTargetName:
+		return obj{{"type", "string"},
+			{"pattern", "^[A-Za-z0-9][A-Za-z0-9_.-]*$"}}
+	case ItemTarget:
+		props := obj{}
+		for _, f := range targetFields {
+			props = append(props, kv{f.Name, append(obj{{"description",
+				f.Doc}}, itemSchema(f.Items)...)})
+		}
+		return obj{{"type", "object"}, {"properties", props},
+			{"additionalProperties", false},
+			{"required", []any{"top"}},
+			{"oneOf", []any{obj{{"required", []any{"part"}}},
+				obj{{"required", []any{"board"}}}}}}
 	case ItemFolders:
 		return obj{{"type", "array"}, {"items", itemSchema(ItemNonEmpty)}}
 	}
@@ -313,6 +327,12 @@ that loads an invalid configuration exits 2.
 		fmt.Fprintf(&b, "\n### `%s`\n\n%s\n\n", k.Name, k.Doc)
 		fmt.Fprintf(&b, "* Type: %s\n", k.TypeDoc)
 		fmt.Fprintf(&b, "* Default: `%s`\n", k.Default)
+		if k.Items == ItemTarget {
+			b.WriteString("\n| Field | Value |\n| --- | --- |\n")
+			for _, f := range targetFields {
+				fmt.Fprintf(&b, "| `%s` | %s |\n", f.Name, cell(f.Doc))
+			}
+		}
 	}
 	return b.Bytes()
 }

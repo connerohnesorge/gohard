@@ -55,7 +55,7 @@ func checkDiags(t *testing.T, sim *simenv.Sim) map[string][]lspDiag {
 	sev := map[string]int{"error": 1, "warning": 2, "hint": 4}
 	got := map[string][]lspDiag{}
 	for _, d := range r.Diagnostics {
-		if d.Path == "" || d.Path == "gohard.yaml" {
+		if d.Path == "" {
 			continue
 		}
 		el, ec := d.EndLine, d.EndCol

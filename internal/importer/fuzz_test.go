@@ -48,6 +48,11 @@ func FuzzImport(f *testing.F) {
 		"set_global_assignment -name VHDL_FILE a.vhd -library null",
 		"set_global_assignment -name VHDL_INPUT_VERSION VHDL_2019\n" +
 			"set_global_assignment -name VHDL_FILE a.vhdl",
+		"set_global_assignment -name VHDL_FILE a.vhd\n" +
+			"set_global_assignment -name DEVICE 5CSEMA5F31C6\n" +
+			"set_global_assignment -name TOP_LEVEL_ENTITY top\n" +
+			"set_global_assignment -name SDC_FILE {x y.sdc}\n" +
+			"set_location_assignment PIN_AF14 -to clk\n",
 		xprSrc, "<Project><FileSets><FileSet Type=\"DesignSrcs\">" +
 			"<File Path=\"$PPRDIR/a.vhd\"><FileInfo SFType=\"VHDL\">" +
 			"<Attr Name=\"Library\" Val=\"On\"/></FileInfo></File>",
@@ -122,11 +127,18 @@ func FuzzImport(f *testing.F) {
 				t.Fatalf("Plan made a tool error: %s", d.Message)
 			}
 		}
+		c.Target = p1.Target
 		text := Render(name, c)
 		got, ds := config.Parse(config.FileName, text)
 		if len(ds) > 0 {
 			t.Fatalf("written gohard.yaml has %s: %s\n%s", ds[0].Code,
 				ds[0].Message, text)
+		}
+		if tg := p1.Target; tg != nil && (len(got.Targets) != 1 ||
+			got.Targets[0].Top != tg.Top ||
+			got.Targets[0].Part != tg.Part ||
+			len(got.Targets[0].Constraints) > len(tg.Constraints)) {
+			t.Fatalf("target %+v is written as\n%s", tg, text)
 		}
 		var files []string
 		for _, l := range got.Libraries {

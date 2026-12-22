@@ -1,0 +1,14 @@
+targets:
+  icebreaker:
+    top: work.blinky
+    board: icebreaker
+    constraints: [boards/icebreaker.pcf, boards/clocks.sdc]
+  tang:
+    top: blinky
+    part: GW1NR-LV9QN88PC6/I5
+    family: GW1N-9C
+    constraints: [boards/tang.cst]
+  ulx3s:
+    top: blinky
+    part: LFE5U-25F-6BG381C
+    constraints: [boards/ulx3s.lpf]

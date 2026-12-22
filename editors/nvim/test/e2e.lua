@@ -503,7 +503,60 @@ local function semantic_tokens()
     vim.inspect(hl))
 end
 
--- GOHARD_E2E_ONLY=name runs one part: cross-file, bundle,
+--- constraint: a PCF attaches in a project with gohard.yaml, shows the
+--- diagnostics of gohard check, and navigation and rename cross
+--- between it and the VHDL (#82).
+local function constraint()
+  log('-- constraint files')
+  local dir = work .. '/constraint'
+  local pcf, client = open(dir .. '/pins/ice.pcf')
+  if not client then
+    return
+  end
+  check(vim.bo[pcf].filetype ~= 'vhdl', 'a PCF is no VHDL buffer (%s)',
+    vim.bo[pcf].filetype)
+  wait(20000, function()
+    return #vim.diagnostic.get(pcf) > 0
+  end)
+  local ds = vim.diagnostic.get(pcf)
+  check(#ds == 1 and ds[1].code == 'constraint/unknown-port' and
+    ds[1].lnum == 4, 'ledd[1] matches no port (%s)', vim.inspect(ds))
+  local function first(d)
+    d = d and d.uri and { d } or d
+    local l = d and d[1]
+    return l and string.format('%s:%d', vim.fs.basename(
+      vim.uri_to_fname(l.uri)), l.range.start.line + 1) or 'nothing'
+  end
+  -- led[0] on line 3, at column 8.
+  local got = first(request(client, pcf, 'textDocument/definition',
+    at(pcf, 3, 8)))
+  check(got == 'blinky.vhd:9', 'definition of led[0] is %s', got)
+  local top, vhdl = open(dir .. '/rtl/blinky.vhd')
+  check(vhdl ~= nil and vhdl.id == client.id, 'one client for both files')
+  got = first(request(client, top, 'textDocument/definition',
+    at(top, 7, 5)))
+  check(got == 'ulx3s.lpf:1', 'definition at the port clk is %s', got)
+  local p = at(top, 9, 5)
+  p.newName = 'lamp'
+  local edit, err = request(client, top, 'textDocument/rename', p)
+  if not check(err == nil and edit ~= nil, 'rename led to lamp%s',
+    err and (': ' .. vim.inspect(err)) or '') then
+    return
+  end
+  vim.lsp.util.apply_workspace_edit(edit, client.offset_encoding)
+  local function text(name)
+    return table.concat(vim.api.nvim_buf_get_lines(
+      vim.fn.bufnr(dir .. '/' .. name), 0, -1, false), '\n')
+  end
+  check(text('pins/ice.pcf'):find('set_io lamp[0] 11\nset_io lamp[1] 37',
+    1, true) ~= nil, 'the PCF is renamed: %s', text('pins/ice.pcf'))
+  check(text('pins/ulx3s.lpf'):find('"lamp[0]"', 1, true) ~= nil,
+    'the LPF is renamed')
+  check(text('rtl/blinky.vhd'):find('lamp : out', 1, true) ~= nil,
+    'the port is renamed')
+end
+
+-- GOHARD_E2E_ONLY=name runs one part: cross-file, constraint, bundle,
 -- semantic-tokens, wait_forms, assert_fail, (in enable mode) enable or
 -- (in upstream mode) upstream. GOHARD_E2E_LOG=1 writes the LSP log at
 -- debug level.
@@ -545,6 +598,7 @@ local ok, e = pcall(function()
     return
   end
   part('cross-file', cross_file)
+  part('constraint', constraint)
   part('bundle', bundle)
   part('semantic-tokens', semantic_tokens)
   part('wait_forms', testbench, 'wait_forms', 0)

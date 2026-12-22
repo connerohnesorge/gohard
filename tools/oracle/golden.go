@@ -11,11 +11,12 @@ import (
 )
 
 // The golden section (#36): GoHard's own canonical trace of each
-// simulating design at seed 0, golden/trace.txt, hashed into
-// trace_sha256. It runs no external tool. It has targets only once
-// the sequential interpreter is registered (simrun.DefaultCode);
-// until then trace_sha256 stays pending and the corpus harness
-// (go test ./internal/corpus) reports the designs as pending.
+// simulating design at seed 0, golden/trace.txt, whose root hash
+// (trace.Root) is trace_sha256. It runs no external tool. It has
+// targets only once the sequential interpreter is registered
+// (simrun.DefaultCode); until then trace_sha256 stays pending and the
+// corpus harness (go test ./internal/corpus) reports the designs as
+// pending.
 
 const fieldTrace = "trace_sha256"
 

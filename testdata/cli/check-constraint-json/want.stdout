@@ -1,0 +1,248 @@
+{
+  "schema": 1,
+  "status": "problems",
+  "exit": 1,
+  "summary": {
+    "errors": 10,
+    "warnings": 7,
+    "hints": 1,
+    "files": 5
+  },
+  "diagnostics": [
+    {
+      "path": "icebreaker.pcf",
+      "line": 3,
+      "col": 16,
+      "end_line": 3,
+      "end_col": 19,
+      "severity": "hint",
+      "code": "constraint/unknown-port",
+      "message": "blinky has no port btm; did you mean btn?",
+      "related": []
+    },
+    {
+      "path": "icebreaker.pcf",
+      "line": 5,
+      "col": 8,
+      "end_line": 5,
+      "end_col": 14,
+      "severity": "error",
+      "code": "constraint/port-case",
+      "message": "LED[1] is not matched, because constraint names are case sensitive; the port is led[1]",
+      "related": [
+        {
+          "path": "rtl/blinky.vhd",
+          "line": 8,
+          "col": 5,
+          "end_line": 8,
+          "end_col": 8,
+          "message": "port led is declared here"
+        }
+      ]
+    },
+    {
+      "path": "icebreaker.pcf",
+      "line": 6,
+      "col": 8,
+      "end_line": 6,
+      "end_col": 14,
+      "severity": "warning",
+      "code": "constraint/index-out-of-range",
+      "message": "led[3] is outside led[2] to led[0], the bits of the port",
+      "related": [
+        {
+          "path": "rtl/blinky.vhd",
+          "line": 8,
+          "col": 5,
+          "end_line": 8,
+          "end_col": 8,
+          "message": "port led is declared here"
+        }
+      ]
+    },
+    {
+      "path": "icebreaker.pcf",
+      "line": 7,
+      "col": 15,
+      "end_line": 7,
+      "end_col": 18,
+      "severity": "error",
+      "code": "constraint/unknown-pin",
+      "message": "iCE40UP5K-SG48 has no user pin 100",
+      "related": []
+    },
+    {
+      "path": "icebreaker.pcf",
+      "line": 8,
+      "col": 16,
+      "end_line": 8,
+      "end_col": 21,
+      "severity": "error",
+      "code": "constraint/syntax",
+      "message": "PCF: -pullup takes yes or no, not maybe",
+      "related": []
+    },
+    {
+      "path": "icebreaker.pcf",
+      "line": 8,
+      "col": 22,
+      "end_line": 8,
+      "end_col": 26,
+      "severity": "warning",
+      "code": "constraint/unknown-port",
+      "message": "blinky has no port uart",
+      "related": []
+    },
+    {
+      "path": "icebreaker.pcf",
+      "line": 9,
+      "col": 15,
+      "end_line": 9,
+      "end_col": 18,
+      "severity": "warning",
+      "code": "constraint/clock-not-clock",
+      "message": "btn has a clock constraint, but blinky never uses it as a clock",
+      "related": []
+    },
+    {
+      "path": "rtl/blinky.vhd",
+      "line": 7,
+      "col": 5,
+      "end_line": 7,
+      "end_col": 8,
+      "severity": "error",
+      "code": "constraint/unconstrained-port",
+      "message": "btn has no pin in target icebreaker",
+      "related": []
+    },
+    {
+      "path": "rtl/blinky.vhd",
+      "line": 8,
+      "col": 5,
+      "end_line": 8,
+      "end_col": 8,
+      "severity": "error",
+      "code": "constraint/unconstrained-port",
+      "message": "led[2,0] has no pin in target tang",
+      "related": []
+    },
+    {
+      "path": "tang.cst",
+      "line": 2,
+      "col": 14,
+      "end_line": 2,
+      "end_col": 16,
+      "severity": "error",
+      "code": "constraint/duplicate-pin",
+      "message": "pin 52 is given to btn and to clk",
+      "related": [
+        {
+          "path": "tang.cst",
+          "line": 1,
+          "col": 1,
+          "end_line": 1,
+          "end_col": 17,
+          "message": "the other port is placed here"
+        }
+      ]
+    },
+    {
+      "path": "tang.cst",
+      "line": 3,
+      "col": 2,
+      "end_line": 3,
+      "end_col": 21,
+      "severity": "warning",
+      "code": "constraint/ignored",
+      "message": "ignored: nextpnr-himbaechel skips this IO_LOC, which does not start its line",
+      "related": []
+    },
+    {
+      "path": "tang.cst",
+      "line": 5,
+      "col": 26,
+      "end_line": 5,
+      "end_col": 34,
+      "severity": "error",
+      "code": "constraint/bad-io-standard",
+      "message": "IO_TYPE=LVCMOS99 is not valid here: it is none of the I/O standards of the family",
+      "related": []
+    },
+    {
+      "path": "ulx3s.lpf",
+      "line": 6,
+      "col": 14,
+      "end_line": 6,
+      "end_col": 20,
+      "severity": "warning",
+      "code": "constraint/duplicate-port",
+      "message": "led[2] is placed more than once",
+      "related": [
+        {
+          "path": "ulx3s.lpf",
+          "line": 5,
+          "col": 1,
+          "end_line": 5,
+          "end_col": 32,
+          "message": "placed here first"
+        }
+      ]
+    },
+    {
+      "path": "ulx3s.lpf",
+      "line": 7,
+      "col": 44,
+      "end_line": 7,
+      "end_col": 45,
+      "severity": "error",
+      "code": "constraint/bad-io-standard",
+      "message": "DRIVE=5 is not valid here: it is 4, 8, 12 or 16",
+      "related": []
+    },
+    {
+      "path": "ulx3s.lpf",
+      "line": 7,
+      "col": 46,
+      "end_line": 7,
+      "end_col": 50,
+      "severity": "warning",
+      "code": "constraint/ignored",
+      "message": "ignored: nextpnr-ecp5 knows no IOBUF attribute SLEW",
+      "related": []
+    },
+    {
+      "path": "ulx3s.lpf",
+      "line": 8,
+      "col": 1,
+      "end_line": 8,
+      "end_col": 28,
+      "severity": "error",
+      "code": "constraint/syntax",
+      "message": "LPF: expected FREQUENCY PORT \"NAME\" NUMBER MHZ;",
+      "related": []
+    },
+    {
+      "path": "ulx3s.sdc",
+      "line": 2,
+      "col": 1,
+      "end_line": 2,
+      "end_col": 19,
+      "severity": "error",
+      "code": "constraint/syntax",
+      "message": "SDC: nextpnr does not read set_clocks_somehow",
+      "related": []
+    },
+    {
+      "path": "ulx3s.sdc",
+      "line": 3,
+      "col": 36,
+      "end_line": 3,
+      "end_col": 39,
+      "severity": "warning",
+      "code": "constraint/clock-not-clock",
+      "message": "btn has a clock constraint, but blinky never uses it as a clock",
+      "related": []
+    }
+  ],
+  "incomplete": []
+}

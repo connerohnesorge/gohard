@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench standin_model_tb
 end 80000000
 type boolean enum false true
@@ -26,11 +26,11 @@ signal standin_model_tb.dut.u_core.valid std_logic out
 signal standin_model_tb.dut.valid std_logic out
 signal standin_model_tb.rst std_logic signal
 signal standin_model_tb.valid std_logic signal
-process 1 standin_model_tb._p0
-process 2 standin_model_tb.dut.reg
-process 3 standin_model_tb.dut.u_core._p0 modeled
-process 4 standin_model_tb.edge_mon
-process 5 standin_model_tb.stim
+process 1 standin_model_tb._p0 src standin_model_tb.vhd:24.3-24.43
+process 2 standin_model_tb.dut.reg src standin_model.vhd:41.3-47.19
+process 3 standin_model_tb.dut.u_core._p0 modeled src models/crypt_core_model.vhd:20.3-31.15
+process 4 standin_model_tb.edge_mon src standin_model_tb.vhd:34.3-40.24
+process 5 standin_model_tb.stim src standin_model_tb.vhd:47.3-74.20
 0 0 standin_model_tb.clk 0 -
 0 0 standin_model_tb.din 00000000 -
 0 0 standin_model_tb.done false -

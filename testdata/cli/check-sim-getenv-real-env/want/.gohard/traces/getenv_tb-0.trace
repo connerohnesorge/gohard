@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench getenv_tb
 end 0
 reproducible no
@@ -7,8 +7,8 @@ type string array character
 scope getenv_tb instance getenv_tb(sim)
 scope getenv_tb.u instance getenv_sub(sim)
 signal getenv_tb.foo string signal 1 to 3
-process 1 getenv_tb._p0
-process 2 getenv_tb.u._p0
+process 1 getenv_tb._p0 src getenv_tb.vhd:29.3-40.15
+process 2 getenv_tb.u._p0 src getenv_tb.vhd:10.3-14.15
 0 0 getenv_tb.foo [ 'c' 'f' 'g' ] -
 0 0 ! report note getenv_tb.vhd:32 p1 "FOO=cfg BAR=fromcfg HOME=/home/real UNSET=[set]"
 0 0 ! report note getenv_tb.vhd:37 p1 "HOME line is /home/real"

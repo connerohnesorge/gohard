@@ -22,6 +22,9 @@ func init() { provide(server.FeatureCodeActions) }
 func (a *Analyzer) CodeActions(q server.Query, r server.Span, create bool,
 ) server.Task[[]server.CodeAction] {
 	return Query(a, q.Snap, func(an *Analysis) []server.CodeAction {
+		if s, ok := an.site(q.URI); ok {
+			return an.constraintFixes(s, r)
+		}
 		return slices.Concat(an.QuickFixes(q.URI, r),
 			an.Refactors(q.URI, r, Generate{
 				ToolVersion: a.opts.ToolVersion, Create: create}))

@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench ext_vars_tb
 end 7000000
 type bit enum '0' '1'
@@ -6,8 +6,8 @@ scope ext_vars_tb instance ext_vars_tb(tb)
 scope ext_vars_tb.dut instance ext_vars(rtl)
 signal ext_vars_tb.a bit signal
 signal ext_vars_tb.dut.a bit in
-process 1 ext_vars_tb.dut.count
-process 2 ext_vars_tb.stim
+process 1 ext_vars_tb.dut.count src ext_vars.vhd:16.3-22.21
+process 2 ext_vars_tb.stim src ext_vars_tb.vhd:22.3-51.20
 0 0 ext_vars_tb.a '0' -
 0 0 ext_vars_tb.dut.a '0' -
 0 1 ext_vars_tb.a '1' p2

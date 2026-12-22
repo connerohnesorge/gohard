@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench wait_forms_tb
 end 500000000
 type integer integer -2147483648 2147483647
@@ -37,28 +37,28 @@ signal wait_forms_tb.y_inert std_logic signal
 signal wait_forms_tb.y_rej std_logic signal
 signal wait_forms_tb.y_trans std_logic signal
 signal wait_forms_tb.zd std_logic signal
-process 1 wait_forms_tb.dut._p0
-process 2 wait_forms_tb.dut._p1
-process 3 wait_forms_tb.dut._p2
-process 4 wait_forms_tb.edge
-process 5 wait_forms_tb.final
-process 6 wait_forms_tb.for_only
-process 7 wait_forms_tb.forever
-process 8 wait_forms_tb.mon_ii
-process 9 wait_forms_tb.mon_inert
-process 10 wait_forms_tb.mon_rej
-process 11 wait_forms_tb.mon_ti
-process 12 wait_forms_tb.mon_trans
-process 13 wait_forms_tb.on_for
-process 14 wait_forms_tb.on_one
-process 15 wait_forms_tb.on_two
-process 16 wait_forms_tb.on_until
-process 17 wait_forms_tb.on_until_for
-process 18 wait_forms_tb.sens
-process 19 wait_forms_tb.stim
-process 20 wait_forms_tb.until_for
-process 21 wait_forms_tb.until_only
-process 22 wait_forms_tb.until_static
+process 1 wait_forms_tb.dut._p0 src wait_forms.vhd:21.3-21.28
+process 2 wait_forms_tb.dut._p1 src wait_forms.vhd:22.3-22.38
+process 3 wait_forms_tb.dut._p2 src wait_forms.vhd:23.3-23.49
+process 4 wait_forms_tb.edge src wait_forms_tb.vhd:261.3-270.20
+process 5 wait_forms_tb.final src wait_forms_tb.vhd:334.3-359.21
+process 6 wait_forms_tb.for_only src wait_forms_tb.vhd:217.3-235.24
+process 7 wait_forms_tb.forever src wait_forms_tb.vhd:112.3-116.23
+process 8 wait_forms_tb.mon_ii src wait_forms_tb.vhd:322.3-332.22
+process 9 wait_forms_tb.mon_inert src wait_forms_tb.vhd:273.3-283.25
+process 10 wait_forms_tb.mon_rej src wait_forms_tb.vhd:298.3-308.23
+process 11 wait_forms_tb.mon_ti src wait_forms_tb.vhd:310.3-320.22
+process 12 wait_forms_tb.mon_trans src wait_forms_tb.vhd:285.3-296.25
+process 13 wait_forms_tb.on_for src wait_forms_tb.vhd:173.3-184.22
+process 14 wait_forms_tb.on_one src wait_forms_tb.vhd:119.3-129.22
+process 15 wait_forms_tb.on_two src wait_forms_tb.vhd:132.3-141.22
+process 16 wait_forms_tb.on_until src wait_forms_tb.vhd:159.3-170.24
+process 17 wait_forms_tb.on_until_for src wait_forms_tb.vhd:203.3-214.28
+process 18 wait_forms_tb.sens src wait_forms_tb.vhd:252.3-258.20
+process 19 wait_forms_tb.stim src wait_forms_tb.vhd:78.3-109.20
+process 20 wait_forms_tb.until_for src wait_forms_tb.vhd:188.3-199.25
+process 21 wait_forms_tb.until_only src wait_forms_tb.vhd:146.3-155.26
+process 22 wait_forms_tb.until_static src wait_forms_tb.vhd:239.3-249.28
 0 0 wait_forms_tb.a 0 -
 0 0 wait_forms_tb.b 0 -
 0 0 wait_forms_tb.c 0 -

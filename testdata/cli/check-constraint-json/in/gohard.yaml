@@ -1,0 +1,13 @@
+targets:
+  icebreaker:
+    top: blinky
+    board: icebreaker
+    constraints: [icebreaker.pcf]
+  tang:
+    top: blinky
+    board: tang_nano_9k
+    constraints: [tang.cst]
+  ulx3s:
+    top: blinky
+    board: ulx3s_25f
+    constraints: [ulx3s.lpf, ulx3s.sdc]

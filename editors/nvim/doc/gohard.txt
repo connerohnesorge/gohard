@@ -9,7 +9,9 @@ Needs Neovim 0.10 or later; older versions get an error and no setup.
 Options (all optional): `cmd`, `filetypes` ({ 'vhdl' }), `root_markers`
 ({ 'gohard.yaml', '.git' }), `settings` (editor settings under a
 `gohard` key; gohard.yaml wins), `capabilities`, `on_attach`,
-`codelens` (true), `keymaps` (false). On Neovim 0.11+ with this
+`codelens` (true), `keymaps` (false), `constraints` (the patterns of
+constraint files to attach to, *.pcf and so on, in a project with a
+gohard.yaml; {} for none). On Neovim 0.11+ with this
 directory on 'runtimepath', `vim.lsp.enable('gohard')` also works.
 
 There is no waveform viewer option: the server opens Surfer, else

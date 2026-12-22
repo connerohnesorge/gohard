@@ -1,0 +1,4 @@
+targets:
+  a:
+    top: blinky
+    device: up5k

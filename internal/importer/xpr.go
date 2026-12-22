@@ -35,19 +35,23 @@ type xprFile struct {
 // and "VHDL2019", also written with a space). Paths start with
 // $PPRDIR (the folder of the .xpr), $PSRCDIR, $PGENDIR or
 // $PIPUSERFILESDIR (its NAME.srcs, NAME.gen and NAME.ip_user_files
-// folders), or are absolute or relative to the .xpr folder. Other
-// filesets (constraints, utilities, IP) are skipped silently; a file
+// folders), or are absolute or relative to the .xpr folder. The Part
+// option and the top module of the design sources make the target, with
+// the constraint files (.xdc). Other
+// filesets (utilities, IP) are skipped silently; a file
 // that is not VHDL, is disabled or uses another path variable is
 // skipped with an import/ignored hint.
-func ParseXPR(name string, src []byte) Project {
+func ParseXPR(name string, src []byte) (p Project) {
 	l := newLines(name, src)
 	proj := strings.TrimSuffix(path.Base(name), path.Ext(name))
 	dec := xml.NewDecoder(bytes.NewReader(src))
-	var p Project
 	var stack []string
 	fileset := ""
 	var cur *xprFile
 	root := false
+	top, part := "", ""
+	var cons []Entry
+	defer func() { p.Target = newTarget(name, top, part, cons) }()
 	for {
 		off := int(dec.InputOffset())
 		tok, err := dec.Token()
@@ -86,6 +90,19 @@ func ParseXPR(name string, src []byte) Project {
 				slices.Contains(xprFileSets, fileset):
 				cur = &xprFile{path: attr(t, "Path"), off: off,
 					library: "xil_defaultlib"}
+			case el == "File" && parent == "FileSet" &&
+				fileset == "Constrs":
+				if f, ok := xprPath(attr(t, "Path"), proj); ok {
+					if e, ok := l.constraint(f, off); ok {
+						cons = append(cons, e)
+					}
+				}
+			case el == "Option" && parent == "Configuration" &&
+				attr(t, "Name") == "Part":
+				part = attr(t, "Val")
+			case el == "Option" && parent == "Config" &&
+				fileset == "DesignSrcs" && attr(t, "Name") == "TopModule":
+				top = attr(t, "Val")
 			case el == "FileInfo" && parent == "File" && cur != nil:
 				cur.sfType = attr(t, "SFType")
 			case el == "Attr" && parent == "FileInfo" && cur != nil:

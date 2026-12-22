@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench mode_views_tb
 end 165000000
 type boolean enum false true
@@ -33,10 +33,10 @@ signal mode_views_tb.dut.u_prod.b.data std_logic_vector out 7 downto 0
 signal mode_views_tb.dut.u_prod.b.req std_logic out
 signal mode_views_tb.dut.u_prod.clk std_logic in
 signal mode_views_tb.sum integer signal
-process 1 mode_views_tb._p0
-process 2 mode_views_tb.check
-process 3 mode_views_tb.dut.u_cons._p0
-process 4 mode_views_tb.dut.u_prod._p0
+process 1 mode_views_tb._p0 src mode_views_tb.vhd:16.3-16.43
+process 2 mode_views_tb.check src mode_views_tb.vhd:21.3-32.15
+process 3 mode_views_tb.dut.u_cons._p0 src mode_views.vhd:50.3-67.15
+process 4 mode_views_tb.dut.u_prod._p0 src mode_views.vhd:18.3-31.15
 0 0 mode_views_tb.clk 0 -
 0 0 mode_views_tb.count 0 -
 0 0 mode_views_tb.done false -

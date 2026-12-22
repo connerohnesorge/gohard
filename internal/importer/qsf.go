@@ -1,8 +1,11 @@
 package importer
 
 import (
+	"path"
 	"slices"
 	"strings"
+
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
 )
 
 // qsfStandards maps Quartus HDL versions to gohard standards. GoHard's
@@ -20,6 +23,9 @@ var qsfCommands = []string{
 	"set_user_option",
 }
 
+// noTarget is why a constraint file is not imported.
+const noTarget = "the project names no part and top entity"
+
 // qsfFlags are the assignment options that take no value.
 var qsfFlags = []string{"-disable", "-fall", "-remove", "-rise"}
 
@@ -34,9 +40,10 @@ type qsfAssignment struct {
 // set_global_assignment -name VHDL_FILE with its -library (work when
 // absent) and -hdl_version (VHDL_1987 reads as 1993, VHDL_1993,
 // VHDL_2008, VHDL_2019), and the global VHDL_INPUT_VERSION for files
-// without -hdl_version. Relative paths are relative to the folder of
-// the .qsf file. Another *_FILE assignment (Verilog, IP, constraint
-// files), a disabled VHDL_FILE and any command that is not an
+// without -hdl_version. DEVICE and TOP_LEVEL_ENTITY make the target,
+// with the .qsf itself as a constraint file when it places pins, and
+// every SDC_FILE. Relative paths are relative to the folder of
+// the .qsf file. Another *_FILE assignment (Verilog, IP), a disabled VHDL_FILE and any command that is not an
 // assignment are skipped with an import/ignored hint naming the line;
 // other assignments are skipped silently.
 func ParseQSF(name string, src []byte) Project {
@@ -44,7 +51,9 @@ func ParseQSF(name string, src []byte) Project {
 	cmds, serr := splitTcl(src)
 	var p Project
 	var files []qsfAssignment
-	global := ""
+	global, top, part := "", "", ""
+	var cons []Entry
+	pins := -1 // the first pin assignment
 	for _, c := range cmds {
 		head := c.Words[0]
 		if !slices.Contains(qsfCommands, head.Text) {
@@ -53,6 +62,9 @@ func ParseQSF(name string, src []byte) Project {
 			continue
 		}
 		if head.Text != "set_global_assignment" {
+			if pins < 0 && head.Text == "set_location_assignment" {
+				pins = c.Off
+			}
 			continue
 		}
 		if slices.ContainsFunc(c.Words, func(w word) bool {
@@ -87,9 +99,34 @@ func ParseQSF(name string, src []byte) Project {
 				continue
 			}
 			files = append(files, a)
+		case a.name == "DEVICE" && !a.disabled:
+			part = a.value
+		case a.name == "TOP_LEVEL_ENTITY" && !a.disabled:
+			top = strings.TrimPrefix(a.value, "|")
 		case strings.HasSuffix(a.name, "_FILE"):
+			if e, ok := l.constraint(a.value, a.valueOff); ok &&
+				a.name == "SDC_FILE" && !a.disabled {
+				cons = append(cons, e)
+				continue
+			}
 			p.Diagnostics = append(p.Diagnostics, l.ignored(c.Off,
 				a.name+" "+a.value, "not a VHDL_FILE assignment"))
+		}
+	}
+	if pins >= 0 {
+		// The pins are in this file.
+		e, _ := l.constraint(path.Base(name), pins)
+		cons = append([]Entry{e}, cons...)
+	}
+	p.Target = newTarget(name, top, part, cons)
+	if p.Target == nil {
+		for _, e := range cons {
+			if e.Path == path.Base(name) {
+				continue
+			}
+			p.Diagnostics = append(p.Diagnostics, diag.New(
+				diag.ImportIgnored, e.Path, noTarget).At(e.File, e.Line,
+				e.Col))
 		}
 	}
 	for _, a := range files {

@@ -47,11 +47,11 @@ func FSTName(name string) string {
 // found but fails to start is skipped. When none starts, the result has
 // no Viewer and the caller shows the FST path.
 func Open(fsys env.FS, x env.Executor, name string) (Result, error) {
-	t, err := trace.Read(fsys, name)
+	t, err := trace.Open(fsys, name)
 	if err != nil {
 		return Result{}, err
 	}
-	data, err := fst.Exporter{}.Export(t)
+	data, err := trace.Export(fst.Exporter{}, t)
 	if err != nil {
 		return Result{}, err
 	}

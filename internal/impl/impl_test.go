@@ -18,12 +18,20 @@ func TestParsePart(t *testing.T) {
 			"LFE5UM5G-85F-8BG756C ecp5 um5g-85k CABGA756 8 "},
 		{"gw1nr-lv9qn88pc6/i5", "gw1n-9c", "GW1NR-LV9QN88PC6/I5 " +
 			"gowin GW1NR-LV9QN88PC6/I5   GW1N-9C"},
-		{"GW2A-LV18PG256C8/I7", "",
-			"GW2A-LV18PG256C8/I7 gowin GW2A-LV18PG256C8/I7   "},
+		{"GW2A-LV18PG256C8/I7", "GW2A-18C", "GW2A-LV18PG256C8/I7 " +
+			"gowin GW2A-LV18PG256C8/I7   GW2A-18C"},
+		{"GW1N-LV1QN48C6/I5", "", "GW1N-LV1QN48C6/I5 gowin " +
+			"GW1N-LV1QN48C6/I5   GW1N-1"},
+		// The spellings of a gohard.yaml give the same names.
+		{"iCE40UP5K-SG48", "", "ice40-up5k-sg48 ice40 up5k sg48  "},
+		{"iCE5LP4K-SG48", "", "ice40-u4k-sg48 ice40 u4k sg48  "},
+		{"ice40-hx4k-tq144:4k", "",
+			"ice40-hx4k-tq144 ice40 hx4k tq144  "},
 	} {
 		p, err := ParsePart(c.in, c.chip)
-		got := strings.Join([]string{p.Name, string(p.Family), p.Device,
-			p.Package, p.Speed, p.Chip}, " ")
+		d := Describe(p)
+		got := strings.Join([]string{d.Name, d.Family, d.Device,
+			d.Package, d.Speed, d.Chip}, " ")
 		if err != nil || got != c.want {
 			t.Errorf("%s: %q, %v", c.in, got, err)
 		}
@@ -31,7 +39,10 @@ func TestParsePart(t *testing.T) {
 	for _, c := range [][2]string{{"", ""}, {"up5k", ""},
 		{"xc7a35tcpg236-1", ""}, {"up5k-sg48 --run x", ""},
 		{"up5k-sg48", "GW1N-9C"}, {"GW1NR-LV9QN88PC6/I5", "a b"},
-		{"LFE5U-24F-6BG381C", ""}} {
+		{"LFE5U-24F-6BG381C", ""}, {"up5k-tq144", ""},
+		// nextpnr refused these too: two dies carry the number.
+		{"GW1NR-LV9QN88PC6/I5", ""},
+		{"GW1N-LV1QN48C6/I5", "GW1N-4"}} {
 		if p, err := ParsePart(c[0], c[1]); err == nil {
 			t.Errorf("%q: %+v", c, p)
 		}
@@ -41,22 +52,24 @@ func TestParsePart(t *testing.T) {
 func FuzzParsePart(f *testing.F) {
 	for _, s := range []string{"ice40-up5k-sg48", "LFE5U-25F-6BG381C",
 		"GW1NR-LV9QN88PC6/I5"} {
-		f.Add(s)
+		f.Add(s, "GW1N-9C")
+		f.Add(s, "")
 	}
-	f.Fuzz(func(t *testing.T, s string) {
-		p, err := ParsePart(s, "")
+	f.Fuzz(func(t *testing.T, s, chip string) {
+		p, err := ParsePart(s, chip)
 		if err != nil {
 			return
 		}
 		// The canonical name parses to the same part and is safe as a
 		// program argument.
-		q, err := ParsePart(p.Name, "")
-		if err != nil || p != q {
-			t.Fatalf("%q: %+v, then %+v, %v", s, p, q, err)
+		d := Describe(p)
+		q, err := ParsePart(d.Name, chip)
+		if err != nil || Describe(q) != d {
+			t.Fatalf("%q: %+v, then %+v, %v", s, d, Describe(q), err)
 		}
-		if strings.HasPrefix(p.Device, "-") ||
-			strings.ContainsAny(p.Name, " \t\n") {
-			t.Fatalf("%q gives %+v", s, p)
+		if strings.HasPrefix(d.Device, "-") ||
+			strings.ContainsAny(d.Name, " \t\n") {
+			t.Fatalf("%q gives %+v", s, d)
 		}
 	})
 }

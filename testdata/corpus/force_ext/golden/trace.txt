@@ -1,4 +1,4 @@
-gohard-trace 1
+gohard-trace 2
 testbench force_ext_tb
 end 9000000
 type std_logic logic
@@ -20,11 +20,11 @@ signal force_ext_tb.dut.y std_logic_vector out 3 downto 0
 signal force_ext_tb.op std_logic signal
 signal force_ext_tb.sel std_logic_vector signal 1 downto 0
 signal force_ext_tb.y std_logic_vector signal 3 downto 0
-process 1 force_ext_tb.chk.stim
-process 2 force_ext_tb.dut._p0
-process 3 force_ext_tb.dut.comb
-process 4 force_ext_tb.dut.pick
-process 5 force_ext_tb.rel_watch
+process 1 force_ext_tb.chk.stim src force_ext_tb.vhd:49.5-104.22
+process 2 force_ext_tb.dut._p0 src force_ext.vhd:41.3-41.12
+process 3 force_ext_tb.dut.comb src force_ext.vhd:27.3-34.20
+process 4 force_ext_tb.dut.pick src force_ext.vhd:36.3-39.20
+process 5 force_ext_tb.rel_watch src force_ext_tb.vhd:33.3-45.25
 0 0 force_ext_tb.a 0000 -
 0 0 force_ext_tb.b 0000 -
 0 0 force_ext_tb.bit_o U -

@@ -171,6 +171,10 @@ func readFile(fsys env.FS, name string) ([]byte, error) {
 // the source file limit of #20 (10 MB).
 const MaxSize = 10_000_000
 
+// Reason is the text of a file error in a diagnostic: the same on every
+// OS and without an absolute path (#20 determinism).
+func Reason(err error) string { return reason(err) }
+
 // reason turns a file error into text that is the same on every OS and
 // never contains an absolute path (#20 determinism).
 func reason(err error) string {

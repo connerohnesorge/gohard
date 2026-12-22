@@ -1,0 +1,1 @@
+{"uri":"file://$WORK/pins/ice.pcf","version":1,"diagnostics":[{"range":{"start":{"line":4,"character":7},"end":{"line":4,"character":14}},"severity":2,"code":"constraint/unknown-port","source":"gohard","message":"blinky has no port ledd[1]; did you mean led[1]?"}]}

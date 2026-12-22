@@ -1,0 +1,20 @@
+gohard-trace 2
+testbench fifo
+end 30000000
+source formal
+property refuted fifo.no_overflow rtl/fifo.vhd:41.3-42.20
+input formal-job fifo.no_overflow e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+input source rtl/fifo.vhd ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+stream 0 fifo.clk 10000000 0
+type std_logic logic
+type std_logic_vector array std_logic
+scope fifo instance fifo(rtl)
+signal fifo.din std_logic_vector in 3 downto 0
+signal fifo.pop std_logic in
+signal fifo.push std_logic in
+0 0 fifo.din 0000 - dont-care
+0 0 fifo.pop 0 -
+0 0 fifo.push 1 -
+20000000 0 fifo.din 1010 - dont-care
+30000000 0 fifo.push 0 -
+30000000 0 ! assert error rtl/fifo.vhd:41 - "overflow"
