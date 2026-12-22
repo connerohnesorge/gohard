@@ -1,0 +1,1546 @@
+# rtl/ram.vhd:5.1-5.14
+.model ram
+.inputs clk
+.inputs we
+.inputs addr[0] addr[1] addr[2] addr[3]
+.inputs din[0] din[1] din[2] din[3] din[4] din[5] din[6] din[7]
+.outputs dout[0] dout[1] dout[2] dout[3] dout[4] dout[5] dout[6] dout[7]
+.names $not$$eq$mem_y $not$$eq$mem$2_y $and$$eq$mem_y
+11 1
+.names $not$$eq$mem$10$3_y $not$$eq$mem$10$4_y $and$$eq$mem$10_y
+11 1
+.names $not$$eq$mem$10$5_y $not$$eq$mem$10$6_y $and$$eq$mem$10$2_y
+11 1
+.names $and$$eq$mem$10_y $and$$eq$mem$10$2_y $and$$eq$mem$10$3_y
+11 1
+.names $not$$eq$mem$11$3_y $not$$eq$mem$11$4_y $and$$eq$mem$11_y
+11 1
+.names $not$$eq$mem$11$5_y $not$$eq$mem$11$6_y $and$$eq$mem$11$2_y
+11 1
+.names $and$$eq$mem$11_y $and$$eq$mem$11$2_y $and$$eq$mem$11$3_y
+11 1
+.names $not$$eq$mem$12$4_y $not$$eq$mem$12$5_y $and$$eq$mem$12_y
+11 1
+.names $not$$eq$mem$12$6_y $not$$eq$mem$12$7_y $and$$eq$mem$12$2_y
+11 1
+.names $and$$eq$mem$12_y $and$$eq$mem$12$2_y $and$$eq$mem$12$3_y
+11 1
+.names $not$$eq$mem$13$3_y $not$$eq$mem$13$4_y $and$$eq$mem$13_y
+11 1
+.names $not$$eq$mem$13$5_y $not$$eq$mem$13$6_y $and$$eq$mem$13$2_y
+11 1
+.names $and$$eq$mem$13_y $and$$eq$mem$13$2_y $and$$eq$mem$13$3_y
+11 1
+.names $not$$eq$mem$14$4_y $not$$eq$mem$14$5_y $and$$eq$mem$14_y
+11 1
+.names $not$$eq$mem$14$6_y $not$$eq$mem$14$7_y $and$$eq$mem$14$2_y
+11 1
+.names $and$$eq$mem$14_y $and$$eq$mem$14$2_y $and$$eq$mem$14$3_y
+11 1
+.names $not$$eq$mem$15$4_y $not$$eq$mem$15$5_y $and$$eq$mem$15_y
+11 1
+.names $not$$eq$mem$15$6_y $not$$eq$mem$15$7_y $and$$eq$mem$15$2_y
+11 1
+.names $and$$eq$mem$15_y $and$$eq$mem$15$2_y $and$$eq$mem$15$3_y
+11 1
+.names $not$$eq$mem$16$5_y $not$$eq$mem$16$6_y $and$$eq$mem$16_y
+11 1
+.names $not$$eq$mem$16$7_y $not$$eq$mem$16$8_y $and$$eq$mem$16$2_y
+11 1
+.names $and$$eq$mem$16_y $and$$eq$mem$16$2_y $and$$eq$mem$16$3_y
+11 1
+.names $not$$eq$mem$3_y $not$$eq$mem$4_y $and$$eq$mem$2_y
+11 1
+.names $not$$eq$mem$2$3_y $not$$eq$mem$2$4_y $and$$eq$mem$2$2_y
+11 1
+.names $not$$eq$mem$2$5_y $not$$eq$mem$2$6_y $and$$eq$mem$2$3_y
+11 1
+.names $and$$eq$mem$2$2_y $and$$eq$mem$2$3_y $and$$eq$mem$2$4_y
+11 1
+.names $and$$eq$mem_y $and$$eq$mem$2_y $and$$eq$mem$3_y
+11 1
+.names $not$$eq$mem$3$3_y $not$$eq$mem$3$4_y $and$$eq$mem$3$2_y
+11 1
+.names $not$$eq$mem$3$5_y $not$$eq$mem$3$6_y $and$$eq$mem$3$3_y
+11 1
+.names $and$$eq$mem$3$2_y $and$$eq$mem$3$3_y $and$$eq$mem$3$4_y
+11 1
+.names $not$$eq$mem$4$4_y $not$$eq$mem$4$5_y $and$$eq$mem$4_y
+11 1
+.names $not$$eq$mem$4$6_y $not$$eq$mem$4$7_y $and$$eq$mem$4$2_y
+11 1
+.names $and$$eq$mem$4_y $and$$eq$mem$4$2_y $and$$eq$mem$4$3_y
+11 1
+.names $not$$eq$mem$5$2_y $not$$eq$mem$5$3_y $and$$eq$mem$5_y
+11 1
+.names $not$$eq$mem$5$4_y $not$$eq$mem$5$5_y $and$$eq$mem$5$2_y
+11 1
+.names $and$$eq$mem$5_y $and$$eq$mem$5$2_y $and$$eq$mem$5$3_y
+11 1
+.names $not$$eq$mem$6$3_y $not$$eq$mem$6$4_y $and$$eq$mem$6_y
+11 1
+.names $not$$eq$mem$6$5_y $not$$eq$mem$6$6_y $and$$eq$mem$6$2_y
+11 1
+.names $and$$eq$mem$6_y $and$$eq$mem$6$2_y $and$$eq$mem$6$3_y
+11 1
+.names $not$$eq$mem$7$3_y $not$$eq$mem$7$4_y $and$$eq$mem$7_y
+11 1
+.names $not$$eq$mem$7$5_y $not$$eq$mem$7$6_y $and$$eq$mem$7$2_y
+11 1
+.names $and$$eq$mem$7_y $and$$eq$mem$7$2_y $and$$eq$mem$7$3_y
+11 1
+.names $not$$eq$mem$8$4_y $not$$eq$mem$8$5_y $and$$eq$mem$8_y
+11 1
+.names $not$$eq$mem$8$6_y $not$$eq$mem$8$7_y $and$$eq$mem$8$2_y
+11 1
+.names $and$$eq$mem$8_y $and$$eq$mem$8$2_y $and$$eq$mem$8$3_y
+11 1
+.names $not$$eq$mem$9$2_y $not$$eq$mem$9$3_y $and$$eq$mem$9_y
+11 1
+.names $not$$eq$mem$9$4_y $not$$eq$mem$9$5_y $and$$eq$mem$9$2_y
+11 1
+.names $and$$eq$mem$9_y $and$$eq$mem$9$2_y $and$$eq$mem$9$3_y
+11 1
+.names $eq$mem_y we $and$mem_y
+11 1
+.names $eq$mem$10_y we $and$mem$10_y
+11 1
+.names $eq$mem$11_y we $and$mem$11_y
+11 1
+.names $eq$mem$12_y we $and$mem$12_y
+11 1
+.names $eq$mem$13_y we $and$mem$13_y
+11 1
+.names $eq$mem$14_y we $and$mem$14_y
+11 1
+.names $eq$mem$15_y we $and$mem$15_y
+11 1
+.names $eq$mem$16_y we $and$mem$16_y
+11 1
+.names $eq$mem$2_y we $and$mem$2_y
+11 1
+.names $eq$mem$3_y we $and$mem$3_y
+11 1
+.names $eq$mem$4_y we $and$mem$4_y
+11 1
+.names $eq$mem$5_y we $and$mem$5_y
+11 1
+.names $eq$mem$6_y we $and$mem$6_y
+11 1
+.names $eq$mem$7_y we $and$mem$7_y
+11 1
+.names $eq$mem$8_y we $and$mem$8_y
+11 1
+.names $eq$mem$9_y we $and$mem$9_y
+11 1
+# $dff$dout
+# rtl/ram.vhd:17.3-17.21
+.latch $bmux$mem_y[0] dout[0] re clk 2
+.latch $bmux$mem_y[1] dout[1] re clk 2
+.latch $bmux$mem_y[2] dout[2] re clk 2
+.latch $bmux$mem_y[3] dout[3] re clk 2
+.latch $bmux$mem_y[4] dout[4] re clk 2
+.latch $bmux$mem_y[5] dout[5] re clk 2
+.latch $bmux$mem_y[6] dout[6] re clk 2
+.latch $bmux$mem_y[7] dout[7] re clk 2
+# $dff$mem(0)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem_y[0] mem(0)[0] re clk 2
+.latch $mux$mem_y[1] mem(0)[1] re clk 2
+.latch $mux$mem_y[2] mem(0)[2] re clk 2
+.latch $mux$mem_y[3] mem(0)[3] re clk 2
+.latch $mux$mem_y[4] mem(0)[4] re clk 2
+.latch $mux$mem_y[5] mem(0)[5] re clk 2
+.latch $mux$mem_y[6] mem(0)[6] re clk 2
+.latch $mux$mem_y[7] mem(0)[7] re clk 2
+# $dff$mem(1)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$2_y[0] mem(1)[0] re clk 2
+.latch $mux$mem$2_y[1] mem(1)[1] re clk 2
+.latch $mux$mem$2_y[2] mem(1)[2] re clk 2
+.latch $mux$mem$2_y[3] mem(1)[3] re clk 2
+.latch $mux$mem$2_y[4] mem(1)[4] re clk 2
+.latch $mux$mem$2_y[5] mem(1)[5] re clk 2
+.latch $mux$mem$2_y[6] mem(1)[6] re clk 2
+.latch $mux$mem$2_y[7] mem(1)[7] re clk 2
+# $dff$mem(10)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$11_y[0] mem(10)[0] re clk 2
+.latch $mux$mem$11_y[1] mem(10)[1] re clk 2
+.latch $mux$mem$11_y[2] mem(10)[2] re clk 2
+.latch $mux$mem$11_y[3] mem(10)[3] re clk 2
+.latch $mux$mem$11_y[4] mem(10)[4] re clk 2
+.latch $mux$mem$11_y[5] mem(10)[5] re clk 2
+.latch $mux$mem$11_y[6] mem(10)[6] re clk 2
+.latch $mux$mem$11_y[7] mem(10)[7] re clk 2
+# $dff$mem(11)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$12_y[0] mem(11)[0] re clk 2
+.latch $mux$mem$12_y[1] mem(11)[1] re clk 2
+.latch $mux$mem$12_y[2] mem(11)[2] re clk 2
+.latch $mux$mem$12_y[3] mem(11)[3] re clk 2
+.latch $mux$mem$12_y[4] mem(11)[4] re clk 2
+.latch $mux$mem$12_y[5] mem(11)[5] re clk 2
+.latch $mux$mem$12_y[6] mem(11)[6] re clk 2
+.latch $mux$mem$12_y[7] mem(11)[7] re clk 2
+# $dff$mem(12)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$13_y[0] mem(12)[0] re clk 2
+.latch $mux$mem$13_y[1] mem(12)[1] re clk 2
+.latch $mux$mem$13_y[2] mem(12)[2] re clk 2
+.latch $mux$mem$13_y[3] mem(12)[3] re clk 2
+.latch $mux$mem$13_y[4] mem(12)[4] re clk 2
+.latch $mux$mem$13_y[5] mem(12)[5] re clk 2
+.latch $mux$mem$13_y[6] mem(12)[6] re clk 2
+.latch $mux$mem$13_y[7] mem(12)[7] re clk 2
+# $dff$mem(13)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$14_y[0] mem(13)[0] re clk 2
+.latch $mux$mem$14_y[1] mem(13)[1] re clk 2
+.latch $mux$mem$14_y[2] mem(13)[2] re clk 2
+.latch $mux$mem$14_y[3] mem(13)[3] re clk 2
+.latch $mux$mem$14_y[4] mem(13)[4] re clk 2
+.latch $mux$mem$14_y[5] mem(13)[5] re clk 2
+.latch $mux$mem$14_y[6] mem(13)[6] re clk 2
+.latch $mux$mem$14_y[7] mem(13)[7] re clk 2
+# $dff$mem(14)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$15_y[0] mem(14)[0] re clk 2
+.latch $mux$mem$15_y[1] mem(14)[1] re clk 2
+.latch $mux$mem$15_y[2] mem(14)[2] re clk 2
+.latch $mux$mem$15_y[3] mem(14)[3] re clk 2
+.latch $mux$mem$15_y[4] mem(14)[4] re clk 2
+.latch $mux$mem$15_y[5] mem(14)[5] re clk 2
+.latch $mux$mem$15_y[6] mem(14)[6] re clk 2
+.latch $mux$mem$15_y[7] mem(14)[7] re clk 2
+# $dff$mem(15)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$16_y[0] mem(15)[0] re clk 2
+.latch $mux$mem$16_y[1] mem(15)[1] re clk 2
+.latch $mux$mem$16_y[2] mem(15)[2] re clk 2
+.latch $mux$mem$16_y[3] mem(15)[3] re clk 2
+.latch $mux$mem$16_y[4] mem(15)[4] re clk 2
+.latch $mux$mem$16_y[5] mem(15)[5] re clk 2
+.latch $mux$mem$16_y[6] mem(15)[6] re clk 2
+.latch $mux$mem$16_y[7] mem(15)[7] re clk 2
+# $dff$mem(2)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$3_y[0] mem(2)[0] re clk 2
+.latch $mux$mem$3_y[1] mem(2)[1] re clk 2
+.latch $mux$mem$3_y[2] mem(2)[2] re clk 2
+.latch $mux$mem$3_y[3] mem(2)[3] re clk 2
+.latch $mux$mem$3_y[4] mem(2)[4] re clk 2
+.latch $mux$mem$3_y[5] mem(2)[5] re clk 2
+.latch $mux$mem$3_y[6] mem(2)[6] re clk 2
+.latch $mux$mem$3_y[7] mem(2)[7] re clk 2
+# $dff$mem(3)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$4_y[0] mem(3)[0] re clk 2
+.latch $mux$mem$4_y[1] mem(3)[1] re clk 2
+.latch $mux$mem$4_y[2] mem(3)[2] re clk 2
+.latch $mux$mem$4_y[3] mem(3)[3] re clk 2
+.latch $mux$mem$4_y[4] mem(3)[4] re clk 2
+.latch $mux$mem$4_y[5] mem(3)[5] re clk 2
+.latch $mux$mem$4_y[6] mem(3)[6] re clk 2
+.latch $mux$mem$4_y[7] mem(3)[7] re clk 2
+# $dff$mem(4)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$5_y[0] mem(4)[0] re clk 2
+.latch $mux$mem$5_y[1] mem(4)[1] re clk 2
+.latch $mux$mem$5_y[2] mem(4)[2] re clk 2
+.latch $mux$mem$5_y[3] mem(4)[3] re clk 2
+.latch $mux$mem$5_y[4] mem(4)[4] re clk 2
+.latch $mux$mem$5_y[5] mem(4)[5] re clk 2
+.latch $mux$mem$5_y[6] mem(4)[6] re clk 2
+.latch $mux$mem$5_y[7] mem(4)[7] re clk 2
+# $dff$mem(5)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$6_y[0] mem(5)[0] re clk 2
+.latch $mux$mem$6_y[1] mem(5)[1] re clk 2
+.latch $mux$mem$6_y[2] mem(5)[2] re clk 2
+.latch $mux$mem$6_y[3] mem(5)[3] re clk 2
+.latch $mux$mem$6_y[4] mem(5)[4] re clk 2
+.latch $mux$mem$6_y[5] mem(5)[5] re clk 2
+.latch $mux$mem$6_y[6] mem(5)[6] re clk 2
+.latch $mux$mem$6_y[7] mem(5)[7] re clk 2
+# $dff$mem(6)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$7_y[0] mem(6)[0] re clk 2
+.latch $mux$mem$7_y[1] mem(6)[1] re clk 2
+.latch $mux$mem$7_y[2] mem(6)[2] re clk 2
+.latch $mux$mem$7_y[3] mem(6)[3] re clk 2
+.latch $mux$mem$7_y[4] mem(6)[4] re clk 2
+.latch $mux$mem$7_y[5] mem(6)[5] re clk 2
+.latch $mux$mem$7_y[6] mem(6)[6] re clk 2
+.latch $mux$mem$7_y[7] mem(6)[7] re clk 2
+# $dff$mem(7)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$8_y[0] mem(7)[0] re clk 2
+.latch $mux$mem$8_y[1] mem(7)[1] re clk 2
+.latch $mux$mem$8_y[2] mem(7)[2] re clk 2
+.latch $mux$mem$8_y[3] mem(7)[3] re clk 2
+.latch $mux$mem$8_y[4] mem(7)[4] re clk 2
+.latch $mux$mem$8_y[5] mem(7)[5] re clk 2
+.latch $mux$mem$8_y[6] mem(7)[6] re clk 2
+.latch $mux$mem$8_y[7] mem(7)[7] re clk 2
+# $dff$mem(8)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$9_y[0] mem(8)[0] re clk 2
+.latch $mux$mem$9_y[1] mem(8)[1] re clk 2
+.latch $mux$mem$9_y[2] mem(8)[2] re clk 2
+.latch $mux$mem$9_y[3] mem(8)[3] re clk 2
+.latch $mux$mem$9_y[4] mem(8)[4] re clk 2
+.latch $mux$mem$9_y[5] mem(8)[5] re clk 2
+.latch $mux$mem$9_y[6] mem(8)[6] re clk 2
+.latch $mux$mem$9_y[7] mem(8)[7] re clk 2
+# $dff$mem(9)
+# rtl/ram.vhd:17.3-17.21
+.latch $mux$mem$10_y[0] mem(9)[0] re clk 2
+.latch $mux$mem$10_y[1] mem(9)[1] re clk 2
+.latch $mux$mem$10_y[2] mem(9)[2] re clk 2
+.latch $mux$mem$10_y[3] mem(9)[3] re clk 2
+.latch $mux$mem$10_y[4] mem(9)[4] re clk 2
+.latch $mux$mem$10_y[5] mem(9)[5] re clk 2
+.latch $mux$mem$10_y[6] mem(9)[6] re clk 2
+.latch $mux$mem$10_y[7] mem(9)[7] re clk 2
+.names mem(0)[0] mem(1)[0] addr[0] $mux$$bmux$mem_y
+1-0 1
+-11 1
+.names mem(2)[1] mem(3)[1] addr[0] $mux$$bmux$mem$10_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$68_y $mux$$bmux$mem$76_y addr[2] $mux$$bmux$mem$100_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$69_y $mux$$bmux$mem$77_y addr[2] $mux$$bmux$mem$101_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$70_y $mux$$bmux$mem$78_y addr[2] $mux$$bmux$mem$102_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$71_y $mux$$bmux$mem$79_y addr[2] $mux$$bmux$mem$103_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$72_y $mux$$bmux$mem$80_y addr[2] $mux$$bmux$mem$104_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$81_y $mux$$bmux$mem$89_y addr[2] $mux$$bmux$mem$105_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$82_y $mux$$bmux$mem$90_y addr[2] $mux$$bmux$mem$106_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$83_y $mux$$bmux$mem$91_y addr[2] $mux$$bmux$mem$107_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$84_y $mux$$bmux$mem$92_y addr[2] $mux$$bmux$mem$108_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$85_y $mux$$bmux$mem$93_y addr[2] $mux$$bmux$mem$109_y
+1-0 1
+-11 1
+.names mem(2)[2] mem(3)[2] addr[0] $mux$$bmux$mem$11_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$86_y $mux$$bmux$mem$94_y addr[2] $mux$$bmux$mem$110_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$87_y $mux$$bmux$mem$95_y addr[2] $mux$$bmux$mem$111_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$88_y $mux$$bmux$mem$96_y addr[2] $mux$$bmux$mem$112_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$97_y $mux$$bmux$mem$105_y addr[3] $mux$$bmux$mem$113_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$98_y $mux$$bmux$mem$106_y addr[3] $mux$$bmux$mem$114_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$99_y $mux$$bmux$mem$107_y addr[3] $mux$$bmux$mem$115_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$100_y $mux$$bmux$mem$108_y addr[3] $mux$$bmux$mem$116_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$101_y $mux$$bmux$mem$109_y addr[3] $mux$$bmux$mem$117_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$102_y $mux$$bmux$mem$110_y addr[3] $mux$$bmux$mem$118_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$103_y $mux$$bmux$mem$111_y addr[3] $mux$$bmux$mem$119_y
+1-0 1
+-11 1
+.names mem(2)[3] mem(3)[3] addr[0] $mux$$bmux$mem$12_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$104_y $mux$$bmux$mem$112_y addr[3] $mux$$bmux$mem$120_y
+1-0 1
+-11 1
+.names mem(2)[4] mem(3)[4] addr[0] $mux$$bmux$mem$13_y
+1-0 1
+-11 1
+.names mem(2)[5] mem(3)[5] addr[0] $mux$$bmux$mem$14_y
+1-0 1
+-11 1
+.names mem(2)[6] mem(3)[6] addr[0] $mux$$bmux$mem$15_y
+1-0 1
+-11 1
+.names mem(2)[7] mem(3)[7] addr[0] $mux$$bmux$mem$16_y
+1-0 1
+-11 1
+.names mem(4)[0] mem(5)[0] addr[0] $mux$$bmux$mem$17_y
+1-0 1
+-11 1
+.names mem(4)[1] mem(5)[1] addr[0] $mux$$bmux$mem$18_y
+1-0 1
+-11 1
+.names mem(4)[2] mem(5)[2] addr[0] $mux$$bmux$mem$19_y
+1-0 1
+-11 1
+.names mem(0)[1] mem(1)[1] addr[0] $mux$$bmux$mem$2_y
+1-0 1
+-11 1
+.names mem(4)[3] mem(5)[3] addr[0] $mux$$bmux$mem$20_y
+1-0 1
+-11 1
+.names mem(4)[4] mem(5)[4] addr[0] $mux$$bmux$mem$21_y
+1-0 1
+-11 1
+.names mem(4)[5] mem(5)[5] addr[0] $mux$$bmux$mem$22_y
+1-0 1
+-11 1
+.names mem(4)[6] mem(5)[6] addr[0] $mux$$bmux$mem$23_y
+1-0 1
+-11 1
+.names mem(4)[7] mem(5)[7] addr[0] $mux$$bmux$mem$24_y
+1-0 1
+-11 1
+.names mem(6)[0] mem(7)[0] addr[0] $mux$$bmux$mem$25_y
+1-0 1
+-11 1
+.names mem(6)[1] mem(7)[1] addr[0] $mux$$bmux$mem$26_y
+1-0 1
+-11 1
+.names mem(6)[2] mem(7)[2] addr[0] $mux$$bmux$mem$27_y
+1-0 1
+-11 1
+.names mem(6)[3] mem(7)[3] addr[0] $mux$$bmux$mem$28_y
+1-0 1
+-11 1
+.names mem(6)[4] mem(7)[4] addr[0] $mux$$bmux$mem$29_y
+1-0 1
+-11 1
+.names mem(0)[2] mem(1)[2] addr[0] $mux$$bmux$mem$3_y
+1-0 1
+-11 1
+.names mem(6)[5] mem(7)[5] addr[0] $mux$$bmux$mem$30_y
+1-0 1
+-11 1
+.names mem(6)[6] mem(7)[6] addr[0] $mux$$bmux$mem$31_y
+1-0 1
+-11 1
+.names mem(6)[7] mem(7)[7] addr[0] $mux$$bmux$mem$32_y
+1-0 1
+-11 1
+.names mem(8)[0] mem(9)[0] addr[0] $mux$$bmux$mem$33_y
+1-0 1
+-11 1
+.names mem(8)[1] mem(9)[1] addr[0] $mux$$bmux$mem$34_y
+1-0 1
+-11 1
+.names mem(8)[2] mem(9)[2] addr[0] $mux$$bmux$mem$35_y
+1-0 1
+-11 1
+.names mem(8)[3] mem(9)[3] addr[0] $mux$$bmux$mem$36_y
+1-0 1
+-11 1
+.names mem(8)[4] mem(9)[4] addr[0] $mux$$bmux$mem$37_y
+1-0 1
+-11 1
+.names mem(8)[5] mem(9)[5] addr[0] $mux$$bmux$mem$38_y
+1-0 1
+-11 1
+.names mem(8)[6] mem(9)[6] addr[0] $mux$$bmux$mem$39_y
+1-0 1
+-11 1
+.names mem(0)[3] mem(1)[3] addr[0] $mux$$bmux$mem$4_y
+1-0 1
+-11 1
+.names mem(8)[7] mem(9)[7] addr[0] $mux$$bmux$mem$40_y
+1-0 1
+-11 1
+.names mem(10)[0] mem(11)[0] addr[0] $mux$$bmux$mem$41_y
+1-0 1
+-11 1
+.names mem(10)[1] mem(11)[1] addr[0] $mux$$bmux$mem$42_y
+1-0 1
+-11 1
+.names mem(10)[2] mem(11)[2] addr[0] $mux$$bmux$mem$43_y
+1-0 1
+-11 1
+.names mem(10)[3] mem(11)[3] addr[0] $mux$$bmux$mem$44_y
+1-0 1
+-11 1
+.names mem(10)[4] mem(11)[4] addr[0] $mux$$bmux$mem$45_y
+1-0 1
+-11 1
+.names mem(10)[5] mem(11)[5] addr[0] $mux$$bmux$mem$46_y
+1-0 1
+-11 1
+.names mem(10)[6] mem(11)[6] addr[0] $mux$$bmux$mem$47_y
+1-0 1
+-11 1
+.names mem(10)[7] mem(11)[7] addr[0] $mux$$bmux$mem$48_y
+1-0 1
+-11 1
+.names mem(12)[0] mem(13)[0] addr[0] $mux$$bmux$mem$49_y
+1-0 1
+-11 1
+.names mem(0)[4] mem(1)[4] addr[0] $mux$$bmux$mem$5_y
+1-0 1
+-11 1
+.names mem(12)[1] mem(13)[1] addr[0] $mux$$bmux$mem$50_y
+1-0 1
+-11 1
+.names mem(12)[2] mem(13)[2] addr[0] $mux$$bmux$mem$51_y
+1-0 1
+-11 1
+.names mem(12)[3] mem(13)[3] addr[0] $mux$$bmux$mem$52_y
+1-0 1
+-11 1
+.names mem(12)[4] mem(13)[4] addr[0] $mux$$bmux$mem$53_y
+1-0 1
+-11 1
+.names mem(12)[5] mem(13)[5] addr[0] $mux$$bmux$mem$54_y
+1-0 1
+-11 1
+.names mem(12)[6] mem(13)[6] addr[0] $mux$$bmux$mem$55_y
+1-0 1
+-11 1
+.names mem(12)[7] mem(13)[7] addr[0] $mux$$bmux$mem$56_y
+1-0 1
+-11 1
+.names mem(14)[0] mem(15)[0] addr[0] $mux$$bmux$mem$57_y
+1-0 1
+-11 1
+.names mem(14)[1] mem(15)[1] addr[0] $mux$$bmux$mem$58_y
+1-0 1
+-11 1
+.names mem(14)[2] mem(15)[2] addr[0] $mux$$bmux$mem$59_y
+1-0 1
+-11 1
+.names mem(0)[5] mem(1)[5] addr[0] $mux$$bmux$mem$6_y
+1-0 1
+-11 1
+.names mem(14)[3] mem(15)[3] addr[0] $mux$$bmux$mem$60_y
+1-0 1
+-11 1
+.names mem(14)[4] mem(15)[4] addr[0] $mux$$bmux$mem$61_y
+1-0 1
+-11 1
+.names mem(14)[5] mem(15)[5] addr[0] $mux$$bmux$mem$62_y
+1-0 1
+-11 1
+.names mem(14)[6] mem(15)[6] addr[0] $mux$$bmux$mem$63_y
+1-0 1
+-11 1
+.names mem(14)[7] mem(15)[7] addr[0] $mux$$bmux$mem$64_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem_y $mux$$bmux$mem$9_y addr[1] $mux$$bmux$mem$65_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$2_y $mux$$bmux$mem$10_y addr[1] $mux$$bmux$mem$66_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$3_y $mux$$bmux$mem$11_y addr[1] $mux$$bmux$mem$67_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$4_y $mux$$bmux$mem$12_y addr[1] $mux$$bmux$mem$68_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$5_y $mux$$bmux$mem$13_y addr[1] $mux$$bmux$mem$69_y
+1-0 1
+-11 1
+.names mem(0)[6] mem(1)[6] addr[0] $mux$$bmux$mem$7_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$6_y $mux$$bmux$mem$14_y addr[1] $mux$$bmux$mem$70_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$7_y $mux$$bmux$mem$15_y addr[1] $mux$$bmux$mem$71_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$8_y $mux$$bmux$mem$16_y addr[1] $mux$$bmux$mem$72_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$17_y $mux$$bmux$mem$25_y addr[1] $mux$$bmux$mem$73_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$18_y $mux$$bmux$mem$26_y addr[1] $mux$$bmux$mem$74_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$19_y $mux$$bmux$mem$27_y addr[1] $mux$$bmux$mem$75_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$20_y $mux$$bmux$mem$28_y addr[1] $mux$$bmux$mem$76_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$21_y $mux$$bmux$mem$29_y addr[1] $mux$$bmux$mem$77_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$22_y $mux$$bmux$mem$30_y addr[1] $mux$$bmux$mem$78_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$23_y $mux$$bmux$mem$31_y addr[1] $mux$$bmux$mem$79_y
+1-0 1
+-11 1
+.names mem(0)[7] mem(1)[7] addr[0] $mux$$bmux$mem$8_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$24_y $mux$$bmux$mem$32_y addr[1] $mux$$bmux$mem$80_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$33_y $mux$$bmux$mem$41_y addr[1] $mux$$bmux$mem$81_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$34_y $mux$$bmux$mem$42_y addr[1] $mux$$bmux$mem$82_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$35_y $mux$$bmux$mem$43_y addr[1] $mux$$bmux$mem$83_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$36_y $mux$$bmux$mem$44_y addr[1] $mux$$bmux$mem$84_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$37_y $mux$$bmux$mem$45_y addr[1] $mux$$bmux$mem$85_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$38_y $mux$$bmux$mem$46_y addr[1] $mux$$bmux$mem$86_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$39_y $mux$$bmux$mem$47_y addr[1] $mux$$bmux$mem$87_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$40_y $mux$$bmux$mem$48_y addr[1] $mux$$bmux$mem$88_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$49_y $mux$$bmux$mem$57_y addr[1] $mux$$bmux$mem$89_y
+1-0 1
+-11 1
+.names mem(2)[0] mem(3)[0] addr[0] $mux$$bmux$mem$9_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$50_y $mux$$bmux$mem$58_y addr[1] $mux$$bmux$mem$90_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$51_y $mux$$bmux$mem$59_y addr[1] $mux$$bmux$mem$91_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$52_y $mux$$bmux$mem$60_y addr[1] $mux$$bmux$mem$92_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$53_y $mux$$bmux$mem$61_y addr[1] $mux$$bmux$mem$93_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$54_y $mux$$bmux$mem$62_y addr[1] $mux$$bmux$mem$94_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$55_y $mux$$bmux$mem$63_y addr[1] $mux$$bmux$mem$95_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$56_y $mux$$bmux$mem$64_y addr[1] $mux$$bmux$mem$96_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$65_y $mux$$bmux$mem$73_y addr[2] $mux$$bmux$mem$97_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$66_y $mux$$bmux$mem$74_y addr[2] $mux$$bmux$mem$98_y
+1-0 1
+-11 1
+.names $mux$$bmux$mem$67_y $mux$$bmux$mem$75_y addr[2] $mux$$bmux$mem$99_y
+1-0 1
+-11 1
+.names mem(0)[0] din[0] $and$mem_y $mux$$mux$mem_y
+1-0 1
+-11 1
+.names mem(9)[0] din[0] $and$mem$10_y $mux$$mux$mem$10_y
+1-0 1
+-11 1
+.names mem(9)[1] din[1] $and$mem$10_y $mux$$mux$mem$10$2_y
+1-0 1
+-11 1
+.names mem(9)[2] din[2] $and$mem$10_y $mux$$mux$mem$10$3_y
+1-0 1
+-11 1
+.names mem(9)[3] din[3] $and$mem$10_y $mux$$mux$mem$10$4_y
+1-0 1
+-11 1
+.names mem(9)[4] din[4] $and$mem$10_y $mux$$mux$mem$10$5_y
+1-0 1
+-11 1
+.names mem(9)[5] din[5] $and$mem$10_y $mux$$mux$mem$10$6_y
+1-0 1
+-11 1
+.names mem(9)[6] din[6] $and$mem$10_y $mux$$mux$mem$10$7_y
+1-0 1
+-11 1
+.names mem(9)[7] din[7] $and$mem$10_y $mux$$mux$mem$10$8_y
+1-0 1
+-11 1
+.names mem(10)[0] din[0] $and$mem$11_y $mux$$mux$mem$11_y
+1-0 1
+-11 1
+.names mem(10)[1] din[1] $and$mem$11_y $mux$$mux$mem$11$2_y
+1-0 1
+-11 1
+.names mem(10)[2] din[2] $and$mem$11_y $mux$$mux$mem$11$3_y
+1-0 1
+-11 1
+.names mem(10)[3] din[3] $and$mem$11_y $mux$$mux$mem$11$4_y
+1-0 1
+-11 1
+.names mem(10)[4] din[4] $and$mem$11_y $mux$$mux$mem$11$5_y
+1-0 1
+-11 1
+.names mem(10)[5] din[5] $and$mem$11_y $mux$$mux$mem$11$6_y
+1-0 1
+-11 1
+.names mem(10)[6] din[6] $and$mem$11_y $mux$$mux$mem$11$7_y
+1-0 1
+-11 1
+.names mem(10)[7] din[7] $and$mem$11_y $mux$$mux$mem$11$8_y
+1-0 1
+-11 1
+.names mem(11)[0] din[0] $and$mem$12_y $mux$$mux$mem$12_y
+1-0 1
+-11 1
+.names mem(11)[1] din[1] $and$mem$12_y $mux$$mux$mem$12$2_y
+1-0 1
+-11 1
+.names mem(11)[2] din[2] $and$mem$12_y $mux$$mux$mem$12$3_y
+1-0 1
+-11 1
+.names mem(11)[3] din[3] $and$mem$12_y $mux$$mux$mem$12$4_y
+1-0 1
+-11 1
+.names mem(11)[4] din[4] $and$mem$12_y $mux$$mux$mem$12$5_y
+1-0 1
+-11 1
+.names mem(11)[5] din[5] $and$mem$12_y $mux$$mux$mem$12$6_y
+1-0 1
+-11 1
+.names mem(11)[6] din[6] $and$mem$12_y $mux$$mux$mem$12$7_y
+1-0 1
+-11 1
+.names mem(11)[7] din[7] $and$mem$12_y $mux$$mux$mem$12$8_y
+1-0 1
+-11 1
+.names mem(12)[0] din[0] $and$mem$13_y $mux$$mux$mem$13_y
+1-0 1
+-11 1
+.names mem(12)[1] din[1] $and$mem$13_y $mux$$mux$mem$13$2_y
+1-0 1
+-11 1
+.names mem(12)[2] din[2] $and$mem$13_y $mux$$mux$mem$13$3_y
+1-0 1
+-11 1
+.names mem(12)[3] din[3] $and$mem$13_y $mux$$mux$mem$13$4_y
+1-0 1
+-11 1
+.names mem(12)[4] din[4] $and$mem$13_y $mux$$mux$mem$13$5_y
+1-0 1
+-11 1
+.names mem(12)[5] din[5] $and$mem$13_y $mux$$mux$mem$13$6_y
+1-0 1
+-11 1
+.names mem(12)[6] din[6] $and$mem$13_y $mux$$mux$mem$13$7_y
+1-0 1
+-11 1
+.names mem(12)[7] din[7] $and$mem$13_y $mux$$mux$mem$13$8_y
+1-0 1
+-11 1
+.names mem(13)[0] din[0] $and$mem$14_y $mux$$mux$mem$14_y
+1-0 1
+-11 1
+.names mem(13)[1] din[1] $and$mem$14_y $mux$$mux$mem$14$2_y
+1-0 1
+-11 1
+.names mem(13)[2] din[2] $and$mem$14_y $mux$$mux$mem$14$3_y
+1-0 1
+-11 1
+.names mem(13)[3] din[3] $and$mem$14_y $mux$$mux$mem$14$4_y
+1-0 1
+-11 1
+.names mem(13)[4] din[4] $and$mem$14_y $mux$$mux$mem$14$5_y
+1-0 1
+-11 1
+.names mem(13)[5] din[5] $and$mem$14_y $mux$$mux$mem$14$6_y
+1-0 1
+-11 1
+.names mem(13)[6] din[6] $and$mem$14_y $mux$$mux$mem$14$7_y
+1-0 1
+-11 1
+.names mem(13)[7] din[7] $and$mem$14_y $mux$$mux$mem$14$8_y
+1-0 1
+-11 1
+.names mem(14)[0] din[0] $and$mem$15_y $mux$$mux$mem$15_y
+1-0 1
+-11 1
+.names mem(14)[1] din[1] $and$mem$15_y $mux$$mux$mem$15$2_y
+1-0 1
+-11 1
+.names mem(14)[2] din[2] $and$mem$15_y $mux$$mux$mem$15$3_y
+1-0 1
+-11 1
+.names mem(14)[3] din[3] $and$mem$15_y $mux$$mux$mem$15$4_y
+1-0 1
+-11 1
+.names mem(14)[4] din[4] $and$mem$15_y $mux$$mux$mem$15$5_y
+1-0 1
+-11 1
+.names mem(14)[5] din[5] $and$mem$15_y $mux$$mux$mem$15$6_y
+1-0 1
+-11 1
+.names mem(14)[6] din[6] $and$mem$15_y $mux$$mux$mem$15$7_y
+1-0 1
+-11 1
+.names mem(14)[7] din[7] $and$mem$15_y $mux$$mux$mem$15$8_y
+1-0 1
+-11 1
+.names mem(15)[0] din[0] $and$mem$16_y $mux$$mux$mem$16_y
+1-0 1
+-11 1
+.names mem(15)[1] din[1] $and$mem$16_y $mux$$mux$mem$16$2_y
+1-0 1
+-11 1
+.names mem(15)[2] din[2] $and$mem$16_y $mux$$mux$mem$16$3_y
+1-0 1
+-11 1
+.names mem(15)[3] din[3] $and$mem$16_y $mux$$mux$mem$16$4_y
+1-0 1
+-11 1
+.names mem(15)[4] din[4] $and$mem$16_y $mux$$mux$mem$16$5_y
+1-0 1
+-11 1
+.names mem(15)[5] din[5] $and$mem$16_y $mux$$mux$mem$16$6_y
+1-0 1
+-11 1
+.names mem(15)[6] din[6] $and$mem$16_y $mux$$mux$mem$16$7_y
+1-0 1
+-11 1
+.names mem(15)[7] din[7] $and$mem$16_y $mux$$mux$mem$16$8_y
+1-0 1
+-11 1
+.names mem(0)[1] din[1] $and$mem_y $mux$$mux$mem$2_y
+1-0 1
+-11 1
+.names mem(1)[0] din[0] $and$mem$2_y $mux$$mux$mem$2$2_y
+1-0 1
+-11 1
+.names mem(1)[1] din[1] $and$mem$2_y $mux$$mux$mem$2$3_y
+1-0 1
+-11 1
+.names mem(1)[2] din[2] $and$mem$2_y $mux$$mux$mem$2$4_y
+1-0 1
+-11 1
+.names mem(1)[3] din[3] $and$mem$2_y $mux$$mux$mem$2$5_y
+1-0 1
+-11 1
+.names mem(1)[4] din[4] $and$mem$2_y $mux$$mux$mem$2$6_y
+1-0 1
+-11 1
+.names mem(1)[5] din[5] $and$mem$2_y $mux$$mux$mem$2$7_y
+1-0 1
+-11 1
+.names mem(1)[6] din[6] $and$mem$2_y $mux$$mux$mem$2$8_y
+1-0 1
+-11 1
+.names mem(1)[7] din[7] $and$mem$2_y $mux$$mux$mem$2$9_y
+1-0 1
+-11 1
+.names mem(0)[2] din[2] $and$mem_y $mux$$mux$mem$3_y
+1-0 1
+-11 1
+.names mem(2)[0] din[0] $and$mem$3_y $mux$$mux$mem$3$2_y
+1-0 1
+-11 1
+.names mem(2)[1] din[1] $and$mem$3_y $mux$$mux$mem$3$3_y
+1-0 1
+-11 1
+.names mem(2)[2] din[2] $and$mem$3_y $mux$$mux$mem$3$4_y
+1-0 1
+-11 1
+.names mem(2)[3] din[3] $and$mem$3_y $mux$$mux$mem$3$5_y
+1-0 1
+-11 1
+.names mem(2)[4] din[4] $and$mem$3_y $mux$$mux$mem$3$6_y
+1-0 1
+-11 1
+.names mem(2)[5] din[5] $and$mem$3_y $mux$$mux$mem$3$7_y
+1-0 1
+-11 1
+.names mem(2)[6] din[6] $and$mem$3_y $mux$$mux$mem$3$8_y
+1-0 1
+-11 1
+.names mem(2)[7] din[7] $and$mem$3_y $mux$$mux$mem$3$9_y
+1-0 1
+-11 1
+.names mem(0)[3] din[3] $and$mem_y $mux$$mux$mem$4_y
+1-0 1
+-11 1
+.names mem(3)[0] din[0] $and$mem$4_y $mux$$mux$mem$4$2_y
+1-0 1
+-11 1
+.names mem(3)[1] din[1] $and$mem$4_y $mux$$mux$mem$4$3_y
+1-0 1
+-11 1
+.names mem(3)[2] din[2] $and$mem$4_y $mux$$mux$mem$4$4_y
+1-0 1
+-11 1
+.names mem(3)[3] din[3] $and$mem$4_y $mux$$mux$mem$4$5_y
+1-0 1
+-11 1
+.names mem(3)[4] din[4] $and$mem$4_y $mux$$mux$mem$4$6_y
+1-0 1
+-11 1
+.names mem(3)[5] din[5] $and$mem$4_y $mux$$mux$mem$4$7_y
+1-0 1
+-11 1
+.names mem(3)[6] din[6] $and$mem$4_y $mux$$mux$mem$4$8_y
+1-0 1
+-11 1
+.names mem(3)[7] din[7] $and$mem$4_y $mux$$mux$mem$4$9_y
+1-0 1
+-11 1
+.names mem(0)[4] din[4] $and$mem_y $mux$$mux$mem$5_y
+1-0 1
+-11 1
+.names mem(4)[0] din[0] $and$mem$5_y $mux$$mux$mem$5$2_y
+1-0 1
+-11 1
+.names mem(4)[1] din[1] $and$mem$5_y $mux$$mux$mem$5$3_y
+1-0 1
+-11 1
+.names mem(4)[2] din[2] $and$mem$5_y $mux$$mux$mem$5$4_y
+1-0 1
+-11 1
+.names mem(4)[3] din[3] $and$mem$5_y $mux$$mux$mem$5$5_y
+1-0 1
+-11 1
+.names mem(4)[4] din[4] $and$mem$5_y $mux$$mux$mem$5$6_y
+1-0 1
+-11 1
+.names mem(4)[5] din[5] $and$mem$5_y $mux$$mux$mem$5$7_y
+1-0 1
+-11 1
+.names mem(4)[6] din[6] $and$mem$5_y $mux$$mux$mem$5$8_y
+1-0 1
+-11 1
+.names mem(4)[7] din[7] $and$mem$5_y $mux$$mux$mem$5$9_y
+1-0 1
+-11 1
+.names mem(0)[5] din[5] $and$mem_y $mux$$mux$mem$6_y
+1-0 1
+-11 1
+.names mem(5)[0] din[0] $and$mem$6_y $mux$$mux$mem$6$2_y
+1-0 1
+-11 1
+.names mem(5)[1] din[1] $and$mem$6_y $mux$$mux$mem$6$3_y
+1-0 1
+-11 1
+.names mem(5)[2] din[2] $and$mem$6_y $mux$$mux$mem$6$4_y
+1-0 1
+-11 1
+.names mem(5)[3] din[3] $and$mem$6_y $mux$$mux$mem$6$5_y
+1-0 1
+-11 1
+.names mem(5)[4] din[4] $and$mem$6_y $mux$$mux$mem$6$6_y
+1-0 1
+-11 1
+.names mem(5)[5] din[5] $and$mem$6_y $mux$$mux$mem$6$7_y
+1-0 1
+-11 1
+.names mem(5)[6] din[6] $and$mem$6_y $mux$$mux$mem$6$8_y
+1-0 1
+-11 1
+.names mem(5)[7] din[7] $and$mem$6_y $mux$$mux$mem$6$9_y
+1-0 1
+-11 1
+.names mem(0)[6] din[6] $and$mem_y $mux$$mux$mem$7_y
+1-0 1
+-11 1
+.names mem(6)[0] din[0] $and$mem$7_y $mux$$mux$mem$7$2_y
+1-0 1
+-11 1
+.names mem(6)[1] din[1] $and$mem$7_y $mux$$mux$mem$7$3_y
+1-0 1
+-11 1
+.names mem(6)[2] din[2] $and$mem$7_y $mux$$mux$mem$7$4_y
+1-0 1
+-11 1
+.names mem(6)[3] din[3] $and$mem$7_y $mux$$mux$mem$7$5_y
+1-0 1
+-11 1
+.names mem(6)[4] din[4] $and$mem$7_y $mux$$mux$mem$7$6_y
+1-0 1
+-11 1
+.names mem(6)[5] din[5] $and$mem$7_y $mux$$mux$mem$7$7_y
+1-0 1
+-11 1
+.names mem(6)[6] din[6] $and$mem$7_y $mux$$mux$mem$7$8_y
+1-0 1
+-11 1
+.names mem(6)[7] din[7] $and$mem$7_y $mux$$mux$mem$7$9_y
+1-0 1
+-11 1
+.names mem(0)[7] din[7] $and$mem_y $mux$$mux$mem$8_y
+1-0 1
+-11 1
+.names mem(7)[0] din[0] $and$mem$8_y $mux$$mux$mem$8$2_y
+1-0 1
+-11 1
+.names mem(7)[1] din[1] $and$mem$8_y $mux$$mux$mem$8$3_y
+1-0 1
+-11 1
+.names mem(7)[2] din[2] $and$mem$8_y $mux$$mux$mem$8$4_y
+1-0 1
+-11 1
+.names mem(7)[3] din[3] $and$mem$8_y $mux$$mux$mem$8$5_y
+1-0 1
+-11 1
+.names mem(7)[4] din[4] $and$mem$8_y $mux$$mux$mem$8$6_y
+1-0 1
+-11 1
+.names mem(7)[5] din[5] $and$mem$8_y $mux$$mux$mem$8$7_y
+1-0 1
+-11 1
+.names mem(7)[6] din[6] $and$mem$8_y $mux$$mux$mem$8$8_y
+1-0 1
+-11 1
+.names mem(7)[7] din[7] $and$mem$8_y $mux$$mux$mem$8$9_y
+1-0 1
+-11 1
+.names mem(8)[0] din[0] $and$mem$9_y $mux$$mux$mem$9_y
+1-0 1
+-11 1
+.names mem(8)[1] din[1] $and$mem$9_y $mux$$mux$mem$9$2_y
+1-0 1
+-11 1
+.names mem(8)[2] din[2] $and$mem$9_y $mux$$mux$mem$9$3_y
+1-0 1
+-11 1
+.names mem(8)[3] din[3] $and$mem$9_y $mux$$mux$mem$9$4_y
+1-0 1
+-11 1
+.names mem(8)[4] din[4] $and$mem$9_y $mux$$mux$mem$9$5_y
+1-0 1
+-11 1
+.names mem(8)[5] din[5] $and$mem$9_y $mux$$mux$mem$9$6_y
+1-0 1
+-11 1
+.names mem(8)[6] din[6] $and$mem$9_y $mux$$mux$mem$9$7_y
+1-0 1
+-11 1
+.names mem(8)[7] din[7] $and$mem$9_y $mux$$mux$mem$9$8_y
+1-0 1
+-11 1
+.names addr[0] $not$$eq$mem_y
+0 1
+.names addr[0] $not$$eq$mem$10_y
+0 1
+.names addr[3] $not$$eq$mem$10$2_y
+0 1
+.names $not$$eq$mem$10_y $not$$eq$mem$10$3_y
+0 1
+.names addr[1] $not$$eq$mem$10$4_y
+0 1
+.names addr[2] $not$$eq$mem$10$5_y
+0 1
+.names $not$$eq$mem$10$2_y $not$$eq$mem$10$6_y
+0 1
+.names addr[1] $not$$eq$mem$11_y
+0 1
+.names addr[3] $not$$eq$mem$11$2_y
+0 1
+.names addr[0] $not$$eq$mem$11$3_y
+0 1
+.names $not$$eq$mem$11_y $not$$eq$mem$11$4_y
+0 1
+.names addr[2] $not$$eq$mem$11$5_y
+0 1
+.names $not$$eq$mem$11$2_y $not$$eq$mem$11$6_y
+0 1
+.names addr[0] $not$$eq$mem$12_y
+0 1
+.names addr[1] $not$$eq$mem$12$2_y
+0 1
+.names addr[3] $not$$eq$mem$12$3_y
+0 1
+.names $not$$eq$mem$12_y $not$$eq$mem$12$4_y
+0 1
+.names $not$$eq$mem$12$2_y $not$$eq$mem$12$5_y
+0 1
+.names addr[2] $not$$eq$mem$12$6_y
+0 1
+.names $not$$eq$mem$12$3_y $not$$eq$mem$12$7_y
+0 1
+.names addr[2] $not$$eq$mem$13_y
+0 1
+.names addr[3] $not$$eq$mem$13$2_y
+0 1
+.names addr[0] $not$$eq$mem$13$3_y
+0 1
+.names addr[1] $not$$eq$mem$13$4_y
+0 1
+.names $not$$eq$mem$13_y $not$$eq$mem$13$5_y
+0 1
+.names $not$$eq$mem$13$2_y $not$$eq$mem$13$6_y
+0 1
+.names addr[0] $not$$eq$mem$14_y
+0 1
+.names addr[2] $not$$eq$mem$14$2_y
+0 1
+.names addr[3] $not$$eq$mem$14$3_y
+0 1
+.names $not$$eq$mem$14_y $not$$eq$mem$14$4_y
+0 1
+.names addr[1] $not$$eq$mem$14$5_y
+0 1
+.names $not$$eq$mem$14$2_y $not$$eq$mem$14$6_y
+0 1
+.names $not$$eq$mem$14$3_y $not$$eq$mem$14$7_y
+0 1
+.names addr[1] $not$$eq$mem$15_y
+0 1
+.names addr[2] $not$$eq$mem$15$2_y
+0 1
+.names addr[3] $not$$eq$mem$15$3_y
+0 1
+.names addr[0] $not$$eq$mem$15$4_y
+0 1
+.names $not$$eq$mem$15_y $not$$eq$mem$15$5_y
+0 1
+.names $not$$eq$mem$15$2_y $not$$eq$mem$15$6_y
+0 1
+.names $not$$eq$mem$15$3_y $not$$eq$mem$15$7_y
+0 1
+.names addr[0] $not$$eq$mem$16_y
+0 1
+.names addr[1] $not$$eq$mem$16$2_y
+0 1
+.names addr[2] $not$$eq$mem$16$3_y
+0 1
+.names addr[3] $not$$eq$mem$16$4_y
+0 1
+.names $not$$eq$mem$16_y $not$$eq$mem$16$5_y
+0 1
+.names $not$$eq$mem$16$2_y $not$$eq$mem$16$6_y
+0 1
+.names $not$$eq$mem$16$3_y $not$$eq$mem$16$7_y
+0 1
+.names $not$$eq$mem$16$4_y $not$$eq$mem$16$8_y
+0 1
+.names addr[1] $not$$eq$mem$2_y
+0 1
+.names addr[0] $not$$eq$mem$2$2_y
+0 1
+.names $not$$eq$mem$2$2_y $not$$eq$mem$2$3_y
+0 1
+.names addr[1] $not$$eq$mem$2$4_y
+0 1
+.names addr[2] $not$$eq$mem$2$5_y
+0 1
+.names addr[3] $not$$eq$mem$2$6_y
+0 1
+.names addr[2] $not$$eq$mem$3_y
+0 1
+.names addr[1] $not$$eq$mem$3$2_y
+0 1
+.names addr[0] $not$$eq$mem$3$3_y
+0 1
+.names $not$$eq$mem$3$2_y $not$$eq$mem$3$4_y
+0 1
+.names addr[2] $not$$eq$mem$3$5_y
+0 1
+.names addr[3] $not$$eq$mem$3$6_y
+0 1
+.names addr[3] $not$$eq$mem$4_y
+0 1
+.names addr[0] $not$$eq$mem$4$2_y
+0 1
+.names addr[1] $not$$eq$mem$4$3_y
+0 1
+.names $not$$eq$mem$4$2_y $not$$eq$mem$4$4_y
+0 1
+.names $not$$eq$mem$4$3_y $not$$eq$mem$4$5_y
+0 1
+.names addr[2] $not$$eq$mem$4$6_y
+0 1
+.names addr[3] $not$$eq$mem$4$7_y
+0 1
+.names addr[2] $not$$eq$mem$5_y
+0 1
+.names addr[0] $not$$eq$mem$5$2_y
+0 1
+.names addr[1] $not$$eq$mem$5$3_y
+0 1
+.names $not$$eq$mem$5_y $not$$eq$mem$5$4_y
+0 1
+.names addr[3] $not$$eq$mem$5$5_y
+0 1
+.names addr[0] $not$$eq$mem$6_y
+0 1
+.names addr[2] $not$$eq$mem$6$2_y
+0 1
+.names $not$$eq$mem$6_y $not$$eq$mem$6$3_y
+0 1
+.names addr[1] $not$$eq$mem$6$4_y
+0 1
+.names $not$$eq$mem$6$2_y $not$$eq$mem$6$5_y
+0 1
+.names addr[3] $not$$eq$mem$6$6_y
+0 1
+.names addr[1] $not$$eq$mem$7_y
+0 1
+.names addr[2] $not$$eq$mem$7$2_y
+0 1
+.names addr[0] $not$$eq$mem$7$3_y
+0 1
+.names $not$$eq$mem$7_y $not$$eq$mem$7$4_y
+0 1
+.names $not$$eq$mem$7$2_y $not$$eq$mem$7$5_y
+0 1
+.names addr[3] $not$$eq$mem$7$6_y
+0 1
+.names addr[0] $not$$eq$mem$8_y
+0 1
+.names addr[1] $not$$eq$mem$8$2_y
+0 1
+.names addr[2] $not$$eq$mem$8$3_y
+0 1
+.names $not$$eq$mem$8_y $not$$eq$mem$8$4_y
+0 1
+.names $not$$eq$mem$8$2_y $not$$eq$mem$8$5_y
+0 1
+.names $not$$eq$mem$8$3_y $not$$eq$mem$8$6_y
+0 1
+.names addr[3] $not$$eq$mem$8$7_y
+0 1
+.names addr[3] $not$$eq$mem$9_y
+0 1
+.names addr[0] $not$$eq$mem$9$2_y
+0 1
+.names addr[1] $not$$eq$mem$9$3_y
+0 1
+.names addr[2] $not$$eq$mem$9$4_y
+0 1
+.names $not$$eq$mem$9_y $not$$eq$mem$9$5_y
+0 1
+.names $mux$$bmux$mem$113_y $bmux$mem_y[0]
+1 1
+.names $mux$$bmux$mem$114_y $bmux$mem_y[1]
+1 1
+.names $mux$$bmux$mem$115_y $bmux$mem_y[2]
+1 1
+.names $mux$$bmux$mem$116_y $bmux$mem_y[3]
+1 1
+.names $mux$$bmux$mem$117_y $bmux$mem_y[4]
+1 1
+.names $mux$$bmux$mem$118_y $bmux$mem_y[5]
+1 1
+.names $mux$$bmux$mem$119_y $bmux$mem_y[6]
+1 1
+.names $mux$$bmux$mem$120_y $bmux$mem_y[7]
+1 1
+.names $and$$eq$mem$10$3_y $eq$mem$10_y
+1 1
+.names $and$$eq$mem$11$3_y $eq$mem$11_y
+1 1
+.names $and$$eq$mem$12$3_y $eq$mem$12_y
+1 1
+.names $and$$eq$mem$13$3_y $eq$mem$13_y
+1 1
+.names $and$$eq$mem$14$3_y $eq$mem$14_y
+1 1
+.names $and$$eq$mem$15$3_y $eq$mem$15_y
+1 1
+.names $and$$eq$mem$16$3_y $eq$mem$16_y
+1 1
+.names $and$$eq$mem$2$4_y $eq$mem$2_y
+1 1
+.names $and$$eq$mem$3$4_y $eq$mem$3_y
+1 1
+.names $and$$eq$mem$4$3_y $eq$mem$4_y
+1 1
+.names $and$$eq$mem$5$3_y $eq$mem$5_y
+1 1
+.names $and$$eq$mem$6$3_y $eq$mem$6_y
+1 1
+.names $and$$eq$mem$7$3_y $eq$mem$7_y
+1 1
+.names $and$$eq$mem$8$3_y $eq$mem$8_y
+1 1
+.names $and$$eq$mem$9$3_y $eq$mem$9_y
+1 1
+.names $and$$eq$mem$3_y $eq$mem_y
+1 1
+.names $mux$$mux$mem$10_y $mux$mem$10_y[0]
+1 1
+.names $mux$$mux$mem$10$2_y $mux$mem$10_y[1]
+1 1
+.names $mux$$mux$mem$10$3_y $mux$mem$10_y[2]
+1 1
+.names $mux$$mux$mem$10$4_y $mux$mem$10_y[3]
+1 1
+.names $mux$$mux$mem$10$5_y $mux$mem$10_y[4]
+1 1
+.names $mux$$mux$mem$10$6_y $mux$mem$10_y[5]
+1 1
+.names $mux$$mux$mem$10$7_y $mux$mem$10_y[6]
+1 1
+.names $mux$$mux$mem$10$8_y $mux$mem$10_y[7]
+1 1
+.names $mux$$mux$mem$11_y $mux$mem$11_y[0]
+1 1
+.names $mux$$mux$mem$11$2_y $mux$mem$11_y[1]
+1 1
+.names $mux$$mux$mem$11$3_y $mux$mem$11_y[2]
+1 1
+.names $mux$$mux$mem$11$4_y $mux$mem$11_y[3]
+1 1
+.names $mux$$mux$mem$11$5_y $mux$mem$11_y[4]
+1 1
+.names $mux$$mux$mem$11$6_y $mux$mem$11_y[5]
+1 1
+.names $mux$$mux$mem$11$7_y $mux$mem$11_y[6]
+1 1
+.names $mux$$mux$mem$11$8_y $mux$mem$11_y[7]
+1 1
+.names $mux$$mux$mem$12_y $mux$mem$12_y[0]
+1 1
+.names $mux$$mux$mem$12$2_y $mux$mem$12_y[1]
+1 1
+.names $mux$$mux$mem$12$3_y $mux$mem$12_y[2]
+1 1
+.names $mux$$mux$mem$12$4_y $mux$mem$12_y[3]
+1 1
+.names $mux$$mux$mem$12$5_y $mux$mem$12_y[4]
+1 1
+.names $mux$$mux$mem$12$6_y $mux$mem$12_y[5]
+1 1
+.names $mux$$mux$mem$12$7_y $mux$mem$12_y[6]
+1 1
+.names $mux$$mux$mem$12$8_y $mux$mem$12_y[7]
+1 1
+.names $mux$$mux$mem$13_y $mux$mem$13_y[0]
+1 1
+.names $mux$$mux$mem$13$2_y $mux$mem$13_y[1]
+1 1
+.names $mux$$mux$mem$13$3_y $mux$mem$13_y[2]
+1 1
+.names $mux$$mux$mem$13$4_y $mux$mem$13_y[3]
+1 1
+.names $mux$$mux$mem$13$5_y $mux$mem$13_y[4]
+1 1
+.names $mux$$mux$mem$13$6_y $mux$mem$13_y[5]
+1 1
+.names $mux$$mux$mem$13$7_y $mux$mem$13_y[6]
+1 1
+.names $mux$$mux$mem$13$8_y $mux$mem$13_y[7]
+1 1
+.names $mux$$mux$mem$14_y $mux$mem$14_y[0]
+1 1
+.names $mux$$mux$mem$14$2_y $mux$mem$14_y[1]
+1 1
+.names $mux$$mux$mem$14$3_y $mux$mem$14_y[2]
+1 1
+.names $mux$$mux$mem$14$4_y $mux$mem$14_y[3]
+1 1
+.names $mux$$mux$mem$14$5_y $mux$mem$14_y[4]
+1 1
+.names $mux$$mux$mem$14$6_y $mux$mem$14_y[5]
+1 1
+.names $mux$$mux$mem$14$7_y $mux$mem$14_y[6]
+1 1
+.names $mux$$mux$mem$14$8_y $mux$mem$14_y[7]
+1 1
+.names $mux$$mux$mem$15_y $mux$mem$15_y[0]
+1 1
+.names $mux$$mux$mem$15$2_y $mux$mem$15_y[1]
+1 1
+.names $mux$$mux$mem$15$3_y $mux$mem$15_y[2]
+1 1
+.names $mux$$mux$mem$15$4_y $mux$mem$15_y[3]
+1 1
+.names $mux$$mux$mem$15$5_y $mux$mem$15_y[4]
+1 1
+.names $mux$$mux$mem$15$6_y $mux$mem$15_y[5]
+1 1
+.names $mux$$mux$mem$15$7_y $mux$mem$15_y[6]
+1 1
+.names $mux$$mux$mem$15$8_y $mux$mem$15_y[7]
+1 1
+.names $mux$$mux$mem$16_y $mux$mem$16_y[0]
+1 1
+.names $mux$$mux$mem$16$2_y $mux$mem$16_y[1]
+1 1
+.names $mux$$mux$mem$16$3_y $mux$mem$16_y[2]
+1 1
+.names $mux$$mux$mem$16$4_y $mux$mem$16_y[3]
+1 1
+.names $mux$$mux$mem$16$5_y $mux$mem$16_y[4]
+1 1
+.names $mux$$mux$mem$16$6_y $mux$mem$16_y[5]
+1 1
+.names $mux$$mux$mem$16$7_y $mux$mem$16_y[6]
+1 1
+.names $mux$$mux$mem$16$8_y $mux$mem$16_y[7]
+1 1
+.names $mux$$mux$mem$2$2_y $mux$mem$2_y[0]
+1 1
+.names $mux$$mux$mem$2$3_y $mux$mem$2_y[1]
+1 1
+.names $mux$$mux$mem$2$4_y $mux$mem$2_y[2]
+1 1
+.names $mux$$mux$mem$2$5_y $mux$mem$2_y[3]
+1 1
+.names $mux$$mux$mem$2$6_y $mux$mem$2_y[4]
+1 1
+.names $mux$$mux$mem$2$7_y $mux$mem$2_y[5]
+1 1
+.names $mux$$mux$mem$2$8_y $mux$mem$2_y[6]
+1 1
+.names $mux$$mux$mem$2$9_y $mux$mem$2_y[7]
+1 1
+.names $mux$$mux$mem$3$2_y $mux$mem$3_y[0]
+1 1
+.names $mux$$mux$mem$3$3_y $mux$mem$3_y[1]
+1 1
+.names $mux$$mux$mem$3$4_y $mux$mem$3_y[2]
+1 1
+.names $mux$$mux$mem$3$5_y $mux$mem$3_y[3]
+1 1
+.names $mux$$mux$mem$3$6_y $mux$mem$3_y[4]
+1 1
+.names $mux$$mux$mem$3$7_y $mux$mem$3_y[5]
+1 1
+.names $mux$$mux$mem$3$8_y $mux$mem$3_y[6]
+1 1
+.names $mux$$mux$mem$3$9_y $mux$mem$3_y[7]
+1 1
+.names $mux$$mux$mem$4$2_y $mux$mem$4_y[0]
+1 1
+.names $mux$$mux$mem$4$3_y $mux$mem$4_y[1]
+1 1
+.names $mux$$mux$mem$4$4_y $mux$mem$4_y[2]
+1 1
+.names $mux$$mux$mem$4$5_y $mux$mem$4_y[3]
+1 1
+.names $mux$$mux$mem$4$6_y $mux$mem$4_y[4]
+1 1
+.names $mux$$mux$mem$4$7_y $mux$mem$4_y[5]
+1 1
+.names $mux$$mux$mem$4$8_y $mux$mem$4_y[6]
+1 1
+.names $mux$$mux$mem$4$9_y $mux$mem$4_y[7]
+1 1
+.names $mux$$mux$mem$5$2_y $mux$mem$5_y[0]
+1 1
+.names $mux$$mux$mem$5$3_y $mux$mem$5_y[1]
+1 1
+.names $mux$$mux$mem$5$4_y $mux$mem$5_y[2]
+1 1
+.names $mux$$mux$mem$5$5_y $mux$mem$5_y[3]
+1 1
+.names $mux$$mux$mem$5$6_y $mux$mem$5_y[4]
+1 1
+.names $mux$$mux$mem$5$7_y $mux$mem$5_y[5]
+1 1
+.names $mux$$mux$mem$5$8_y $mux$mem$5_y[6]
+1 1
+.names $mux$$mux$mem$5$9_y $mux$mem$5_y[7]
+1 1
+.names $mux$$mux$mem$6$2_y $mux$mem$6_y[0]
+1 1
+.names $mux$$mux$mem$6$3_y $mux$mem$6_y[1]
+1 1
+.names $mux$$mux$mem$6$4_y $mux$mem$6_y[2]
+1 1
+.names $mux$$mux$mem$6$5_y $mux$mem$6_y[3]
+1 1
+.names $mux$$mux$mem$6$6_y $mux$mem$6_y[4]
+1 1
+.names $mux$$mux$mem$6$7_y $mux$mem$6_y[5]
+1 1
+.names $mux$$mux$mem$6$8_y $mux$mem$6_y[6]
+1 1
+.names $mux$$mux$mem$6$9_y $mux$mem$6_y[7]
+1 1
+.names $mux$$mux$mem$7$2_y $mux$mem$7_y[0]
+1 1
+.names $mux$$mux$mem$7$3_y $mux$mem$7_y[1]
+1 1
+.names $mux$$mux$mem$7$4_y $mux$mem$7_y[2]
+1 1
+.names $mux$$mux$mem$7$5_y $mux$mem$7_y[3]
+1 1
+.names $mux$$mux$mem$7$6_y $mux$mem$7_y[4]
+1 1
+.names $mux$$mux$mem$7$7_y $mux$mem$7_y[5]
+1 1
+.names $mux$$mux$mem$7$8_y $mux$mem$7_y[6]
+1 1
+.names $mux$$mux$mem$7$9_y $mux$mem$7_y[7]
+1 1
+.names $mux$$mux$mem$8$2_y $mux$mem$8_y[0]
+1 1
+.names $mux$$mux$mem$8$3_y $mux$mem$8_y[1]
+1 1
+.names $mux$$mux$mem$8$4_y $mux$mem$8_y[2]
+1 1
+.names $mux$$mux$mem$8$5_y $mux$mem$8_y[3]
+1 1
+.names $mux$$mux$mem$8$6_y $mux$mem$8_y[4]
+1 1
+.names $mux$$mux$mem$8$7_y $mux$mem$8_y[5]
+1 1
+.names $mux$$mux$mem$8$8_y $mux$mem$8_y[6]
+1 1
+.names $mux$$mux$mem$8$9_y $mux$mem$8_y[7]
+1 1
+.names $mux$$mux$mem$9_y $mux$mem$9_y[0]
+1 1
+.names $mux$$mux$mem$9$2_y $mux$mem$9_y[1]
+1 1
+.names $mux$$mux$mem$9$3_y $mux$mem$9_y[2]
+1 1
+.names $mux$$mux$mem$9$4_y $mux$mem$9_y[3]
+1 1
+.names $mux$$mux$mem$9$5_y $mux$mem$9_y[4]
+1 1
+.names $mux$$mux$mem$9$6_y $mux$mem$9_y[5]
+1 1
+.names $mux$$mux$mem$9$7_y $mux$mem$9_y[6]
+1 1
+.names $mux$$mux$mem$9$8_y $mux$mem$9_y[7]
+1 1
+.names $mux$$mux$mem_y $mux$mem_y[0]
+1 1
+.names $mux$$mux$mem$2_y $mux$mem_y[1]
+1 1
+.names $mux$$mux$mem$3_y $mux$mem_y[2]
+1 1
+.names $mux$$mux$mem$4_y $mux$mem_y[3]
+1 1
+.names $mux$$mux$mem$5_y $mux$mem_y[4]
+1 1
+.names $mux$$mux$mem$6_y $mux$mem_y[5]
+1 1
+.names $mux$$mux$mem$7_y $mux$mem_y[6]
+1 1
+.names $mux$$mux$mem$8_y $mux$mem_y[7]
+1 1
+.end

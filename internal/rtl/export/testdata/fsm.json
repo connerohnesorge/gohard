@@ -1,0 +1,341 @@
+{
+  "creator": "gohard",
+  "modules": {
+    "fsm": {
+      "attributes": {
+        "gohard.module": "work.fsm(rtl)",
+        "gohard.unit": "work fsm rtl",
+        "src": "rtl/fsm.vhd:4.1-4.14",
+        "top": "00000000000000000000000000000001"
+      },
+      "ports": {
+        "clk": {
+          "direction": "input",
+          "bits": [ 2 ]
+        },
+        "rst": {
+          "direction": "input",
+          "bits": [ 3 ]
+        },
+        "go": {
+          "direction": "input",
+          "bits": [ 4 ]
+        },
+        "stop": {
+          "direction": "input",
+          "bits": [ 5 ]
+        },
+        "busy": {
+          "direction": "output",
+          "bits": [ 6 ]
+        }
+      },
+      "cells": {
+        "$dff$state": {
+          "hide_name": 1,
+          "type": "$sdff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "SRST_POLARITY": "1",
+            "SRST_VALUE": "00",
+            "WIDTH": "00000000000000000000000000000010"
+          },
+          "attributes": {
+            "gohard.init_from": "reset",
+            "gohard.path": "tb.dut.p_state",
+            "src": "rtl/fsm.vhd:24.9-24.22|rtl/fsm.vhd:29.15-29.27|rtl/fsm.vhd:33.15-33.28"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output",
+            "SRST": "input"
+          },
+          "connections": {
+            "CLK": [ 2 ],
+            "D": [ 7, 8 ],
+            "Q": [ 9, 10 ],
+            "SRST": [ 3 ]
+          }
+        },
+        "$eq$busy": {
+          "hide_name": 1,
+          "type": "$eq",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000010",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000010",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "gohard.path": "tb.dut",
+            "src": "rtl/fsm.vhd:18.20-18.31"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 9, 10 ],
+            "B": [ "1", "0" ],
+            "Y": [ 6 ]
+          }
+        },
+        "$eq$state": {
+          "hide_name": 1,
+          "type": "$eq",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000010",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000010",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "gohard.path": "tb.dut.p_state",
+            "src": "rtl/fsm.vhd:27.11-27.23"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 9, 10 ],
+            "B": [ "0", "0" ],
+            "Y": [ 11 ]
+          }
+        },
+        "$eq$state$2": {
+          "hide_name": 1,
+          "type": "$eq",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000010",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000010",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "gohard.path": "tb.dut.p_state",
+            "src": "rtl/fsm.vhd:31.11-31.22"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 9, 10 ],
+            "B": [ "1", "0" ],
+            "Y": [ 12 ]
+          }
+        },
+        "$eq$state$3": {
+          "hide_name": 1,
+          "type": "$eq",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000010",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000010",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "gohard.path": "tb.dut.p_state",
+            "src": "rtl/fsm.vhd:35.11-35.23"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 9, 10 ],
+            "B": [ "0", "1" ],
+            "Y": [ 13 ]
+          }
+        },
+        "$mux$state": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000000010"
+          },
+          "attributes": {
+            "gohard.path": "tb.dut.p_state",
+            "src": "rtl/fsm.vhd:28.13-28.29"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 9, 10 ],
+            "B": [ "1", "0" ],
+            "S": [ 4 ],
+            "Y": [ 14, 15 ]
+          }
+        },
+        "$mux$state$2": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000000010"
+          },
+          "attributes": {
+            "gohard.path": "tb.dut.p_state",
+            "src": "rtl/fsm.vhd:32.13-32.31"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 9, 10 ],
+            "B": [ "0", "1" ],
+            "S": [ 5 ],
+            "Y": [ 16, 17 ]
+          }
+        },
+        "$pmux$state": {
+          "hide_name": 1,
+          "type": "$pmux",
+          "parameters": {
+            "S_WIDTH": "00000000000000000000000000000011",
+            "WIDTH": "00000000000000000000000000000010"
+          },
+          "attributes": {
+            "gohard.path": "tb.dut.p_state",
+            "src": "rtl/fsm.vhd:26.9-26.22"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ "x", "x" ],
+            "B": [ 14, 15, 16, 17, "0", "0" ],
+            "S": [ 11, 12, 13 ],
+            "Y": [ 7, 8 ]
+          }
+        }
+      },
+      "netnames": {
+        "$eq$busy_y": {
+          "hide_name": 1,
+          "bits": [ 6 ],
+          "attributes": {
+            "src": "rtl/fsm.vhd:18.20-18.31"
+          }
+        },
+        "$eq$state$2_y": {
+          "hide_name": 1,
+          "bits": [ 12 ],
+          "attributes": {
+            "src": "rtl/fsm.vhd:31.11-31.22"
+          }
+        },
+        "$eq$state$3_y": {
+          "hide_name": 1,
+          "bits": [ 13 ],
+          "attributes": {
+            "src": "rtl/fsm.vhd:35.11-35.23"
+          }
+        },
+        "$eq$state_y": {
+          "hide_name": 1,
+          "bits": [ 11 ],
+          "attributes": {
+            "src": "rtl/fsm.vhd:27.11-27.23"
+          }
+        },
+        "$mux$state$2_y": {
+          "hide_name": 1,
+          "bits": [ 16, 17 ],
+          "attributes": {
+            "src": "rtl/fsm.vhd:32.13-32.31"
+          }
+        },
+        "$mux$state_y": {
+          "hide_name": 1,
+          "bits": [ 14, 15 ],
+          "attributes": {
+            "src": "rtl/fsm.vhd:28.13-28.29"
+          }
+        },
+        "$pmux$state_y": {
+          "hide_name": 1,
+          "bits": [ 7, 8 ],
+          "attributes": {
+            "src": "rtl/fsm.vhd:26.9-26.22"
+          }
+        },
+        "busy": {
+          "hide_name": 0,
+          "bits": [ 6 ],
+          "attributes": {
+            "gohard.path": "tb.dut.busy",
+            "gohard.type": "ieee.std_logic_1164.std_logic",
+            "src": "rtl/fsm.vhd:10.5-10.9"
+          }
+        },
+        "clk": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "gohard.path": "tb.dut.clk",
+            "gohard.type": "ieee.std_logic_1164.std_logic",
+            "src": "rtl/fsm.vhd:6.5-6.8"
+          }
+        },
+        "go": {
+          "hide_name": 0,
+          "bits": [ 4 ],
+          "attributes": {
+            "gohard.path": "tb.dut.go",
+            "gohard.type": "ieee.std_logic_1164.std_logic",
+            "src": "rtl/fsm.vhd:8.5-8.7"
+          }
+        },
+        "rst": {
+          "hide_name": 0,
+          "bits": [ 3 ],
+          "attributes": {
+            "gohard.path": "tb.dut.rst",
+            "gohard.type": "ieee.std_logic_1164.std_logic",
+            "src": "rtl/fsm.vhd:7.5-7.8"
+          }
+        },
+        "state": {
+          "hide_name": 0,
+          "bits": [ 9, 10 ],
+          "attributes": {
+            "fsm_encoding": "user",
+            "gohard.path": "tb.dut.state",
+            "gohard.type": "work.fsm(rtl).state_t",
+            "init": "00",
+            "src": "rtl/fsm.vhd:16.3-16.25"
+          }
+        },
+        "stop": {
+          "hide_name": 0,
+          "bits": [ 5 ],
+          "attributes": {
+            "gohard.path": "tb.dut.stop",
+            "gohard.type": "ieee.std_logic_1164.std_logic",
+            "src": "rtl/fsm.vhd:9.5-9.9"
+          }
+        }
+      }
+    }
+  }
+}
