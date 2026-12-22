@@ -2,4 +2,4 @@
 # ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict proven
 fault refuted: no enable at work.top(rtl):$dff$_p2.a
-harness 29fc1d965d22edfde4406be66ade3a9d7d592ffa714154c7508fac714af33e31
+harness b71fcbe372a36d850e27c783e6616936ed65cedddb29fa06e923da931a4cac36

@@ -2,6 +2,6 @@
 # yosys 0.72+post, nextpnr-ice40 0.11.1, seed 1, hx1k-tq144
 # design, sha256, cells with src, critical-path nets with src,
 # three equal runs, netlist written again
-counter 2ad3f29f093d3425902b5a0f4e6e06d289a086689ac8708a91d197cfef1a694d 9/11 5/7 same placed,PASS
-fsm bc24a8d1723c8b2ac728836d118e30d23310dfb6b6cbf501b06fc55f03e1e475 2/6 3/7 same placed,PASS
-ram 51c72ae87fb99d20dc3ddeb6168cdaad14bd62082ec2d183eac854dd115345cc 0/36 1/6 same placed,PASS
+counter 6d7bde62280b046e548cce655d28b9af2f77c76c88826cac7ab8431b6e3133a9 9/11 5/7 same placed,PASS
+fsm 088f0ead967199733725195236f12cbe1d44268c1e24c370d33614ba3bea4e5e 2/6 3/7 same placed,PASS
+ram aa6a028810478a27fb18dd5465e6dba172d0c2069af9dd192f58ae47027a1cb3 0/36 1/6 same placed,PASS

@@ -2,4 +2,4 @@
 # ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict proven
 fault refuted: unequal for equal at work.top(rtl)#6d0470ce:$eq$reg
-harness bae350793820fb6f0f92801124aa67d2cb59f22bd55183766b7484754c654e5c
+harness 12fbeb948992bb17ac8edec10fc66bf3efa25f46b60881e8c5a98750836c4d82
