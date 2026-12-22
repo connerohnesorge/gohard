@@ -56,6 +56,9 @@ type Builtin struct {
 // obligation that a monitor keeps.
 type Monitor struct {
 	States []MonitorState
+	// First: what it says is about the first tick and what follows, and
+	// not about every tick, as always and never do.
+	First bool
 	// Liveness says why the infinite runs that violate the directive
 	// are not those on which a Strong state has a Strong successor for
 	// ever; "" if they are. Such a run never fails at a tick.
@@ -147,8 +150,9 @@ func (d *directive) monitor(restrict bool) (*Monitor, error) {
 			}
 		}
 	}
-	for i := range b.obls {
+	for i, o := range b.obls {
 		b.out.States[i].Init = true
+		b.out.First = b.out.First || o.k != pAlways && o.k != pNever
 	}
 	for i := 0; i < len(b.obls); i++ {
 		if err := b.expand(i); err != nil {

@@ -123,7 +123,7 @@ nobody drives.
 
   | `InitFrom` | Simulator, synthesis | Proof |
   | --- | --- | --- |
-  | `reset` | the value | the value |
+  | `reset` | the value | the value if the reset sequence reaches the register; else like `declaration` |
   | `declaration` | the value | free (`cycle.Options.FreeInit`) unless the target loads it, as below |
   | none | `U`, unknown | free |
 
@@ -132,7 +132,9 @@ nobody drives.
   one is an iCE40 part the value counts: registers start at 0 there, the
   mapper inverts one that starts at 1, and block RAM has contents. The
   value of a latch is lost (`synth/init-ignored`,
-  [techmap.md](techmap.md)) and stays free. For any other part, and
+  [techmap.md](techmap.md)) and stays free. So does a value that no
+  declaration writes but only the type gives: GHDL, a front end of
+  `gohard impl`, drops it for signals. For any other part, and
   without a target, it is free. `formal.initial_values: free` or
   `declared` overrides this, and every report names the rule that
   applied (`TestInitialValues`).
@@ -191,7 +193,8 @@ and the design settles; there are no delta cycles and no delays.
 
 A clock made from other signals is looked at once the logic is at rest.
 Its registers and memory ports see the values from before the registers
-and memories that made the edge changed; with a clock gated from inputs
+and memories that made the edge changed, but an input that changed with
+the first clock is seen with its new value; with a clock gated from inputs
 that is the state before the instant. VHDL can differ: every signal
 assignment in a clock path adds one delta cycle.
 

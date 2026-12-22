@@ -288,6 +288,7 @@ func (f *frame) passes(g int, part string) {
 		w := b.m.Nets[id].Width
 		bits += w
 		f.val[id] = b.free(freeKey{net: id, part: part}, w)
+		b.looped[b.s.Expr(f.val[id]).Lo] = true
 	}
 	for range bits {
 		changed := false

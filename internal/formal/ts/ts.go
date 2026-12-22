@@ -192,6 +192,15 @@ func (s *System) AddState(name string, init rtl.Const,
 	return n
 }
 
+// SetInit sets the first value of a state.
+func (s *System) SetInit(state Node, init rtl.Const) {
+	e := s.exprs[state]
+	if e.Op != State || e.Width != len(init) {
+		panic("ts: SetInit does not fit")
+	}
+	s.States[e.Lo].Init = init
+}
+
 // SetNext sets the next state of a state.
 func (s *System) SetNext(state, next Node) {
 	e := s.exprs[state]

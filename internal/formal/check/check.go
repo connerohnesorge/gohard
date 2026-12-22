@@ -80,6 +80,7 @@ func Model(cfg config.Config, top string) (o model.Options,
 	rule string,
 ) {
 	o.KeepInit, o.FreeLatches, rule = initialValues(cfg, top)
+	o.FreeImplied = o.FreeLatches
 	switch cfg.Formal.Reset {
 	case "once":
 		o.Reset = model.ResetOnce
@@ -95,8 +96,10 @@ func Model(cfg config.Config, top string) (o model.Options,
 // them. Those with this top count, or else all: the unit may be a part
 // of any. Only iCE40 parts are known to do it. Their registers power up
 // at 0 and the mapper inverts one that starts at 1; a latch is a LUT and
-// cannot be loaded (docs/techmap.md, synth/init-ignored).
-func initialValues(cfg config.Config, top string) (keep, latches bool,
+// cannot be loaded (docs/techmap.md, synth/init-ignored). Of the front
+// ends of gohard impl, GHDL drops the value of a signal that only its
+// type gives, so on a target only written values count.
+func initialValues(cfg config.Config, top string) (keep, real bool,
 	rule string,
 ) {
 	const key = " (formal.initial_values)"
@@ -131,8 +134,8 @@ func initialValues(cfg config.Config, top string) (keep, latches bool,
 	if len(names) > 1 {
 		what = "targets "
 	}
-	return true, true, "used, but for latches (iCE40 " + what +
-		strings.Join(names, ", ") + ")"
+	return true, true, "used where they are written, but for latches " +
+		"(iCE40 " + what + strings.Join(names, ", ") + ")"
 }
 
 // sameUnit compares two unit names, of which either may lack the
@@ -183,6 +186,9 @@ type Report struct {
 	// Initial says whether the proofs relied on declared initial values
 	// and why: "free (no target is configured)".
 	Initial string
+	// Ends: it is not known whether the assumptions let a run go on for
+	// ever (prove.Result).
+	Ends bool
 }
 
 // Diagnostics returns the diagnostics in the order of the source.
@@ -270,7 +276,8 @@ func Start(o Options) (*Running, error) {
 // what there is to say.
 func (r *Running) Report() (*Report, error) {
 	res := r.Result()
-	out := &Report{Initial: r.rule}
+	out := &Report{Initial: r.rule,
+		Ends: res.Model != nil && !res.Endless}
 	count := map[prove.Status]int{}
 	for i := range res.Props {
 		p := &res.Props[i]

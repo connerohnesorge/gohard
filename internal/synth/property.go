@@ -316,6 +316,7 @@ func (p *proc) register(n rtl.NetID, init rtl.Const, next []bit,
 	if init != "" && init.Defined() {
 		r.Init, r.InitFrom = init, rtl.InitReset
 		r.Reset, r.Rst, r.Value = rtl.ResetSync, rtl.C("0"), init
+		p.g.M.Net(n).SetAttr(rtl.AttrExact, "1")
 	}
 	if e.en != b1 {
 		r.En = p.g.sig([]bit{e.en})
@@ -540,6 +541,9 @@ func (p *proc) automaton(d *psl.Directive, letter []bit, e edge) {
 	}
 	if d.Kind != psl.Assert {
 		return
+	}
+	if m.First {
+		x.SetAttr(rtl.AttrFirst, "1")
 	}
 	x.SetAttr(rtl.AttrSeverity, d.Severity.String())
 	strong := slices.ContainsFunc(m.States,

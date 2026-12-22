@@ -58,7 +58,7 @@ func newPair(gold, gate *rtl.Design, seed uint64,
 		return nil, err
 	}
 	p.p, err = cycle.Compile(gold, gold.Top, cycle.Options{
-		FreeInit: !o.KeepInit,
+		FreeInit: !o.KeepInit, FreeReset: !o.KeepInit,
 	})
 	if err != nil {
 		return nil, err

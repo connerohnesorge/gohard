@@ -583,6 +583,7 @@ func (p *proc) finishBits(o *object, id, by int, c control,
 	g.Srcs = p.m.srcs(src)
 	q := g.Net(o.name+"$q", w)
 	g.Dff(q, *r)
+	p.m.implied(o, q)
 	e := reg([]bit{c.oe}, []bit{c.loe})
 	qe := g.Net(o.name+"$oe", 1)
 	g.Dff(qe, *e)
@@ -615,6 +616,14 @@ func (m *lowering) initial(o *object, lo, w int, r *rtl.Reg) {
 	r.Init, r.InitFrom = c, rtl.InitDecl
 	if r.Reset == rtl.ResetAsync && r.Value == c {
 		r.InitFrom = rtl.InitReset
+	}
+}
+
+// implied marks the register n of an object without a written initial
+// value for the formal model.
+func (m *lowering) implied(o *object, n rtl.NetID) {
+	if m.d.o.Properties && !o.given {
+		m.g.M.Net(n).SetAttr(rtl.AttrImplied, "1")
 	}
 }
 
@@ -710,6 +719,7 @@ func (m *lowering) output(o *object, c claim, n rtl.NetID) {
 	}
 	g := m.g
 	g.Srcs, g.Scope = m.srcs(c.src), c.scope
+	m.implied(o, n)
 	if c.latch {
 		id := g.Latch(n, *c.reg)
 		m.latches[g.M.Cell(id).Name] = c.src

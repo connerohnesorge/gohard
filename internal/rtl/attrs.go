@@ -11,6 +11,13 @@ const (
 	// its D had at the last clock edge. Before the first edge it is the
 	// value that D had at the start.
 	AttrSample = "gohard.sample"
+	// AttrExact is on the net of a register that is no hardware: it
+	// starts at its Init whatever the target does.
+	AttrExact = "gohard.exact"
+	// AttrImplied is on the net of a register, and on a memory, whose
+	// power-up value is only the default of its type: the declaration
+	// does not write one.
+	AttrImplied = "gohard.implied"
 	// AttrAlive is on a net that is 1 for ever, from some step on, on a
 	// run that violates a liveness property. The net has the name of the
 	// property with AliveSuffix.
@@ -21,6 +28,9 @@ const (
 	// AttrSafety is on a property of which the cell is only the part
 	// that fails at a clock edge; the value is why the rest is missing.
 	AttrSafety = "gohard.safety"
+	// AttrFirst is on a property that counts from the first clock edge,
+	// and not from every one: it matters whether the reset is before it.
+	AttrFirst = "gohard.first"
 	// AttrMessage and AttrSeverity are the report text and the severity
 	// of a property, and AttrPSL is on those that are PSL directives.
 	AttrMessage  = "gohard.message"

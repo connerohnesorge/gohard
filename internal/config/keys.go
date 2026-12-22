@@ -538,8 +538,8 @@ var keys = []Key{
 		"The first values of registers without a reset: the ones in the "+
 			"declarations (`declared`), any value (`free`), or as the "+
 			"`targets` of the design do: iCE40 parts load the declared "+
-			"values, but for those of latches; for other parts, and "+
-			"without a target, any value.",
+			"values that are written, but for those of latches; for "+
+			"other parts, and without a target, any value.",
 		func(c *Config) *string { return &c.Formal.InitialValues }),
 	boolKey("formal.on_save", "false",
 		"When on, the editor proves the properties of the design tops "+

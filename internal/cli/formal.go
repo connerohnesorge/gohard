@@ -288,6 +288,11 @@ func (f formal) decide(r *diag.Report, top string) *check.Report {
 			diag.New(diag.FormalInternal, top, err.Error()))
 	} else if len(out.Findings) > 0 {
 		f.initial(top, out.Initial)
+		if out.Ends {
+			f.inv.Logf("formal %s: the assumptions may contradict each "+
+				"other after some steps; a proof covers the steps before",
+				top)
+		}
 	}
 	return out
 }

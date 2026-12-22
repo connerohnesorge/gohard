@@ -184,6 +184,14 @@ func TestStatuses(t *testing.T) {
 		{"p : assert n /= 3 report \"x\";", "p refuted"},
 		{"m : assume always a = '1'; o : assume always a = '0';\n" +
 			"p : assert always n = 7;", "p unknown"},
+		// The assumptions contradict each other in a later step.
+		{"m : assume always n < 2; o : assume always next[3] a = '1';\n" +
+			"o2 : assume always v = 1; r : assume always next[2] rst = '0';\n" +
+			"p : assert always n /= 5;", "p unknown"},
+		{"m : assume always n < 2; o : assume always next[3] a = '0';\n" +
+			"p : assert always n /= 5;", "p proved"},
+		// The simulation counts from an edge during the reset.
+		{"p : assert next[2] a = '1';", "p refuted"},
 		{"p : assert always (a -> prev(n) <= n or prev(rst) = '1');",
 			"p proved"},
 		{"p : assert always (a -> prev(n) = n);", "p refuted"},

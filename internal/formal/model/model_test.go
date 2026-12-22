@@ -279,6 +279,7 @@ func TestLargeMemory(t *testing.T) {
 		Init: "0", InitFrom: rtl.InitReset, Reset: rtl.ResetSync,
 		Rst: rtl.C("0"), Value: "0",
 	}, 1, func(rtl.Sig) rtl.Sig { return rtl.C("1") })
+	x.M.Net(seen[0].Net).SetAttr(rtl.AttrExact, "1")
 	x.assert("written", x.Not(x.And(seen,
 		x.And(x.Eq(a, old), x.M.Sig(out)))))
 	got, _, m := verdicts(t, x, model.Options{})

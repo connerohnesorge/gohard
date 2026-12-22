@@ -68,13 +68,16 @@ The rules are in [semantics.md](semantics.md). In short:
   of its type. A declared value counts only if the hardware loads it. By
   default the `targets` of the project say so: those whose `top` is the
   unit, or else all of them. If all are iCE40 parts, registers and
-  memories start as declared, and latches, which cannot be loaded, with
-  any value. For other parts, and without a target, declared values are
+  memories start with the value that their declaration writes. Latches,
+  which cannot be loaded, start with any value, and so does what has only
+  the default of its type, such as the first literal of an enumeration:
+  GHDL, a front end of `gohard impl`, drops it. For other parts, and without a target, declared values are
   free. `formal.initial_values: free` or `declared` decides it for every
   target. Each run says which rule applied and why:
   `declared initial values are free (no target is configured)`.
-  This is about `gohard synth --map ice40`; another synthesizer may drop
-  a value that only the type gives, as GHDL does for an enumeration.
+* The reset value of a register counts as declared too if the reset that
+  sets it is not one that is active first, for example since an `assume`
+  keeps it off or logic is in front of it.
 * A trace cannot hold the first contents of a memory. If a violation
   needs them it is reported with the note that a simulation does not
   show it.
@@ -82,8 +85,13 @@ The rules are in [semantics.md](semantics.md). In short:
 * Memories over 65536 bits are not modelled: what a design reads from
   them is any value, so a counterexample may not be real and is reported
   as unknown.
-* Assumptions that contradict each other from the start are found. A set
-  that only later leaves no way to go on is not.
+* Assumptions under which every run comes to an end, at the start or
+  later, prove nothing: what they would prove is `formal/unknown`. If
+  that is not decided in a small budget, a line of the output says so. A
+  set that stops only some runs is not reported.
+* A directive without `always` or `never` counts from the first clock
+  edge after the reset. A simulation counts from its first edge, which
+  is during the reset, so it may not show the violation.
 
 `formal.depth` bounds one of the engines and `formal.step_budget` the
 work of each. The budget counts work and not time, so a verdict is the same on every machine and

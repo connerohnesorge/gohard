@@ -37,7 +37,8 @@
 // undriven net and step, and one for each operator that has no result,
 // such as a division by zero (Q1). A state bit without a power-up value
 // is free in the first step, and so is one whose value is only declared
-// (Q3), unless Options.KeepInit is set (see also FreeLatches). A memory without a write port is
+// (Q3), unless Options.KeepInit is set (see also FreeLatches and
+// FreeImplied). A memory without a write port is
 // a constant whatever Options say. So for every run of the evaluator
 // there is one of the system with the same value wherever the evaluator
 // has a 0 or 1; the tests check it, and that what is x there takes both

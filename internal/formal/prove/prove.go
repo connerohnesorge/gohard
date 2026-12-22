@@ -70,6 +70,10 @@ type Result struct {
 	Props []Property
 	Model *model.Model // nil if there is none
 	Bits  *ts.BitModel
+	// Endless is false if it is not known whether the assumptions let a
+	// run go on for ever: a proof says nothing of what comes after a
+	// step at which they contradict each other.
+	Endless bool
 }
 
 // Property is the result for one property.
@@ -80,6 +84,8 @@ type Property struct {
 	// Assumed: it is an assumption of an instance.
 	Assumed bool
 	PSL     bool
+	// First: see rtl.AttrFirst.
+	First   bool
 	Srcs    []rtl.Span
 	Message string
 	Status  Status
@@ -126,8 +132,9 @@ type Running struct {
 	out     *Result
 	flat    *rtl.Design
 	settles int // see model.Prop, -1
-	// doubt and unsettled say why no result means anything.
-	doubt, unsettled string
+	// doubt and unsettled say why no result means anything, and ends
+	// why no proof does.
+	doubt, unsettled, ends string
 }
 
 // Start builds the model and checks what every property rests on.
@@ -158,6 +165,18 @@ func Start(d *rtl.Design, o Options) (*Running, error) {
 	if len(m.PropInfo) > 0 {
 		if r.doubt, err = r.c.alive(); err != nil {
 			return nil, err
+		}
+	}
+	r.out.Endless = true
+	if m.Assumes > 0 && r.doubt == "" && len(m.PropInfo) > 0 {
+		v, err := r.c.endless()
+		if err != nil {
+			return nil, err
+		}
+		if r.out.Endless = v != mc.Unknown; v == mc.Holds {
+			r.ends = "the assumptions contradict each other some time " +
+				"after the reset, so every run comes to an end and a " +
+				"proof would mean nothing"
 		}
 	}
 	if r.settles >= 0 && r.doubt == "" {
@@ -198,6 +217,10 @@ func (r *Running) Decide(i int) error {
 	if r.unsettled != "" && p.Status != Unknown {
 		*p = r.c.describe(i)
 		p.Reason = r.unsettled
+	}
+	if r.ends != "" && (p.Status == Proved || p.Status == Unreachable) {
+		*p = r.c.describe(i)
+		p.Reason = r.ends
 	}
 	return err
 }
@@ -250,6 +273,7 @@ func of(name string, k rtl.Kind, srcs []rtl.Span, m rtl.Meta) Property {
 		Loop: -1}
 	p.Message, _ = m.Attr(rtl.AttrMessage)
 	_, p.PSL = m.Attr(rtl.AttrPSL)
+	_, p.First = m.Attr(rtl.AttrFirst)
 	return p
 }
 
@@ -308,6 +332,29 @@ func (c *checker) alive() (string, error) {
 		return "no run was found that meets the assumptions", nil
 	}
 	return "", nil
+}
+
+const endlessBudget = 20_000_000
+
+// endless decides whether some run goes on for ever under the
+// assumptions, with every clock running. Only what they read counts.
+func (c *checker) endless() (mc.Verdict, error) {
+	s := *c.m.System
+	s.Fairness = c.m.Ticks
+	s.Justice = []ts.Named{{Name: "$endless", Node: s.Props[c.m.Alive].Bad}}
+	s.Props = nil
+	bits, err := s.Blast(aig.MaxNodes)
+	if err != nil {
+		return mc.Unknown, err
+	}
+	g, _ := bits.Cone(nil, []int{0}, nil)
+	o := c.options()
+	o.Budget = endlessBudget
+	r, err := mc.CheckJustice(g, 0, o)
+	if err != nil {
+		return mc.Unknown, err
+	}
+	return r.Verdict, nil
 }
 
 // known returns an earlier certificate if it still holds of property i

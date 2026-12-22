@@ -323,7 +323,11 @@ func (w *witness) state(i int) {
 	if v.Init.Defined() {
 		return
 	}
-	if n := w.net(w.m.StateNet[i]); n != nil {
+	n := w.net(w.m.StateNet[i])
+	if n != nil {
+		if _, ok := n.Attr(rtl.AttrSample); ok {
+			return // the model never reads it: see rtl.AttrSample
+		}
 		w.add(n, []rtl.Const{w.init[i]})
 		return
 	}

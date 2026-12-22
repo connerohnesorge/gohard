@@ -365,7 +365,7 @@
           "default": 0
         },
         "initial_values": {
-          "description": "The first values of registers without a reset: the ones in the declarations (`declared`), any value (`free`), or as the `targets` of the design do: iCE40 parts load the declared values, but for those of latches; for other parts, and without a target, any value.",
+          "description": "The first values of registers without a reset: the ones in the declarations (`declared`), any value (`free`), or as the `targets` of the design do: iCE40 parts load the declared values that are written, but for those of latches; for other parts, and without a target, any value.",
           "type": "string",
           "enum": ["declared", "free", "target"],
           "default": "target"

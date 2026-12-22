@@ -16,7 +16,7 @@ import (
 const powerUp = `library ieee;
 use ieee.std_logic_1164.all;
 entity power is
-  port (clk, en, a : in std_logic; i, j : in integer range 0 to 3;
+  port (clk, en, a, rst : in std_logic; i, j : in integer range 0 to 3;
         q : out std_logic);
 end entity;
 architecture rtl of power is
@@ -25,6 +25,8 @@ architecture rtl of power is
   signal ff, latch : std_logic := '1';
   signal bare : std_logic;
   signal state : state_t := run;
+  signal kind : state_t;
+  signal set : std_logic := '1';
   signal mem : mem_t := (others => "11");
   signal word : std_logic_vector(1 downto 0);
 begin
@@ -34,11 +36,16 @@ begin
         ff <= '1';
         bare <= '1';
         state <= run;
+        kind <= idle;
       end if;
       if a = '1' then
         mem(i) <= "11";
       end if;
     end if;
+  end process;
+  process (clk, rst) begin
+    if rst = '1' then set <= '1';
+    elsif rising_edge(clk) then set <= set or a; end if;
   end process;
   process (en, a) begin
     if en = '1' then
@@ -52,6 +59,9 @@ begin
   -- psl p_latch : assert always latch = '1';
   -- psl p_bare : assert always bare = '1';
   -- psl p_state : assert always state = run;
+  -- psl p_kind : assert always kind = idle;
+  -- psl p_set : assert always set = '1';
+  -- psl off : assume always rst = '0';
   -- psl p_mem : assert always word = "11";
 end architecture;
 `
@@ -85,8 +95,8 @@ func TestInitialValues(t *testing.T) {
 	}
 	const (
 		free = ""
-		most = "p_ff p_mem p_state"
-		all  = "p_ff p_latch p_mem p_state"
+		most = "p_ff p_mem p_set p_state"
+		all  = "p_ff p_kind p_latch p_mem p_set p_state"
 	)
 	for _, c := range []struct {
 		name, set string
@@ -96,9 +106,9 @@ func TestInitialValues(t *testing.T) {
 	}{
 		{"no target", "", nil, free, "free (no target is configured)"},
 		{"ice40", "", []config.Target{ice}, most,
-			"used, but for latches (iCE40 target ice)"},
+			"used where they are written, but for latches (iCE40 target ice)"},
 		{"boards", "", []config.Target{board, ice}, most,
-			"used, but for latches (iCE40 targets board, ice)"},
+			"used where they are written, but for latches (iCE40 targets board, ice)"},
 		{"ecp5", "", []config.Target{ecp}, free,
 			"free (target ecp is not known to load them)"},
 		{"another family", "", []config.Target{xilinx}, free,
@@ -108,9 +118,9 @@ func TestInitialValues(t *testing.T) {
 		{"one of two", "", []config.Target{ice, ecp}, free,
 			"free (target ecp is not known to load them)"},
 		{"its own target", "", []config.Target{other(ecp), ice}, most,
-			"used, but for latches (iCE40 target ice)"},
+			"used where they are written, but for latches (iCE40 target ice)"},
 		{"part of another", "", []config.Target{other(ice)}, most,
-			"used, but for latches (iCE40 target ice)"},
+			"used where they are written, but for latches (iCE40 target ice)"},
 		{"part of two", "", []config.Target{other(ice), other(ecp)},
 			free, "free (target ecp is not known to load them)"},
 		{"free wins", "free", []config.Target{ice}, free,
@@ -130,8 +140,8 @@ func TestInitialValues(t *testing.T) {
 				t.Fatal(err)
 			}
 			var proved []string
-			for _, n := range []string{"p_bare", "p_ff", "p_latch",
-				"p_mem", "p_state"} {
+			for _, n := range []string{"p_bare", "p_ff", "p_kind",
+				"p_latch", "p_mem", "p_set", "p_state"} {
 				for _, f := range r.Findings {
 					if f.Name != n {
 						continue
@@ -151,7 +161,7 @@ func TestInitialValues(t *testing.T) {
 					}
 				}
 			}
-			if len(r.Findings) != 5 {
+			if len(r.Findings) != 7 {
 				t.Errorf("%d findings", len(r.Findings))
 			}
 			if got := strings.Join(proved, " "); got != c.proved {

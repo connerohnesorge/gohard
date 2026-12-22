@@ -99,6 +99,14 @@ func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
 	}
 	if e := c.Outcome.Trace.Header.End; e < w.Trace.Header.End {
 		c.Why, c.Excused = "the simulation stopped before the end", true
+	} else if p.Assumed {
+		c.Why, c.Excused = "a simulation checks no assumption", true
+	} else if r.Model.Early {
+		c.Why, c.Excused = "an input changes together with a clock, and "+
+			"only a register that another one clocks sees it", true
+	} else if p.First && len(r.Model.Resets) > 0 {
+		c.Why, c.Excused = "it counts from the first clock edge, which "+
+			"is during the reset there and after it here", true
 	}
 	return c, nil
 }

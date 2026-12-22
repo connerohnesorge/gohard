@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/formal/ts"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
@@ -41,8 +42,10 @@ type Options struct {
 	Models func(*rtl.Instance) (*rtl.Module, error)
 	// KeepInit starts registers and memories at their declared values:
 	// the target loads them. FreeLatches leaves those of latches free
-	// all the same, for a target whose latches cannot be loaded.
-	KeepInit, FreeLatches bool
+	// all the same, for a target whose latches cannot be loaded, and
+	// FreeImplied those that no declaration writes but only the type
+	// gives (rtl.AttrImplied), which some synthesizers drop.
+	KeepInit, FreeLatches, FreeImplied bool
 
 	Reset    Reset
 	Clocking Clocking
@@ -98,6 +101,10 @@ type Model struct {
 	// Encoding is Cycle or Instant, and Clock the clock of a Cycle one.
 	Encoding Clocking
 	Clock    string
+	// Early: a register that another register clocks samples an input.
+	// If that changes together with the first clock it is seen at once,
+	// which the samples of a trace cannot say.
+	Early bool
 	// ClockInputs are the inputs that clocks depend on.
 	ClockInputs []int
 	// Props has an entry for each property. The last property of the
@@ -107,6 +114,10 @@ type Model struct {
 	// is over. If nothing reaches it the assumptions contradict each
 	// other or the reset, and no other result means anything.
 	Alive int
+	// Assumes is the number of assumptions of the source, and Ticks are
+	// the clock edges that a run without an end has again and again.
+	Assumes int
+	Ticks   []ts.Named
 	// Resets are the inputs that are active first, for ResetSteps clock
 	// edges.
 	Resets     []ResetInput
@@ -163,6 +174,7 @@ func Build(d *rtl.Design, top string, o Options) (*Model, error) {
 		if o.Clocking != Instant && pl.cycle {
 			var err error
 			x := newBuilder(p.Design(), o, outer)
+			x.never(pl.reset)
 			x.capped = pl.capped
 			m, err = x.cycle(pl)
 			if err == nil || !errors.Is(err, errCycle) {
@@ -173,6 +185,7 @@ func Build(d *rtl.Design, top string, o Options) (*Model, error) {
 			return errCycle
 		}
 		x := newBuilder(p.Design(), o, outer)
+		x.never(pl.reset)
 		x.capped = pl.capped
 		m = x.instant(pl)
 		return nil
@@ -221,6 +234,7 @@ type builder struct {
 	domOf    map[domKey]int
 	frees    map[freeKey]ts.Node
 	names    map[string]int
+	looped   map[int]bool // the inputs that are values of loops
 
 	capped    bool // see plan
 	unsettled []ts.Node
@@ -252,7 +266,8 @@ func newBuilder(d *rtl.Design, o Options,
 		tris:   map[rtl.NetID][]triDriver{},
 		memOf:  map[rtl.CellID]int{}, domOf: map[domKey]int{},
 		frees: map[freeKey]ts.Node{}, names: map[string]int{},
-		in: make([]ts.Node, len(m.Nets)),
+		looped: map[int]bool{},
+		in:     make([]ts.Node, len(m.Nets)),
 	}
 	b.out = &Model{System: b.s, Design: d, WordOf: map[int]Word{}}
 	b.drivers()
@@ -320,7 +335,7 @@ func (b *builder) drivers() {
 			b.element(element{
 				cell: id, read: -1, net: c.Y,
 				init: b.power(c.Reg.Init, c.Reg.InitFrom,
-					m.Nets[c.Y].Width),
+					m.Nets[c.Y].Width, m.Nets[c.Y].Meta),
 			})
 		case c.Kind == rtl.Latch:
 			b.drv[c.Y] = driver{
@@ -340,7 +355,8 @@ func (b *builder) drivers() {
 				}
 				b.element(element{
 					cell: id, read: j, net: r.Data,
-					init: b.power(r.Init, r.InitFrom(), c.Mem.Width),
+					init: b.power(r.Init, r.InitFrom(), c.Mem.Width,
+						m.Nets[r.Data].Meta),
 				})
 			}
 		case c.Kind.Property():
@@ -381,20 +397,55 @@ func (b *builder) element(e element) {
 
 // power returns the first value of a state of w bits: x where a proof
 // must not rely on one.
-func (b *builder) power(c rtl.Const, from rtl.InitFrom, w int) rtl.Const {
+// The value of a reset is a declared one until never.
+func (b *builder) power(c rtl.Const, from rtl.InitFrom, w int,
+	at rtl.Meta,
+) rtl.Const {
 	if from == rtl.InitNone || c == "" ||
-		from == rtl.InitDecl && !b.o.KeepInit {
+		from == rtl.InitDecl && !b.loads(at) {
 		return rtl.Fill(w, rtl.X)
 	}
 	return known(c)
 }
 
+// loads reports whether hardware starts at the declared value of the
+// net or cell with the attributes at.
+func (b *builder) loads(at rtl.Meta) bool {
+	_, implied := at.Attr(rtl.AttrImplied)
+	return b.o.KeepInit && !(implied && b.o.FreeImplied)
+}
+
+// never takes the reset value away from the registers that no reset
+// sequence resets (reset says which it does): unless the target loads
+// it, nothing brings them there.
+func (b *builder) never(reset map[rtl.NetID]bool) {
+	for i := range b.elems {
+		e := &b.elems[i]
+		n := b.m.Net(e.net)
+		_, exact := n.Attr(rtl.AttrExact)
+		if exact || e.restart || reset[e.net] || b.loads(n.Meta) ||
+			!strings.Contains(string(e.init), "0") &&
+				!strings.Contains(string(e.init), "1") {
+			continue
+		}
+		e.init = rtl.Fill(len(e.init), rtl.X)
+		b.s.SetInit(b.regs[i], e.init)
+	}
+	for i, id := range b.latches {
+		c := b.m.Cell(id)
+		if n := b.m.Net(c.Y); !reset[c.Y] &&
+			(b.o.FreeLatches || !b.loads(n.Meta)) {
+			b.s.SetInit(b.hold[i], rtl.Fill(n.Width, rtl.X))
+		}
+	}
+}
+
 // powerLatch is power for the latch behind r.
-func (b *builder) powerLatch(r *rtl.Reg, w int) rtl.Const {
+func (b *builder) powerLatch(r *rtl.Reg, w int, m rtl.Meta) rtl.Const {
 	if r.InitFrom == rtl.InitDecl && b.o.FreeLatches {
 		return rtl.Fill(w, rtl.X)
 	}
-	return b.power(r.Init, r.InitFrom, w)
+	return b.power(r.Init, r.InitFrom, w, m)
 }
 
 // known returns c with z and - as x.
@@ -492,7 +543,7 @@ func (b *builder) variables() {
 	for _, id := range b.latches {
 		r, n := m.Cell(id).Reg, m.Net(m.Cell(id).Y)
 		b.hold = append(b.hold, b.state(n.Name,
-			b.powerLatch(r, n.Width), n.Srcs, m.Cell(id).Y))
+			b.powerLatch(r, n.Width, n.Meta), n.Srcs, m.Cell(id).Y))
 	}
 	left := b.o.MemBits
 	for _, id := range b.mems {
@@ -527,7 +578,7 @@ func (b *builder) memory(id rtl.CellID, left *int) []ts.Node {
 			words[a] = b.constant(v, id, fmt.Sprintf("word%d", a))
 			continue
 		}
-		if !b.o.KeepInit {
+		if !b.loads(c.Meta) {
 			v = rtl.Fill(x.Width, rtl.X)
 		}
 		b.out.WordOf[len(b.s.States)] = Word{id, a}

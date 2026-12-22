@@ -52,6 +52,13 @@ func (b *builder) chained(f *frame) bool {
 			clock(len(b.regs)+i, b.writeDom(i, j))
 		}
 	}
+	// A loop of logic has a new unknown value in every round, so what it
+	// clocks or resets need not come to rest either.
+	for in := range b.reads(slices.Concat(from...)...) {
+		if b.looped[in] {
+			return false
+		}
+	}
 	// Remove what depends on nothing that is left, until all is gone.
 	deps := make([]map[int]bool, len(from))
 	for i, ns := range from {

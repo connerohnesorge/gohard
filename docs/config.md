@@ -330,7 +330,7 @@ Steps (clock cycles) that the bounded search of `check --formal` looks at; 0 is 
 
 ### `formal.initial_values`
 
-The first values of registers without a reset: the ones in the declarations (`declared`), any value (`free`), or as the `targets` of the design do: iCE40 parts load the declared values, but for those of latches; for other parts, and without a target, any value.
+The first values of registers without a reset: the ones in the declarations (`declared`), any value (`free`), or as the `targets` of the design do: iCE40 parts load the declared values that are written, but for those of latches; for other parts, and without a target, any value.
 
 * Type: "declared"|"free"|"target"
 * Default: `"target"`
