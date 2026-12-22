@@ -77,7 +77,8 @@ func (d *Design) ports(in *hier.Instance) {
 				continue
 			}
 		}
-		actual := d.actualOf(in, x)
+		as := d.assocOf(in, x)
+		actual := as.Actual
 		var tgt sim.Target
 		var shape eval.Value
 		collapse := false
@@ -107,6 +108,10 @@ func (d *Design) ports(in *hier.Instance) {
 			sig.Dir = trace.Inout
 		}
 		if collapse && leaves(init) == tgt.N {
+			if d.converts(in, as, x) {
+				d.unsupported(sig.Src, cConversion)
+				continue
+			}
 			sig.Collapsed, sig.Of, sig.Offset = true, tgt.Sig, tgt.First
 		} else {
 			if collapse {
@@ -140,7 +145,11 @@ func (d *Design) ports(in *hier.Instance) {
 			}
 			d.resolution(&sig, x.Type)
 		}
-		d.add(in, x, sig)
+		id := d.add(in, x, sig)
+		if sig.Collapsed {
+			init.T = t
+			d.portValues(in, parent, x, id, 0, init, tgt, shape, as)
+		}
 	}
 }
 
@@ -272,6 +281,9 @@ func (d *Design) partialPort(in, parent *hier.Instance, x *sema.Decl,
 	type piece struct {
 		first int
 		tgt   sim.Target
+		// sub is the part of the port, act the part of the actual.
+		sub, act eval.Value
+		as       sema.Association
 	}
 	var ps []piece
 	for _, a := range parts {
@@ -290,7 +302,7 @@ func (d *Design) partialPort(in, parent *hier.Instance, x *sema.Decl,
 			d.unsupported(src, "port associated in part with open")
 			return
 		}
-		tgt, _, err := d.Target(parent, sameValues(a.Actual), ix)
+		tgt, shape, err := d.Target(parent, sameValues(a.Actual), ix)
 		if d.stopped {
 			return
 		}
@@ -312,7 +324,7 @@ func (d *Design) partialPort(in, parent *hier.Instance, x *sema.Decl,
 				int64(tgt.N)))
 			return
 		}
-		ps = append(ps, piece{first, tgt})
+		ps = append(ps, piece{first, tgt, sub, shape, a})
 	}
 	slices.SortStableFunc(ps, func(a, b piece) int {
 		return a.first - b.first
@@ -334,15 +346,26 @@ func (d *Design) partialPort(in, parent *hier.Instance, x *sema.Decl,
 	sig := sim.Signal{Path: in.Path + "." + string(x.Name), Type: t,
 		Init: init, Dir: dirOf(x.Mode), Src: src, Collapsed: true,
 		Of: pieces[0].Sig, Offset: -1, Pieces: pieces}
-	d.add(in, x, sig)
+	id := d.add(in, x, sig)
+	for _, p := range ps {
+		p.sub.T = sim.LeafType(t, init, p.first)
+		d.portValues(in, parent, x, id, p.first, p.sub, p.tgt, p.act, p.as)
+	}
 }
 
 // actualOf returns the actual associated with entity port x of in, or
-// nil. A component instance's formals are the component's ports,
-// matched to the entity's by name (default binding).
+// nil.
 func (d *Design) actualOf(in *hier.Instance, x *sema.Decl) *sema.Expr {
+	return d.assocOf(in, x).Actual
+}
+
+// assocOf returns the association of entity port x of in, the zero one
+// if there is none. A component instance's formals are the component's ports,
+// matched to the entity's by name (default binding).
+func (d *Design) assocOf(in *hier.Instance, x *sema.Decl,
+) sema.Association {
 	if in.Stmt == nil {
-		return nil
+		return sema.Association{}
 	}
 	ports := entityPorts(in.Entity.Region)
 	pos := -1
@@ -358,15 +381,15 @@ func (d *Design) actualOf(in *hier.Instance, x *sema.Decl) *sema.Expr {
 	for i, a := range in.Stmt.Ports {
 		switch {
 		case a.Formal == x:
-			return a.Actual
+			return a
 		case a.Formal != nil && a.Formal.Name == x.Name &&
 			a.Formal.Kind == sema.DeclPort:
-			return a.Actual
+			return a
 		case a.Formal == nil && i < len(formals) && i == pos:
-			return a.Actual // positional
+			return a // positional
 		}
 	}
-	return nil
+	return sema.Association{}
 }
 
 func entityPorts(r *sema.Region) []*sema.Decl {

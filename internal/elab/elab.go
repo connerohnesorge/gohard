@@ -632,6 +632,7 @@ func (d *Design) add(in *hier.Instance, x *sema.Decl, s sim.Signal,
 	id := d.Model.AddSignal(s)
 	d.sigs[sigKey{in, x}] = id
 	d.byPath[strings.ToLower(s.Path)] = id
+	d.resolvedValues(id)
 	return id
 }
 
