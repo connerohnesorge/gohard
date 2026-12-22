@@ -132,6 +132,19 @@
 //     vectors again and requires golden/icesim.txt to name them and the
 //     recorded bitstreams. Hash: icesim_sha256.
 //
+//   - rtl (#92): the netlists internal/rtl/export writes behave like
+//     the design. The reference is the cycle evaluator. Yosys's sim runs
+//     the RTLIL, JSON and BLIF of every cell kind, register, latch and
+//     memory shape and of random designs, and Icarus Verilog runs them
+//     with Yosys's simlib.v; testdata/rtl/oracle/<group>.txt has the
+//     bits compared and unknown. equiv.txt has SymbiYosys proofs that
+//     the examples of internal/rtl/testdata refine what yosys -m ghdl
+//     makes of the same VHDL, each with a fault that must fail.
+//     ice40.txt has their way to a bitstream. Every line has the hash of
+//     the exports, inputs and outputs, which the check computes again.
+//     It needs yosys (with ghdl), iverilog, sby, nextpnr-ice40 and
+//     icepack. No corpus.yaml hash.
+//
 // These sections run the tools of the .#fpga shell and refuse other
 // versions than impl.Pinned:
 //

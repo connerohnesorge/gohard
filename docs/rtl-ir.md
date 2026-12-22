@@ -262,8 +262,8 @@ Inside GoHard an origin is a file and a byte span. At an export it
 becomes Yosys's `path:line.col-line.col`: line and column count from 1,
 columns count bytes and the end is exclusive. Yosys's Verilog reader
 writes the same: `a&b` at columns 14 to 16 is `2.14-2.17`. Several
-origins are joined with `|`. In a path `|` is written `%7C` and `%` as
-`%25`.
+origins are joined with `|`. In a path `|` is written `%7C`, `%` as
+`%25` and every byte that is not printable ASCII as `%XX`.
 
 `Design.Src` and `Design.ParseSrc` convert both ways and are inverse
 (`FuzzSrc`). `SrcLoc.Techlib` marks places in Yosys's own libraries
@@ -271,6 +271,8 @@ origins are joined with `|`. In a path `|` is written `%7C` and `%` as
 path goes in the attribute `gohard.path`, never in `src`.
 
 ## Notes for exporters
+
+[export.md](export.md) describes the exporters.
 
 * The example RTLIL in `internal/rtl/testdata/*.il` shows the cell
   shapes. All cell types of the table pass Yosys 0.72

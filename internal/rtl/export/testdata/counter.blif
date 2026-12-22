@@ -1,0 +1,50 @@
+# rtl/counter.vhd:5.1-5.18
+.model counter
+.inputs clk
+.inputs rst_n
+.inputs en
+.outputs count[0] count[1] count[2] count[3]
+.names q[1] q[0] $and$$add$q_y
+11 1
+.names q[2] $and$$add$q_y $and$$add$q$2_y
+11 1
+.names q[3] $and$$add$q$2_y $and$$add$q$3_y
+11 1
+# $dff$q
+# rtl/counter.vhd:25.9-25.19
+.subckt $_DFFE_PN0P_ C=clk D=$add$q_y[0] E=en Q=q[0] R=rst_n
+# init q[0] 0
+.subckt $_DFFE_PN0P_ C=clk D=$add$q_y[1] E=en Q=q[1] R=rst_n
+# init q[1] 0
+.subckt $_DFFE_PN0P_ C=clk D=$add$q_y[2] E=en Q=q[2] R=rst_n
+# init q[2] 0
+.subckt $_DFFE_PN0P_ C=clk D=$add$q_y[3] E=en Q=q[3] R=rst_n
+# init q[3] 0
+.names q[0] $not$$add$q_y
+0 1
+.names q[1] q[0] $xor$$add$q_y
+10 1
+01 1
+.names q[2] $and$$add$q_y $xor$$add$q$2_y
+10 1
+01 1
+.names q[3] $and$$add$q$2_y $xor$$add$q$3_y
+10 1
+01 1
+.names $not$$add$q_y $add$q_y[0]
+1 1
+.names $xor$$add$q_y $add$q_y[1]
+1 1
+.names $xor$$add$q$2_y $add$q_y[2]
+1 1
+.names $xor$$add$q$3_y $add$q_y[3]
+1 1
+.names q[0] count[0]
+1 1
+.names q[1] count[1]
+1 1
+.names q[2] count[2]
+1 1
+.names q[3] count[3]
+1 1
+.end

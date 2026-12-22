@@ -17,14 +17,46 @@ type SrcLoc struct {
 	EndLine, EndCol int
 }
 
-// srcEscaper protects the separator of src lists in paths.
-var (
-	srcEscaper   = strings.NewReplacer("%", "%25", "|", "%7C")
-	srcUnescaper = strings.NewReplacer("%25", "%", "%7C", "|")
-)
+// escapePath writes the separator of src lists, the escape character
+// and everything that is not printable ASCII as %XX: Yosys 0.72 writes
+// invalid JSON for a string with other bytes.
+func escapePath(p string) string {
+	const hex = "0123456789ABCDEF"
+	var b strings.Builder
+	for i := range len(p) {
+		c := p[i]
+		if c < ' ' || c > '~' || c == '%' || c == '|' {
+			b.WriteByte('%')
+			b.WriteByte(hex[c>>4])
+			c = hex[c&15]
+		}
+		b.WriteByte(c)
+	}
+	return b.String()
+}
+
+// unescapePath inverts escapePath; a % that starts no escape stays.
+func unescapePath(p string) string {
+	if strings.IndexByte(p, '%') < 0 {
+		return p
+	}
+	var b strings.Builder
+	for i := 0; i < len(p); i++ {
+		if p[i] == '%' && i+2 < len(p) {
+			v, err := strconv.ParseUint(p[i+1:i+3], 16, 8)
+			if err == nil {
+				b.WriteByte(byte(v))
+				i += 2
+				continue
+			}
+		}
+		b.WriteByte(p[i])
+	}
+	return b.String()
+}
 
 func (l SrcLoc) String() string {
-	return srcEscaper.Replace(l.Path) + ":" + itoa(l.Line) + "." +
+	return escapePath(l.Path) + ":" + itoa(l.Line) + "." +
 		itoa(l.Col) + "-" + itoa(l.EndLine) + "." + itoa(l.EndCol)
 }
 
@@ -55,7 +87,7 @@ func parseLoc(s string) (SrcLoc, bool) {
 		return line, col, err == nil && col >= 1
 	}
 	from, to, ranged := strings.Cut(pos, "-")
-	l := SrcLoc{Path: srcUnescaper.Replace(path)}
+	l := SrcLoc{Path: unescapePath(path)}
 	if l.Line, l.Col, ok = point(from); !ok {
 		return SrcLoc{}, false
 	}
