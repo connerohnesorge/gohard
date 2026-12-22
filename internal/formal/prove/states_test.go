@@ -449,6 +449,10 @@ func (s *states) search(limit int) error {
 				return err
 			}
 		}
+		// An unknown register may be a clock whose edge is not seen here.
+		for _, n := range s.elems {
+			s.x = s.x || !m.Get(n).Defined()
+		}
 		p := place{vals: s.key(m), edges: edges, from: from,
 			alive: alive, ticks: ticks}
 		add(p)
