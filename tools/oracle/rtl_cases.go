@@ -392,6 +392,17 @@ func noLoads(d *rtl.Design) {
 	}
 }
 
+// verilogRace says why a random design has no Verilog route.
+func verilogRace(latches, loads bool) string {
+	switch {
+	case latches:
+		return "a register reads a latch that opens at its edge"
+	case loads:
+		return "simlib loads only at the edge of the reset"
+	}
+	return ""
+}
+
 func rtlTristate() []rtlCase {
 	var out []rtlCase
 	for i := range 6 {
@@ -412,16 +423,17 @@ func rtlTristate() []rtlCase {
 	}
 	for seed := range uint64(20) {
 		d := rtltest.Random(seed, rtltest.Config{
-			Mems: true, Latches: true, Tri: true, Defined: true,
+			Mems: true, Latches: seed%2 == 0, Tri: true, Defined: true,
 		})
 		rtltest.OneWriteClock(d)
+		if seed%4 != 0 {
+			noLoads(d)
+		}
 		c := rtlCase{
 			name: fmt.Sprintf("random.%d", seed), d: d, seed: seed,
 			undriven: true,
 		}
-		if resetFromPort(d) {
-			c.noVerilog = "simlib loads only at the edge of the reset"
-		}
+		c.noVerilog = verilogRace(seed%2 == 0, resetFromPort(d))
 		out = append(out, c)
 	}
 	return settling(out)
@@ -436,14 +448,12 @@ func rtlRandom() []rtlCase {
 		}
 		d := rtltest.Random(seed, c)
 		rtltest.OneWriteClock(d)
-		if seed%2 == 0 {
+		if seed%4 != 1 {
 			noLoads(d)
 		}
 		loads := resetFromPort(d)
 		x := rtlCase{name: fmt.Sprintf("random.%d", seed), d: d, seed: seed}
-		if loads {
-			x.noVerilog = "simlib loads only at the edge of the reset"
-		}
+		x.noVerilog = verilogRace(c.Latches, loads)
 		out = append(out, x)
 	}
 	return settling(out)
