@@ -1,0 +1,2 @@
+gohard: error[impl/unconstrained]: no .pcf file assigns the ports of blinky to pins; pass one with --constraints, or --allow-unconstrained to let the tool choose
+summary: 1 error, 0 warnings, 0 hints, 1 file

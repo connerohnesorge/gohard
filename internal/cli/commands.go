@@ -147,6 +147,75 @@ var commands = []Command{
 		// Run is set in init: runHelp reads this table.
 	},
 	{
+		Name: "impl", Args: "[PATH...]",
+		Summary: "build a bitstream with the open FPGA tools " +
+			"(Yosys, nextpnr) and record the result",
+		Flags: []Flag{
+			{
+				Name: "allow-unconstrained", Kind: Bool,
+				Usage: "let nextpnr choose the pins of ports without " +
+					"a constraint (iCE40, ECP5)",
+			},
+			{
+				Name: "chip", Kind: String, Value: "NAME",
+				Usage: "Gowin chip when the part number does not " +
+					"tell, such as GW1N-9C",
+			},
+			{
+				Name: "constraints", Kind: Strings, Value: "FILE",
+				Usage: "a .pcf, .lpf or .cst pin file, or an .sdc " +
+					"timing file",
+			},
+			defineFlag,
+			formatFlag,
+			{
+				Name: "freq", Kind: String, Value: "MHZ",
+				Usage: "target frequency of clocks without a " +
+					"constraint",
+			},
+			{
+				Name: "frontend", Kind: String, Value: "NAME",
+				Default: "ghdl",
+				Enum:    []string{"ghdl", "ghdl-plugin"},
+				Usage: "read VHDL with ghdl, or with the GHDL " +
+					"plugin of Yosys (ghdl-plugin)",
+			},
+			{
+				Name: "generic", Kind: Strings, Value: "NAME=VALUE",
+				Usage: "set a generic of the top-level entity",
+			},
+			{
+				Name: "netlist", Kind: String, Value: "FILE",
+				Usage: "build a netlist instead of the VHDL: RTLIL " +
+					"(.il), or mapped Yosys JSON (.json)",
+			},
+			{
+				Name: "part", Kind: String, Value: "NAME",
+				Usage: "the device (required), such as " +
+					"ice40-up5k-sg48",
+			},
+			{
+				Name: "seed", Kind: Int, Value: "N", Default: "1",
+				Usage: "place and route seed",
+			},
+			strictFlag,
+			{
+				Name: "target", Kind: String, Value: "NAME",
+				Usage: "folder of the results below .gohard/impl " +
+					"(default: the part)",
+			},
+			{
+				Name: "timeout", Kind: String, Value: "DURATION",
+				Default: "30m",
+				Usage:   "stop a tool that runs longer than this",
+			},
+			{
+				Name: "top", Kind: String, Value: "NAME",
+				Usage: "the top-level entity (default: the only one)",
+			},
+		},
+	},
+	{
 		Name: "import", Args: "FILE [CORE...]",
 		Summary: "write gohard.yaml from a ModelSim, Vivado, Quartus, " +
 			"FuseSoC or OSVVM project file",

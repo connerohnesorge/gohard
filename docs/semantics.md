@@ -1,6 +1,6 @@
 # One semantics for simulation, RTL IR and proofs (#78)
 
-Status: **proposed, implemented; awaiting approval**. The value table
+Status: **approved by Conner on 2026-12-22**. The value table
 and the agreement law are code in `internal/rtl`; the cycle rules are
 `internal/rtl/cycle`. The formal engine (#85) is not built yet: what is
 said about proofs here is the rule it has to follow.
@@ -290,7 +290,7 @@ examples and pins where each example above breaks it.
 `TestRefinement` checks on random designs that replacing x inputs by 0
 or 1 never changes a defined output, which is Q1's rule.
 
-## What needs a decision
+## What was decided
 
 1. The table, with `Z` as a defined value (Q2, last row).
 2. `declaration` power-up values free by default in proofs (Q3).

@@ -1,0 +1,2 @@
+blinky.vhd:21:16: error[sema/undefined]: cuont is not declared
+summary: 1 error, 0 warnings, 0 hints, 1 file

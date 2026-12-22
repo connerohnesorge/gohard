@@ -1,0 +1,2 @@
+gohard: error[cli/usage]: "xc7a35t" is not an iCE40, ECP5 or Gowin part name such as ice40-up5k-sg48, LFE5U-25F-6BG256C or GW1NR-LV9QN88PC6/I5; run 'gohard help' for usage
+summary: 1 error, 0 warnings, 0 hints, 0 files
