@@ -63,6 +63,13 @@ type Options struct {
 	// Only, if set, selects the properties to decide. The others are
 	// Unknown without a Reason.
 	Only func(p *Property) bool
+	// Checks decides the findings of synthesis too (#103): the design is
+	// of synth.Options.Checks and may have combinational loops.
+	// CheckBudget is their budget.
+	Checks      bool
+	CheckBudget int64
+	// extend may add to the model.
+	extend func(*model.Model) error
 }
 
 // Result is about a whole design.
@@ -102,6 +109,8 @@ type Property struct {
 	Loop  int
 	// Edge: see model.Prop.
 	Edge bool
+	// Check is set for a property that is not of the source.
+	Check *Check
 	// Proof is the encoded certificate, and Live the one about runs
 	// without an end, if the property has such violations.
 	Proof, Live []byte
@@ -143,8 +152,25 @@ func Start(d *rtl.Design, o Options) (*Running, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := &Running{out: &Result{}, flat: flat, settles: -1}
+	r, whole := &Running{out: &Result{}, flat: flat, settles: -1}, d
+	if o.Checks {
+		if d, err = cut(flat, d.Module(d.Top)); err != nil {
+			r.out.all(flat, err)
+			return r, nil
+		}
+		if d == flat {
+			d = whole
+		} else {
+			d.Top = d.Modules[0].Name
+		}
+		o.Model.Watch = append(slices.Clip(o.Model.Watch),
+			watched(flat.Modules[0])...)
+		o.extend = examples
+	}
 	m, err := model.Build(d, d.Top, o.Model)
+	if err == nil && o.extend != nil {
+		err = o.extend(m)
+	}
 	if err == nil {
 		r.out.Model = m
 		r.out.Bits, err = m.Blast(aig.MaxNodes)
@@ -274,6 +300,7 @@ func of(name string, k rtl.Kind, srcs []rtl.Span, m rtl.Meta) Property {
 	p.Message, _ = m.Attr(rtl.AttrMessage)
 	_, p.PSL = m.Attr(rtl.AttrPSL)
 	_, p.First = m.Attr(rtl.AttrFirst)
+	p.Check = checkOf(name, m)
 	return p
 }
 
@@ -311,7 +338,12 @@ func (c *checker) options() mc.Options {
 }
 
 func (c *checker) check(i int) (*mc.Result, error) {
-	return mc.Check(c.g, i, c.options())
+	o := c.options()
+	if _, ok := c.m.PropInfo[i].Meta.Attr(rtl.AttrCheck); ok &&
+		c.o.CheckBudget > 0 {
+		o.Budget = c.o.CheckBudget
+	}
+	return mc.Check(c.g, i, o)
 }
 
 const aliveBudget = 100_000_000
@@ -335,7 +367,7 @@ func (c *checker) alive() (string, error) {
 }
 
 // endlessBudget does not follow the options: a small budget must not
-// hide a contradiction. The editor answers nothing meanwhile.
+// hide a contradiction. The editor waits for it in slices.
 const endlessBudget = 4_000_000
 
 // endless decides whether some run goes on for ever under the

@@ -52,6 +52,9 @@ type Options struct {
 	Budget int64
 	// Only, if set, selects the properties to look at.
 	Only func(p *prove.Property, at rtl.SrcLoc) bool
+	// Checks decides the findings of synthesis too: D is of
+	// synth.Options.Checks. See Report.Synth.
+	Checks bool
 }
 
 // Texts returns the line index of the files of D. Several jobs may use
@@ -117,6 +120,11 @@ type Report struct {
 	// Ends: it is not known whether the assumptions let a run go on for
 	// ever (prove.Result).
 	Ends bool
+	// Checked counts the properties behind the findings of synthesis:
+	// "1 proved, 2 refuted".
+	Checked string
+
+	decided decided
 }
 
 // Diagnostics returns the diagnostics in the order of the source.
@@ -168,6 +176,26 @@ type Running struct {
 	o     Options
 	texts rtl.Texts
 	rule  string // Report.Initial
+	// initial decides whether initial values matter, nil if there is
+	// nothing to decide. Its steps come last.
+	initial *prove.Initial
+}
+
+// Len is the number of steps of the check.
+func (r *Running) Len() int {
+	n := r.Running.Len()
+	if r.initial != nil && r.initial.Running != nil {
+		n += r.initial.Len()
+	}
+	return n
+}
+
+// Settle does step i; see prove.Running.Settle.
+func (r *Running) Settle(i int) error {
+	if n := r.Running.Len(); i >= n {
+		return r.initial.Settle(i - n)
+	}
+	return r.Running.Settle(i)
 }
 
 // Start begins a check. Then come the steps of prove.Running, by Settle,
@@ -188,6 +216,12 @@ func Start(o Options) (*Running, error) {
 			return o.Kept(ProofDir + "/" + FileName(o.Top, name, ".proof"))
 		}
 	}
+	if o.Checks {
+		po.Checks, po.CheckBudget = true, min(po.Budget, checkBudget)
+		if po.Budget == 0 {
+			po.CheckBudget = checkBudget
+		}
+	}
 	texts := Texts(o.D, o.Text)
 	if o.Only != nil {
 		po.Only = func(p *prove.Property) bool {
@@ -198,7 +232,11 @@ func Start(o Options) (*Running, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Running{r, o, texts, rule}, nil
+	out := &Running{Running: r, o: o, texts: texts, rule: rule}
+	if o.Checks {
+		out.initial, err = prove.StartInitial(o.D, po)
+	}
+	return out, err
 }
 
 // Report repeats the runs that were found in the simulator and returns
@@ -210,9 +248,18 @@ func (r *Running) Report() (*Report, error) {
 	if res.Model != nil {
 		out.Resets = resets(res.Model, r.o.Config.Formal.Reset)
 	}
+	if err := r.decide(res, out); err != nil {
+		return nil, err
+	}
 	count := map[prove.Status]int{}
 	for i := range res.Props {
 		p := &res.Props[i]
+		if p.Check != nil || p.Bus != "" && r.o.Checks {
+			continue
+		}
+		if out.decided.open {
+			continue // the loop is an error
+		}
 		if !r.o.only(p, r.texts) {
 			continue
 		}
@@ -234,6 +281,11 @@ func (r *Running) Report() (*Report, error) {
 		}
 		out.Findings = append(out.Findings, f)
 	}
+	out.Summary = summary(count)
+	return out, nil
+}
+
+func summary(count map[prove.Status]int) string {
 	var parts []string
 	for _, s := range []prove.Status{prove.Proved, prove.Refuted,
 		prove.Unreachable, prove.Covered, prove.Unknown} {
@@ -241,8 +293,7 @@ func (r *Running) Report() (*Report, error) {
 			parts = append(parts, strconv.Itoa(count[s])+" "+s.String())
 		}
 	}
-	out.Summary = strings.Join(parts, ", ")
-	return out, nil
+	return strings.Join(parts, ", ")
 }
 
 // keep adds a file about a property and returns its name.

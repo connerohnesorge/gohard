@@ -63,6 +63,7 @@ func (r *Result) Witness(p *Property, job string, texts rtl.Texts) (
 		types: map[string]trace.Type{}, seen: map[string]bool{}}
 	w.values(p)
 	w.pick()
+	w.ticks = w.ticks || strings.HasSuffix(p.Name, ExampleSuffix)
 	out := &Witness{Samples: 1, Steps: w.steps}
 	stream := trace.Stream{Name: w.top + "." +
 		strings.ToLower(w.m.Clock), Period: period}

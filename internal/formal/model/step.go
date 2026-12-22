@@ -755,7 +755,8 @@ func (b *builder) properties(f *frame, started ts.Node, edge bool) {
 				ts.Named{Name: c.Name, Node: ok, Srcs: c.Srcs})
 		case c.Kind == rtl.Assume && restrict:
 		default:
-			p.Assumed = c.Kind == rtl.Assume
+			_, inner := c.Attr(rtl.AttrInner)
+			p.Assumed = c.Kind == rtl.Assume || inner
 			add(p, s.And(en, s.Not(a)))
 		}
 	}

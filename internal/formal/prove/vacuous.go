@@ -15,8 +15,9 @@ func (p *Property) Antecedent() bool {
 
 // Settle does step i as Decide does, and then the step of its left side
 // if it is an implication that is proved: Unreachable means that it
-// never had anything to check. The step of a left side alone does
-// nothing.
+// never had anything to check. After a sensitivity list that is not
+// proved to do no harm comes the step of its example. The steps of these
+// alone do nothing.
 func (r *Running) Settle(i int) error {
 	// Other steps may be writing the other properties.
 	info := r.c.m.PropInfo
@@ -25,12 +26,20 @@ func (r *Running) Settle(i int) error {
 		return info[j].Kind == rtl.Cover &&
 			strings.HasSuffix(name(j), rtl.AntecedentSuffix)
 	}
-	if left(i) {
+	if left(i) || strings.HasSuffix(name(i), ExampleSuffix) {
 		return nil
 	}
-	if err := r.Decide(i); err != nil ||
-		r.out.Props[i].Status != Proved {
+	if err := r.Decide(i); err != nil {
 		return err
+	}
+	if r.out.Props[i].Status != Proved {
+		// What a finding may show.
+		for j := range info {
+			if name(j) == name(i)+ExampleSuffix {
+				return r.Decide(j)
+			}
+		}
+		return nil
 	}
 	for j := range info {
 		if left(j) && name(j) == name(i)+rtl.AntecedentSuffix {
