@@ -68,7 +68,9 @@ func TestCutBlocks(t *testing.T) {
 				"INIT": "x", "WIDTH": "1", "RD_CLK_ENABLE": "1",
 				"RD_CLK_POLARITY": "1", "RD_TRANSPARENCY_MASK": "0",
 				"RD_COLLISION_X_MASK": "0", "WR_CLK_ENABLE": "1",
-				"WR_CLK_POLARITY": "1"}}
+				"WR_CLK_POLARITY": "1", "OFFSET": "00",
+				"RD_WIDE_CONTINUATION": "0", "WR_WIDE_CONTINUATION": "0",
+				"RD_INIT_VALUE": "xx"}}
 		}
 		m["imem"].Parameters["INIT"] = string(rom)
 		return m
@@ -113,6 +115,20 @@ func TestCutBlocks(t *testing.T) {
 	m["dmem1"].Parameters["WR_CLK_POLARITY"] = "0"
 	wrong("a write at the falling edge", "dmem1: WR_CLK_POLARITY",
 		sameContents(m, blocks))
+	for _, c := range [][2]string{{"OFFSET", "01"},
+		{"RD_WIDE_CONTINUATION", "10"}, {"RD_INIT_VALUE", "x0"}} {
+		m = memories()
+		m["regfile"].Parameters[c[0]] = c[1]
+		wrong(c[0], "regfile: "+c[0], sameContents(m, blocks))
+	}
+	m = memories()
+	m["regfile"].Parameters["RD_INIT_VALUE"] = "00"
+	if err := sameMemories(m, memories()); err != nil {
+		t.Errorf("a read register that starts at 0: %v", err)
+	}
+	m["regfile"].Parameters["RD_INIT_VALUE"] = "10"
+	wrong("a read register that starts at 1", "regfile: RD_INIT_VALUE",
+		sameMemories(m, memories()))
 	delete(m, "regfile")
 	wrong("no memory", "no memory regfile", sameMemories(m, memories()))
 	blocks["dmem2_1"].Parameters["READ_MODE"] = "0"
@@ -175,17 +191,25 @@ func TestCutBlocks(t *testing.T) {
 		}
 		ports[p.name] = yosysPort{dir, make([]any, p.width)}
 	}
-	if err := checkPorts(ports); err != nil {
+	if err := checkPorts(systemPorts, ports); err != nil {
 		t.Error(err)
 	}
 	ports["spare"] = yosysPort{"output", make([]any, 1)}
-	wrong("one port more", "the system has the ports", checkPorts(ports))
+	wrong(
+		"one port more",
+		"there are the ports",
+		checkPorts(systemPorts, ports),
+	)
 	delete(ports, "spare")
 	ports["gpio_out"] = yosysPort{"output", make([]any, 3)}
 	wrong("a narrow port", "port gpio_out is an output of 3 bits",
-		checkPorts(ports))
+		checkPorts(systemPorts, ports))
 	delete(ports, "gpio_out")
-	wrong("no port", "port gpio_out is an  of 0 bits", checkPorts(ports))
+	wrong(
+		"no port",
+		"port gpio_out is an  of 0 bits",
+		checkPorts(systemPorts, ports),
+	)
 	_, _, err = cutMemories([]byte(`{"modules": {}}`))
 	wrong("no memories", "the system has the memories", err)
 	_, _, err = cutBlocks([]byte("{"))
@@ -203,6 +227,7 @@ func TestHighZ(t *testing.T) {
 		{"good.json", `{"I0": [ "z" ]}`, true},
 		{"good.json", `{"I0": [ "x" ]}`, false},
 		{"top.v", "4'bz", false},
+		{"ghdl.il", "connect \\A 1'z", true},
 	} {
 		p := unboundedProof{equivRun{files: []namedFile{{c.name,
 			[]byte(c.text)}}}, func(string, *toolset) (string, error) {
@@ -211,6 +236,119 @@ func TestHighZ(t *testing.T) {
 		if v, err := p.prove(nil); (err != nil) != c.z ||
 			(v == "PASS") == c.z {
 			t.Errorf("%s %s: %q %v", c.name, c.text, v, err)
+		}
+	}
+}
+
+// TestNoHighZ: GHDL's netlists, made while a proof runs, may have none
+// either.
+func TestNoHighZ(t *testing.T) {
+	dir := t.TempDir()
+	for _, c := range []struct {
+		text string
+		z    bool
+	}{
+		{"assign q = en ? d : 1'bz;", true},
+		{"assign q = 8'hzz;", true},
+		{"assign q = 4'b01xx; // z", false},
+		{"wire z;", false},
+	} {
+		if err := os.WriteFile(filepath.Join(dir, "ghdl.v"),
+			[]byte(c.text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := noHighZ(dir, "ghdl.v"); (err != nil) != c.z {
+			t.Errorf("%s: %v", c.text, err)
+		}
+	}
+	if noHighZ(dir, "none.v") == nil {
+		t.Error("a file that is not there has no z")
+	}
+}
+
+// TestCheckNetlist: what Yosys would read as something else, and pass, is
+// refused.
+func TestCheckNetlist(t *testing.T) {
+	x, _ := sliceDesign(t, "soc")
+	ps, err := bramProofs(x)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type object = map[string]any
+	check := func(f func(top object)) error {
+		var file object
+		for _, g := range ps[0].files {
+			if g.name != "good.json" {
+				continue
+			}
+			if err := json.Unmarshal(g.data, &file); err != nil {
+				t.Fatal(err)
+			}
+		}
+		f(file["modules"].(object)["bram"].(object))
+		b, err := json.Marshal(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "good.json"), b,
+			0o644); err != nil {
+			t.Fatal(err)
+		}
+		return checkNetlist(dir, bramPorts)
+	}
+	if err := check(func(object) {}); err != nil {
+		t.Fatal(err)
+	}
+	const lut = "$cell$lut$rdata%5B0%5D"
+	cell := func(top object, id string) object {
+		return top["cells"].(object)[id].(object)
+	}
+	for _, c := range []struct {
+		name, want string
+		f          func(top object)
+	}{
+		{"a direction", "port re is an output", func(top object) {
+			top["ports"].(object)["re"].(object)["direction"] = "output"
+		}},
+		{"swapped bits of a port", "port raddr is no net",
+			func(top object) {
+				b := top["ports"].(object)["raddr"].(object)["bits"]
+				s := b.([]any)
+				s[0], s[1] = s[1], s[0]
+			}},
+		{"a z", "LUT_INIT is", func(top object) {
+			cell(top, lut)["parameters"].(object)["LUT_INIT"] =
+				"1111001111zz0000"
+		}},
+		{"an x", "LUT_INIT is", func(top object) {
+			cell(top, lut)["parameters"].(object)["LUT_INIT"] =
+				"1111001111xx0000"
+		}},
+		{"two drivers", "has two drivers", func(top object) {
+			top["cells"].(object)["$copy"] = cell(top, lut)
+		}},
+		{"a narrow pin", "does not fit port MASK", func(top object) {
+			pins := cell(top, "mem$block")["connections"].(object)
+			pins["MASK"] = pins["MASK"].([]any)[:3]
+		}},
+		{"an unknown pin", "does not fit port S", func(top object) {
+			cell(top, lut)["connections"].(object)["S"] = []any{"1"}
+		}},
+		{"an assumption", "$assume is no primitive", func(top object) {
+			top["cells"].(object)["$no"] = object{"type": "$assume", "hide_name": 1,
+				"parameters": object{}, "attributes": object{},
+				"port_directions": object{"A": "input", "EN": "input"},
+				"connections": object{"A": []any{"0"},
+					"EN": []any{"1"}}}
+		}},
+		{"no cells", "0 modules with cells", func(top object) {
+			top["cells"] = object{}
+		}},
+	} {
+		if err := check(c.f); err == nil ||
+			!strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v", c.name, err)
 		}
 	}
 }

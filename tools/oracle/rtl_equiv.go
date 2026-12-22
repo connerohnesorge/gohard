@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -206,10 +207,13 @@ func recordEquiv(x *ctx, tl *toolset) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return recordProofs(runs, tl)
+	return recordProofs(runs, tl, false)
 }
 
-func recordProofs(runs []equivRun, tl *toolset) ([]byte, error) {
+// recordProofs runs the proofs. strict refuses a z in what they read,
+// which Yosys may take for any value.
+func recordProofs(runs []equivRun, tl *toolset, strict bool) ([]byte,
+	error) {
 	yosys, err := tl.get("yosys")
 	if err != nil {
 		return nil, err
@@ -223,7 +227,7 @@ func recordProofs(runs []equivRun, tl *toolset) ([]byte, error) {
 	fmt.Fprintf(&b, "# yosys %s, sby %s\n# design, gold>gate, sha256, "+
 		"verdict\n", yosys.version, sby.version)
 	for _, r := range runs {
-		verdict, err := proveEquiv(r, yosys, sby)
+		verdict, err := proveEquiv(r, yosys, sby, strict)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", r.name, err)
 		}
@@ -236,7 +240,8 @@ func recordProofs(runs []equivRun, tl *toolset) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-func proveEquiv(r equivRun, yosys, sby *tool) (string, error) {
+func proveEquiv(r equivRun, yosys, sby *tool, strict bool) (string,
+	error) {
 	w, err := newWorkDir(nil, nil)
 	if err != nil {
 		return "", err
@@ -257,6 +262,12 @@ func proveEquiv(r equivRun, yosys, sby *tool) (string, error) {
 	}
 	if code != 0 {
 		return "", fmt.Errorf("ghdl: %s", tail(out))
+	}
+	for _, n := range []string{"ghdl.il", "gohard.il", "good.json"} {
+		if err := noHighZ(w.dir, n); strict && err != nil &&
+			!errors.Is(err, os.ErrNotExist) {
+			return "", err
+		}
 	}
 	out, _, err = sby.run(w.dir, "-f", "run.sby")
 	if err != nil {

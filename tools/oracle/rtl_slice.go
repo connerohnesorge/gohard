@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"path"
 	"slices"
+	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cli"
 	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
@@ -96,9 +97,14 @@ func sliceRunsOf(x *ctx, name string, dev techmap.Device,
 	if bytes.Equal(good, wrong) {
 		return nil, errors.New("the fault changes nothing")
 	}
+	// SymbiYosys would leave out a port of one side, and fit another
+	// width or direction, without a word.
+	check := samePorts(d)
 	sby, err := export.SBY(d, export.Equiv{
-		Gold:  export.EquivSide{Read: []string{"read_rtlil ghdl.il"}},
-		Gate:  export.EquivSide{Read: []string{"read_rtlil gohard.il"}},
+		Gold: export.EquivSide{Read: append([]string{
+			"read_rtlil ghdl.il"}, check...)},
+		Gate: export.EquivSide{Read: append([]string{
+			"read_rtlil gohard.il"}, check...)},
 		Files: []string{"ghdl.il", "gohard.il"},
 	})
 	if err != nil {
@@ -145,12 +151,29 @@ func sliceRunsOf(x *ctx, name string, dev techmap.Device,
 	), nil
 }
 
+// samePorts are commands that stop unless the top module has the ports of
+// d and no other.
+func samePorts(d *rtl.Design) []string {
+	m := d.Module(d.Top)
+	var ports []proofPort
+	for _, p := range m.Ports {
+		n := m.Net(p.Net)
+		ports = append(ports, proofPort{n.Name, n.Width,
+			p.Dir == rtl.Out})
+	}
+	top := strings.TrimPrefix(export.TopID(d), `\`)
+	out := []string{"hierarchy -top " + top, "cd " + top}
+	out = append(out, strings.Split(strings.TrimSpace(
+		onlyPorts(ports)), "\n")...)
+	return append(out, "cd ..")
+}
+
 func recordSliceProofs(x *ctx, tl *toolset) ([]byte, error) {
 	runs, err := sliceRuns(x)
 	if err != nil {
 		return nil, err
 	}
-	return recordProofs(runs, tl)
+	return recordProofs(runs, tl, true)
 }
 
 func checkSliceProofs(x *ctx, data []byte) []string {

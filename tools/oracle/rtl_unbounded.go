@@ -38,7 +38,8 @@ import (
 //     registers of the same name are equal. The start is the power-up
 //     value of the registers, which the icesim section compares.
 //   - The system: an asynchronous reset is sampled at the clock edge
-//     (async2sync), and a register without a power-up value starts at 0.
+//     (async2sync), and a register without a power-up value starts at 0,
+//     the data register of a read port of a memory as well.
 //   - The system is proved around its memories (memoryTop), the
 //     argument is there. The two small FIFOs of the fetch unit are
 //     registers.
@@ -240,6 +241,93 @@ func abc(dir string, tl *toolset, commands string) (string, error) {
 	return out, err
 }
 
+// checkNetlist checks that good.json is a netlist that Yosys reads as it
+// is written. Without a word, Yosys drops a pin that a model does not
+// have, fits one of another width, picks one of two drivers, and joins the
+// nets of a port and of the wire of its name if they differ.
+func checkNetlist(dir string, ports []proofPort) error {
+	text, err := os.ReadFile(filepath.Join(dir, "good.json"))
+	if err != nil {
+		return err
+	}
+	if probs := export.CheckJSON(text); len(probs) > 0 {
+		return fmt.Errorf("good.json: %s", probs[0])
+	}
+	var file struct {
+		Modules map[string]yosysModule `json:"modules"`
+	}
+	if err := json.Unmarshal(text, &file); err != nil {
+		return err
+	}
+	tops := 0
+	for _, name := range sortedKeys(file.Modules) {
+		mod := file.Modules[name]
+		if len(mod.Cells) == 0 {
+			continue // a primitive
+		}
+		tops++
+		if err := checkPorts(ports, mod.Ports); err != nil {
+			return err
+		}
+		for _, id := range sortedKeys(mod.Cells) {
+			var c yosysCell
+			if err := json.Unmarshal(mod.Cells[id], &c); err != nil {
+				return err
+			}
+			if err := c.primitive(); err != nil {
+				return fmt.Errorf("good.json: %s: %w", id, err)
+			}
+		}
+	}
+	if tops != 1 {
+		return fmt.Errorf("good.json has %d modules with cells", tops)
+	}
+	return nil
+}
+
+// primitive checks that c is a cell of the iCE40 with known parameters:
+// one of Yosys's own could be an assumption, for example.
+func (c yosysCell) primitive() error {
+	if !strings.HasPrefix(c.Type, "SB_") {
+		return fmt.Errorf("%s is no primitive", c.Type)
+	}
+	for _, p := range sortedKeys(c.Parameters) {
+		if s, ok := c.Parameters[p].(string); !ok ||
+			strings.Trim(s, "01") != "" {
+			return fmt.Errorf("%s is %v", p, c.Parameters[p])
+		}
+	}
+	return nil
+}
+
+// A proofPort is a port that both sides of a proof must have.
+type proofPort struct {
+	name  string
+	width int
+	out   bool
+}
+
+// noFormal stops at an assumption, or any other cell of a property.
+// Unlike what oneClock says, that is no refutation (see stopped).
+const noFormal = `select -assert-count 0 t:$assume t:$assert t:$check ` +
+	`t:$live t:$fair t:$cover t:$equiv t:$any* t:$all*
+`
+
+// onlyPorts stops unless the design has these ports and no other.
+func onlyPorts(ports []proofPort) string {
+	var b strings.Builder
+	for _, p := range ports {
+		is, not := "i", "o"
+		if p.out {
+			is, not = not, is
+		}
+		fmt.Fprintf(&b, "select -assert-count 1 %s:%s s:%d %%i "+
+			"%s:%[2]s %%d\n", is, p.name, p.width, not)
+	}
+	fmt.Fprintf(&b, "select -assert-count %d x:*\n", len(ports))
+	return b.String()
+}
+
 // readNetlist reads a mapped netlist with the models of Yosys, which
 // replace its empty modules.
 const readNetlist = `delete =A:blackbox
@@ -267,14 +355,19 @@ func stopped(err error) bool {
 
 // --- macc ---
 
+var maccPorts = []proofPort{{"clk", 1, false}, {"clear", 1, false},
+	{"en", 1, false}, {"a", 8, false}, {"b", 8, false}, {"acc", 18, true}}
+
 // maccEquiv pairs the registers of GHDL's netlist with those of the IR
 // by name; the logic between them has to be the same.
-const maccEquiv = `read_rtlil ghdl.il
+var maccEquiv = `read_rtlil ghdl.il
 hierarchy -top macc; proc; flatten; opt_clean; dffunmap; opt_clean
-` + oneClock + `rename macc gold; design -stash gold
+` + oneClock + noFormal + onlyPorts(maccPorts) +
+	`rename macc gold; design -stash gold
 read_rtlil gohard.il
 hierarchy -top macc; proc; flatten; opt_clean; dffunmap; opt_clean
-` + oneClock + `rename macc gate; design -stash gate
+` + oneClock + noFormal + onlyPorts(maccPorts) +
+	`rename macc gate; design -stash gate
 design -copy-from gold gold
 design -copy-from gate gate
 equiv_make gold gate equiv
@@ -311,14 +404,18 @@ endmodule
 `
 )
 
-// maccKnown stops if an unknown bit of the netlist has a use. It is a
+// maccKnown stops if an unknown bit of the netlist has a use, or if the
+// ports of a side are not maccPorts. It is a
 // script of its own as one more command in maccMiter gives the nodes of
 // the problem another order, in which abc found no end in 40 minutes.
-const maccKnown = `read_json good.json
+var maccKnown = `read_json good.json
 ` + readNetlist + `hierarchy -top macc; proc; flatten; opt_clean
 ` + freeUnknown + `opt_clean
 select -assert-none t:$anyseq
-`
+` + noFormal + onlyPorts(maccPorts) + `design -reset
+read_rtlil gohard.il
+hierarchy -top macc; proc; flatten
+` + noFormal + onlyPorts(maccPorts)
 
 // maccMiter: 54 pairs are all 18 bits of the sum and of its copy at the
 // outputs, the two operands of 8 bits and 2 controls. A register without
@@ -395,6 +492,9 @@ func proveEquivalence(dir string, tl *toolset) (string, error) {
 		"ghdl --std=08 macc.vhd -e macc; write_rtlil ghdl.il"); err != nil {
 		return "", err
 	}
+	if err := noHighZ(dir, "ghdl.il"); err != nil {
+		return "", err
+	}
 	err := yosysScript(dir, tl, "equiv.ys")
 	if err != nil && strings.Contains(err.Error(), "unproven $equiv") {
 		return "FAIL", nil
@@ -408,6 +508,9 @@ func proveEquivalence(dir string, tl *toolset) (string, error) {
 // proveMiter shows that the outputs of an AIGER file are always 0. The
 // multiplier makes it slow: some minutes.
 func proveMiter(dir string, tl *toolset) (string, error) {
+	if err := checkNetlist(dir, maccPorts); err != nil {
+		return "", err
+	}
 	for _, script := range []string{"known.ys", "miter.ys"} {
 		if err := yosysScript(dir, tl, script); stopped(err) {
 			return "FAIL", nil
@@ -437,23 +540,32 @@ select -assert-none t:$memwr_v2 r:CLK_ENABLE=1 r:CLK_POLARITY=1 %i %d
 memory_collect
 `
 
-// bramPorts: bramQuery has these seven ports, and z3 their widths.
-const bramPorts = "select -assert-count 7 x:*\n"
+// bramPorts are the ports that bramQuery has.
+var bramPorts = []proofPort{{"clk", 1, false}, {"we", 1, false},
+	{"waddr", 9, false}, {"wdata", 8, false}, {"re", 1, false},
+	{"raddr", 9, false}, {"rdata", 8, true}}
+
+// oneMemory stops unless there is one memory, from address 0 on: the
+// contents that write_smt2 gives another one are not where it has them.
+const oneMemory = `select -assert-count 1 t:$mem*
+select -assert-count 1 t:$mem_v2 r:OFFSET=0 %i
+`
 
 // bramSMT writes the step of the IR and of the netlist. The registers
 // hold keep their names, which the invariant uses.
-const bramSMT = `read_rtlil gohard.il
+var bramSMT = `read_rtlil gohard.il
 hierarchy -top bram; proc; flatten; memory_collect; memory_nordff
 opt_clean; dffunmap; opt_clean
-` + oneWriteClock + oneClock + bramPorts + `rename bram gold
+` + oneWriteClock + oneMemory + oneClock + noFormal + onlyPorts(bramPorts) +
+	`rename bram gold
 write_smt2 -wires gold.smt2
 design -reset
 read_json good.json
 ` + readNetlist + `hierarchy -top bram; proc; flatten
 setattr -set keep 1 w:mem$hold*
-` + freeUnknown + `memory_collect; memory_nordff
+` + noFormal + freeUnknown + `memory_collect; memory_nordff
 opt -full; dffunmap; opt_clean -purge
-` + oneWriteClock + oneClock + bramPorts + freeUnknown +
+` + oneWriteClock + oneMemory + oneClock + onlyPorts(bramPorts) + freeUnknown +
 	`rename bram gate
 write_smt2 -wires gate.smt2
 `
@@ -494,7 +606,7 @@ const (
 (assert (and (|gold_i| g0) (|gate_i| h0) (not (same g0 h0 A))))
 (check-sat)
 (pop 1)
-(assert (and (|gold_t| g0 g1) (|gate_t| h0 h1) (|gate_u| h0)
+(assert (and (|gold_t| g0 g1) (|gate_t| h0 h1)
   (= (|gold_n we| g0) (|gate_n we| h0))
   (= (|gold_n waddr| g0) (|gate_n waddr| h0))
   (= (|gold_n wdata| g0) (|gate_n wdata| h0))
@@ -543,6 +655,9 @@ func bramProofs(x *ctx) ([]unboundedProof, error) {
 func proveBRAM(dir string, tl *toolset) (string, error) {
 	z3, err := tl.get("z3")
 	if err != nil {
+		return "", err
+	}
+	if err := checkNetlist(dir, bramPorts); err != nil {
 		return "", err
 	}
 	if err := yosysScript(dir, tl, "smt.ys"); stopped(err) {
@@ -619,13 +734,17 @@ var systemMemories = func() []cutMemory {
 // systemRead is the part of the preparation that GHDL's netlist and the
 // IR share.
 //
-// Unknown bits are 0 before `opt -full` can give them another value; but
-// for the enable of a read without a clock, which memory_collect sets.
+// Unknown bits, reset values and power-up values are 0 before `opt -full`
+// can give them another value: a register that always loads a constant
+// would have it from the start. Only the enable of a read without a clock
+// is left to it, which memory_collect sets.
 const systemRead = `hierarchy -top soc; proc; flatten
-memory_collect; setundef -undriven -zero
+memory_collect; setundef -zero -params t:$*dff*
+setundef -undriven -zero; setundef -init -zero
 opt -full; memory -nomap; opt -full; opt_clean
-memory_map c:*fifo*; opt -full; async2sync; dffunmap; opt_clean
-` + oneClock + `rename soc side
+memory_map c:*fifo*; setundef -undriven -zero; setundef -init -zero
+opt -full; async2sync; dffunmap; opt_clean
+` + oneClock + noFormal + `rename soc side
 `
 
 const systemNetlist = `read_json cut.json
@@ -689,17 +808,19 @@ func (t *topModule) text() []byte {
 	return []byte(b.String())
 }
 
-var systemPorts = []struct {
-	name  string
-	width int
-	out   bool
-}{{"clk", 1, false}, {"rstn", 1, false}, {"gpio_in", 4, false},
-	{"uart_rx", 1, false}, {"gpio_out", 4, true}, {"uart_tx", 1, true}}
+var systemPorts = []proofPort{
+	{"clk", 1, false},
+	{"rstn", 1, false},
+	{"gpio_in", 4, false},
+	{"uart_rx", 1, false},
+	{"gpio_out", 4, true},
+	{"uart_tx", 1, true},
+}
 
-// checkPorts checks that a side has just the ports that newTop connects:
+// checkPorts checks that a side has just the ports of a proof:
 // Yosys says nothing about one that is left out or of another width.
-func checkPorts(ports map[string]yosysPort) error {
-	for _, p := range systemPorts {
+func checkPorts(want []proofPort, ports map[string]yosysPort) error {
+	for _, p := range want {
 		dir := "input"
 		if p.out {
 			dir = "output"
@@ -710,8 +831,8 @@ func checkPorts(ports map[string]yosysPort) error {
 				x.Direction, len(x.Bits))
 		}
 	}
-	if len(ports) != len(systemPorts) {
-		return fmt.Errorf("the system has the ports %q",
+	if len(ports) != len(want) {
+		return fmt.Errorf("there are the ports %q",
 			sortedKeys(ports))
 	}
 	return nil
@@ -970,7 +1091,7 @@ func cutCells(text []byte, pins []string, data string,
 		if len(mod.Cells) == 0 {
 			continue // a primitive
 		}
-		if err := checkPorts(mod.Ports); err != nil {
+		if err := checkPorts(systemPorts, mod.Ports); err != nil {
 			return nil, nil, err
 		}
 		clk := mod.Ports["clk"].Bits
@@ -1097,6 +1218,10 @@ func cutBlocks(text []byte) ([]byte, map[string]yosysCell, error) {
 	return out, cut, err
 }
 
+func zeroForX(v any) string {
+	return strings.ReplaceAll(fmt.Sprint(v), "x", "0")
+}
+
 // sameMemories compares what memoryTop takes for granted: the kind of
 // the memories and their contents. b may leave contents open.
 func sameMemories(a, b map[string]yosysCell) error {
@@ -1108,6 +1233,10 @@ func sameMemories(a, b map[string]yosysCell) error {
 		for _, p := range sortedKeys(x) {
 			if p == "MEMID" || p == "INIT" && !m.rom &&
 				strings.Trim(fmt.Sprint(y[p]), "x") == "" {
+				continue
+			}
+			// The register of a read port starts at 0 as well.
+			if p == "RD_INIT_VALUE" && zeroForX(x[p]) == zeroForX(y[p]) {
 				continue
 			}
 			if x[p] != y[p] {
@@ -1130,7 +1259,9 @@ func sameContents(mem, blocks map[string]yosysCell) error {
 		for _, p := range [][2]string{{"RD_CLK_ENABLE", "1"},
 			{"RD_CLK_POLARITY", "1"}, {"RD_TRANSPARENCY_MASK", "0"},
 			{"RD_COLLISION_X_MASK", "0"}, {"WR_CLK_ENABLE", "1"},
-			{"WR_CLK_POLARITY", "1"}} {
+			{"WR_CLK_POLARITY", "1"}, {"OFFSET", "0"},
+			{"RD_WIDE_CONTINUATION", "0"}, {"WR_WIDE_CONTINUATION", "0"},
+			{"RD_INIT_VALUE", "x"}} {
 			if m.rom && p[0][0] == 'W' {
 				continue
 			}
@@ -1262,6 +1393,9 @@ func proveSystemIR(dir string, tl *toolset) (string, error) {
 			}
 		}
 	}
+	if err := noHighZ(dir, "ghdl.v"); err != nil {
+		return "", err
+	}
 	a, err := systemSide(dir, tl, "read_verilog ghdl.v", "gold")
 	if err != nil {
 		return "", err
@@ -1277,6 +1411,9 @@ func proveSystemIR(dir string, tl *toolset) (string, error) {
 }
 
 func proveSystemNetlist(dir string, tl *toolset) (string, error) {
+	if err := checkNetlist(dir, systemPorts); err != nil {
+		return "", err
+	}
 	mem, err := systemSide(dir, tl, "read_rtlil gohard.il", "gold")
 	if err != nil {
 		return "", err
@@ -1362,8 +1499,19 @@ func recordUnbounded(x *ctx, tl *toolset) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-// highZ is a constant with a z in RTLIL or in the JSON of Yosys.
-var highZ = regexp.MustCompile(`\d's?[01x-]*z|"z"`)
+// highZ is a constant with a z in RTLIL, Verilog or the JSON of Yosys;
+// checkNetlist finds one in a parameter.
+var highZ = regexp.MustCompile(`\d's?[01x-]*z|"z"|` +
+	`'[sS]?[bodhBODH][0-9a-fA-FxX_]*[zZ?]`)
+
+// noHighZ checks a netlist that GHDL wrote for a proof.
+func noHighZ(dir, name string) error {
+	b, err := os.ReadFile(filepath.Join(dir, name))
+	if err == nil && highZ.Match(b) {
+		err = fmt.Errorf("%s has a z", name)
+	}
+	return err
+}
 
 func (p unboundedProof) prove(tl *toolset) (string, error) {
 	files, order := map[string][]byte{}, []string(nil)

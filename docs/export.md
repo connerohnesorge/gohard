@@ -164,15 +164,21 @@ the other edge, and for `bram` a block RAM without a write clock, are
 faults that the proofs of the netlists must refute. An open pin or unknown
 bit in use stops the proof of the netlist of `macc`, and may have any value
 in that of `bram`, before a pass of Yosys can choose one; a LUT that needs
-such a pin at 0 is one more fault. Both sides must have the same ports, and a z or a reset of a read
-port of the system's memories stops the proof. They take for granted:
+such a pin at 0 is one more fault. Both sides must have the ports of the
+VHDL by name, width and direction, and no property such as `$assume`. A z
+or a reset of a read port of the system's memories stops the proof. So
+does a netlist that Yosys would read as something else without a word: with
+two drivers of a bit, a pin that does not fit its primitive, or a
+parameter that is not of 0 and 1. The recording has a hash of what the
+tools read, but not of the checks in Go, so run the proofs again after a
+change of `rtl_unbounded.go`. They take for granted:
 
 * that Yosys reads RTLIL, JSON and `cells_sim.v` rightly;
 * for `macc` and `bram` that the registers start alike, which only
   simulation compares;
 * for the system an asynchronous reset that is sampled at the clock
   edge, and 0 for a register without a power-up value and for every
-  unknown bit, on both sides;
+  unknown bit, on both sides (set before a pass of Yosys can choose);
 * for the system also that a memory gives what was written to it. Its
   register file, IMEM and DMEM are cut out: the proof shows that both
   sides write and read them alike, whatever they hold, and the oracle
