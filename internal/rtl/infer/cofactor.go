@@ -1,6 +1,10 @@
 package infer
 
-import "github.com/connerohnesorge/gohard/v2/internal/rtl"
+import (
+	"slices"
+
+	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+)
 
 // A tri is the value of a bit under a cofactor's assumptions.
 type tri uint8
@@ -142,10 +146,16 @@ func xor(a, b value) value {
 }
 
 // deep returns v unless it hangs on many plain bits: then the output of
-// the cell itself is the better atom.
-func (c *cofactor) deep(v, open value, width int) value {
+// the cell itself is the better atom. vs are the operand's bits, if they
+// are at hand.
+func (c *cofactor) deep(v, open value, width int, vs ...value) value {
 	if v.v != triOpen || width == 1 {
 		return v
+	}
+	if len(vs) > 0 && !slices.ContainsFunc(vs, func(x value) bool {
+		return x.v == triOpen && x.atom != v.atom
+	}) {
+		return v // one bit decides: comparisons with several constants agree
 	}
 	a := v.atom
 	if id := c.x.driver[a.Net]; width > maxSplit || id == 0 ||
@@ -172,15 +182,17 @@ func (c *cofactor) cell(x *rtl.Cell, b rtl.SigBit, open value) value {
 	case rtl.Xnor:
 		return not(xor(at(x.A, b.Bit), at(x.B, b.Bit)))
 	case rtl.ReduceAnd:
-		return c.deep(all(c.sig(x.A)), open, x.A.Width())
+		vs := c.sig(x.A)
+		return c.deep(all(vs), open, len(vs), vs...)
 	case rtl.ReduceOr:
-		return c.deep(anyOf(c.sig(x.A)), open, x.A.Width())
+		vs := c.sig(x.A)
+		return c.deep(anyOf(vs), open, len(vs), vs...)
 	case rtl.Eq, rtl.Ne:
 		l, r := c.sig(x.A), c.sig(x.B)
 		for i := range l {
 			l[i] = not(xor(l[i], r[i]))
 		}
-		v := c.deep(all(l), open, len(l))
+		v := c.deep(all(l), open, len(l), l...)
 		if x.Kind == rtl.Ne && v != open {
 			v = not(v)
 		}

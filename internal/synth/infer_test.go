@@ -198,3 +198,61 @@ end architecture;
 		}
 	}
 }
+
+// TestEncodedEdges: the transitions of a machine with new codes are
+// those of the VHDL, also where the next state is no multiplexer of
+// literals and is compared with every old code.
+func TestEncodedEdges(t *testing.T) {
+	p := file(`library ieee;
+use ieee.std_logic_1164.all;
+entity top is
+  port (clk, go : in std_ulogic; q : out std_ulogic);
+end entity;
+architecture rtl of top is
+  type state_t is (a, b, c, d, e);
+  signal s : state_t;
+  attribute fsm_encoding : string;
+  attribute fsm_encoding of s : signal is "one-hot";
+  function step(s : state_t; go : std_ulogic) return state_t is
+  begin
+    case s is
+      when a | b =>
+        if go = '1' then return d; else return state_t'succ(s); end if;
+      when c => return e;
+      when d => return state_t'val(0);
+      when e =>
+        if go = '1' then return state_t'pred(s); end if;
+        return b;
+    end case;
+  end function;
+begin
+  s <= step(s, go) when rising_edge(clk);
+  q <= '1' when s = c else '0';
+end architecture;
+`)
+	d, ds := synth.Elaborate(analyze(t, p), p.options("top"))
+	if d == nil || len(ds) > 0 {
+		t.Fatal(show(ds))
+	}
+	m := d.Module(d.Top)
+	fs := infer.Extract(d, m, 0)
+	if len(fs) != 1 || fs[0].Encoding != "one-hot" {
+		t.Fatalf("got %+v", fs)
+	}
+	z := infer.NewDescriber(d, m)
+	var got []string
+	for _, e := range fs[0].Edges {
+		x := fs[0].States[e.From].Name + ">" + fs[0].States[e.To].Name
+		for _, w := range e.When {
+			for _, c := range w {
+				x += " " + z.Cond(c)
+			}
+		}
+		got = append(got, x)
+	}
+	const want = "a>b go = '0'; a>d go = '1'; b>c go = '0'; " +
+		"b>d go = '1'; c>e; d>a; e>b go = '0'; e>d go = '1'"
+	if s := strings.Join(got, "; "); s != want {
+		t.Errorf("got  %s\nwant %s", s, want)
+	}
+}
