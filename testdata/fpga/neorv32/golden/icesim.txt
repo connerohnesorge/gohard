@@ -1,17 +1,16 @@
 inputs a384ef37a7ef548680cd30160777e0610efe28eb21e64a5324afcd7b62749ad7
 trees b5fc85263e1de3651c50849a28305cd443e42ee09f043198f26bb758090572e3
-up5k seed 1 netlist b2508bf1a1ea9a882be7a584e9edce642e09e65e9a0dc2e3499e82999889c5e8 bitstream 7b3d965fb5e8b2c3a4e955cd81992cddd03e676670db8e859753658db12b1bf9 vectors 2c26e81d06bfe7a71061c18c18df3b8cb47781ca96e6f9548b7a2dc156c4ef01 cycles 20000 mismatches 0
+up5k seed 1 netlist 0bf17a4cc8509b7c16fa5b5ee927121726fe568ae603cb0128f3795dc03637ad bitstream e60f498122fb2a52b8e5511acc60886b1b00db7ca402e1221ca4d186ad6687fe vectors 2c26e81d06bfe7a71061c18c18df3b8cb47781ca96e6f9548b7a2dc156c4ef01 cycles 20000 mismatches 0
 up5k seed 1 uart_tx "\r\n\r\nNEORV32 on a UP5K, built by GoHard\r\nDMEM: ok\r\nHEX:  00007a85\r\nCMD:> HI\""
-up5k seed 1 faults 30 noticed 20
+up5k seed 1 faults 30 noticed 21
 up5k seed 1 missed lut 1 1 1
-up5k seed 1 missed lut 9 2 6
-up5k seed 1 missed lut 20 3 0
-up5k seed 1 missed lut 20 7 5
-up5k seed 1 missed lut 9 15 4
-up5k seed 1 missed lut 1 16 6
-up5k seed 1 missed lut 1 18 4
-up5k seed 1 missed lut 1 21 7
-up5k seed 1 missed lut 16 21 7
-up5k seed 1 missed lut 17 22 3
-up5k seed 2 netlist b2508bf1a1ea9a882be7a584e9edce642e09e65e9a0dc2e3499e82999889c5e8 bitstream 3718eaf5631e28b0b9bf8557fb044c325676923d2da1d6bebd75804c6b510902 vectors 2c26e81d06bfe7a71061c18c18df3b8cb47781ca96e6f9548b7a2dc156c4ef01 cycles 20000 mismatches 0
+up5k seed 1 missed lut 16 5 2
+up5k seed 1 missed lut 9 6 6
+up5k seed 1 missed lut 11 8 6
+up5k seed 1 missed lut 10 10 7
+up5k seed 1 missed lut 9 13 4
+up5k seed 1 missed lut 3 14 5
+up5k seed 1 missed lut 2 20 2
+up5k seed 1 missed lut 17 20 4
+up5k seed 2 netlist 0bf17a4cc8509b7c16fa5b5ee927121726fe568ae603cb0128f3795dc03637ad bitstream 195810e361cc5b45c1a84352686516332dfbe123a1b7c7fca3675c0c784feda0 vectors 2c26e81d06bfe7a71061c18c18df3b8cb47781ca96e6f9548b7a2dc156c4ef01 cycles 20000 mismatches 0
 up5k seed 2 uart_tx "\r\n\r\nNEORV32 on a UP5K, built by GoHard\r\nDMEM: ok\r\nHEX:  00007a85\r\nCMD:> HI\""
