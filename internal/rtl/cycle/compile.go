@@ -17,7 +17,8 @@ type Options struct {
 	// FreeInit starts registers and memories whose power-up value comes
 	// only from a declaration at x (docs/semantics.md, Q3).
 	FreeInit bool
-	// Limit bounds the nets and cells of the flat design; 0 is 1<<24.
+	// Limit bounds the nets and cells of the flat design, and the
+	// 64-bit words its nets and memories take; 0 is 1<<24.
 	Limit int
 }
 
@@ -33,7 +34,7 @@ type Program struct {
 	vals  []word  // power-up values, with the constants at the end
 	pool  map[word]int32
 	ops   []op
-	group [][]op // the bodies of cyclic groups
+	group []group // the cyclic groups
 	regs  []reg
 	mems  []memory
 	doms  []domain
@@ -44,6 +45,12 @@ type Program struct {
 	// rounds bounds Settle. A register loading itself shifted can take
 	// one round per bit, so the bits of loaded registers count.
 	rounds int
+}
+
+// group is a set of ops that depend on each other.
+type group struct {
+	ops    []op
+	passes int // bound on the times they are evaluated in one go
 }
 
 // word is up to 64 bits: 0 is (0,0), 1 is (1,0), x is (0,1), z is (1,1).
@@ -157,6 +164,9 @@ func Compile(d *rtl.Design, top string, o Options) (*Program, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := fits(flat.Modules[0], o.Limit); err != nil {
+		return nil, err
+	}
 	c := compiler{
 		Program: &Program{
 			des: flat, flat: flat.Modules[0], names: map[string]rtl.NetID{},
@@ -166,6 +176,33 @@ func Compile(d *rtl.Design, top string, o Options) (*Program, error) {
 	}
 	c.compile()
 	return c.Program, nil
+}
+
+// fits checks the storage m needs: a short text can ask for much (P6).
+func fits(m *rtl.Module, limit int) error {
+	words := 0
+	add := func(name string, n int) error {
+		if words += n; words > limit {
+			return fmt.Errorf("%s: the design needs more than %d words of "+
+				"storage", name, limit)
+		}
+		return nil
+	}
+	for i := range m.Nets {
+		n := &m.Nets[i]
+		if err := add(n.Name, (n.Width+63)/64); err != nil {
+			return err
+		}
+	}
+	for i := range m.Cells {
+		if x := m.Cells[i].Mem; x != nil {
+			err := add(m.Cells[i].Name, x.Depth*((x.Width+63)/64))
+			if err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // withModels returns d with every instance that has a model bound to a
@@ -228,8 +265,8 @@ type compiler struct {
 	*Program
 	o       Options
 	domains map[domainKey]int32
+	drivers [][]rtl.CellID
 	triLeft map[rtl.NetID]int // tribufs still to come
-
 }
 
 func (c *compiler) compile() {
@@ -237,7 +274,7 @@ func (c *compiler) compile() {
 	c.res = rtl.NewResolver(m)
 	c.slot = make([]int32, len(m.Nets))
 	c.triLeft = map[rtl.NetID]int{}
-	drivers := m.Drivers()
+	c.drivers = m.Drivers()
 	inputs := map[rtl.NetID]bool{}
 	for i := 1; i < len(m.Cells); i++ {
 		if n := &m.Cells[i]; n.Inst != nil {
@@ -256,7 +293,7 @@ func (c *compiler) compile() {
 			c.slots[c.slot[i]].input = inputs[rtl.NetID(i)]
 		}
 		if n.Tri {
-			c.triLeft[rtl.NetID(i)] = len(drivers[i])
+			c.triLeft[rtl.NetID(i)] = len(c.drivers[i])
 		}
 	}
 	for _, p := range m.Ports {
@@ -273,7 +310,7 @@ func (c *compiler) compile() {
 	c.registers()
 	for i := 1; i < len(m.Nets); i++ {
 		// Tri nets nothing drives from inside.
-		if m.Nets[i].Tri && len(drivers[i]) == 0 {
+		if m.Nets[i].Tri && len(c.drivers[i]) == 0 {
 			c.ops = append(c.ops, c.tri(rtl.NetID(i)))
 		}
 	}
@@ -286,7 +323,7 @@ func (c *compiler) compile() {
 		for _, id := range g.Cells {
 			body = c.cell(body, id)
 		}
-		c.group = append(c.group, body)
+		c.group = append(c.group, group{body, c.passes(body)})
 		c.ops = append(c.ops,
 			op{
 				kind: opGroup, y: int32(len(c.ops)),
@@ -306,6 +343,22 @@ func (c *compiler) compile() {
 			c.rounds += int(c.regs[i].w)
 		}
 	}
+}
+
+// groupWork bounds the words read and written to settle one group once.
+const groupWork = 1 << 27
+
+// passes returns how often a group is evaluated at most: once per bit
+// it computes, within groupWork.
+func (c *compiler) passes(body []op) int {
+	bits, words := 2, 1
+	for i := range body {
+		x := &body[i]
+		bits += int(x.w)
+		words += int(x.w+63) / 64
+		c.operands(x, func(o *operand) { words += len(o.p) })
+	}
+	return min(bits, max(2, groupWork/words))
 }
 
 func (c *compiler) newSlot(width int, b rtl.Bit) int32 {
@@ -602,8 +655,8 @@ func (c *compiler) tri(id rtl.NetID) op {
 		x.at = append(x.at, int32(at))
 		x.cases = append(x.cases, c.operand(data), c.operand(en))
 	}
-	for i := 1; i < len(m.Cells); i++ {
-		n := &m.Cells[i]
+	for _, d := range c.drivers[id] {
+		n := &m.Cells[d]
 		n.Buses(func(_ string, bus *rtl.Sig) {
 			at := 0
 			for _, b := range *bus {
@@ -670,8 +723,8 @@ func (c *compiler) fanout() {
 			}
 		}
 		if x := &c.ops[i]; x.kind == opGroup {
-			for j := range c.group[x.idx] {
-				reads(&c.group[x.idx][j])
+			for j := range c.group[x.idx].ops {
+				reads(&c.group[x.idx].ops[j])
 			}
 		} else {
 			reads(x)
@@ -695,8 +748,8 @@ func (c *compiler) clocks() {
 		x := &c.ops[i]
 		switch x.kind {
 		case opGroup:
-			for j := range c.group[x.idx] {
-				drives(&c.group[x.idx][j], i)
+			for j := range c.group[x.idx].ops {
+				drives(&c.group[x.idx].ops[j], i)
 			}
 		case opAsync:
 		default:
