@@ -2,8 +2,8 @@
 // GoHard's core packages deterministic (#4 P1, P2, P5; #29; #30).
 //
 // The outside world reaches GoHard only through the doors of one
-// env.Env value: Clock, Rand, FS, Transport, Executor, Getenv, Jobs and
-// Order. detlint reports every other way in.
+// env.Env value: Clock, Rand, FS, Transport, Executor, Net, Getenv, Jobs
+// and Order. detlint reports every other way in.
 //
 // # Rules
 //
@@ -34,7 +34,9 @@
 //     package-level log/slog logging functions, and the print and
 //     println builtins.
 //   - net: importing net or any net/... package except the pure
-//     parsers net/url and net/netip.
+//     parsers net/url and net/netip. Env.Net reaches loopback addresses
+//     only (#76), and only internal/env/realenv implements it with
+//     package net.
 //   - process: importing os/exec, os/signal, os/user, syscall or
 //     plugin, and the process parts of os (Args, Exit, Executable,
 //     Hostname, Getpid and the other Get*id calls, Getwd, Chdir,

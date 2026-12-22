@@ -1,7 +1,7 @@
 // Package env is the only door through which the outside world reaches
 // GoHard (P2, #29). One Env value carries every door: Clock, Rand, FS,
-// Transport, Executor, Getenv, the job runner and the in-delta process
-// order. Core packages take what they need from an Env and never call
+// Transport, Executor, Net, Getenv, the job runner and the in-delta
+// process order. Core packages take what they need from an Env and never call
 // time.Now, math/rand, os, net or os/exec themselves; detlint enforces
 // this in CI (#30).
 //
@@ -28,6 +28,7 @@ type Env struct {
 	FS        FS
 	Transport Transport
 	Executor  Executor
+	Net       Net
 	Getenv    Getenv
 	Jobs      Jobs
 	Order     Order

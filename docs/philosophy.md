@@ -11,7 +11,7 @@ Inspiration: Carl Sverre, "Hermetically Sealed Box of Pain"
 For a given (seed, input log), `gohard` produces byte-identical output: diagnostics, LSP messages, formatted text, and simulation traces. This is a design property of every package, not a test category. If a run can't be replayed, nobody can shrink it, search it, or trust that a fix worked.
 
 **P2. The world enters through named doors.**
-The world is reached only through one `Env` value in `internal/env`. Its fields are the doors: `Clock` (wall clock and timers), `Rand`, `FS`, `Transport` (stdio JSON-RPC) and `Executor` (subprocess lookup and launch, used by `libs detect` and the waveform viewer), plus `getenv` and in-delta process order. The real implementation is `internal/env/realenv` and the simulated, seeded one is `internal/env/simenv`. A `detlint` vet analyzer enforces this in CI:
+The world is reached only through one `Env` value in `internal/env`. Its fields are the doors: `Clock` (wall clock and timers), `Rand`, `FS`, `Transport` (stdio JSON-RPC), `Executor` (subprocess lookup and launch, used by `libs detect` and the waveform viewer) and `Net` (connections to loopback addresses only, used to talk to Surfer), plus `getenv` and in-delta process order. The real implementation is `internal/env/realenv` and the simulated, seeded one is `internal/env/simenv`. A `detlint` vet analyzer enforces this in CI:
 - in core packages, outside the `internal/env` real implementations and `cmd/`, no `time.Now`, `time.Sleep`, timers, `math/rand`, `os.Getenv`, direct `os` file access, `net` or `os/exec`
 - no `go` statements or `select` in core packages
 - no map-order-dependent output

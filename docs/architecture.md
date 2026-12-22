@@ -103,10 +103,12 @@ the homes for #35, #36 and #29. Tools live under `tools/`: `tools/detlint`
 `env.Env` fields: `Clock` (now, sleep, timers), `Rand`, `FS` (read, write,
 temp+rename, remove, mkdir, stat/lstat, readlink, sorted readdir, streams
 for textio), `Transport` (stdin, stdout, stderr), `Executor` (lookpath,
-run, start; for `libs detect` and the waveform viewer), `Getenv`, `Jobs`
-(the job runner) and `Order` (in-delta process order). The seed is a
-`uint64`; seed 0 is declaration order and any other seed shuffles in-delta
-order as a pure function of (seed, delta step).
+run, start; for `libs detect` and the waveform viewer), `Net`
+(connections to loopback addresses only, with no name lookup; for the
+waveform control protocol of Surfer, #76), `Getenv`, `Jobs` (the job
+runner) and `Order` (in-delta process order). The seed is a `uint64`; seed
+0 is declaration order and any other seed shuffles in-delta order as a
+pure function of (seed, delta step).
 
 `detlint` (a `go/analysis` analyzer, #30) reports in every package except
 `internal/env/realenv` and `cmd/`: `time.Now`, `time.Sleep`, timers,
@@ -114,8 +116,8 @@ order as a pure function of (seed, delta step).
 and `select` statements, and map iteration whose order reaches output.
 The one other exemption is `internal/jsonrpc2` (that package only, its
 tests included), which may use `go` and `select` and nothing else
-banned: its stdio reader and writer are the only goroutines in GoHard
-(#4 P8, #25). The single-threaded server waits for input, timers and
+banned: its stdio reader and writer are the only goroutines in the core
+(#4 P8, #25). `realenv` runs one more for each `Net` connection. The single-threaded server waits for input, timers and
 cancellation through `jsonrpc2.Conn.Next`, so it needs no `select`.
 
 ## Diagnostics (#20)

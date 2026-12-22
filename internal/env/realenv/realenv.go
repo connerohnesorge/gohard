@@ -1,6 +1,6 @@
 // Package realenv is the real implementation of the internal/env doors:
-// the operating system's files, clock, environment, standard streams and
-// subprocesses. It is one of the two places (with cmd/) allowed to touch
+// the operating system's files, clock, environment, standard streams,
+// subprocesses and loopback connections. It is one of the two places (with cmd/) allowed to touch
 // the world (P2); detlint exempts it.
 package realenv
 
@@ -66,6 +66,7 @@ func New(o Options) env.Env {
 				os.Stderr)},
 		},
 		Executor: executor{dir: dir},
+		Net:      loopback{},
 		Getenv:   os.LookupEnv,
 		Jobs:     pool{workers: o.Workers},
 		Order:    env.SeedOrder{Seed: o.Seed},
