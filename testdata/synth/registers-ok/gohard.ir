@@ -1,0 +1,105 @@
+gohard-rtl 1
+file testdata/synth/registers-ok/top.vhd f92a1dee3d00085dfa89c1303040a9979a6e30874454efc750901fcedd59bb63
+type ieee.std_logic_1164.std_ulogic_vector array 8 7 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$2 array 4 3 downto 0 std_ulogic
+type std.standard.integer int 4 0 9
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:104-107
+net $add$_p2_y 4 @1:1370-1381
+net $eq$_p2_y 1 @1:1318-1323
+net $mux$_p1_y 8 @1:943-953
+net $mux$_p2_y 4 @1:1318-1323
+net $mux$_p5_y 8 @1:1774-1784
+net $not$_p6_y 8 @1:1987-2002
+net $or$_p1_y 1 @1:943-953
+net $xor$_p2_y 1 @1:1459-1487
+net $xor$_p7_y 7 @1:2289-2302
+net $xor$g(0)._p0_y 1 @1:2577-2603
+net $xor$g(1)._p0_y 1 @1:2577-2603
+net $xor$g(2)._p0_y 1 @1:2577-2603
+net $xor$g(3)._p0_y 1 @1:2577-2603
+net _p7.v 8 @1:2113-2114
+net aload 8 type=ieee.std_logic_1164.std_ulogic_vector @1:321-326
+net arst 1 type=std_ulogic @1:155-159
+net async 8 type=ieee.std_logic_1164.std_ulogic_vector @1:259-264
+net b 4 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:804-805
+net b$part 1 @1:2577-2581
+net b$part$2 1 @1:2577-2581
+net b$part$3 1 @1:2577-2581
+net b$part$4 1 @1:2577-2581
+net bits 4 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:613-617
+net c 4 type=std.standard.integer @1:764-765
+net clk 1 type=std_ulogic @1:124-127
+net clkb 1 type=std_ulogic @1:129-133
+net cnt 4 type=std.standard.integer @1:571-574
+net cross 8 type=ieee.std_logic_1164.std_ulogic_vector @1:521-526
+net d 8 type=ieee.std_logic_1164.std_ulogic_vector @1:196-197
+net en 1 type=std_ulogic @1:167-169
+net enrst 8 type=ieee.std_logic_1164.std_ulogic_vector @1:275-280
+net falling 8 type=ieee.std_logic_1164.std_ulogic_vector @1:266-273
+net load 1 type=std_ulogic @1:171-175
+net part 8 type=ieee.std_logic_1164.std_ulogic_vector @1:371-375
+net part$part 4 @1:1150-1154
+net part$part$2 4 @1:1150-1154
+net plain 8 type=ieee.std_logic_1164.std_ulogic_vector @1:246-251
+net srst 1 type=std_ulogic @1:161-165
+net sync 8 type=ieee.std_logic_1164.std_ulogic_vector @1:253-257
+net vard 8 type=ieee.std_logic_1164.std_ulogic_vector @1:471-475
+net vars 8 type=ieee.std_logic_1164.std_ulogic_vector @1:421-425
+net x 8 type=ieee.std_logic_1164.std_ulogic_vector @1:712-713
+port in clk
+port in clkb
+port in arst
+port in srst
+port in en
+port in load
+port in d
+port out plain
+port out sync
+port out async
+port out falling
+port out enrst
+port out aload
+port out part
+port out vars
+port out vard
+port out cross
+port out cnt
+port out bits
+assign b {b$part$4,b$part$3,b$part$2,b$part}
+assign bits b
+assign cnt c
+assign cross x
+assign part {part$part$2,part$part}
+cell add $add$_p2 a=c b=4'0001 y=$add$_p2_y scope=_p2 @1:1370-1381
+cell dff $dff$_p7.v clk=clk d={_p7.v[6:0],d[0]} init=8'00000001 from=declaration y=_p7.v scope=_p7 @1:2256-2257
+cell dff $dff$aload clk=clk d=$not$_p6_y aload=load load=d y=aload scope=_p6 @1:1987-1992
+cell dff $dff$async clk=clk d=d en=en arst=arst value=8'10100101 y=async scope=_p2 @1:1128-1133
+cell dff $dff$b$part clk=clk d=$xor$g(0)._p0_y y=b$part scope=g(0)._p0 @1:2577-2581
+cell dff $dff$b$part$2 clk=clk d=$xor$g(1)._p0_y y=b$part$2 scope=g(1)._p0 @1:2577-2581
+cell dff $dff$b$part$3 clk=clk d=$xor$g(2)._p0_y y=b$part$3 scope=g(2)._p0 @1:2577-2581
+cell dff $dff$b$part$4 clk=clk d=$xor$g(3)._p0_y y=b$part$4 scope=g(3)._p0 @1:2577-2581
+cell dff $dff$c clk=clk d=$mux$_p2_y en=en arst=arst value=4'0000 init=4'0011 from=declaration y=c scope=_p2 @1:1181-1182
+cell dff $dff$enrst clk=clk d=$mux$_p5_y en=en y=enrst scope=_p5 @1:1800-1805
+cell dff $dff$falling clkn=clk d=d en=en y=falling scope=_p4 @1:1601-1608
+cell dff $dff$part$part clk=clk d=d[3:0] en=en arst=arst value=4'0000 y=part$part scope=_p2 @1:1150-1154
+cell dff $dff$part$part$2 clk=clk d={$xor$_p2_y,d[6:4]} arst=arst value=4'0000 y=part$part$2 scope=_p2 @1:1150-1154
+cell dff $dff$plain clk=clk d=d y=plain scope=_p0 @1:846-851
+cell dff $dff$sync clk=clk d=$mux$_p1_y en=$or$_p1_y y=sync scope=_p1 @1:967-971
+cell dff $dff$vard clk=clk d={$xor$_p7_y,1'0} y=vard scope=_p7 @1:2324-2328
+cell dff $dff$vars clk=clk d=_p7.v y=vars scope=_p7 @1:2202-2206
+cell dff $dff$x clk=clkb d=d init=8'01011010 from=declaration y=x scope=_p8 @1:2432-2433
+cell eq $eq$_p2 a=c b=4'1001 y=$eq$_p2_y scope=_p2 @1:1318-1323
+cell mux $mux$_p1 a=d b=8'00001111 s=srst y=$mux$_p1_y scope=_p1 @1:943-953
+cell mux $mux$_p2 a=$add$_p2_y b=4'0000 s=$eq$_p2_y y=$mux$_p2_y scope=_p2 @1:1318-1323
+cell mux $mux$_p5 a=d b=8'00000000 s=srst y=$mux$_p5_y scope=_p5 @1:1774-1784
+cell not $not$_p6 a=d y=$not$_p6_y scope=_p6 @1:1987-2002
+cell or $or$_p1 a=srst b=en y=$or$_p1_y scope=_p1 @1:943-953
+cell xor $xor$_p2 a=d[7] b=part[7] y=$xor$_p2_y scope=_p2 @1:1459-1487
+cell xor $xor$_p7 a=d[7:1] b=_p7.v[6:0] y=$xor$_p7_y scope=_p7 @1:2289-2302
+cell xor $xor$g(0)._p0 a=d[0] b=d[4] y=$xor$g(0)._p0_y scope=g(0)._p0 @1:2577-2603
+cell xor $xor$g(1)._p0 a=d[1] b=d[5] y=$xor$g(1)._p0_y scope=g(1)._p0 @1:2577-2603
+cell xor $xor$g(2)._p0 a=d[2] b=d[6] y=$xor$g(2)._p0_y scope=g(2)._p0 @1:2577-2603
+cell xor $xor$g(3)._p0 a=d[3] b=d[7] y=$xor$g(3)._p0_y scope=g(3)._p0 @1:2577-2603
+end

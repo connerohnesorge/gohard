@@ -1,0 +1,232 @@
+gohard-rtl 1
+file testdata/synth/flow-ok/top.vhd "7414eb85a92bd879215c35a130a93d8386252ee116b7f8ff9024fe37d50ae903"
+type ieee.numeric_std.unresolved_unsigned array 4 3 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_unsigned$2 array 8 7 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector array 8 7 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$2 array 8 0 to 7 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$3 array 4 3 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$4 array 3 2 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$5 array 5 4 downto 0 std_ulogic
+type std.standard.integer int 4 0 8
+type std.standard.integer$2 int 3 0 7
+type std_ulogic logic 1
+type work.flow_pkg.op_t enum 3 nop=3'000 load=3'001 store=3'010 jump=3'011 halt=3'100
+type work.flow_pkg.req_arr array 24 0 to 2 work.flow_pkg.req_t
+type work.flow_pkg.req_t record 8 op=work.flow_pkg.op_t addr=ieee.numeric_std.unresolved_unsigned tag=std_ulogic
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:1148-1151
+net $add$_p1$2_y 2 @1:713-724
+net $add$_p1$3_y 3 @1:713-724
+net $add$_p1$4_y 3 @1:713-724
+net $add$_p1$5_y 3 @1:713-724
+net $add$_p1$6_y 3 @1:713-724
+net $add$_p1$7_y 4 @1:713-724
+net $add$_p1_y 2 @1:713-724
+net $add$_p2_y 8 @1:3119-3140
+net $add$_p5$2_y 3 @1:3810-3824
+net $add$_p5$3_y 3 @1:3844-3873
+net $and$search$2_y 1
+net $and$search$3_y 1
+net $and$search$4_y 1
+net $and$search$5_y 1
+net $and$search$6_y 1
+net $and$search_y 1
+net $eq$_p2$2_y 1 @1:3078-3084
+net $eq$_p2$3_y 1 @1:3078-3084
+net $eq$_p2_y 1 @1:3078-3084
+net $eq$_p4$2_y 1 @1:3318-3326
+net $eq$_p4$3_y 1 @1:3318-3326
+net $eq$_p4$4_y 1 @1:3318-3326
+net $eq$_p4_y 1 @1:3318-3326
+net $eq$_p5$2_y 1 @1:3756-3774
+net $eq$_p5$3_y 1 @1:3756-3774
+net $eq$_p5$4_y 1 @1:3756-3774
+net $eq$_p5$5_y 1 @1:3810-3824
+net $eq$_p5_y 1 @1:3756-3774
+net $mux$_p0$10_y 3 @1:2287-2302
+net $mux$_p0$11_y 3 @1:2287-2302
+net $mux$_p0$12_y 3 @1:2287-2302
+net $mux$_p0$13_y 3 @1:2287-2302
+net $mux$_p0$14_y 4 @1:2287-2302
+net $mux$_p0$2_y 2 @1:2183-2197
+net $mux$_p0$3_y 3 @1:2183-2197
+net $mux$_p0$4_y 3 @1:2183-2197
+net $mux$_p0$5_y 3 @1:2183-2197
+net $mux$_p0$6_y 3 @1:2183-2197
+net $mux$_p0$7_y 3 @1:2287-2302
+net $mux$_p0$8_y 3 @1:2287-2302
+net $mux$_p0$9_y 3 @1:2287-2302
+net $mux$_p0_y 2 @1:2183-2197
+net $mux$_p1$2_y 2 @1:689-699
+net $mux$_p1$3_y 3 @1:689-699
+net $mux$_p1$4_y 3 @1:689-699
+net $mux$_p1$5_y 3 @1:689-699
+net $mux$_p1$6_y 3 @1:689-699
+net $mux$_p1$7_y 4 @1:689-699
+net $mux$_p1_y 2 @1:689-699
+net $mux$_p2$2_y 24 @1:2936-2945
+net $mux$_p2$3_y 8 @1:2936-2945
+net $mux$_p2$4_y 8 @1:3260-3269
+net $mux$_p2_y 8 @1:3078-3084
+net $mux$_p5$2_y 1 @1:3756-3774
+net $mux$_p5$3_y 1 @1:3756-3774
+net $mux$_p5$4_y 1 @1:3756-3774
+net $mux$_p5$5_y 3 @1:3810-3824
+net $mux$_p5_y 1 @1:3756-3774
+net $mux$search$10_y 1
+net $mux$search$2_y 3
+net $mux$search$3_y 4
+net $mux$search$4_y 5
+net $mux$search$5_y 6
+net $mux$search$6_y 7
+net $mux$search$7_y 1
+net $mux$search$8_y 2
+net $mux$search$9_y 3
+net $mux$search_y 2
+net $not$_p0$2_y 1 @1:2183-2197
+net $or$_p0$2_y 1 @1:2287-2302
+net $or$_p0$3_y 1 @1:2287-2302
+net $or$_p0$4_y 1 @1:2287-2302
+net $or$_p0$5_y 1 @1:2287-2302
+net $or$_p0$6_y 1 @1:2287-2302
+net $or$_p0$7_y 1 @1:2287-2302
+net $or$_p0_y 1 @1:2287-2302
+net $or$_p2$2_y 1 @1:3078-3084
+net $or$_p2$3_y 1 @1:2936-2945
+net $or$_p2_y 1 @1:3078-3084
+net $or$_p4_y 1 @1:3318-3326
+net $pmux$_p4_y 4 @1:3318-3326
+net $shiftx$_p5_y 4 @1:3726-3751
+net $sub$_p5_y 2 @1:3756-3774
+net _p2.a 8 @1:2855-2856
+net acc 8 type=ieee.numeric_std.unresolved_unsigned$2 @1:1755-1758
+net clk 1 type=std_ulogic @1:1168-1171
+net code 3 type=work.flow_pkg.op_t @1:1689-1693
+net d 8 type=ieee.std_logic_1164.std_ulogic_vector @1:1225-1226
+net dyn 4 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:1539-1542
+net first 8 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:1357-1362
+net hi 3 type=ieee.std_logic_1164.std_ulogic_vector$4 @1:1589-1591
+net lo 5 type=ieee.std_logic_1164.std_ulogic_vector$5 @1:1639-1641
+net lz 4 type=std.standard.integer @1:1275-1277
+net pipe 24 type=work.flow_pkg.req_arr @1:1845-1849
+net pop 4 type=std.standard.integer @1:1316-1319
+net pos 3 type=std.standard.integer$2 @1:1714-1717
+net q 24 type=work.flow_pkg.req_arr @1:1453-1454
+net req 8 type=work.flow_pkg.req_t @1:1199-1202
+net rst 1 type=std_ulogic @1:1173-1176
+net sel 4 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:1489-1492
+net skip 8 type=ieee.std_logic_1164.std_ulogic_vector @1:1403-1407
+port in clk
+port in rst
+port in req
+port in d
+port out lz
+port out pop
+port out first
+port out skip
+port out q
+port out sel
+port out dyn
+port out hi
+port out lo
+port out code
+port out pos
+port out acc
+assign code $mux$_p5$5_y
+assign dyn {$mux$_p5_y,$mux$_p5$2_y,$mux$_p5$3_y,$mux$_p5$4_y}
+assign first {d[0],$mux$search$6_y}
+assign hi d[7:5]
+assign lo d[4:0]
+assign lz $mux$_p0$14_y
+assign pop $mux$_p1$7_y
+assign pos $add$_p5$3_y
+assign q pipe
+assign sel $pmux$_p4_y
+assign skip {d[1],d[1],$mux$search$10_y,$and$search$5_y,$mux$search$9_y,d[0]}
+cell add $add$_p1 a={1'0,d[7]} b=2'01 y=$add$_p1_y scope=_p1 @1:713-724
+cell add $add$_p1$2 a=$mux$_p1_y b=2'01 y=$add$_p1$2_y scope=_p1 @1:713-724
+cell add $add$_p1$3 a={1'0,$mux$_p1$2_y} b=3'001 y=$add$_p1$3_y scope=_p1 @1:713-724
+cell add $add$_p1$4 a=$mux$_p1$3_y b=3'001 y=$add$_p1$4_y scope=_p1 @1:713-724
+cell add $add$_p1$5 a=$mux$_p1$4_y b=3'001 y=$add$_p1$5_y scope=_p1 @1:713-724
+cell add $add$_p1$6 a=$mux$_p1$5_y b=3'001 y=$add$_p1$6_y scope=_p1 @1:713-724
+cell add $add$_p1$7 a={1'0,$mux$_p1$6_y} b=4'0001 y=$add$_p1$7_y scope=_p1 @1:713-724
+cell add $add$_p2 a=_p2.a b=d y=$add$_p2_y scope=_p2 @1:3119-3140
+cell add $add$_p5$2 a=req[7:5] b=3'001 y=$add$_p5$2_y scope=_p5 @1:3810-3824
+cell add $add$_p5$3 a=pipe[7:5] b=3'001 y=$add$_p5$3_y scope=_p5 @1:3844-3873
+cell and $and$search a=d[7] b=$not$_p0$2_y y=$and$search_y scope=search
+cell and $and$search$2 a=req[0] b=d[1] y=$and$search$2_y scope=search
+cell and $and$search$3 a=req[0] b=d[2] y=$and$search$3_y scope=search
+cell and $and$search$4 a=req[0] b=d[3] y=$and$search$4_y scope=search
+cell and $and$search$5 a=req[0] b=d[4] y=$and$search$5_y scope=search
+cell and $and$search$6 a=req[0] b=d[5] y=$and$search$6_y scope=search
+cell dff $dff$_p2.a clk=clk d=$mux$_p2$3_y en=$or$_p2$3_y init=8'00000000 from=declaration y=_p2.a scope=_p2 @1:3007-3008
+cell dff $dff$acc clk=clk d=$mux$_p2$4_y y=acc scope=_p2 @1:3260-3263
+cell dff $dff$pipe clk=clk d=$mux$_p2$2_y init=24'000xxxxx000xxxxx000xxxxx from=declaration y=pipe scope=_p2 @1:2959-2963
+cell eq $eq$_p2 a=req[7:5] b=3'001 y=$eq$_p2_y scope=_p2 @1:3078-3084
+cell eq $eq$_p2$2 a=req[7:5] b=3'010 y=$eq$_p2$2_y scope=_p2 @1:3078-3084
+cell eq $eq$_p2$3 a=req[7:5] b=3'011 y=$eq$_p2$3_y scope=_p2 @1:3078-3084
+cell eq $eq$_p4 a={req[1],req[2],req[3],req[4]} b=4'0000 y=$eq$_p4_y scope=_p4 @1:3318-3326
+cell eq $eq$_p4$2 a={req[1],req[2],req[3],req[4]} b=4'1000 y=$eq$_p4$2_y scope=_p4 @1:3318-3326
+cell eq $eq$_p4$3 a={req[1],req[2],req[3],req[4]} b=4'0100 y=$eq$_p4$3_y scope=_p4 @1:3318-3326
+cell eq $eq$_p4$4 a={req[1],req[2],req[3],req[4]} b=4'1100 y=$eq$_p4$4_y scope=_p4 @1:3318-3326
+cell eq $eq$_p5 a=$sub$_p5_y b=2'00 y=$eq$_p5_y scope=_p5 @1:3756-3774
+cell eq $eq$_p5$2 a=$sub$_p5_y b=2'01 y=$eq$_p5$2_y scope=_p5 @1:3756-3774
+cell eq $eq$_p5$3 a=$sub$_p5_y b=2'10 y=$eq$_p5$3_y scope=_p5 @1:3756-3774
+cell eq $eq$_p5$4 a=$sub$_p5_y b=2'11 y=$eq$_p5$4_y scope=_p5 @1:3756-3774
+cell eq $eq$_p5$5 a=req[7:5] b=3'100 y=$eq$_p5$5_y scope=_p5 @1:3810-3824
+cell mux $mux$_p0 a={1'0,d[6]} b=2'10 s=d[5] y=$mux$_p0_y scope=_p0 @1:2183-2197
+cell mux $mux$_p0$10 a=$mux$_p0$9_y b={1'0,$mux$_p0$2_y} s=d[4] y=$mux$_p0$10_y scope=_p0 @1:2287-2302
+cell mux $mux$_p0$11 a=$mux$_p0$10_y b={1'0,$mux$_p0_y} s=d[5] y=$mux$_p0$11_y scope=_p0 @1:2287-2302
+cell mux $mux$_p0$12 a=$mux$_p0$11_y b={2'00,d[6]} s=d[6] y=$mux$_p0$12_y scope=_p0 @1:2287-2302
+cell mux $mux$_p0$13 a=$mux$_p0$12_y b=3'000 s=d[7] y=$mux$_p0$13_y scope=_p0 @1:2287-2302
+cell mux $mux$_p0$14 a=4'1000 b={1'0,$mux$_p0$13_y} s=$or$_p0$7_y y=$mux$_p0$14_y scope=_p0 @1:2287-2302
+cell mux $mux$_p0$2 a=$mux$_p0_y b=2'11 s=d[4] y=$mux$_p0$2_y scope=_p0 @1:2183-2197
+cell mux $mux$_p0$3 a={1'0,$mux$_p0$2_y} b=3'100 s=d[3] y=$mux$_p0$3_y scope=_p0 @1:2183-2197
+cell mux $mux$_p0$4 a=$mux$_p0$3_y b=3'101 s=d[2] y=$mux$_p0$4_y scope=_p0 @1:2183-2197
+cell mux $mux$_p0$5 a=$mux$_p0$4_y b=3'110 s=d[1] y=$mux$_p0$5_y scope=_p0 @1:2183-2197
+cell mux $mux$_p0$6 a=$mux$_p0$5_y b=3'111 s=d[0] y=$mux$_p0$6_y scope=_p0 @1:2183-2197
+cell mux $mux$_p0$7 a=$mux$_p0$6_y b=$mux$_p0$5_y s=d[1] y=$mux$_p0$7_y scope=_p0 @1:2287-2302
+cell mux $mux$_p0$8 a=$mux$_p0$7_y b=$mux$_p0$4_y s=d[2] y=$mux$_p0$8_y scope=_p0 @1:2287-2302
+cell mux $mux$_p0$9 a=$mux$_p0$8_y b=$mux$_p0$3_y s=d[3] y=$mux$_p0$9_y scope=_p0 @1:2287-2302
+cell mux $mux$_p1 a={1'0,d[7]} b=$add$_p1_y s=d[6] y=$mux$_p1_y scope=_p1 @1:689-699
+cell mux $mux$_p1$2 a=$mux$_p1_y b=$add$_p1$2_y s=d[5] y=$mux$_p1$2_y scope=_p1 @1:689-699
+cell mux $mux$_p1$3 a={1'0,$mux$_p1$2_y} b=$add$_p1$3_y s=d[4] y=$mux$_p1$3_y scope=_p1 @1:689-699
+cell mux $mux$_p1$4 a=$mux$_p1$3_y b=$add$_p1$4_y s=d[3] y=$mux$_p1$4_y scope=_p1 @1:689-699
+cell mux $mux$_p1$5 a=$mux$_p1$4_y b=$add$_p1$5_y s=d[2] y=$mux$_p1$5_y scope=_p1 @1:689-699
+cell mux $mux$_p1$6 a=$mux$_p1$5_y b=$add$_p1$6_y s=d[1] y=$mux$_p1$6_y scope=_p1 @1:689-699
+cell mux $mux$_p1$7 a={1'0,$mux$_p1$6_y} b=$add$_p1$7_y s=d[0] y=$mux$_p1$7_y scope=_p1 @1:689-699
+cell mux $mux$_p2 a=$add$_p2_y b={_p2.a[6:0],_p2.a[7]} s=$eq$_p2$3_y y=$mux$_p2_y scope=_p2 @1:3078-3084
+cell mux $mux$_p2$2 a={req,pipe[23:8]} b=24'000000000000000000000000 s=rst y=$mux$_p2$2_y scope=_p2 @1:2936-2945
+cell mux $mux$_p2$3 a=$mux$_p2_y b=8'00000000 s=rst y=$mux$_p2$3_y scope=_p2 @1:2936-2945
+cell mux $mux$_p2$4 a=_p2.a b=$mux$_p2$3_y s=$or$_p2$3_y y=$mux$_p2$4_y scope=_p2 @1:3260-3269
+cell mux $mux$_p5 a=$shiftx$_p5_y[3] b=req[0] s=$eq$_p5_y y=$mux$_p5_y scope=_p5 @1:3756-3774
+cell mux $mux$_p5$2 a=$shiftx$_p5_y[2] b=req[0] s=$eq$_p5$2_y y=$mux$_p5$2_y scope=_p5 @1:3756-3774
+cell mux $mux$_p5$3 a=$shiftx$_p5_y[1] b=req[0] s=$eq$_p5$3_y y=$mux$_p5$3_y scope=_p5 @1:3756-3774
+cell mux $mux$_p5$4 a=$shiftx$_p5_y[0] b=req[0] s=$eq$_p5$4_y y=$mux$_p5$4_y scope=_p5 @1:3756-3774
+cell mux $mux$_p5$5 a=$add$_p5$2_y b=3'000 s=$eq$_p5$5_y y=$mux$_p5$5_y scope=_p5 @1:3810-3824
+cell mux $mux$search a={d[6],$and$search_y} b=2'00 s=d[5] y=$mux$search_y scope=search
+cell mux $mux$search$10 a=$and$search$6_y b=req[0] s=d[4] y=$mux$search$10_y scope=search
+cell mux $mux$search$2 a={d[5],$mux$search_y} b=3'000 s=d[4] y=$mux$search$2_y scope=search
+cell mux $mux$search$3 a={d[4],$mux$search$2_y} b=4'0000 s=d[3] y=$mux$search$3_y scope=search
+cell mux $mux$search$4 a={d[3],$mux$search$3_y} b=5'00000 s=d[2] y=$mux$search$4_y scope=search
+cell mux $mux$search$5 a={d[2],$mux$search$4_y} b=6'000000 s=d[1] y=$mux$search$5_y scope=search
+cell mux $mux$search$6 a={d[1],$mux$search$5_y} b=7'0000000 s=d[0] y=$mux$search$6_y scope=search
+cell mux $mux$search$7 a=$and$search$4_y b=req[0] s=d[2] y=$mux$search$7_y scope=search
+cell mux $mux$search$8 a={$mux$search$7_y,$and$search$3_y} b={req[0],req[0]} s=d[1] y=$mux$search$8_y scope=search
+cell mux $mux$search$9 a={$mux$search$8_y,$and$search$2_y} b={req[0],req[0],req[0]} s=d[0] y=$mux$search$9_y scope=search
+cell not $not$_p0$2 a=d[6] y=$not$_p0$2_y scope=_p0 @1:2183-2197
+cell or $or$_p0 a=d[0] b=d[1] y=$or$_p0_y scope=_p0 @1:2287-2302
+cell or $or$_p0$2 a=d[2] b=$or$_p0_y y=$or$_p0$2_y scope=_p0 @1:2287-2302
+cell or $or$_p0$3 a=d[3] b=$or$_p0$2_y y=$or$_p0$3_y scope=_p0 @1:2287-2302
+cell or $or$_p0$4 a=d[4] b=$or$_p0$3_y y=$or$_p0$4_y scope=_p0 @1:2287-2302
+cell or $or$_p0$5 a=d[5] b=$or$_p0$4_y y=$or$_p0$5_y scope=_p0 @1:2287-2302
+cell or $or$_p0$6 a=d[6] b=$or$_p0$5_y y=$or$_p0$6_y scope=_p0 @1:2287-2302
+cell or $or$_p0$7 a=d[7] b=$or$_p0$6_y y=$or$_p0$7_y scope=_p0 @1:2287-2302
+cell or $or$_p2 a=$eq$_p2_y b=$eq$_p2$2_y y=$or$_p2_y scope=_p2 @1:3078-3084
+cell or $or$_p2$2 a=$or$_p2_y b=$eq$_p2$3_y y=$or$_p2$2_y scope=_p2 @1:3078-3084
+cell or $or$_p2$3 a=rst b=$or$_p2$2_y y=$or$_p2$3_y scope=_p2 @1:2936-2945
+cell or $or$_p4 a=$eq$_p4$2_y b=$eq$_p4$3_y y=$or$_p4_y scope=_p4 @1:3318-3326
+cell pmux $pmux$_p4 a={req[0],req[0],req[0],req[0]} b={4'1010,d} s={$eq$_p4$4_y,$or$_p4_y,$eq$_p4_y} y=$pmux$_p4_y scope=_p4 @1:3318-3326
+cell shiftx $shiftx$_p5 a=d b=req[2:1] y=$shiftx$_p5_y scope=_p5 @1:3726-3751
+cell sub $sub$_p5 a=2'11 b=req[2:1] y=$sub$_p5_y scope=_p5 @1:3756-3774
+end

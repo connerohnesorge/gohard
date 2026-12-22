@@ -1,0 +1,55 @@
+gohard-rtl 1
+file testdata/synth/shared-ram/top.vhd "87bde6b98a9715ba00966322c85a051ee7f2b1bdfb06bd0f271e6dfa0883dad8"
+type ieee.std_logic_1164.std_ulogic_vector array 4 3 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$2 array 8 7 downto 0 std_ulogic
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:147-150
+net $mux$_p1_y 8 @1:960-999
+net addra 4 type=ieee.std_logic_1164.std_ulogic_vector @1:231-236
+net addrb 4 type=ieee.std_logic_1164.std_ulogic_vector @1:282-287
+net clka 1 type=std_ulogic @1:167-171
+net clkb 1 type=std_ulogic @1:173-177
+net da 8 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:333-335
+net db 8 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:337-339
+net mem$rd 8 @1:659-698
+net mem$rd$2 8 @1:960-999
+net qa 8 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:384-386
+net qb 8 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:388-390
+net wea 1 type=std_ulogic @1:199-202
+net web 1 type=std_ulogic @1:204-207
+port in clka
+port in clkb
+port in wea
+port in web
+port in addra
+port in addrb
+port in da
+port in db
+port out qa
+port out qb
+cell dff $dff$qa clk=clka d=mem$rd y=qa scope=_p0 @1:659-661
+cell dff $dff$qb clk=clkb d=$mux$_p1_y y=qb scope=_p1 @1:960-962
+cell mux $mux$_p1 a=mem$rd$2 b=db s=web y=$mux$_p1_y scope=_p1 @1:960-999
+cell mem mem depth=16 width=8 from=declaration @1:558-561
+  read addr=addra data=mem$rd @1:659-698
+  read addr=addrb data=mem$rd$2 @1:960-999
+  write addr=addra data=da en={wea,wea,wea,wea,wea,wea,wea,wea} clk=clka @1:731-770
+  write addr=addrb data=db en={web,web,web,web,web,web,web,web} clk=clkb @1:900-939
+  word 0 8'00000000
+  word 1 8'00000000
+  word 2 8'00000000
+  word 3 8'00000000
+  word 4 8'00000000
+  word 5 8'00000000
+  word 6 8'00000000
+  word 7 8'00000000
+  word 8 8'00000000
+  word 9 8'00000000
+  word 10 8'00000000
+  word 11 8'00000000
+  word 12 8'00000000
+  word 13 8'00000000
+  word 14 8'00000000
+  word 15 8'00000000
+end

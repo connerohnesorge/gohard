@@ -109,6 +109,11 @@ func show(ds []diag.Diagnostic) string {
 	return b.String()
 }
 
+func (p project) options(top string) synth.Options {
+	return synth.Options{Top: top, Generics: p.generics,
+		Env: elab.InterpOptions{FS: p.fs()}}
+}
+
 // lower returns the valid IR of top.
 func (p project) lower(tb testing.TB, top string,
 ) *rtl.Design {
@@ -117,8 +122,7 @@ func (p project) lower(tb testing.TB, top string,
 	if r == nil {
 		r = analyze(tb, p)
 	}
-	d, ds := synth.Elaborate(r, synth.Options{Top: top,
-		Generics: p.generics, Env: elab.InterpOptions{FS: p.fs()}})
+	d, ds := synth.Elaborate(r, p.options(top))
 	if d == nil {
 		tb.Fatalf("%s: no design\n%s", top, show(ds))
 	}
@@ -174,6 +178,13 @@ func (s *stimulus) controls(t testing.TB, flat *rtl.Design) {
 	clock := func(x rtl.Sig) {
 		if n, _ := root(x, false, 0); n != "" {
 			s.clocks[n] = true
+		}
+	}
+	for _, n := range input {
+		// A synchronous reset is an input like others but for its name.
+		if l := strings.ToLower(n); strings.Contains(l, "rst") {
+			s.resets[n] = map[bool]string{false: "1",
+				true: "0"}[strings.Contains(l, "rstn")]
 		}
 	}
 	for i := range m.Cells {
@@ -396,7 +407,12 @@ func record(t testing.TB, p project, d *rtl.Design, seed uint64,
 	n int,
 ) *trace.Trace {
 	t.Helper()
-	tb := testbench(t, p, d, seed, n)
+	return simulate(t, p, testbench(t, p, d, seed, n))
+}
+
+// simulate runs the testbench synth_tb of the text tb.
+func simulate(t testing.TB, p project, tb string) *trace.Trace {
+	t.Helper()
 	p.files = append(slices.Clone(p.files), sema.Source{
 		Path: "synth_tb.vhd", Text: []byte(tb)})
 	cfg := config.Defaults()
@@ -406,7 +422,7 @@ func record(t testing.TB, p project, d *rtl.Design, seed uint64,
 		Sim: cfg.Simulation, Testbench: "synth_tb",
 		Env: simrun.Env{FS: p.fs()}})
 	if r.Trace == nil || r.Status != sim.Quiet && !p.survey {
-		t.Fatalf("seed %d: %v: %s\n%s", seed, r.Status,
+		t.Fatalf("%v: %s\n%s", r.Status,
 			show(r.Diagnostics), tb)
 	}
 	if c := r.Trace.Changes; r.Status != sim.Quiet && len(c) > 0 {

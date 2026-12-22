@@ -1,0 +1,436 @@
+gohard-rtl 1
+file testdata/synth/operators/top.vhd "0e3e53054a22275379d87d103dc0412aa5ff73cc15a4230eada113c957aa0e08"
+type ieee.numeric_std.unresolved_signed array 7 6 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_signed$2 array 11 10 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_signed$3 array 4 3 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_signed$4 array 9 8 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_signed$5 array 6 5 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_unsigned array 7 6 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_unsigned$2 array 11 10 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_unsigned$3 array 4 3 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_unsigned$4 array 9 8 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector array 7 6 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$2 array 4 3 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$3 array 6 5 downto 0 std_ulogic
+type std.standard.integer int 4 0 9
+type std.standard.integer$2 int 6 -20 20
+type std.standard.integer$3 int 7 -40 40
+type std.standard.integer$4 int 10 -400 400
+type std.standard.integer$5 int 5 0 20
+type std.standard.integer$6 int 10 1 512
+type std.standard.integer$7 int 9 0 400
+type std.standard.integer$8 int 7 -64 63
+type std.standard.integer$9 int 7 0 127
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:142-145
+net $add$_p12_y 7 @1:3186-3202
+net $add$_p40_y 6 @1:4409-4423
+net $add$_p42_y 4 @1:4443-4463
+net $add$_p55$2_y 7 @1:4888-4908
+net $add$_p55_y 7 @1:4888-4908
+net $add$_p6_y 7 @1:2966-2982
+net $and$_p37_y 7 @1:4254-4290
+net $and$_p38_y 7 @1:4293-4337
+net $div$_p15_y 7 @1:3264-3271
+net $div$_p43_y 7 @1:4466-4486
+net $div$_p9_y 7 @1:3044-3051
+net $eq$_p15_y 1 @1:3264-3271
+net $eq$_p20$2_y 1 @1:3439-3542
+net $eq$_p20_y 1 @1:3439-3542
+net $eq$_p21$2_y 1 @1:3545-3648
+net $eq$_p21_y 1 @1:3545-3648
+net $eq$_p22$2_y 1 @1:3651-3749
+net $eq$_p22_y 1 @1:3651-3749
+net $eq$_p49_y 1 @1:4591-4682
+net $eq$_p57_y 1 @1:4930-4948
+net $eq$_p58_y 1 @1:4968-4991
+net $eq$_p9_y 1 @1:3044-3051
+net $le$_p20$2_y 1 @1:3439-3542
+net $le$_p20_y 1 @1:3439-3542
+net $le$_p21$2_y 1 @1:3545-3648
+net $le$_p21_y 1 @1:3545-3648
+net $le$_p22$2_y 1 @1:3651-3749
+net $le$_p22_y 1 @1:3651-3749
+net $le$_p49$2_y 1 @1:4591-4682
+net $le$_p49_y 1 @1:4591-4682
+net $lt$_p20$2_y 1 @1:3439-3542
+net $lt$_p20_y 1 @1:3439-3542
+net $lt$_p21$2_y 1 @1:3545-3648
+net $lt$_p21_y 1 @1:3545-3648
+net $lt$_p22$2_y 1 @1:3651-3749
+net $lt$_p22_y 1 @1:3651-3749
+net $lt$_p23_y 1 @1:3783-3790
+net $lt$_p24_y 1 @1:3845-3852
+net $lt$_p49$2_y 1 @1:4591-4682
+net $lt$_p49_y 1 @1:4591-4682
+net $lt$_p54$2_y 1 @1:4815-4885
+net $lt$_p54$3_y 1 @1:4815-4885
+net $lt$_p54$4_y 1 @1:4815-4885
+net $lt$_p54_y 1 @1:4815-4885
+net $mod$_p10_y 7 @1:3099-3106
+net $mod$_p16_y 7 @1:3319-3326
+net $mod$_p44_y 7 @1:4489-4511
+net $modfloor$_p17_y 7 @1:3374-3381
+net $modfloor$_p45_y 7 @1:4514-4536
+net $mul$_p14_y 11 @1:3224-3240
+net $mul$_p42_y 9 @1:4443-4463
+net $mul$_p48_y 10 @1:4574-4588
+net $mul$_p8_y 11 @1:3004-3020
+net $mux$_p10_y 4 @1:3099-3106
+net $mux$_p15_y 7 @1:3264-3271
+net $mux$_p16_y 4 @1:3319-3326
+net $mux$_p17_y 4 @1:3374-3381
+net $mux$_p19_y 7 @1:3421-3436
+net $mux$_p23$2_y 7 @1:3783-3790
+net $mux$_p23$3_y 7 @1:3783-3790
+net $mux$_p23_y 7 @1:3783-3790
+net $mux$_p24$2_y 7 @1:3845-3852
+net $mux$_p24$3_y 7 @1:3845-3852
+net $mux$_p24_y 7 @1:3845-3852
+net $mux$_p28$2_y 7 @1:4002-4042
+net $mux$_p28$3_y 7 @1:4002-4042
+net $mux$_p28$4_y 7 @1:4002-4042
+net $mux$_p28_y 7 @1:4002-4042
+net $mux$_p29$2_y 7 @1:4045-4086
+net $mux$_p29$3_y 7 @1:4045-4086
+net $mux$_p29$4_y 7 @1:4045-4086
+net $mux$_p29_y 7 @1:4045-4086
+net $mux$_p30_y 7 @1:4089-4106
+net $mux$_p32$2_y 7 @1:4129-4145
+net $mux$_p32$3_y 7 @1:4129-4145
+net $mux$_p32$4_y 7 @1:4129-4145
+net $mux$_p32_y 7 @1:4129-4145
+net $mux$_p46_y 5 @1:4539-4553
+net $mux$_p9_y 7 @1:3044-3051
+net $not$_p20$2_y 1 @1:3439-3542
+net $not$_p21$2_y 1 @1:3545-3648
+net $not$_p22$2_y 1 @1:3651-3749
+net $not$_p37_y 7 @1:4254-4290
+net $not$_p38$2_y 7 @1:4293-4337
+net $not$_p38$3_y 7 @1:4293-4337
+net $not$_p38_y 7 @1:4293-4337
+net $not$_p39$2_y 1 @1:4340-4406
+net $not$_p39$3_y 1 @1:4340-4406
+net $not$_p39_y 1 @1:4340-4406
+net $not$_p49_y 1 @1:2613-2614
+net $or$_p37_y 7 @1:4254-4290
+net $or$_p38_y 7 @1:4293-4337
+net $reduce_and$_p39$2_y 1 @1:4340-4406
+net $reduce_and$_p39_y 1 @1:4340-4406
+net $reduce_or$_p39$2_y 1 @1:4340-4406
+net $reduce_or$_p39_y 1 @1:4340-4406
+net $reduce_xor$_p39$2_y 1 @1:4340-4406
+net $reduce_xor$_p39_y 1 @1:4340-4406
+net $shl$_p25_y 7 @1:3877-3915
+net $shl$_p30_y 7 @1:4089-4106
+net $shl$_p47_y 10 @1:4556-4571
+net $shr$_p26_y 7 @1:3918-3957
+net $shr$_p30_y 7 @1:4089-4106
+net $sshr$_p27_y 7 @1:3960-3999
+net $sshr$_p31_y 7 @1:4109-4126
+net $sub$_p13_y 7 @1:3205-3221
+net $sub$_p18_y 7 @1:3406-3418
+net $sub$_p30_y 6 @1:4089-4106
+net $sub$_p41_y 6 @1:4426-4440
+net $sub$_p56_y 7 @1:4911-4927
+net $sub$_p7_y 7 @1:2985-3001
+net $xor$_p37_y 7 @1:4254-4290
+net $xor$_p38_y 7 @1:4293-4337
+net a 7 type=ieee.std_logic_1164.std_ulogic_vector @1:162-163
+net b 7 type=ieee.std_logic_1164.std_ulogic_vector @1:165-166
+net c 4 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:210-211
+net conv 7 type=ieee.std_logic_1164.std_ulogic_vector @1:2157-2161
+net convi 7 type=std.standard.integer$8 @1:2242-2247
+net convn 7 type=std.standard.integer$9 @1:2284-2289
+net convs 6 type=ieee.numeric_std.unresolved_signed$5 @1:2205-2210
+net i 6 type=std.standard.integer$2 @1:297-298
+net iabs 5 type=std.standard.integer$5 @1:1987-1991
+net iadd 7 type=std.standard.integer$3 @1:1733-1737
+net icmp 6 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:2109-2113
+net idiv 6 type=std.standard.integer$2 @1:1861-1865
+net imod 6 type=std.standard.integer$2 @1:1945-1949
+net imul 10 type=std.standard.integer$4 @1:1817-1821
+net ipow 10 type=std.standard.integer$6 @1:2027-2031
+net irem 6 type=std.standard.integer$2 @1:1903-1907
+net isq 9 type=std.standard.integer$7 @1:2068-2071
+net isub 7 type=std.standard.integer$3 @1:1775-1779
+net logic 7 type=ieee.std_logic_1164.std_ulogic_vector @1:1589-1594
+net logic2 7 type=ieee.std_logic_1164.std_ulogic_vector @1:1637-1643
+net matcheq 1 type=std_ulogic @1:2449-2456
+net minmax 7 type=ieee.numeric_std.unresolved_unsigned @1:1044-1050
+net mixed 6 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:996-1001
+net n 4 type=std.standard.integer @1:258-259
+net oshl 7 type=ieee.numeric_std.unresolved_unsigned @1:1313-1317
+net oslv 7 type=ieee.std_logic_1164.std_ulogic_vector @1:1389-1393
+net osra 7 type=ieee.numeric_std.unresolved_signed @1:1352-1356
+net red 6 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:1685-1688
+net rotl 7 type=ieee.numeric_std.unresolved_unsigned @1:1235-1239
+net rotr 7 type=ieee.numeric_std.unresolved_unsigned @1:1274-1278
+net s 1 type=std_ulogic @1:339-340
+net sa 7 type=ieee.numeric_std.unresolved_signed @1:2731-2733
+net sabs 7 type=ieee.numeric_std.unresolved_signed @1:863-867
+net sadd 7 type=ieee.numeric_std.unresolved_signed @1:603-607
+net saddi 7 type=ieee.numeric_std.unresolved_signed @1:2412-2417
+net sar 7 type=ieee.numeric_std.unresolved_signed @1:1198-1201
+net sb 7 type=ieee.numeric_std.unresolved_signed @1:2735-2737
+net sc 4 type=ieee.numeric_std.unresolved_signed$3 @1:2809-2811
+net scmp 6 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:948-952
+net sdiv 7 type=ieee.numeric_std.unresolved_signed @1:715-719
+net shl 7 type=ieee.numeric_std.unresolved_unsigned @1:1120-1123
+net shr 7 type=ieee.numeric_std.unresolved_unsigned @1:1159-1162
+net sminm 7 type=ieee.numeric_std.unresolved_signed @1:1083-1088
+net smod 4 type=ieee.numeric_std.unresolved_signed$3 @1:789-793
+net smul 11 type=ieee.numeric_std.unresolved_signed$2 @1:677-681
+net sneg 7 type=ieee.numeric_std.unresolved_signed @1:826-830
+net srem 4 type=ieee.numeric_std.unresolved_signed$3 @1:752-756
+net sresz 9 type=ieee.numeric_std.unresolved_signed$4 @1:1515-1520
+net sreszd 4 type=ieee.numeric_std.unresolved_signed$3 @1:1552-1558
+net ssub 7 type=ieee.numeric_std.unresolved_signed @1:640-644
+net stdm 1 type=std_ulogic @1:2479-2483
+net ua 7 type=ieee.numeric_std.unresolved_unsigned @1:2691-2693
+net uadd 7 type=ieee.numeric_std.unresolved_unsigned @1:368-372
+net uaddi 7 type=ieee.numeric_std.unresolved_unsigned @1:2373-2378
+net ub 7 type=ieee.numeric_std.unresolved_unsigned @1:2695-2697
+net uc 4 type=ieee.numeric_std.unresolved_unsigned$3 @1:2769-2771
+net ucmp 6 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:900-904
+net ucmpi 4 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:2325-2330
+net udiv 7 type=ieee.numeric_std.unresolved_unsigned @1:486-490
+net umod 4 type=ieee.numeric_std.unresolved_unsigned$3 @1:564-568
+net umul 11 type=ieee.numeric_std.unresolved_unsigned$2 @1:446-450
+net urem 4 type=ieee.numeric_std.unresolved_unsigned$3 @1:525-529
+net uresz 4 type=ieee.numeric_std.unresolved_unsigned$3 @1:1476-1481
+net ureszu 9 type=ieee.numeric_std.unresolved_unsigned$4 @1:1437-1443
+net usub 7 type=ieee.numeric_std.unresolved_unsigned @1:407-411
+port in a
+port in b
+port in c
+port in n
+port in i
+port in s
+port out uadd
+port out usub
+port out umul
+port out udiv
+port out urem
+port out umod
+port out sadd
+port out ssub
+port out smul
+port out sdiv
+port out srem
+port out smod
+port out sneg
+port out sabs
+port out ucmp
+port out scmp
+port out mixed
+port out minmax
+port out sminm
+port out shl
+port out shr
+port out sar
+port out rotl
+port out rotr
+port out oshl
+port out osra
+port out oslv
+port out ureszu
+port out uresz
+port out sresz
+port out sreszd
+port out logic
+port out logic2
+port out red
+port out iadd
+port out isub
+port out imul
+port out idiv
+port out irem
+port out imod
+port out iabs
+port out ipow
+port out isq
+port out icmp
+port out conv
+port out convs
+port out convi
+port out convn
+port out ucmpi
+port out uaddi
+port out saddi
+port out matcheq
+port out stdm
+assign conv {3'000,n}
+assign convi sa
+assign convn ua
+assign convs i
+assign iabs $mux$_p46_y
+assign iadd {$add$_p40_y[5],$add$_p40_y}
+assign icmp {$eq$_p49_y,$not$_p49_y,$lt$_p49_y,$le$_p49_y,$lt$_p49$2_y,$le$_p49$2_y}
+assign idiv $div$_p43_y[5:0]
+assign imod {2'00,$modfloor$_p45_y[3:0]}
+assign imul {$mul$_p42_y[8],$mul$_p42_y}
+assign ipow $shl$_p47_y
+assign irem {$mod$_p44_y[4],$mod$_p44_y[4:0]}
+assign isq $mul$_p48_y[8:0]
+assign isub {$sub$_p41_y[5],$sub$_p41_y}
+assign logic $or$_p37_y
+assign logic2 $not$_p38$3_y
+assign matcheq $eq$_p57_y
+assign minmax $mux$_p23$3_y
+assign mixed {$eq$_p22_y,$not$_p22$2_y,$lt$_p22_y,$le$_p22_y,$lt$_p22$2_y,$le$_p22$2_y}
+assign oshl $mux$_p30_y
+assign oslv $mux$_p32$4_y
+assign osra $sshr$_p31_y
+assign red {$reduce_and$_p39_y,$reduce_or$_p39_y,$reduce_xor$_p39_y,$not$_p39_y,$not$_p39$2_y,$not$_p39$3_y}
+assign rotl $mux$_p28$4_y
+assign rotr $mux$_p29$4_y
+assign sa a
+assign sabs $mux$_p19_y
+assign sadd $add$_p12_y
+assign saddi $sub$_p56_y
+assign sar $sshr$_p27_y
+assign sb b
+assign sc c
+assign scmp {$eq$_p21_y,$not$_p21$2_y,$lt$_p21_y,$le$_p21_y,$lt$_p21$2_y,$le$_p21$2_y}
+assign sdiv $mux$_p15_y
+assign shl $shl$_p25_y
+assign shr $shr$_p26_y
+assign sminm $mux$_p24$3_y
+assign smod $mux$_p17_y
+assign smul $mul$_p14_y
+assign sneg $sub$_p18_y
+assign srem $mux$_p16_y
+assign sresz {sa[6],sa[6],sa}
+assign sreszd {sa[6],sa[2:0]}
+assign ssub $sub$_p13_y
+assign stdm $eq$_p58_y
+assign ua a
+assign uadd $add$_p6_y
+assign uaddi $add$_p55$2_y
+assign ub b
+assign uc c
+assign ucmp {$eq$_p20_y,$not$_p20$2_y,$lt$_p20_y,$le$_p20_y,$lt$_p20$2_y,$le$_p20$2_y}
+assign ucmpi {$lt$_p54_y,$lt$_p54$2_y,$lt$_p54$3_y,$lt$_p54$4_y}
+assign udiv $mux$_p9_y
+assign umod $mux$_p10_y
+assign umul $mul$_p8_y
+assign urem $mux$_p10_y
+assign uresz ua[3:0]
+assign ureszu {2'00,ua}
+assign usub $sub$_p7_y
+cell add $add$_p12 a=sa b={sc[3],sc[3],sc[3],sc} y=$add$_p12_y scope=_p12 @1:3186-3202
+cell add $add$_p40 a=i b={2'00,n} y=$add$_p40_y scope=_p40 @1:4409-4423
+cell add $add$_p42 a=n b=4'0001 y=$add$_p42_y scope=_p42 @1:4443-4463
+cell add $add$_p55 a=ua b={3'000,n} y=$add$_p55_y scope=_p55 @1:4888-4908
+cell add $add$_p55$2 a=$add$_p55_y b=7'0000001 y=$add$_p55$2_y scope=_p55 @1:4888-4908
+cell add $add$_p6 a=ua b=ub y=$add$_p6_y scope=_p6 @1:2966-2982
+cell and $and$_p37 a=a b=b y=$and$_p37_y scope=_p37 @1:4254-4290
+cell and $and$_p38 a={s,s,s,s,s,s,s} b=a y=$and$_p38_y scope=_p38 @1:4293-4337
+cell div $div$_p15 signed a=sa b={sc[3],sc[3],sc[3],sc} y=$div$_p15_y scope=_p15 @1:3264-3271
+cell div $div$_p43 signed a={i[5],i} b={3'000,$add$_p42_y} y=$div$_p43_y scope=_p43 @1:4466-4486
+cell div $div$_p9 a=ua b={3'000,uc} y=$div$_p9_y scope=_p9 @1:3044-3051
+cell eq $eq$_p15 a=sc b=4'0000 y=$eq$_p15_y scope=_p15 @1:3264-3271
+cell eq $eq$_p20 a=ua b=ub y=$eq$_p20_y scope=_p20 @1:3439-3542
+cell eq $eq$_p20$2 a=ua b={3'000,uc} y=$eq$_p20$2_y scope=_p20 @1:3439-3542
+cell eq $eq$_p21 a=sa b=sb y=$eq$_p21_y scope=_p21 @1:3545-3648
+cell eq $eq$_p21$2 a=sa b={sc[3],sc[3],sc[3],sc} y=$eq$_p21$2_y scope=_p21 @1:3545-3648
+cell eq $eq$_p22 a=ua b={3'000,n} y=$eq$_p22_y scope=_p22 @1:3651-3749
+cell eq $eq$_p22$2 a=sa b={i[5],i} y=$eq$_p22$2_y scope=_p22 @1:3651-3749
+cell eq $eq$_p49 a=i b={2'00,n} y=$eq$_p49_y scope=_p49 @1:4591-4682
+cell eq $eq$_p57 a={a[0],a[1],a[2],a[3],a[4],a[5],a[6]} b={b[0],b[1],b[2],b[3],b[4],b[5],b[6]} y=$eq$_p57_y scope=_p57 @1:4930-4948
+cell eq $eq$_p58 a={a[6],a[3],a[0]} b=3'101 y=$eq$_p58_y scope=_p58 @1:4968-4991
+cell eq $eq$_p9 a=uc b=4'0000 y=$eq$_p9_y scope=_p9 @1:3044-3051
+cell le $le$_p20 a=ua b=ub y=$le$_p20_y scope=_p20 @1:3439-3542
+cell le $le$_p20$2 a={3'000,uc} b=ua y=$le$_p20$2_y scope=_p20 @1:3439-3542
+cell le $le$_p21 signed a=sa b=sb y=$le$_p21_y scope=_p21 @1:3545-3648
+cell le $le$_p21$2 signed a={sc[3],sc[3],sc[3],sc} b=sa y=$le$_p21$2_y scope=_p21 @1:3545-3648
+cell le $le$_p22 signed a={i[5],i} b=sb y=$le$_p22_y scope=_p22 @1:3651-3749
+cell le $le$_p22$2 a=ub b={3'000,n} y=$le$_p22$2_y scope=_p22 @1:3651-3749
+cell le $le$_p49 signed a=i b={2'00,n} y=$le$_p49_y scope=_p49 @1:4591-4682
+cell le $le$_p49$2 signed a={2'00,n} b=i y=$le$_p49$2_y scope=_p49 @1:4591-4682
+cell lt $lt$_p20 a=ua b={3'000,uc} y=$lt$_p20_y scope=_p20 @1:3439-3542
+cell lt $lt$_p20$2 a=ub b=ua y=$lt$_p20$2_y scope=_p20 @1:3439-3542
+cell lt $lt$_p21 signed a=sa b={sc[3],sc[3],sc[3],sc} y=$lt$_p21_y scope=_p21 @1:3545-3648
+cell lt $lt$_p21$2 signed a=sb b=sa y=$lt$_p21$2_y scope=_p21 @1:3545-3648
+cell lt $lt$_p22 a=ua b={3'000,n} y=$lt$_p22_y scope=_p22 @1:3651-3749
+cell lt $lt$_p22$2 signed a={i[5],i} b=sa y=$lt$_p22$2_y scope=_p22 @1:3651-3749
+cell lt $lt$_p23 a=ua b=ub y=$lt$_p23_y scope=_p23 @1:3783-3790
+cell lt $lt$_p24 signed a=sa b=sb y=$lt$_p24_y scope=_p24 @1:3845-3852
+cell lt $lt$_p49 signed a=i b={2'00,n} y=$lt$_p49_y scope=_p49 @1:4591-4682
+cell lt $lt$_p49$2 signed a={2'00,n} b=i y=$lt$_p49$2_y scope=_p49 @1:4591-4682
+cell lt $lt$_p54 a=7'1100100 b=ua y=$lt$_p54_y scope=_p54 @1:4815-4885
+cell lt $lt$_p54$2 a={1'0,uc} b=5'10100 y=$lt$_p54$2_y scope=_p54 @1:4815-4885
+cell lt $lt$_p54$3 signed a=sa b=7'1111101 y=$lt$_p54$3_y scope=_p54 @1:4815-4885
+cell lt $lt$_p54$4 signed a=8'10011100 b={sc[3],sc[3],sc[3],sc[3],sc} y=$lt$_p54$4_y scope=_p54 @1:4815-4885
+cell mod $mod$_p10 a=ua b={3'000,uc} y=$mod$_p10_y scope=_p10 @1:3099-3106
+cell mod $mod$_p16 signed a=sa b={sc[3],sc[3],sc[3],sc} y=$mod$_p16_y scope=_p16 @1:3319-3326
+cell mod $mod$_p44 signed a={i[5],i} b={3'000,$add$_p42_y} y=$mod$_p44_y scope=_p44 @1:4489-4511
+cell modfloor $modfloor$_p17 signed a=sa b={sc[3],sc[3],sc[3],sc} y=$modfloor$_p17_y scope=_p17 @1:3374-3381
+cell modfloor $modfloor$_p45 signed a={i[5],i} b={3'000,$add$_p42_y} y=$modfloor$_p45_y scope=_p45 @1:4514-4536
+cell mul $mul$_p14 signed a=sa b=sc y=$mul$_p14_y scope=_p14 @1:3224-3240
+cell mul $mul$_p42 signed a=i b={1'0,$add$_p42_y} y=$mul$_p42_y scope=_p42 @1:4443-4463
+cell mul $mul$_p48 signed a=i b=i y=$mul$_p48_y scope=_p48 @1:4574-4588
+cell mul $mul$_p8 a=ua b=uc y=$mul$_p8_y scope=_p8 @1:3004-3020
+cell mux $mux$_p10 a=$mod$_p10_y[3:0] b=4'0000 s=$eq$_p9_y y=$mux$_p10_y scope=_p10 @1:3099-3106
+cell mux $mux$_p15 a=$div$_p15_y b=7'0000000 s=$eq$_p15_y y=$mux$_p15_y scope=_p15 @1:3264-3271
+cell mux $mux$_p16 a={$mod$_p16_y[6],$mod$_p16_y[2:0]} b=4'0000 s=$eq$_p15_y y=$mux$_p16_y scope=_p16 @1:3319-3326
+cell mux $mux$_p17 a={$modfloor$_p17_y[6],$modfloor$_p17_y[2:0]} b=4'0000 s=$eq$_p15_y y=$mux$_p17_y scope=_p17 @1:3374-3381
+cell mux $mux$_p19 a=sa b=$sub$_p18_y s=sa[6] y=$mux$_p19_y scope=_p19 @1:3421-3436
+cell mux $mux$_p23 a=ua b=ub s=$lt$_p23_y y=$mux$_p23_y scope=_p23 @1:3783-3790
+cell mux $mux$_p23$2 a=ub b=ua s=$lt$_p23_y y=$mux$_p23$2_y scope=_p23 @1:3783-3790
+cell mux $mux$_p23$3 a=$mux$_p23$2_y b=$mux$_p23_y s=s y=$mux$_p23$3_y scope=_p23 @1:3783-3790
+cell mux $mux$_p24 a=sa b=sb s=$lt$_p24_y y=$mux$_p24_y scope=_p24 @1:3845-3852
+cell mux $mux$_p24$2 a=sb b=sa s=$lt$_p24_y y=$mux$_p24$2_y scope=_p24 @1:3845-3852
+cell mux $mux$_p24$3 a=$mux$_p24$2_y b=$mux$_p24_y s=s y=$mux$_p24$3_y scope=_p24 @1:3845-3852
+cell mux $mux$_p28 a=ua b={ua[5:0],ua[6]} s=uc[0] y=$mux$_p28_y scope=_p28 @1:4002-4042
+cell mux $mux$_p28$2 a=$mux$_p28_y b={$mux$_p28_y[4:0],$mux$_p28_y[6:5]} s=uc[1] y=$mux$_p28$2_y scope=_p28 @1:4002-4042
+cell mux $mux$_p28$3 a=$mux$_p28$2_y b={$mux$_p28$2_y[2:0],$mux$_p28$2_y[6:3]} s=uc[2] y=$mux$_p28$3_y scope=_p28 @1:4002-4042
+cell mux $mux$_p28$4 a=$mux$_p28$3_y b={$mux$_p28$3_y[5:0],$mux$_p28$3_y[6]} s=uc[3] y=$mux$_p28$4_y scope=_p28 @1:4002-4042
+cell mux $mux$_p29 a=ua b={ua[0],ua[6:1]} s=uc[0] y=$mux$_p29_y scope=_p29 @1:4045-4086
+cell mux $mux$_p29$2 a=$mux$_p29_y b={$mux$_p29_y[1:0],$mux$_p29_y[6:2]} s=uc[1] y=$mux$_p29$2_y scope=_p29 @1:4045-4086
+cell mux $mux$_p29$3 a=$mux$_p29$2_y b={$mux$_p29$2_y[3:0],$mux$_p29$2_y[6:4]} s=uc[2] y=$mux$_p29$3_y scope=_p29 @1:4045-4086
+cell mux $mux$_p29$4 a=$mux$_p29$3_y b={$mux$_p29$3_y[0],$mux$_p29$3_y[6:1]} s=uc[3] y=$mux$_p29$4_y scope=_p29 @1:4045-4086
+cell mux $mux$_p30 a=$shl$_p30_y b=$shr$_p30_y s=i[5] y=$mux$_p30_y scope=_p30 @1:4089-4106
+cell mux $mux$_p32 a=a b={a[0],a[6:1]} s=n[0] y=$mux$_p32_y scope=_p32 @1:4129-4145
+cell mux $mux$_p32$2 a=$mux$_p32_y b={$mux$_p32_y[1:0],$mux$_p32_y[6:2]} s=n[1] y=$mux$_p32$2_y scope=_p32 @1:4129-4145
+cell mux $mux$_p32$3 a=$mux$_p32$2_y b={$mux$_p32$2_y[3:0],$mux$_p32$2_y[6:4]} s=n[2] y=$mux$_p32$3_y scope=_p32 @1:4129-4145
+cell mux $mux$_p32$4 a=$mux$_p32$3_y b={$mux$_p32$3_y[0],$mux$_p32$3_y[6:1]} s=n[3] y=$mux$_p32$4_y scope=_p32 @1:4129-4145
+cell mux $mux$_p46 a=i[4:0] b=$sub$_p30_y[4:0] s=i[5] y=$mux$_p46_y scope=_p46 @1:4539-4553
+cell mux $mux$_p9 a=$div$_p9_y b=7'0000000 s=$eq$_p9_y y=$mux$_p9_y scope=_p9 @1:3044-3051
+cell not $not$_p20$2 a=$eq$_p20$2_y y=$not$_p20$2_y scope=_p20 @1:3439-3542
+cell not $not$_p21$2 a=$eq$_p21$2_y y=$not$_p21$2_y scope=_p21 @1:3545-3648
+cell not $not$_p22$2 a=$eq$_p22$2_y y=$not$_p22$2_y scope=_p22 @1:3651-3749
+cell not $not$_p37 a=b y=$not$_p37_y scope=_p37 @1:4254-4290
+cell not $not$_p38 a=$and$_p37_y y=$not$_p38_y scope=_p38 @1:4293-4337
+cell not $not$_p38$2 a=$or$_p38_y y=$not$_p38$2_y scope=_p38 @1:4293-4337
+cell not $not$_p38$3 a=$xor$_p38_y y=$not$_p38$3_y scope=_p38 @1:4293-4337
+cell not $not$_p39 a=$reduce_and$_p39$2_y y=$not$_p39_y scope=_p39 @1:4340-4406
+cell not $not$_p39$2 a=$reduce_or$_p39$2_y y=$not$_p39$2_y scope=_p39 @1:4340-4406
+cell not $not$_p39$3 a=$reduce_xor$_p39$2_y y=$not$_p39$3_y scope=_p39 @1:4340-4406
+cell not $not$_p49 a=$eq$_p49_y y=$not$_p49_y scope=_p49 @1:2613-2614
+cell or $or$_p37 a=$and$_p37_y b=$xor$_p37_y y=$or$_p37_y scope=_p37 @1:4254-4290
+cell or $or$_p38 a=$and$_p38_y b=b y=$or$_p38_y scope=_p38 @1:4293-4337
+cell reduce_and $reduce_and$_p39 a=a y=$reduce_and$_p39_y scope=_p39 @1:4340-4406
+cell reduce_and $reduce_and$_p39$2 a=b y=$reduce_and$_p39$2_y scope=_p39 @1:4340-4406
+cell reduce_or $reduce_or$_p39 a=a y=$reduce_or$_p39_y scope=_p39 @1:4340-4406
+cell reduce_or $reduce_or$_p39$2 a=b y=$reduce_or$_p39$2_y scope=_p39 @1:4340-4406
+cell reduce_xor $reduce_xor$_p39 a=a y=$reduce_xor$_p39_y scope=_p39 @1:4340-4406
+cell reduce_xor $reduce_xor$_p39$2 a=b y=$reduce_xor$_p39$2_y scope=_p39 @1:4340-4406
+cell shl $shl$_p25 a=ua b=uc y=$shl$_p25_y scope=_p25 @1:3877-3915
+cell shl $shl$_p30 a=ua b=i[4:0] y=$shl$_p30_y scope=_p30 @1:4089-4106
+cell shl $shl$_p47 a=10'0000000001 b=n y=$shl$_p47_y scope=_p47 @1:4556-4571
+cell shr $shr$_p26 a=ua b=uc y=$shr$_p26_y scope=_p26 @1:3918-3957
+cell shr $shr$_p30 a=ua b=$sub$_p30_y[4:0] y=$shr$_p30_y scope=_p30 @1:4089-4106
+cell sshr $sshr$_p27 a=sa b=uc y=$sshr$_p27_y scope=_p27 @1:3960-3999
+cell sshr $sshr$_p31 a=sa b=n y=$sshr$_p31_y scope=_p31 @1:4109-4126
+cell sub $sub$_p13 a=sa b=sb y=$sub$_p13_y scope=_p13 @1:3205-3221
+cell sub $sub$_p18 a=7'0000000 b=sa y=$sub$_p18_y scope=_p18 @1:3406-3418
+cell sub $sub$_p30 a=6'000000 b=i y=$sub$_p30_y scope=_p30 @1:4089-4106
+cell sub $sub$_p41 a={2'00,n} b=i y=$sub$_p41_y scope=_p41 @1:4426-4440
+cell sub $sub$_p56 a=sa b={i[5],i} y=$sub$_p56_y scope=_p56 @1:4911-4927
+cell sub $sub$_p7 a=ua b={3'000,uc} y=$sub$_p7_y scope=_p7 @1:2985-3001
+cell xor $xor$_p37 a=a b=$not$_p37_y y=$xor$_p37_y scope=_p37 @1:4254-4290
+cell xor $xor$_p38 a=$not$_p38_y b=$not$_p38$2_y y=$xor$_p38_y scope=_p38 @1:4293-4337
+end

@@ -8,7 +8,7 @@ func TestStrip(t *testing.T) {
 		{"a -- pragma translate_off\nb\n-- pragma translate_on\nc",
 			"a -- pragma translate_off\n \n-- pragma translate_on\nc"},
 		{"-- RTL_SYNTHESIS OFF\nb; \"--\n-- rtl_synthesis on\nc",
-			"-- RTL_SYNTHESIS OFF\n       \n-- rtl_synthesis on\nc"},
+			"-- RTL_SYNTHESIS OFF\n      \n-- rtl_synthesis on\nc"},
 		{"--synopsys synthesis off\r\nb", "--synopsys synthesis off\r\n "},
 		{"-- synthesis translate_off\nb\n-- synthesis translate_off\nc\n" +
 			"-- synthesis translate_on d\ne",
