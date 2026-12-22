@@ -58,7 +58,8 @@ func loadConformance(t *testing.T) []conformanceCase {
 			}
 			if e.IsDir() || !slices.Contains(names, base) {
 				t.Errorf("%s/%s: not a case file (want <case>.vhd, "+
-					"<case>.want, <case>.nvc.txt or <case>.ghdl.txt)", f.Name(), e.Name())
+					"<case>.want, <case>.nvc.txt or <case>.ghdl.txt)",
+					f.Name(), e.Name())
 			}
 		}
 		for _, n := range names {
