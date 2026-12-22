@@ -29,6 +29,7 @@ TARGETS=(
 	"FuzzImport ./internal/importer local"
 	"FuzzIndex ./internal/span local"
 	"FuzzLSPReplay ./internal/server root"
+	"FuzzMap ./internal/techmap local"
 	"FuzzModelCheck ./internal/formal/mc local"
 	"FuzzParse ./internal/parser root"
 	"FuzzProof ./internal/formal/proof local"

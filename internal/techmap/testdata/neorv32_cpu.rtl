@@ -1,0 +1,2078 @@
+gohard-rtl 1
+file rtl/neorv32_cpu.vhd "435430436ec0f229d0cc7248e3851a6418cb267fc4b8aecd66396b5ddd5f2ea2"
+file rtl/neorv32_cpu_alu.vhd e1cbe0044f470c78dd3c83003d62c3487d8ddcaa72fe05b2f41b50712cfe8cb4
+file rtl/neorv32_cpu_alu_shifter.vhd "94213127a23b31e301b35e93f9a43d4b70adb6c553e31dadcfddfd6fabbcf050"
+file rtl/neorv32_cpu_control.vhd e5507cb410c1c5799aec92ef50155919313c6fe75de591a24ddcd3dda851fbf5
+file rtl/neorv32_cpu_frontend.vhd "5a6e1681ad160980b820ab05498e59ce85a902c9e8c298fd0b295fbdfcdfb43d"
+file rtl/neorv32_cpu_lsu.vhd "5db91374038ab7c677ee24991f086203dfa7d5ae99583a10665faf9af5b84666"
+file rtl/neorv32_cpu_regfile.vhd "3ab615409ca5f0ed99c60daabda6dec0fac6ef06cb5140da183199c82ab07247"
+file rtl/neorv32_package.vhd "407f61959956624ec18ba2d8454b482ff8d689b38ea82406b5c394a4c9977e9c"
+file rtl/neorv32_prim.vhd "2aa574538aaecbd9b502818fb73d2e78abfe16d040c7396662755725731ab1a5"
+type "anonymous array type" array 34 1 downto 0 ieee.std_logic_1164.std_ulogic_vector
+type "anonymous array type$2" array 192 5 downto 0 ieee.std_logic_1164.std_ulogic_vector$3
+type "anonymous array type$3" array 224 6 downto 0 ieee.std_logic_1164.std_ulogic_vector$3
+type ieee.std_logic_1164.std_ulogic_vector array 17 16 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$10 array 4 3 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$11 array 20 19 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$12 array 6 5 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$13 array 10 9 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$14 array 31 31 downto 1 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$15 array 64 63 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$2 array 2 1 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$3 array 32 31 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$4 array 5 4 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$5 array 3 2 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$6 array 12 11 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$7 array 9 8 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$8 array 7 6 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$9 array 16 15 downto 0 std_ulogic
+type neorv32.neorv32_cpu_control_rtl.csr_t record 262 prv_level=std_ulogic mstatus_mie=std_ulogic mstatus_mpie=std_ulogic mstatus_mpp=std_ulogic mstatus_mprv=std_ulogic mstatus_tw=std_ulogic mie_msi=std_ulogic mie_mei=std_ulogic mie_mti=std_ulogic mie_firq=ieee.std_logic_1164.std_ulogic_vector$9 mepc=ieee.std_logic_1164.std_ulogic_vector$3 mcause=ieee.std_logic_1164.std_ulogic_vector$12 mtvec=ieee.std_logic_1164.std_ulogic_vector$3 mtval=ieee.std_logic_1164.std_ulogic_vector$3 mscratch=ieee.std_logic_1164.std_ulogic_vector$3 mcounteren=ieee.std_logic_1164.std_ulogic_vector$3 dcsr_ebreakm=std_ulogic dcsr_ebreaku=std_ulogic dcsr_step=std_ulogic dcsr_prv=std_ulogic dcsr_cause=ieee.std_logic_1164.std_ulogic_vector$5 dpc=ieee.std_logic_1164.std_ulogic_vector$3 dscratch0=ieee.std_logic_1164.std_ulogic_vector$3
+type neorv32.neorv32_cpu_control_rtl.debug_ctrl_t record 5 run=std_ulogic trig_halt=std_ulogic trig_hw=std_ulogic trig_break=std_ulogic trig_step=std_ulogic
+type neorv32.neorv32_cpu_control_rtl.exec_state_t enum 4 s_restart=4'0000 s_dispatch=4'0001 s_trap_enter=4'0010 s_trap_exit=4'0011 s_execute=4'0100 s_alu_wait=4'0101 s_branch=4'0110 s_mem_req=4'0111 s_mem_rsp=4'1000 s_system=4'1001 s_sleep=4'1010
+type neorv32.neorv32_cpu_control_rtl.exec_t record 117 state=neorv32.neorv32_cpu_control_rtl.exec_state_t ir=ieee.std_logic_1164.std_ulogic_vector$3 irc=ieee.std_logic_1164.std_ulogic_vector$9 ci=std_ulogic pc=ieee.std_logic_1164.std_ulogic_vector$3 pc2=ieee.std_logic_1164.std_ulogic_vector$3
+type neorv32.neorv32_cpu_frontend_rtl.fetch_t record 35 state=neorv32.neorv32_cpu_frontend_rtl.state_t reset=std_ulogic addr=ieee.std_logic_1164.std_ulogic_vector$3
+type neorv32.neorv32_cpu_frontend_rtl.state_t enum 2 s_restart=2'00 s_request=2'01 s_pending=2'10
+type neorv32.neorv32_package.bus_req_t record 82 meta=ieee.std_logic_1164.std_ulogic_vector$4 addr=ieee.std_logic_1164.std_ulogic_vector$3 data=ieee.std_logic_1164.std_ulogic_vector$3 ben=ieee.std_logic_1164.std_ulogic_vector$10 stb=std_ulogic rw=std_ulogic amo=std_ulogic amoop=ieee.std_logic_1164.std_ulogic_vector$10 burst=std_ulogic lock=std_ulogic
+type neorv32.neorv32_package.bus_rsp_t record 34 ack=std_ulogic err=std_ulogic data=ieee.std_logic_1164.std_ulogic_vector$3
+type neorv32.neorv32_package.ctrl_bus_t record 263 if_reset=std_ulogic if_ready=std_ulogic if_fence=std_ulogic pc_cur=ieee.std_logic_1164.std_ulogic_vector$3 pc_nxt=ieee.std_logic_1164.std_ulogic_vector$3 pc_ret=ieee.std_logic_1164.std_ulogic_vector$3 rf_wb_en=std_ulogic rf_rs1=ieee.std_logic_1164.std_ulogic_vector$4 rf_rs2=ieee.std_logic_1164.std_ulogic_vector$4 rf_rd=ieee.std_logic_1164.std_ulogic_vector$4 rf_zero=std_ulogic alu_op=ieee.std_logic_1164.std_ulogic_vector$5 alu_sub=std_ulogic alu_opa_mux=std_ulogic alu_opb_mux=std_ulogic alu_unsigned=std_ulogic alu_imm=ieee.std_logic_1164.std_ulogic_vector$3 alu_cp_alu=std_ulogic alu_cp_cfu=std_ulogic alu_cp_fpu=std_ulogic lsu_req=std_ulogic lsu_rd=std_ulogic lsu_wr=std_ulogic lsu_mo_en=std_ulogic lsu_mi_en=std_ulogic lsu_priv=std_ulogic lsu_fence=std_ulogic csr_we=std_ulogic csr_re=std_ulogic csr_addr=ieee.std_logic_1164.std_ulogic_vector$6 csr_wdata=ieee.std_logic_1164.std_ulogic_vector$3 cnt_event=ieee.std_logic_1164.std_ulogic_vector$7 ir_funct3=ieee.std_logic_1164.std_ulogic_vector$5 ir_funct12=ieee.std_logic_1164.std_ulogic_vector$6 ir_opcode=ieee.std_logic_1164.std_ulogic_vector$8 ir_rvc=ieee.std_logic_1164.std_ulogic_vector$9 cpu_exec=std_ulogic cpu_priv=std_ulogic cpu_trap=std_ulogic cpu_sync_exc=std_ulogic cpu_debug=std_ulogic
+type neorv32.neorv32_package.if_bus_t record 51 valid=std_ulogic i32=ieee.std_logic_1164.std_ulogic_vector$3 i16=ieee.std_logic_1164.std_ulogic_vector$9 compr=std_ulogic fault=std_ulogic
+type neorv32.neorv32_package.trace_port_t record 494 valid=std_ulogic order=ieee.std_logic_1164.std_ulogic_vector$15 insn=ieee.std_logic_1164.std_ulogic_vector$3 trap=std_ulogic halt=std_ulogic intr=std_ulogic mode=ieee.std_logic_1164.std_ulogic_vector$2 ixl=ieee.std_logic_1164.std_ulogic_vector$2 debug=std_ulogic compr=std_ulogic delta=std_ulogic cmd32=ieee.std_logic_1164.std_ulogic_vector$3 rs1_addr=ieee.std_logic_1164.std_ulogic_vector$4 rs2_addr=ieee.std_logic_1164.std_ulogic_vector$4 rs1_rdata=ieee.std_logic_1164.std_ulogic_vector$3 rs2_rdata=ieee.std_logic_1164.std_ulogic_vector$3 rd_addr=ieee.std_logic_1164.std_ulogic_vector$4 rd_rdata=ieee.std_logic_1164.std_ulogic_vector$3 pc_rdata=ieee.std_logic_1164.std_ulogic_vector$3 pc_wdata=ieee.std_logic_1164.std_ulogic_vector$3 csr_addr=ieee.std_logic_1164.std_ulogic_vector$6 csr_rdata=ieee.std_logic_1164.std_ulogic_vector$3 csr_wdata=ieee.std_logic_1164.std_ulogic_vector$3 mem_addr=ieee.std_logic_1164.std_ulogic_vector$3 mem_rmask=ieee.std_logic_1164.std_ulogic_vector$10 mem_wmask=ieee.std_logic_1164.std_ulogic_vector$10 mem_rdata=ieee.std_logic_1164.std_ulogic_vector$3 mem_wdata=ieee.std_logic_1164.std_ulogic_vector$3
+type std_ulogic logic 1
+top neorv32.neorv32_cpu(neorv32_cpu_rtl)#9fa3b437
+module neorv32.neorv32_cpu(neorv32_cpu_rtl)#9fa3b437 logic neorv32 neorv32_cpu neorv32_cpu_rtl @1:1234-1245
+generic boot_addr 32'00000000000000000000000000000000
+generic cpu_constt_br_en "false"
+generic cpu_fast_mul_en "false"
+generic cpu_fast_mul_regs 1
+generic cpu_fast_shift_en "false"
+generic cpu_rf_arch_sel 0
+generic cpu_trace_en "false"
+generic debug_exc_addr 32'00000000000000000000000000000000
+generic debug_park_addr 32'00000000000000000000000000000000
+generic hart_id 0
+generic hpm_cnt_width 0
+generic hpm_num_cnts 0
+generic num_hw_triggers 0
+generic pmp_min_granularity 4
+generic pmp_nap_mode_en "false"
+generic pmp_num_regions 0
+generic pmp_tor_mode_en "false"
+generic riscv_isa_c "false"
+generic riscv_isa_e "false"
+generic riscv_isa_m "false"
+generic riscv_isa_sdext "false"
+generic riscv_isa_sdtrig "false"
+generic riscv_isa_smcntrpmf "false"
+generic riscv_isa_smpmp "false"
+generic riscv_isa_u "false"
+generic riscv_isa_xcfu "false"
+generic riscv_isa_zaamo "false"
+generic riscv_isa_zalrsc "false"
+generic riscv_isa_zba "false"
+generic riscv_isa_zbb "false"
+generic riscv_isa_zbc "false"
+generic riscv_isa_zbkb "false"
+generic riscv_isa_zbkc "false"
+generic riscv_isa_zbkx "false"
+generic riscv_isa_zbs "false"
+generic riscv_isa_zcb "false"
+generic riscv_isa_zcmop "false"
+generic riscv_isa_zfinx "false"
+generic riscv_isa_zibi "false"
+generic riscv_isa_zicntr "false"
+generic riscv_isa_zicond "false"
+generic riscv_isa_zihpm "false"
+generic riscv_isa_zimop "false"
+generic riscv_isa_zknd "false"
+generic riscv_isa_zkne "false"
+generic riscv_isa_zknh "false"
+generic riscv_isa_zksed "false"
+generic riscv_isa_zksh "false"
+generic riscv_isa_zmmul "false"
+generic vendor_id 32'00000000000000000000000000000000
+net $not$_p2_y 1 @1:21951-21997
+net $or$_p1$2_y 32 @1:21867-21923
+net $or$_p1$3_y 32 @1:21867-21923
+net $or$_p1_y 32 @1:21867-21923
+net $or$_p5$2_y 32 @1:25432-25493
+net $or$_p5$3_y 32 @1:25432-25493
+net $or$_p5_y 32 @1:25432-25493
+net alu_add 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:10581-10588
+net alu_cmp 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:10658-10665
+net alu_cp_done 1 type=std_ulogic @1:10734-10745
+net alu_res 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:10512-10519
+net clk_i 1 type=std_ulogic @1:6910-6915
+net csr_rdata 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:11166-11175
+net ctrl 263 type=neorv32.neorv32_package.ctrl_bus_t @1:9622-9626
+net dbi_i 1 type=std_ulogic @1:7744-7749
+net dbus_req 82 type=neorv32.neorv32_package.bus_req_t @1:9741-9749
+net dbus_req_o 82 type=neorv32.neorv32_package.bus_req_t @1:8179-8189
+net dbus_rsp_i 34 type=neorv32.neorv32_package.bus_rsp_t @1:8247-8257
+net dfence_o 1 type=std_ulogic @1:8112-8120
+net firq_i 16 type=ieee.std_logic_1164.std_ulogic_vector$9 @1:7665-7671
+net frontend 51 type=neorv32.neorv32_package.if_bus_t @1:9674-9682
+net hwtrig 1 type=std_ulogic @1:10195-10201
+net ibus_req_o 82 type=neorv32.neorv32_package.bus_req_t @1:7946-7956
+net ibus_rsp_i 34 type=neorv32.neorv32_package.bus_rsp_t @1:8014-8024
+net if_pmp_addr 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:9825-9836
+net if_pmp_err 1 type=std_ulogic @1:10015-10025
+net if_pmp_priv 1 type=std_ulogic @1:9916-9927
+net ifence_o 1 type=std_ulogic @1:7872-7880
+net irq_machine 3 type=ieee.std_logic_1164.std_ulogic_vector$5 @1:11238-11249
+net lsu_err 4 type=ieee.std_logic_1164.std_ulogic_vector$10 @1:10989-10996
+net lsu_mar 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:10903-10910
+net lsu_rdata 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:10824-10833
+net lsu_wait 1 type=std_ulogic @1:11075-11083
+net mei_i 1 type=std_ulogic @1:7488-7493
+net msi_i 1 type=std_ulogic @1:7398-7403
+net mti_i 1 type=std_ulogic @1:7578-7583
+net mtime_i 64 type=ieee.std_logic_1164.std_ulogic_vector$15 @1:7097-7104
+net rf_wdata 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:10277-10285
+net rs1 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:10360-10363
+net rs2 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:10436-10439
+net rstn_i 1 type=std_ulogic @1:6992-6998
+net rw_pmp_err 1 type=std_ulogic @1:10108-10118
+net sleep_o 1 type=std_ulogic @1:7300-7307
+net trace_o 494 type=neorv32.neorv32_package.trace_port_t @1:7188-7195
+net xcsr_alu 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:11408-11416
+net xcsr_cnt 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:11388-11396
+net xcsr_pmp 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:11398-11406
+net xcsr_res 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:11418-11426
+net xcsr_tm 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:11379-11386
+port in clk_i
+port in rstn_i
+port in mtime_i
+port out trace_o
+port out sleep_o
+port in msi_i
+port in mei_i
+port in mti_i
+port in firq_i
+port in dbi_i
+port out ifence_o
+port out ibus_req_o
+port in ibus_rsp_i
+port out dfence_o
+port out dbus_req_o
+port in dbus_rsp_i
+assign dbus_req_o dbus_req
+assign dfence_o ctrl[98]
+assign hwtrig 1'0
+assign if_pmp_err 1'0
+assign ifence_o ctrl[260]
+assign irq_machine {mei_i,mti_i,msi_i}
+assign rf_wdata $or$_p5$3_y
+assign rw_pmp_err 1'0
+assign sleep_o $not$_p2_y
+assign trace_o 494'00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+assign xcsr_cnt 32'00000000000000000000000000000000
+assign xcsr_pmp 32'00000000000000000000000000000000
+assign xcsr_res $or$_p1$3_y
+assign xcsr_tm 32'00000000000000000000000000000000
+cell not $not$_p2 a=ctrl[43] y=$not$_p2_y scope=_p2 @1:21951-21997
+cell or $or$_p1 a=xcsr_tm b=xcsr_cnt y=$or$_p1_y scope=_p1 @1:21867-21923
+cell or $or$_p1$2 a=$or$_p1_y b=xcsr_alu y=$or$_p1$2_y scope=_p1 @1:21867-21923
+cell or $or$_p1$3 a=$or$_p1$2_y b=xcsr_pmp y=$or$_p1$3_y scope=_p1 @1:21867-21923
+cell or $or$_p5 a=alu_res b=lsu_rdata y=$or$_p5_y scope=_p5 @1:25432-25493
+cell or $or$_p5$2 a=$or$_p5_y b=csr_rdata y=$or$_p5$2_y scope=_p5 @1:25432-25493
+cell or $or$_p5$3 a=$or$_p5$2_y b=ctrl[195:164] y=$or$_p5$3_y scope=_p5 @1:25432-25493
+cell inst cpu_alu_inst of=neorv32.neorv32_cpu_alu(neorv32_cpu_alu_rtl)#68c820a7 @1:25689-28087
+  out add_o alu_add
+  in clk_i clk_i
+  out cmp_o alu_cmp
+  out csr_o xcsr_alu
+  in ctrl_i ctrl
+  out done_o alu_cp_done
+  out res_o alu_res
+  in rs1_i rs1
+  in rs2_i rs2
+  in rstn_i rstn_i
+cell inst cpu_control_inst of=neorv32.neorv32_cpu_control(neorv32_cpu_control_rtl)#f9ec4c6f @1:16899-21749
+  in alu_add_i alu_add
+  in alu_cmp_i alu_cmp
+  in alu_cp_done_i alu_cp_done
+  in clk_i clk_i
+  out csr_rdata_o csr_rdata
+  out ctrl_o ctrl
+  in frontend_i frontend
+  in hwtrig_i hwtrig
+  in irq_dbg_i dbi_i
+  in irq_fast_i firq_i
+  in irq_machine_i irq_machine
+  in lsu_err_i lsu_err
+  in lsu_mar_i lsu_mar
+  in lsu_wait_i lsu_wait
+  in rf_rs1_i rs1
+  in rstn_i rstn_i
+  in xcsr_rdata_i xcsr_res
+cell inst cpu_frontend_inst of=neorv32.neorv32_cpu_frontend(neorv32_cpu_frontend_rtl)#5d27be34 @1:15763-16703
+  in clk_i clk_i
+  in ctrl_i ctrl
+  out frontend_o frontend
+  out ibus_req_o ibus_req_o
+  in ibus_rsp_i ibus_rsp_i
+  out pmp_addr_o if_pmp_addr
+  in pmp_err_i if_pmp_err
+  out pmp_priv_o if_pmp_priv
+  in rstn_i rstn_i
+cell inst cpu_lsu_inst of=neorv32.neorv32_cpu_lsu(neorv32_cpu_lsu_rtl)#8ad2e113 @1:28283-29193
+  in addr_i alu_add
+  in clk_i clk_i
+  in ctrl_i ctrl
+  out dbus_req_o dbus_req
+  in dbus_rsp_i dbus_rsp_i
+  out err_o lsu_err
+  out mar_o lsu_mar
+  in pmp_fault_i rw_pmp_err
+  out rdata_o lsu_rdata
+  in rstn_i rstn_i
+  out wait_o lsu_wait
+  in wdata_i rs2
+cell inst cpu_regfile_inst of=neorv32.neorv32_cpu_regfile(neorv32_cpu_regfile_rtl)#039b27d5 @1:24750-25362
+  in clk_i clk_i
+  in rd_addr_i ctrl[152:148]
+  in rd_data_i rf_wdata
+  in rd_we_i ctrl[163]
+  in rs1_addr_i ctrl[162:158]
+  out rs1_data_o rs1
+  in rs2_addr_i ctrl[157:153]
+  out rs2_data_o rs2
+  in rstn_i rstn_i
+  in zero_i ctrl[147]
+end
+module neorv32.neorv32_cpu_alu(neorv32_cpu_alu_rtl)#68c820a7 logic neorv32 neorv32_cpu_alu neorv32_cpu_alu_rtl @2:912-927
+generic fast_mul_en "false"
+generic fast_mul_regs 1
+generic fast_shift_en "false"
+generic riscv_isa_m "false"
+generic riscv_isa_xcfu "false"
+generic riscv_isa_zba "false"
+generic riscv_isa_zbb "false"
+generic riscv_isa_zbc "false"
+generic riscv_isa_zbkb "false"
+generic riscv_isa_zbkc "false"
+generic riscv_isa_zbkx "false"
+generic riscv_isa_zbs "false"
+generic riscv_isa_zfinx "false"
+generic riscv_isa_zibi "false"
+generic riscv_isa_zicond "false"
+generic riscv_isa_zknd "false"
+generic riscv_isa_zkne "false"
+generic riscv_isa_zknh "false"
+generic riscv_isa_zksed "false"
+generic riscv_isa_zksh "false"
+generic riscv_isa_zmmul "false"
+net $add$_p6_y 32 @2:6185-6205
+net $and$alu_core_y 32 @2:5821-5844
+net $eq$_p3_y 1 @2:4810-4823
+net $eq$alu_core$2_y 1 @2:5423-5436
+net $eq$alu_core$3_y 1 @2:5423-5436
+net $eq$alu_core$4_y 1 @2:5423-5436
+net $eq$alu_core$5_y 1 @2:5423-5436
+net $eq$alu_core$6_y 1 @2:5423-5436
+net $eq$alu_core$7_y 1 @2:5423-5436
+net $eq$alu_core_y 1 @2:5423-5436
+net $lt$_p2_y 1 @2:4738-4775
+net $lt$_p9_y 1 @2:6427-6464
+net $mux$_p4_y 32 @2:5989-6013
+net $mux$_p5_y 32 @2:6057-6081
+net $mux$_p6_y 32 @2:6185-6205
+net $not$_p0_y 1 @2:4501-4570
+net $not$_p1_y 1 @2:4609-4678
+net $not$_p8_y 1 @2:6339-6404
+net $or$_p10$2_y 1 @2:6780-6892
+net $or$_p10$3_y 1 @2:6780-6892
+net $or$_p10$4_y 1 @2:6780-6892
+net $or$_p10$5_y 1 @2:6780-6892
+net $or$_p10$6_y 1 @2:6780-6892
+net $or$_p10_y 1 @2:6780-6892
+net $or$_p11$2_y 32 @2:6895-7014
+net $or$_p11$3_y 32 @2:6895-7014
+net $or$_p11$4_y 32 @2:6895-7014
+net $or$_p11$5_y 32 @2:6895-7014
+net $or$_p11$6_y 32 @2:6895-7014
+net $or$_p11_y 32 @2:6895-7014
+net $or$alu_core_y 32 @2:5769-5792
+net $pmux$alu_core_y 32 @2:5423-5436
+net $sub$_p6_y 32 @2:6185-6205
+net $xor$_p0_y 1 @2:4501-4570
+net $xor$_p1_y 1 @2:4609-4678
+net $xor$_p8_y 1 @2:6339-6404
+net $xor$alu_core_y 32 @2:5717-5740
+net add_o 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:3020-3025
+net addsub 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:3837-3843
+net cfu_busy 1 type=std_ulogic @2:4214-4222
+net cfu_done 1 type=std_ulogic @2:4204-4212
+net cfu_inst 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:4128-4136
+net cfu_res 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:4258-4265
+net clk_i 1 type=std_ulogic @2:2533-2538
+net cmp_eq 1 type=std_ulogic @2:3895-3901
+net cmp_lt 1 type=std_ulogic @2:3903-3909
+net cmp_o 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @2:2887-2892
+net cmp_rs1 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:3800-3807
+net cmp_rs2 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:3809-3816
+net cp_res 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:3845-3851
+net cp_result 224 type="anonymous array type$3" @2:4045-4054
+net cp_result$inst 32 @2:7751-7763
+net cp_valid 7 type=ieee.std_logic_1164.std_ulogic_vector$8 @2:4077-4085
+net cp_valid$inst 1 @2:7803-7814
+net csr_o 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:3099-3104
+net ctrl_i 263 type=neorv32.neorv32_package.ctrl_bus_t @2:2655-2661
+net done_o 1 type=std_ulogic @2:3182-3188
+net fpu_csr_en 1 type=std_ulogic @2:4180-4190
+net fpu_csr_rd 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:4246-4256
+net fpu_csr_we 1 type=std_ulogic @2:4192-4202
+net opa 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:3818-3821
+net opb 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:3823-3826
+net res_o 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:2957-2962
+net rs1_i 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:2725-2730
+net rs2_i 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:2795-2800
+net rstn_i 1 type=std_ulogic @2:2591-2597
+net slt 1 type=std_ulogic @2:3911-3914
+net slt_opb 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @2:3828-3835
+port in clk_i
+port in rstn_i
+port in ctrl_i
+port in rs1_i
+port in rs2_i
+port out cmp_o
+port out res_o
+port out add_o
+port out csr_o
+port out done_o
+assign add_o addsub
+assign addsub $mux$_p6_y
+assign cfu_busy 1'0
+assign cfu_done 1'0
+assign cfu_inst 32'00000000000000000000000000000000
+assign cfu_res 32'00000000000000000000000000000000
+assign cmp_eq $eq$_p3_y
+assign cmp_lt $lt$_p2_y
+assign cmp_o {cmp_lt,cmp_eq}
+assign cmp_rs1 {$not$_p0_y,rs1_i[30:0]}
+assign cmp_rs2 {$not$_p1_y,rs2_i[30:0]}
+assign cp_res $or$_p11$6_y
+assign cp_result {192'000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,cp_result$inst}
+assign cp_valid {6'000000,cp_valid$inst}
+assign csr_o 32'00000000000000000000000000000000
+assign done_o $or$_p10$6_y
+assign fpu_csr_en 1'0
+assign fpu_csr_rd 32'00000000000000000000000000000000
+assign fpu_csr_we 1'0
+assign opa $mux$_p4_y
+assign opb $mux$_p5_y
+assign res_o $pmux$alu_core_y
+assign slt $lt$_p9_y
+assign slt_opb {$not$_p8_y,opb[30:0]}
+cell add $add$_p6 a=opa b=opb y=$add$_p6_y scope=_p6 @2:6185-6205
+cell and $and$alu_core a=opb b=rs1_i y=$and$alu_core_y scope=alu_core @2:5821-5844
+cell eq $eq$_p3 a={rs1_i[0],rs1_i[1],rs1_i[2],rs1_i[3],rs1_i[4],rs1_i[5],rs1_i[6],rs1_i[7],rs1_i[8],rs1_i[9],rs1_i[10],rs1_i[11],rs1_i[12],rs1_i[13],rs1_i[14],rs1_i[15],rs1_i[16],rs1_i[17],rs1_i[18],rs1_i[19],rs1_i[20],rs1_i[21],rs1_i[22],rs1_i[23],rs1_i[24],rs1_i[25],rs1_i[26],rs1_i[27],rs1_i[28],rs1_i[29],rs1_i[30],rs1_i[31]} b={rs2_i[0],rs2_i[1],rs2_i[2],rs2_i[3],rs2_i[4],rs2_i[5],rs2_i[6],rs2_i[7],rs2_i[8],rs2_i[9],rs2_i[10],rs2_i[11],rs2_i[12],rs2_i[13],rs2_i[14],rs2_i[15],rs2_i[16],rs2_i[17],rs2_i[18],rs2_i[19],rs2_i[20],rs2_i[21],rs2_i[22],rs2_i[23],rs2_i[24],rs2_i[25],rs2_i[26],rs2_i[27],rs2_i[28],rs2_i[29],rs2_i[30],rs2_i[31]} y=$eq$_p3_y scope=_p3 @2:4810-4823
+cell eq $eq$alu_core a={ctrl_i[144],ctrl_i[145],ctrl_i[146]} b=3'000 y=$eq$alu_core_y scope=alu_core @2:5423-5436
+cell eq $eq$alu_core$2 a={ctrl_i[144],ctrl_i[145],ctrl_i[146]} b=3'100 y=$eq$alu_core$2_y scope=alu_core @2:5423-5436
+cell eq $eq$alu_core$3 a={ctrl_i[144],ctrl_i[145],ctrl_i[146]} b=3'010 y=$eq$alu_core$3_y scope=alu_core @2:5423-5436
+cell eq $eq$alu_core$4 a={ctrl_i[144],ctrl_i[145],ctrl_i[146]} b=3'110 y=$eq$alu_core$4_y scope=alu_core @2:5423-5436
+cell eq $eq$alu_core$5 a={ctrl_i[144],ctrl_i[145],ctrl_i[146]} b=3'001 y=$eq$alu_core$5_y scope=alu_core @2:5423-5436
+cell eq $eq$alu_core$6 a={ctrl_i[144],ctrl_i[145],ctrl_i[146]} b=3'101 y=$eq$alu_core$6_y scope=alu_core @2:5423-5436
+cell eq $eq$alu_core$7 a={ctrl_i[144],ctrl_i[145],ctrl_i[146]} b=3'011 y=$eq$alu_core$7_y scope=alu_core @2:5423-5436
+cell lt $lt$_p2 a=cmp_rs1 b=cmp_rs2 y=$lt$_p2_y scope=_p2 @2:4738-4775
+cell lt $lt$_p9 a=cmp_rs1 b=slt_opb y=$lt$_p9_y scope=_p9 @2:6427-6464
+cell mux $mux$_p4 a=rs1_i b=ctrl_i[259:228] s=ctrl_i[142] y=$mux$_p4_y scope=_p4 @2:5989-6013
+cell mux $mux$_p5 a=rs2_i b=ctrl_i[139:108] s=ctrl_i[141] y=$mux$_p5_y scope=_p5 @2:6057-6081
+cell mux $mux$_p6 a=$add$_p6_y b=$sub$_p6_y s=ctrl_i[143] y=$mux$_p6_y scope=_p6 @2:6185-6205
+cell not $not$_p0 a=$xor$_p0_y y=$not$_p0_y scope=_p0 @2:4501-4570
+cell not $not$_p1 a=$xor$_p1_y y=$not$_p1_y scope=_p1 @2:4609-4678
+cell not $not$_p8 a=$xor$_p8_y y=$not$_p8_y scope=_p8 @2:6339-6404
+cell or $or$_p10 a=cp_valid[0] b=cp_valid[1] y=$or$_p10_y scope=_p10 @2:6780-6892
+cell or $or$_p10$2 a=cp_valid[2] b=$or$_p10_y y=$or$_p10$2_y scope=_p10 @2:6780-6892
+cell or $or$_p10$3 a=cp_valid[3] b=$or$_p10$2_y y=$or$_p10$3_y scope=_p10 @2:6780-6892
+cell or $or$_p10$4 a=cp_valid[4] b=$or$_p10$3_y y=$or$_p10$4_y scope=_p10 @2:6780-6892
+cell or $or$_p10$5 a=cp_valid[5] b=$or$_p10$4_y y=$or$_p10$5_y scope=_p10 @2:6780-6892
+cell or $or$_p10$6 a=cp_valid[6] b=$or$_p10$5_y y=$or$_p10$6_y scope=_p10 @2:6780-6892
+cell or $or$_p11 a=cp_result[31:0] b=cp_result[63:32] y=$or$_p11_y scope=_p11 @2:6895-7014
+cell or $or$_p11$2 a=$or$_p11_y b=cp_result[95:64] y=$or$_p11$2_y scope=_p11 @2:6895-7014
+cell or $or$_p11$3 a=$or$_p11$2_y b=cp_result[127:96] y=$or$_p11$3_y scope=_p11 @2:6895-7014
+cell or $or$_p11$4 a=$or$_p11$3_y b=cp_result[159:128] y=$or$_p11$4_y scope=_p11 @2:6895-7014
+cell or $or$_p11$5 a=$or$_p11$4_y b=cp_result[191:160] y=$or$_p11$5_y scope=_p11 @2:6895-7014
+cell or $or$_p11$6 a=$or$_p11$5_y b=cp_result[223:192] y=$or$_p11$6_y scope=_p11 @2:6895-7014
+cell or $or$alu_core a=opb b=rs1_i y=$or$alu_core_y scope=alu_core @2:5769-5792
+cell pmux $pmux$alu_core a=$and$alu_core_y b={$or$alu_core_y,$xor$alu_core_y,opb,31'0000000000000000000000000000000,slt,cp_res,addsub,32'00000000000000000000000000000000} s={$eq$alu_core$7_y,$eq$alu_core$6_y,$eq$alu_core$5_y,$eq$alu_core$4_y,$eq$alu_core$3_y,$eq$alu_core$2_y,$eq$alu_core_y} y=$pmux$alu_core_y scope=alu_core @2:5423-5436
+cell sub $sub$_p6 a=opa b=opb y=$sub$_p6_y scope=_p6 @2:6185-6205
+cell xor $xor$_p0 a=ctrl_i[140] b=rs1_i[31] y=$xor$_p0_y scope=_p0 @2:4501-4570
+cell xor $xor$_p1 a=ctrl_i[140] b=rs2_i[31] y=$xor$_p1_y scope=_p1 @2:4609-4678
+cell xor $xor$_p8 a=ctrl_i[140] b=opb[31] y=$xor$_p8_y scope=_p8 @2:6339-6404
+cell xor $xor$alu_core a=opb b=rs1_i y=$xor$alu_core_y scope=alu_core @2:5717-5740
+cell inst cpu_alu_shifter_inst of=neorv32.neorv32_cpu_alu_shifter(neorv32_cpu_alu_shifter_rtl)#fbd25aa0 @2:7209-7845
+  in clk_i clk_i
+  in ctrl_i ctrl_i
+  out res_o cp_result$inst
+  in rs1_i rs1_i
+  in rstn_i rstn_i
+  in shamt_i opb[4:0]
+  out valid_o cp_valid$inst
+end
+module neorv32.neorv32_cpu_alu_shifter(neorv32_cpu_alu_shifter_rtl)#fbd25aa0 logic neorv32 neorv32_cpu_alu_shifter neorv32_cpu_alu_shifter_rtl @3:1173-1196
+generic fast_shift_en "false"
+net $and$_p0$2_y 1 @3:2477-2802
+net $and$_p0$3_y 1 @3:2477-2802
+net $and$_p0$4_y 1 @3:2477-2802
+net $and$_p0_y 1 @3:2477-2802
+net $and$serial_shifter.serial_ctrl_y 1 @3:3431-3451
+net $and$serial_shifter.serial_data$2_y 1 @3:3981-4046
+net $and$serial_shifter.serial_data_y 1 @3:3684-3725
+net $eq$_p0$2_y 1 @3:2477-2802
+net $eq$_p0$3_y 1 @3:2477-2802
+net $eq$_p0$4_y 1 @3:2477-2802
+net $eq$_p0_y 1 @3:2477-2802
+net $mux$serial_shifter._p2_y 32 @3:4249-4257
+net $mux$serial_shifter.serial_data$2_y 5 @3:3596-3611
+net $mux$serial_shifter.serial_data$3_y 32 @3:3596-3611
+net $mux$serial_shifter.serial_data_y 32 @3:3825-3850
+net $not$serial_shifter._p0_y 1 @3:4141-4192
+net $or$_p0$2_y 1 @3:2477-2802
+net $or$_p0_y 1 @3:2477-2802
+net $or$serial_shifter.serial_ctrl$2_y 1 @3:3263-3278
+net $or$serial_shifter.serial_ctrl_y 1 @3:3322-3361
+net $or$serial_shifter.serial_data$2_y 1 @8:76124-76139
+net $or$serial_shifter.serial_data$3_y 1 @8:76124-76139
+net $or$serial_shifter.serial_data$4_y 1 @8:76124-76139
+net $or$serial_shifter.serial_data$5_y 1 @3:3596-3611
+net $or$serial_shifter.serial_data_y 1 @8:76124-76139
+net $sub$serial_shifter.serial_data_y 5 @3:3766-3810
+net busy 1 type=std_ulogic @3:1998-2002
+net clk_i 1 type=std_ulogic @3:1326-1331
+net cnt 5 type=ieee.std_logic_1164.std_ulogic_vector$4 @3:2041-2044
+net ctrl_i 263 type=neorv32.neorv32_package.ctrl_bus_t @3:1450-1456
+net done 1 type=std_ulogic @3:2009-2013
+net lvl 192 type="anonymous array type$2" @3:2239-2242
+net oe 1 type=std_ulogic @3:2015-2017
+net res_o 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @3:1680-1685
+net rs1_i 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @3:1521-1526
+net rstn_i 1 type=std_ulogic @3:1385-1391
+net sgn 1 type=std_ulogic @3:2004-2007
+net shamt_i 5 type=ieee.std_logic_1164.std_ulogic_vector$4 @3:1586-1593
+net sreg 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @3:2088-2092
+net valid_cmd 1 type=std_ulogic @3:1943-1952
+net valid_o 1 type=std_ulogic @3:1750-1757
+port in clk_i
+port in rstn_i
+port in ctrl_i
+port in rs1_i
+port in shamt_i
+port out res_o
+port out valid_o
+assign done $not$serial_shifter._p0_y
+assign lvl 192'000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+assign res_o $mux$serial_shifter._p2_y
+assign sgn 1'0
+assign valid_cmd $and$_p0$4_y
+assign valid_o $and$serial_shifter.serial_ctrl_y
+cell and $and$_p0 a=$eq$_p0_y b=$eq$_p0$2_y y=$and$_p0_y scope=_p0 @3:2477-2802
+cell and $and$_p0$2 a=$eq$_p0$2_y b=$eq$_p0$3_y y=$and$_p0$2_y scope=_p0 @3:2477-2802
+cell and $and$_p0$3 a=$eq$_p0$3_y b=$eq$_p0$4_y y=$and$_p0$3_y scope=_p0 @3:2477-2802
+cell and $and$_p0$4 a=ctrl_i[107] b=$or$_p0$2_y y=$and$_p0$4_y scope=_p0 @3:2477-2802
+cell and $and$serial_shifter.serial_ctrl a=busy b=done y=$and$serial_shifter.serial_ctrl_y scope=serial_shifter.serial_ctrl @3:3431-3451
+cell and $and$serial_shifter.serial_data a=busy b=$or$serial_shifter.serial_data$4_y y=$and$serial_shifter.serial_data_y scope=serial_shifter.serial_data @3:3684-3725
+cell and $and$serial_shifter.serial_data$2 a=ctrl_i[38] b=sreg[31] y=$and$serial_shifter.serial_data$2_y scope=serial_shifter.serial_data @3:3981-4046
+cell dff $dff$busy clk=clk_i d=valid_cmd en=$or$serial_shifter.serial_ctrl$2_y arstn=rstn_i value=1'0 y=busy scope=serial_shifter.serial_ctrl @3:3181-3185
+cell dff $dff$cnt clk=clk_i d=$mux$serial_shifter.serial_data$2_y en=$or$serial_shifter.serial_data$5_y y=cnt scope=serial_shifter.serial_data @3:3628-3631
+cell dff $dff$oe clk=clk_i d=$and$serial_shifter.serial_ctrl_y arstn=rstn_i value=1'0 y=oe scope=serial_shifter.serial_ctrl @3:3202-3204
+cell dff $dff$sreg clk=clk_i d=$mux$serial_shifter.serial_data$3_y en=$or$serial_shifter.serial_data$5_y y=sreg scope=serial_shifter.serial_data @3:3655-3659
+cell eq $eq$_p0 a={ctrl_i[40],ctrl_i[41],ctrl_i[42]} b=3'100 y=$eq$_p0_y scope=_p0 @3:2477-2802
+cell eq $eq$_p0$2 a={ctrl_i[33],ctrl_i[34],ctrl_i[35],ctrl_i[36],ctrl_i[37],ctrl_i[38],ctrl_i[39]} b=7'0000000 y=$eq$_p0$2_y scope=_p0 @3:2477-2802
+cell eq $eq$_p0$3 a={ctrl_i[40],ctrl_i[41],ctrl_i[42]} b=3'101 y=$eq$_p0$3_y scope=_p0 @3:2477-2802
+cell eq $eq$_p0$4 a={ctrl_i[33],ctrl_i[34],ctrl_i[35],ctrl_i[36],ctrl_i[37],ctrl_i[38],ctrl_i[39]} b=7'0000010 y=$eq$_p0$4_y scope=_p0 @3:2477-2802
+cell mux $mux$serial_shifter._p2 a=32'00000000000000000000000000000000 b=sreg s=oe y=$mux$serial_shifter._p2_y scope=serial_shifter._p2 @3:4249-4257
+cell mux $mux$serial_shifter.serial_data a={sreg[30:0],1'0} b={$and$serial_shifter.serial_data$2_y,sreg[31:1]} s=ctrl_i[42] y=$mux$serial_shifter.serial_data_y scope=serial_shifter.serial_data @3:3825-3850
+cell mux $mux$serial_shifter.serial_data$2 a=$sub$serial_shifter.serial_data_y b=shamt_i s=valid_cmd y=$mux$serial_shifter.serial_data$2_y scope=serial_shifter.serial_data @3:3596-3611
+cell mux $mux$serial_shifter.serial_data$3 a=$mux$serial_shifter.serial_data_y b=rs1_i s=valid_cmd y=$mux$serial_shifter.serial_data$3_y scope=serial_shifter.serial_data @3:3596-3611
+cell not $not$serial_shifter._p0 a=$or$serial_shifter.serial_data$3_y y=$not$serial_shifter._p0_y scope=serial_shifter._p0 @3:4141-4192
+cell or $or$_p0 a=$and$_p0_y b=$and$_p0$2_y y=$or$_p0_y scope=_p0 @3:2477-2802
+cell or $or$_p0$2 a=$or$_p0_y b=$and$_p0$3_y y=$or$_p0$2_y scope=_p0 @3:2477-2802
+cell or $or$serial_shifter.serial_ctrl a=ctrl_i[2] b=done y=$or$serial_shifter.serial_ctrl_y scope=serial_shifter.serial_ctrl @3:3322-3361
+cell or $or$serial_shifter.serial_ctrl$2 a=valid_cmd b=$or$serial_shifter.serial_ctrl_y y=$or$serial_shifter.serial_ctrl$2_y scope=serial_shifter.serial_ctrl @3:3263-3278
+cell or $or$serial_shifter.serial_data a=cnt[3] b=cnt[4] y=$or$serial_shifter.serial_data_y scope=serial_shifter.serial_data @8:76124-76139
+cell or $or$serial_shifter.serial_data$2 a=cnt[2] b=$or$serial_shifter.serial_data_y y=$or$serial_shifter.serial_data$2_y scope=serial_shifter.serial_data @8:76124-76139
+cell or $or$serial_shifter.serial_data$3 a=cnt[1] b=$or$serial_shifter.serial_data$2_y y=$or$serial_shifter.serial_data$3_y scope=serial_shifter.serial_data @8:76124-76139
+cell or $or$serial_shifter.serial_data$4 a=cnt[0] b=$or$serial_shifter.serial_data$3_y y=$or$serial_shifter.serial_data$4_y scope=serial_shifter.serial_data @8:76124-76139
+cell or $or$serial_shifter.serial_data$5 a=valid_cmd b=$and$serial_shifter.serial_data_y y=$or$serial_shifter.serial_data$5_y scope=serial_shifter.serial_data @3:3596-3611
+cell sub $sub$serial_shifter.serial_data a=cnt b=5'00001 y=$sub$serial_shifter.serial_data_y scope=serial_shifter.serial_data @3:3766-3810
+end
+module neorv32.neorv32_cpu_control(neorv32_cpu_control_rtl)#f9ec4c6f logic neorv32 neorv32_cpu_control neorv32_cpu_control_rtl @4:912-931
+generic boot_addr 32'00000000000000000000000000000000
+generic cpu_constt_br_en "false"
+generic debug_exc_addr 32'00000000000000000000000000000000
+generic debug_park_addr 32'00000000000000000000000000000000
+generic hart_id 0
+generic riscv_isa_a "false"
+generic riscv_isa_b "false"
+generic riscv_isa_c "false"
+generic riscv_isa_e "false"
+generic riscv_isa_m "false"
+generic riscv_isa_sdext "false"
+generic riscv_isa_sdtrig "false"
+generic riscv_isa_smcntrpmf "false"
+generic riscv_isa_smpmp "false"
+generic riscv_isa_u "false"
+generic riscv_isa_xcfu "false"
+generic riscv_isa_zaamo "false"
+generic riscv_isa_zalrsc "false"
+generic riscv_isa_zba "false"
+generic riscv_isa_zbb "false"
+generic riscv_isa_zbc "false"
+generic riscv_isa_zbkb "false"
+generic riscv_isa_zbkc "false"
+generic riscv_isa_zbkx "false"
+generic riscv_isa_zbs "false"
+generic riscv_isa_zcb "false"
+generic riscv_isa_zcmop "false"
+generic riscv_isa_zfinx "false"
+generic riscv_isa_zibi "false"
+generic riscv_isa_zicntr "false"
+generic riscv_isa_zicond "false"
+generic riscv_isa_zihpm "false"
+generic riscv_isa_zimop "false"
+generic riscv_isa_zkn "false"
+generic riscv_isa_zknd "false"
+generic riscv_isa_zkne "false"
+generic riscv_isa_zknh "false"
+generic riscv_isa_zks "false"
+generic riscv_isa_zksed "false"
+generic riscv_isa_zksh "false"
+generic riscv_isa_zkt "false"
+generic riscv_isa_zmmul "false"
+generic vendor_id 32'00000000000000000000000000000000
+net $add$multi_cycle_monitor_y 10 @4:46571-46631
+net $and$_p17_y 1 @4:29179-29284
+net $and$_p18_y 1 @4:29326-29431
+net $and$_p19_y 1 @4:29473-29578
+net $and$_p43_y 1 @4:31444-31479
+net $and$_p44_y 1 @4:31588-31642
+net $and$_p46_y 1 @4:31871-31920
+net $and$_p47_y 1 @4:32012-32070
+net $and$_p48_y 1 @4:32152-32196
+net $and$_p49_y 1 @4:32282-32326
+net $and$_p50$2_y 1 @4:32863-32934
+net $and$_p50_y 1 @4:32863-32934
+net $and$_p51_y 1 @4:46940-47107
+net $and$_p52$2_y 1 @4:50107-50339
+net $and$_p52$3_y 1 @4:50107-50339
+net $and$_p52$4_y 1 @4:50107-50339
+net $and$_p52$5_y 1 @4:50107-50339
+net $and$_p52$6_y 1 @4:50107-50339
+net $and$_p52_y 1 @4:50107-50339
+net $and$_p54$2_y 1 @4:51106-51502
+net $and$_p54$3_y 1 @4:51106-51502
+net $and$_p54$4_y 1 @4:51106-51502
+net $and$_p54_y 1 @4:51106-51502
+net $and$_p6_y 1 @4:28525-28629
+net $and$csr_alu_y 32 @4:59210-59249
+net $and$csr_check$10_y 1 @4:41558-41619
+net $and$csr_check$9_y 1 @4:40153-40509
+net $and$csr_write_access$15_y 1 @4:63083-63098
+net $and$csr_write_access$18_y 1 @4:60682-60699
+net $and$csr_write_access$19_y 1 @4:60682-60699
+net $and$csr_write_access$20_y 1 @4:60682-60699
+net $and$csr_write_access_y 1 @8:76527-76543
+net $and$exec_comb$14_y 1 @4:19574-19755
+net $and$exec_comb$15_y 1 @4:19574-19755
+net $and$exec_comb$16_y 1 @4:19909-20624
+net $and$exec_comb$17_y 1 @4:19909-20624
+net $and$exec_comb$18_y 1 @4:19909-20624
+net $and$exec_comb$19_y 1 @4:19909-20624
+net $and$exec_comb$20_y 1 @4:19909-20624
+net $and$exec_comb$21_y 1 @4:19909-20624
+net $and$exec_comb$22_y 1 @4:19909-20624
+net $and$exec_comb$23_y 1 @4:19909-20624
+net $and$exec_comb$24_y 1 @4:19909-20624
+net $and$exec_comb$25_y 1 @4:19909-20624
+net $and$exec_comb$26_y 1 @4:23750-23809
+net $and$exec_comb$34_y 1 @4:24761-24779
+net $and$exec_comb$35_y 1 @4:25827-25912
+net $and$exec_comb$39_y 1 @4:27027-27241
+net $and$exec_comb$40_y 1 @4:26457-26480
+net $and$exec_comb$41_y 1 @4:26457-26480
+net $and$exec_comb$42_y 1 @4:26457-26480
+net $and$exec_comb$43_y 1 @4:26348-26409
+net $and$exec_comb$44_y 1 @4:26348-26409
+net $and$exec_comb$45_y 1 @4:26348-26409
+net $and$exec_comb$46_y 1 @4:15108-15118
+net $and$exec_comb$47_y 1 @4:15108-15118
+net $and$exec_comb$48_y 1 @4:15108-15118
+net $and$exec_comb$49_y 1 @4:15108-15118
+net $and$exec_comb$5_y 1 @4:16146-16191
+net $and$exec_comb$6_y 1 @4:16146-16191
+net $and$exec_comb$7_y 1 @4:16004-16040
+net $and$exec_comb$8_y 1 @4:17585-17627
+net $and$illegal_check$10_y 1 @4:42091-42144
+net $and$illegal_check$3_y 1 @4:44724-44845
+net $and$illegal_check$4_y 1 @4:45385-45439
+net $and$illegal_check$5_y 1 @4:44868-44919
+net $and$trap_buffer$10_y 1 @4:48548-48663
+net $and$trap_buffer$11_y 1 @4:48548-48663
+net $and$trap_buffer$12_y 1 @4:48548-48663
+net $and$trap_buffer$13_y 1 @4:48548-48663
+net $and$trap_buffer$14_y 1 @4:48548-48663
+net $and$trap_buffer$15_y 1 @4:48548-48663
+net $and$trap_buffer$16_y 1 @4:48548-48663
+net $and$trap_buffer$17_y 1 @4:48548-48663
+net $and$trap_buffer$18_y 1 @4:48548-48663
+net $and$trap_buffer$19_y 1 @4:48548-48663
+net $and$trap_buffer$20_y 1 @4:48548-48663
+net $and$trap_buffer$21_y 1 @4:48548-48663
+net $and$trap_buffer$22_y 1 @4:48548-48663
+net $and$trap_buffer$23_y 1 @4:48548-48663
+net $and$trap_buffer$24_y 1 @4:48548-48663
+net $and$trap_buffer$25_y 1 @4:48548-48663
+net $and$trap_buffer$26_y 1 @4:48548-48663
+net $and$trap_buffer$27_y 1 @4:48548-48663
+net $and$trap_buffer$28_y 1 @4:48548-48663
+net $and$trap_buffer$29_y 1 @4:48548-48663
+net $and$trap_buffer$2_y 1 @4:48173-48281
+net $and$trap_buffer$30_y 1 @4:48548-48663
+net $and$trap_buffer$31_y 1 @4:48548-48663
+net $and$trap_buffer$32_y 1 @4:48548-48663
+net $and$trap_buffer$33_y 1 @4:48548-48663
+net $and$trap_buffer$34_y 1 @4:48548-48663
+net $and$trap_buffer$35_y 1 @4:48548-48663
+net $and$trap_buffer$36_y 1 @4:48548-48663
+net $and$trap_buffer$37_y 1 @4:48548-48663
+net $and$trap_buffer$38_y 1 @4:48548-48663
+net $and$trap_buffer$39_y 1 @4:48548-48663
+net $and$trap_buffer$3_y 1 @4:48173-48281
+net $and$trap_buffer$40_y 1 @4:48803-48899
+net $and$trap_buffer$41_y 1 @4:48906-49002
+net $and$trap_buffer$42_y 1 @4:49009-49105
+net $and$trap_buffer$43_y 1 @4:49112-49208
+net $and$trap_buffer$44_y 1 @4:49215-49311
+net $and$trap_buffer$45_y 1 @4:49318-49414
+net $and$trap_buffer$46_y 1 @4:49421-49517
+net $and$trap_buffer$47_y 1 @4:49524-49620
+net $and$trap_buffer$48_y 1 @4:49627-49723
+net $and$trap_buffer$49_y 1 @4:49730-49826
+net $and$trap_buffer$4_y 1 @4:48288-48396
+net $and$trap_buffer$50_y 1 @4:49833-49929
+net $and$trap_buffer$51_y 1 @4:49936-50032
+net $and$trap_buffer$5_y 1 @4:48288-48396
+net $and$trap_buffer$6_y 1 @4:48403-48511
+net $and$trap_buffer$7_y 1 @4:48403-48511
+net $and$trap_buffer$8_y 1 @4:48548-48663
+net $and$trap_buffer$9_y 1 @4:48548-48663
+net $and$trap_buffer_y 1 @4:48058-48166
+net $eq$_p41_y 1 @4:31181-31201
+net $eq$csr_alu$2_y 1 @4:59069-59124
+net $eq$csr_alu_y 1 @4:59069-59124
+net $eq$csr_check$10_y 1 @4:33677-33690
+net $eq$csr_check$11_y 1 @4:33677-33690
+net $eq$csr_check$12_y 1 @4:33677-33690
+net $eq$csr_check$13_y 1 @4:33677-33690
+net $eq$csr_check$14_y 1 @4:33677-33690
+net $eq$csr_check$15_y 1 @4:33677-33690
+net $eq$csr_check$16_y 1 @4:33677-33690
+net $eq$csr_check$17_y 1 @4:33677-33690
+net $eq$csr_check$18_y 1 @4:33677-33690
+net $eq$csr_check$19_y 1 @4:33677-33690
+net $eq$csr_check$204_y 1 @4:33677-33690
+net $eq$csr_check$205_y 1 @4:33677-33690
+net $eq$csr_check$206_y 1 @4:33677-33690
+net $eq$csr_check$20_y 1 @4:33677-33690
+net $eq$csr_check$212_y 1 @4:40153-40509
+net $eq$csr_check$214_y 1 @4:41558-41619
+net $eq$csr_check$21_y 1 @4:33677-33690
+net $eq$csr_check$22_y 1 @4:33677-33690
+net $eq$csr_check$4_y 1 @4:33677-33690
+net $eq$csr_check$5_y 1 @4:33677-33690
+net $eq$csr_check$6_y 1 @4:33677-33690
+net $eq$csr_check$7_y 1 @4:33677-33690
+net $eq$csr_check$8_y 1 @4:33677-33690
+net $eq$csr_check$9_y 1 @4:33677-33690
+net $eq$csr_write_access$2_y 1 @4:63987-64012
+net $eq$csr_write_access$3_y 1 @4:64254-64303
+net $eq$csr_write_access_y 1 @4:61423-61451
+net $eq$exec_comb$10_y 1 @4:15108-15118
+net $eq$exec_comb$11_y 1 @4:15108-15118
+net $eq$exec_comb$12_y 1 @4:15108-15118
+net $eq$exec_comb$13_y 1 @4:15108-15118
+net $eq$exec_comb$14_y 1 @4:15108-15118
+net $eq$exec_comb$15_y 1 @4:15108-15118
+net $eq$exec_comb$16_y 1 @4:15108-15118
+net $eq$exec_comb$17_y 1 @4:15108-15118
+net $eq$exec_comb$18_y 1 @4:16833-16925
+net $eq$exec_comb$19_y 1 @4:18764-18772
+net $eq$exec_comb$20_y 1 @4:18764-18772
+net $eq$exec_comb$21_y 1 @4:18764-18772
+net $eq$exec_comb$22_y 1 @4:18764-18772
+net $eq$exec_comb$23_y 1 @4:18764-18772
+net $eq$exec_comb$24_y 1 @4:18764-18772
+net $eq$exec_comb$25_y 1 @4:18764-18772
+net $eq$exec_comb$26_y 1 @4:18764-18772
+net $eq$exec_comb$27_y 1 @4:18764-18772
+net $eq$exec_comb$28_y 1 @4:18928-18936
+net $eq$exec_comb$29_y 1 @4:18928-18936
+net $eq$exec_comb$2_y 1 @4:13703-13711
+net $eq$exec_comb$30_y 1 @4:18928-18936
+net $eq$exec_comb$31_y 1 @4:18928-18936
+net $eq$exec_comb$32_y 1 @4:18928-18936
+net $eq$exec_comb$33_y 1 @4:18928-18936
+net $eq$exec_comb$34_y 1 @4:19574-19755
+net $eq$exec_comb$35_y 1 @4:19909-20624
+net $eq$exec_comb$36_y 1 @4:19909-20624
+net $eq$exec_comb$37_y 1 @4:19909-20624
+net $eq$exec_comb$38_y 1 @4:19909-20624
+net $eq$exec_comb$39_y 1 @4:26531-26584
+net $eq$exec_comb$3_y 1 @4:13703-13711
+net $eq$exec_comb$40_y 1 @4:26531-26584
+net $eq$exec_comb$41_y 1 @4:26531-26584
+net $eq$exec_comb$42_y 1 @4:26531-26584
+net $eq$exec_comb$43_y 1 @4:27027-27241
+net $eq$exec_comb$4_y 1 @4:13703-13711
+net $eq$exec_comb$5_y 1 @4:13703-13711
+net $eq$exec_comb$6_y 1 @4:13703-13711
+net $eq$exec_comb$7_y 1 @4:14970-14994
+net $eq$exec_comb$8_y 1 @4:15108-15118
+net $eq$exec_comb$9_y 1 @4:15108-15118
+net $eq$exec_comb_y 1 @4:13703-13711
+net $eq$illegal_check$10_y 1 @4:42091-42144
+net $eq$illegal_check$11_y 1 @4:42091-42144
+net $eq$illegal_check$12_y 1 @4:42091-42144
+net $eq$illegal_check$13_y 1 @4:42091-42144
+net $eq$illegal_check$14_y 1 @4:42091-42144
+net $eq$illegal_check$15_y 1 @4:42091-42144
+net $eq$illegal_check$16_y 1 @4:42091-42144
+net $eq$illegal_check$17_y 1 @4:42091-42144
+net $eq$illegal_check$29_y 1 @4:44370-44454
+net $eq$illegal_check$2_y 1 @4:42091-42144
+net $eq$illegal_check$30_y 1 @4:44724-44845
+net $eq$illegal_check$31_y 1 @4:44868-44919
+net $eq$illegal_check$32_y 1 @4:44868-44919
+net $eq$illegal_check$33_y 1 @4:44868-44919
+net $eq$illegal_check$34_y 1 @4:44868-44919
+net $eq$illegal_check$35_y 1 @4:44868-44919
+net $eq$illegal_check$36_y 1 @4:45953-45970
+net $eq$illegal_check$3_y 1 @4:42091-42144
+net $eq$illegal_check$4_y 1 @4:42091-42144
+net $eq$illegal_check$5_y 1 @4:42091-42144
+net $eq$illegal_check$6_y 1 @4:42091-42144
+net $eq$illegal_check$7_y 1 @4:42091-42144
+net $eq$illegal_check$9_y 1 @4:42091-42144
+net $eq$illegal_check_y 1 @4:42091-42144
+net $mux$_p25_y 1 @4:30007-30029
+net $mux$_p56$10_y 5 @4:53851-53879
+net $mux$_p56$11_y 5 @4:53763-53791
+net $mux$_p56$12_y 5 @4:53675-53703
+net $mux$_p56$13_y 5 @4:53587-53615
+net $mux$_p56$14_y 5 @4:53499-53527
+net $mux$_p56$15_y 5 @4:53411-53439
+net $mux$_p56$16_y 5 @4:53323-53351
+net $mux$_p56$17_y 5 @4:53235-53263
+net $mux$_p56$18_y 6 @4:52666-52694
+net $mux$_p56$19_y 6 @4:52584-52612
+net $mux$_p56$20_y 6 @4:52497-52525
+net $mux$_p56$21_y 6 @4:52409-52437
+net $mux$_p56$22_y 6 @4:52323-52351
+net $mux$_p56$23_y 7 @4:52229-52257
+net $mux$_p56$24_y 7 @4:52135-52163
+net $mux$_p56$25_y 7 @4:52052-52080
+net $mux$_p56$26_y 7 @4:51964-51992
+net $mux$_p56$2_y 3 @4:54560-54588
+net $mux$_p56$3_y 4 @4:54471-54499
+net $mux$_p56$4_y 5 @4:54382-54410
+net $mux$_p56$5_y 5 @4:54293-54321
+net $mux$_p56$6_y 5 @4:54204-54232
+net $mux$_p56$7_y 5 @4:54115-54143
+net $mux$_p56$8_y 5 @4:54027-54055
+net $mux$_p56$9_y 5 @4:53939-53967
+net $mux$_p56_y 2 @4:54686-54714
+net $mux$_p58_y 32 @4:55146-55161
+net $mux$branch_check_y 1 @4:11270-11303
+net $mux$csr_alu$2_y 32 @4:59069-59124
+net $mux$csr_alu$3_y 32 @4:59069-59124
+net $mux$csr_alu_y 32 @4:58911-58944
+net $mux$csr_write_access$10_y 1 @4:60682-60699
+net $mux$csr_write_access$11_y 1 @4:60682-60699
+net $mux$csr_write_access$12_y 1 @4:60682-60699
+net $mux$csr_write_access$13_y 73 @4:60682-60699
+net $mux$csr_write_access$2_y 32 @4:64254-64303
+net $mux$csr_write_access$3_y 32 @4:63987-64012
+net $mux$csr_write_access$4_y 32 @4:63866-63881
+net $mux$csr_write_access$5_y 32 @4:63807-63822
+net $mux$csr_write_access$6_y 1 @4:63083-63098
+net $mux$csr_write_access$7_y 4 @4:63083-63098
+net $mux$csr_write_access$8_y 1 @4:60682-60699
+net $mux$csr_write_access_y 6 @4:61423-61451
+net $mux$exec_comb$10_y 32 @4:25012-25047
+net $mux$exec_comb$11_y 2 @4:25434-25495
+net $mux$exec_comb$12_y 4 @4:25827-25912
+net $mux$exec_comb$13_y 3 @4:26531-26584
+net $mux$exec_comb$14_y 3 @4:26531-26584
+net $mux$exec_comb$15_y 3 @4:26457-26480
+net $mux$exec_comb$16_y 3 @4:26348-26409
+net $mux$exec_comb$17_y 4 @4:27706-27754
+net $mux$exec_comb$2_y 85 @4:16146-16191
+net $mux$exec_comb$3_y 85 @4:16004-16040
+net $mux$exec_comb$4_y 12 @4:16833-16925
+net $mux$exec_comb$5_y 5 @4:17585-17627
+net $mux$exec_comb$6_y 2 @4:19909-20624
+net $mux$exec_comb$7_y 2 @4:22713-22746
+net $mux$exec_comb$8_y 4 @4:24295-24383
+net $mux$exec_comb$9_y 32 @4:24761-24779
+net $mux$exec_comb_y 1 @4:14541-14558
+net $mux$illegal_check$2_y 1 @4:44868-44919
+net $mux$illegal_check$3_y 1 @4:44614-44682
+net $mux$illegal_check$4_y 1 @4:42091-42144
+net $mux$illegal_check$5_y 1 @4:42091-42144
+net $mux$illegal_check$6_y 1 @4:42091-42144
+net $mux$illegal_check$7_y 1 @4:42091-42144
+net $mux$illegal_check$8_y 1 @4:42091-42144
+net $mux$illegal_check_y 1 @4:44868-44919
+net $mux$multi_cycle_monitor_y 10 @4:46533-46556
+net $not$_p41_y 1 @4:31181-31201
+net $not$_p46_y 1 @4:31871-31920
+net $not$_p52$2_y 1 @4:50107-50339
+net $not$_p52_y 1 @4:50107-50339
+net $not$_p54$3_y 1 @4:51106-51502
+net $not$_p56$31_y 1 @4:54782-54810
+net $not$_p6_y 1 @4:28525-28629
+net $not$csr_alu_y 32 @4:59210-59249
+net $not$csr_check$10_y 1 @4:40153-40509
+net $not$csr_check$11_y 1 @4:41558-41619
+net $not$csr_check$12_y 1 @4:41558-41619
+net $not$csr_check$13_y 1 @4:41558-41619
+net $not$exec_comb$10_y 1 @4:16004-16040
+net $not$exec_comb$11_y 1 @4:16146-16191
+net $not$exec_comb$12_y 1 @4:16146-16191
+net $not$exec_comb$14_y 1 @4:16004-16040
+net $not$exec_comb$17_y 1 @4:17380-17422
+net $not$exec_comb$21_y 1 @4:18928-18936
+net $not$exec_comb$24_y 1 @4:18928-18936
+net $not$exec_comb$27_y 1 @4:19574-19755
+net $not$exec_comb$30_y 1 @4:19909-20624
+net $not$exec_comb$31_y 1 @4:19909-20624
+net $not$exec_comb$32_y 1 @4:19909-20624
+net $not$exec_comb$40_y 1 @4:18764-18772
+net $not$exec_comb$44_y 1 @4:24295-24383
+net $not$exec_comb$47_y 1 @4:25827-25912
+net $not$exec_comb$54_y 1 @4:27027-27241
+net $not$exec_comb$59_y 1 @4:15108-15118
+net $not$exec_comb$8_y 1 @4:14970-14994
+net $not$illegal_check$14_y 1 @4:44724-44845
+net $not$illegal_check$15_y 1 @4:45953-45970
+net $not$illegal_check$16_y 1 @4:42091-42144
+net $not$illegal_check$17_y 1 @4:42091-42144
+net $not$illegal_check$2_y 1 @4:42787-42840
+net $not$illegal_check$3_y 1 @4:43083-43136
+net $not$illegal_check$7_y 1 @4:44370-44454
+net $not$illegal_check$8_y 1 @4:44868-44919
+net $not$illegal_check$9_y 1 @4:44868-44919
+net $not$trap_buffer_y 1 @4:48803-48899
+net $or$_p51$2_y 1 @4:46940-47107
+net $or$_p51_y 1 @4:46940-47107
+net $or$_p52_y 1 @4:50107-50339
+net $or$_p53$10_y 1 @8:76124-76139
+net $or$_p53$11_y 1 @8:76124-76139
+net $or$_p53$2_y 1 @8:76124-76139
+net $or$_p53$3_y 1 @8:76124-76139
+net $or$_p53$4_y 1 @8:76124-76139
+net $or$_p53$5_y 1 @8:76124-76139
+net $or$_p53$6_y 1 @8:76124-76139
+net $or$_p53$7_y 1 @8:76124-76139
+net $or$_p53$8_y 1 @8:76124-76139
+net $or$_p53$9_y 1 @8:76124-76139
+net $or$_p53_y 1 @8:76124-76139
+net $or$_p54$10_y 1 @8:76124-76139
+net $or$_p54$11_y 1 @8:76124-76139
+net $or$_p54$12_y 1 @8:76124-76139
+net $or$_p54$13_y 1 @8:76124-76139
+net $or$_p54$14_y 1 @8:76124-76139
+net $or$_p54$15_y 1 @8:76124-76139
+net $or$_p54$16_y 1 @8:76124-76139
+net $or$_p54$17_y 1 @8:76124-76139
+net $or$_p54$18_y 1 @8:76124-76139
+net $or$_p54$19_y 1 @8:76124-76139
+net $or$_p54$20_y 1 @4:51106-51502
+net $or$_p54$2_y 1 @8:76124-76139
+net $or$_p54$3_y 1 @8:76124-76139
+net $or$_p54$4_y 1 @8:76124-76139
+net $or$_p54$5_y 1 @8:76124-76139
+net $or$_p54$6_y 1 @8:76124-76139
+net $or$_p54$7_y 1 @8:76124-76139
+net $or$_p54$8_y 1 @8:76124-76139
+net $or$_p54$9_y 1 @8:76124-76139
+net $or$_p54_y 1 @4:51106-51502
+net $or$_p6$2_y 1 @8:76124-76139
+net $or$_p6$3_y 1 @8:76124-76139
+net $or$_p6$4_y 1 @8:76124-76139
+net $or$_p6$5_y 1 @8:76124-76139
+net $or$_p6_y 1 @8:76124-76139
+net $or$branch_check_y 1 @4:11196-11231
+net $or$csr_alu_y 32 @4:59149-59181
+net $or$csr_check$10_y 1 @4:33677-33690
+net $or$csr_check$11_y 1 @4:33677-33690
+net $or$csr_check$12_y 1 @4:33677-33690
+net $or$csr_check$13_y 1 @4:33677-33690
+net $or$csr_check$14_y 1 @4:33677-33690
+net $or$csr_check$15_y 1 @4:33677-33690
+net $or$csr_check$16_y 1 @4:33677-33690
+net $or$csr_check$17_y 1 @4:33677-33690
+net $or$csr_check$18_y 1 @4:33677-33690
+net $or$csr_check$19_y 1 @4:33677-33690
+net $or$csr_check$3_y 1 @4:33677-33690
+net $or$csr_check$4_y 1 @4:33677-33690
+net $or$csr_check$5_y 1 @4:33677-33690
+net $or$csr_check$6_y 1 @4:33677-33690
+net $or$csr_check$7_y 1 @4:33677-33690
+net $or$csr_check$8_y 1 @4:33677-33690
+net $or$csr_check$9_y 1 @4:33677-33690
+net $or$csr_read_access$2_y 1 @4:67349-67362
+net $or$csr_read_access$3_y 1 @4:67349-67362
+net $or$csr_read_access$4_y 1 @4:67349-67362
+net $or$csr_read_access$5_y 1 @4:67349-67362
+net $or$csr_read_access$6_y 1 @4:67349-67362
+net $or$csr_read_access_y 1 @4:67349-67362
+net $or$exec_comb$10_y 1 @4:18764-18772
+net $or$exec_comb$11_y 1 @4:18764-18772
+net $or$exec_comb$12_y 1 @4:18764-18772
+net $or$exec_comb$13_y 1 @4:18928-18936
+net $or$exec_comb$14_y 1 @4:19574-19755
+net $or$exec_comb$15_y 1 @4:19909-20624
+net $or$exec_comb$16_y 1 @4:19909-20624
+net $or$exec_comb$17_y 1 @4:19909-20624
+net $or$exec_comb$18_y 1 @4:19909-20624
+net $or$exec_comb$19_y 1 @4:19909-20624
+net $or$exec_comb$20_y 1 @4:19909-20624
+net $or$exec_comb$21_y 1 @4:19909-20624
+net $or$exec_comb$22_y 1 @8:76124-76139
+net $or$exec_comb$23_y 1 @8:76124-76139
+net $or$exec_comb$24_y 1 @8:76124-76139
+net $or$exec_comb$25_y 1 @8:76124-76139
+net $or$exec_comb$26_y 1 @8:76124-76139
+net $or$exec_comb$27_y 1 @8:76124-76139
+net $or$exec_comb$28_y 1 @8:76124-76139
+net $or$exec_comb$29_y 1 @4:18764-18772
+net $or$exec_comb$2_y 1 @4:14802-14890
+net $or$exec_comb$30_y 1 @8:76124-76139
+net $or$exec_comb$31_y 1 @8:76124-76139
+net $or$exec_comb$32_y 1 @4:24295-24383
+net $or$exec_comb$33_y 1 @8:76124-76139
+net $or$exec_comb$34_y 1 @8:76124-76139
+net $or$exec_comb$35_y 1 @8:76124-76139
+net $or$exec_comb$36_y 1 @4:25827-25912
+net $or$exec_comb$37_y 1 @4:27027-27241
+net $or$exec_comb$38_y 1 @4:27027-27241
+net $or$exec_comb$39_y 1 @8:76124-76139
+net $or$exec_comb$3_y 1 @4:14802-14890
+net $or$exec_comb$40_y 1 @8:76124-76139
+net $or$exec_comb$41_y 1 @8:76124-76139
+net $or$exec_comb$42_y 1 @8:76124-76139
+net $or$exec_comb$43_y 1 @8:76124-76139
+net $or$exec_comb$44_y 1 @8:76124-76139
+net $or$exec_comb$45_y 1 @8:76124-76139
+net $or$exec_comb$46_y 1 @8:76124-76139
+net $or$exec_comb$47_y 1 @8:76124-76139
+net $or$exec_comb$48_y 1 @8:76124-76139
+net $or$exec_comb$49_y 1 @8:76124-76139
+net $or$exec_comb$4_y 1 @4:16004-16040
+net $or$exec_comb$50_y 1 @8:76124-76139
+net $or$exec_comb$51_y 1 @8:76124-76139
+net $or$exec_comb$52_y 1 @8:76124-76139
+net $or$exec_comb$53_y 1 @8:76124-76139
+net $or$exec_comb$54_y 1 @8:76124-76139
+net $or$exec_comb$55_y 1 @8:76124-76139
+net $or$exec_comb$56_y 1 @8:76124-76139
+net $or$exec_comb$57_y 1 @8:76124-76139
+net $or$exec_comb$58_y 1 @4:27706-27754
+net $or$exec_comb$5_y 1 @4:18764-18772
+net $or$exec_comb$6_y 1 @4:18764-18772
+net $or$exec_comb$7_y 1 @4:18764-18772
+net $or$exec_comb$8_y 1 @4:18764-18772
+net $or$exec_comb$9_y 1 @4:18764-18772
+net $or$exec_comb_y 1 @4:13703-13711
+net $or$illegal_check$10_y 1 @4:42787-42840
+net $or$illegal_check$11_y 1 @4:42787-42840
+net $or$illegal_check$12_y 1 @4:42787-42840
+net $or$illegal_check$25_y 1 @4:45135-45188
+net $or$illegal_check$26_y 1 @4:44868-44919
+net $or$illegal_check$27_y 1 @4:44868-44919
+net $or$illegal_check$28_y 1 @4:44724-44845
+net $or$illegal_check$29_y 1 @4:45609-45679
+net $or$illegal_check$2_y 1 @4:42091-42144
+net $or$illegal_check$30_y 1 @4:42091-42144
+net $or$illegal_check$31_y 1 @4:42091-42144
+net $or$illegal_check$3_y 1 @4:42091-42144
+net $or$illegal_check$4_y 1 @4:42091-42144
+net $or$illegal_check$5_y 1 @4:42091-42144
+net $or$illegal_check$6_y 1 @4:42091-42144
+net $or$illegal_check$7_y 1 @4:42091-42144
+net $or$illegal_check$8_y 1 @4:42091-42144
+net $or$illegal_check$9_y 1 @4:42787-42840
+net $or$illegal_check_y 1 @4:42091-42144
+net $or$retire_tracking_y 1 @4:32540-32563
+net $or$trap_buffer$10_y 1 @4:48548-48663
+net $or$trap_buffer$11_y 1 @4:48548-48663
+net $or$trap_buffer$12_y 1 @4:48548-48663
+net $or$trap_buffer$13_y 1 @4:48548-48663
+net $or$trap_buffer$14_y 1 @4:48548-48663
+net $or$trap_buffer$15_y 1 @4:48548-48663
+net $or$trap_buffer$16_y 1 @4:48548-48663
+net $or$trap_buffer$17_y 1 @4:48548-48663
+net $or$trap_buffer$18_y 1 @4:48548-48663
+net $or$trap_buffer$19_y 1 @4:48548-48663
+net $or$trap_buffer$20_y 1 @4:48548-48663
+net $or$trap_buffer$21_y 1 @4:48803-48899
+net $or$trap_buffer$22_y 1 @4:48906-49002
+net $or$trap_buffer$23_y 1 @4:49009-49105
+net $or$trap_buffer$24_y 1 @4:49112-49208
+net $or$trap_buffer$25_y 1 @4:49215-49311
+net $or$trap_buffer$26_y 1 @4:49318-49414
+net $or$trap_buffer$27_y 1 @4:49421-49517
+net $or$trap_buffer$28_y 1 @4:49524-49620
+net $or$trap_buffer$29_y 1 @4:49627-49723
+net $or$trap_buffer$2_y 1 @4:48173-48281
+net $or$trap_buffer$30_y 1 @4:49730-49826
+net $or$trap_buffer$31_y 1 @4:49833-49929
+net $or$trap_buffer$32_y 1 @4:49936-50032
+net $or$trap_buffer$3_y 1 @4:48288-48396
+net $or$trap_buffer$4_y 1 @4:48403-48511
+net $or$trap_buffer$5_y 1 @4:48548-48663
+net $or$trap_buffer$6_y 1 @4:48548-48663
+net $or$trap_buffer$7_y 1 @4:48548-48663
+net $or$trap_buffer$8_y 1 @4:48548-48663
+net $or$trap_buffer$9_y 1 @4:48548-48663
+net $or$trap_buffer_y 1 @4:48058-48166
+net $or$trap_pending$2_y 1 @4:50822-50871
+net $or$trap_pending$3_y 1 @4:50703-50718
+net $or$trap_pending_y 1 @8:76124-76139
+net $pmux$csr_read_access_y 32 @4:67349-67362
+net $pmux$exec_comb$2_y 3 @4:18928-18936
+net $pmux$exec_comb$3_y 13 @4:18764-18772
+net $pmux$exec_comb$4_y 4 @4:18764-18772
+net $pmux$exec_comb$5_y 94 @4:15108-15118
+net $pmux$exec_comb$6_y 117 @4:15108-15118
+net $pmux$exec_comb_y 32 @4:13703-13711
+net $xor$branch_check$2_y 1 @4:11431-11492
+net $xor$branch_check_y 1 @4:11331-11392
+net alu_add_i 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @4:4801-4810
+net alu_cmp_i 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @4:4724-4733
+net alu_cp_done_i 1 type=std_ulogic @4:4636-4649
+net branch_taken 1 type=std_ulogic @4:9885-9897
+net clk_i 1 type=std_ulogic @4:4178-4183
+net cnt_event 9 type=ieee.std_logic_1164.std_ulogic_vector$7 @4:10251-10260
+net csr 262 type=neorv32.neorv32_cpu_control_rtl.csr_t @4:9554-9557
+net csr$part 103 @4:59615-59628
+net csr$part$10 3 @4:59615-59628
+net csr$part$11 2 @4:59615-59628
+net csr$part$12 1 @4:59615-59628
+net csr$part$2 32 @4:59615-59628
+net csr$part$3 32 @4:59615-59628
+net csr$part$4 32 @4:59615-59628
+net csr$part$5 6 @4:59615-59628
+net csr$part$6 1 @4:59615-59628
+net csr$part$7 1 @4:59615-59628
+net csr$part$8 30 @4:59615-59628
+net csr$part$9 19 @4:59615-59628
+net csr_rdata 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @4:9603-9612
+net csr_rdata_o 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @4:4961-4972
+net csr_valid 3 type=ieee.std_logic_1164.std_ulogic_vector$5 @4:10069-10078
+net csr_wdata 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @4:9592-9601
+net ctrl 263 type=neorv32.neorv32_package.ctrl_bus_t @4:6475-6479
+net ctrl_nxt 263 type=neorv32.neorv32_package.ctrl_bus_t @4:6481-6489
+net ctrl_o 263 type=neorv32.neorv32_package.ctrl_bus_t @4:4354-4360
+net dcsr_rdata 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @4:9614-9624
+net debug_ctrl 5 type=neorv32.neorv32_cpu_control_rtl.debug_ctrl_t @4:9827-9837
+net ebreak 1 type=std_ulogic @4:7555-7561
+net ebreak_trig 1 type=std_ulogic @4:10342-10353
+net ecall 1 type=std_ulogic @4:7501-7506
+net ecause 7 type=ieee.std_logic_1164.std_ulogic_vector$8 @4:7687-7693
+net env_enter 1 type=std_ulogic @4:7190-7199
+net env_exit 1 type=std_ulogic @4:7249-7257
+net env_pend 1 type=std_ulogic @4:7120-7128
+net epc 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @4:7610-7613
+net exc_buf 12 type=ieee.std_logic_1164.std_ulogic_vector$6 @4:6552-6559
+net exc_fire 1 type=std_ulogic @4:6672-6680
+net exec 117 type=neorv32.neorv32_cpu_control_rtl.exec_t @4:6434-6438
+net exec_nxt 117 type=neorv32.neorv32_cpu_control_rtl.exec_t @4:6440-6448
+net frontend_i 51 type=neorv32.neorv32_package.if_bus_t @4:4445-4455
+net hwtrig_i 1 type=std_ulogic @4:4530-4538
+net illegal_cmd 1 type=std_ulogic @4:10186-10197
+net instr_be 1 type=std_ulogic @4:7308-7316
+net instr_il 1 type=std_ulogic @4:7445-7453
+net instr_ma 1 type=std_ulogic @4:7372-7380
+net irq_buf 20 type=ieee.std_logic_1164.std_ulogic_vector$11 @4:6879-6886
+net irq_dbg_i 1 type=std_ulogic @4:5137-5146
+net irq_fast_i 16 type=ieee.std_logic_1164.std_ulogic_vector$9 @4:5299-5309
+net irq_fire 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @4:7010-7018
+net irq_machine_i 3 type=ieee.std_logic_1164.std_ulogic_vector$5 @4:5222-5235
+net irq_pnd 20 type=ieee.std_logic_1164.std_ulogic_vector$11 @4:6794-6801
+net lsu_err_i 4 type=ieee.std_logic_1164.std_ulogic_vector$10 @4:5570-5579
+net lsu_mar_i 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @4:5487-5496
+net lsu_wait_i 1 type=std_ulogic @4:5410-5420
+net monitor_cnt 10 type=ieee.std_logic_1164.std_ulogic_vector$13 @4:9968-9979
+net retire_start 1 type=std_ulogic @4:10511-10523
+net retired 1 type=std_ulogic @4:10587-10594
+net rf_rs1_i 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @4:4879-4887
+net rstn_i 1 type=std_ulogic @4:4263-4269
+net trap_env 7 type=ieee.std_logic_1164.std_ulogic_vector$8 @4:10417-10425
+net xcsr_rdata_i 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @4:5034-5046
+port in clk_i
+port in rstn_i
+port out ctrl_o
+port in frontend_i
+port in hwtrig_i
+port in alu_cp_done_i
+port in alu_cmp_i
+port in alu_add_i
+port in rf_rs1_i
+port out csr_rdata_o
+port in xcsr_rdata_i
+port in irq_dbg_i
+port in irq_machine_i
+port in irq_fast_i
+port in lsu_wait_i
+port in lsu_mar_i
+port in lsu_err_i
+assign branch_taken $or$branch_check_y
+assign cnt_event {$and$_p49_y,$and$_p48_y,$and$_p47_y,$and$_p46_y,$eq$exec_comb$13_y,$and$_p44_y,$and$_p43_y,retired,$not$_p41_y}
+assign csr {csr$part$12,csr$part$11,csr$part$10,csr$part$9,csr$part$8,csr$part$7,csr$part$6,csr$part$5,csr$part$4,csr$part$3,csr$part$2,csr$part}
+assign csr_rdata_o csr_rdata
+assign csr_valid {$or$csr_check$19_y,$not$csr_check$10_y,$not$csr_check$13_y}
+assign csr_wdata $mux$csr_alu$3_y
+assign ctrl_nxt {$pmux$exec_comb$5_y[93],1'0,$pmux$exec_comb$5_y[92],64'0000000000000000000000000000000000000000000000000000000000000000,$pmux$exec_comb$5_y[91:61],1'0,$pmux$exec_comb$5_y[60],15'000000000000000,$pmux$exec_comb$5_y[59:53],$mux$exec_comb_y,$pmux$exec_comb$5_y[52:15],3'000,$pmux$exec_comb$5_y[14:0],84'000000000000000000000000000000000000000000000000000000000000000000000000000000000000}
+assign ctrl_o {ctrl_nxt[262],$eq$exec_comb$9_y,ctrl[260],exec[63:33],1'0,exec[31:1],1'0,ctrl[195:165],1'0,$and$_p6_y,exec[100:96],exec[105:101],exec[92:88],ctrl[147:108],$and$_p17_y,$and$_p18_y,$and$_p19_y,ctrl[104:102],$eq$exec_comb$15_y,$eq$exec_comb$16_y,$mux$_p25_y,ctrl[98:84],csr_wdata,cnt_event,exec[95:93],exec[112:101],exec[87:65],$eq$exec_comb$12_y,csr[261],env_enter,exc_fire,debug_ctrl[4]}
+assign dcsr_rdata {16'0100000000000000,csr[70],6'000010,csr[66:64],3'010,csr[68:67],csr[67]}
+assign debug_ctrl 5'00000
+assign ebreak $and$exec_comb$49_y
+assign ebreak_trig $or$_p52_y
+assign ecall $and$exec_comb$48_y
+assign ecause $mux$_p56$26_y
+assign env_enter $eq$exec_comb$10_y
+assign env_exit $eq$exec_comb$11_y
+assign epc $mux$_p58_y
+assign exc_fire $or$_p53$11_y
+assign exec_nxt $pmux$exec_comb$6_y
+assign illegal_cmd $and$illegal_check$10_y
+assign instr_be $and$exec_comb$46_y
+assign instr_il $and$_p51_y
+assign instr_ma $and$exec_comb$47_y
+assign irq_fire {1'0,$and$_p54$4_y}
+assign retired $and$_p50$2_y
+assign trap_env {5'00010,csr[261],csr[261]}
+cell add $add$multi_cycle_monitor a=monitor_cnt b=10'0000000001 y=$add$multi_cycle_monitor_y scope=multi_cycle_monitor @4:46571-46631
+cell and $and$_p17 a=ctrl[107] b=$not$exec_comb$44_y y=$and$_p17_y scope=_p17 @4:29179-29284
+cell and $and$_p18 a=ctrl[106] b=$not$exec_comb$44_y y=$and$_p18_y scope=_p18 @4:29326-29431
+cell and $and$_p19 a=ctrl[105] b=$not$exec_comb$44_y y=$and$_p19_y scope=_p19 @4:29473-29578
+cell and $and$_p43 a=exec[64] b=retired y=$and$_p43_y scope=_p43 @4:31444-31479
+cell and $and$_p44 a=$eq$exec_comb$9_y b=$not$exec_comb$11_y y=$and$_p44_y scope=_p44 @4:31588-31642
+cell and $and$_p46 a=$eq$exec_comb$16_y b=$not$_p46_y y=$and$_p46_y scope=_p46 @4:31871-31920
+cell and $and$_p47 a=ctrl[262] b=$not$exec_comb$40_y y=$and$_p47_y scope=_p47 @4:32012-32070
+cell and $and$_p48 a=ctrl[103] b=ctrl[104] y=$and$_p48_y scope=_p48 @4:32152-32196
+cell and $and$_p49 a=ctrl[102] b=ctrl[104] y=$and$_p49_y scope=_p49 @4:32282-32326
+cell and $and$_p50 a=retire_start b=$eq$exec_comb$9_y y=$and$_p50_y scope=_p50 @4:32863-32934
+cell and $and$_p50$2 a=$not$exec_comb$10_y b=$and$_p50_y y=$and$_p50$2_y scope=_p50 @4:32863-32934
+cell and $and$_p51 a=$or$_p51_y b=$or$_p51$2_y y=$and$_p51_y scope=_p51 @4:46940-47107
+cell and $and$_p52 a=ebreak b=csr[261] y=$and$_p52_y scope=_p52 @4:50107-50339
+cell and $and$_p52$2 a=$and$_p52_y b=$not$_p52_y y=$and$_p52$2_y scope=_p52 @4:50107-50339
+cell and $and$_p52$3 a=$not$exec_comb$17_y b=$and$_p52$2_y y=$and$_p52$3_y scope=_p52 @4:50107-50339
+cell and $and$_p52$4 a=ebreak b=$not$csr_check$12_y y=$and$_p52$4_y scope=_p52 @4:50107-50339
+cell and $and$_p52$5 a=$and$_p52$4_y b=$not$_p52$2_y y=$and$_p52$5_y scope=_p52 @4:50107-50339
+cell and $and$_p52$6 a=$not$exec_comb$17_y b=$and$_p52$5_y y=$and$_p52$6_y scope=_p52 @4:50107-50339
+cell and $and$_p54 a=$or$_p54_y b=$or$_p54$19_y y=$and$_p54_y scope=_p54 @4:51106-51502
+cell and $and$_p54$2 a=$and$_p54_y b=$or$_p54$20_y y=$and$_p54$2_y scope=_p54 @4:51106-51502
+cell and $and$_p54$3 a=$not$exec_comb$17_y b=$and$_p54$2_y y=$and$_p54$3_y scope=_p54 @4:51106-51502
+cell and $and$_p54$4 a=$and$_p54$3_y b=$not$_p54$3_y y=$and$_p54$4_y scope=_p54 @4:51106-51502
+cell and $and$_p6 a=ctrl[163] b=$not$_p6_y y=$and$_p6_y scope=_p6 @4:28525-28629
+cell and $and$csr_alu a=csr_rdata b=$not$csr_alu_y y=$and$csr_alu_y scope=csr_alu @4:59210-59249
+cell and $and$csr_check$10 a=$not$csr_check$11_y b=$not$csr_check$12_y y=$and$csr_check$10_y scope=csr_check @4:41558-41619
+cell and $and$csr_check$9 a=$or$exec_comb$38_y b=$eq$csr_check$212_y y=$and$csr_check$9_y scope=csr_check @4:40153-40509
+cell and $and$csr_write_access a=csr_wdata[11] b=csr_wdata[12] y=$and$csr_write_access_y scope=csr_write_access @8:76527-76543
+cell and $and$csr_write_access$15 a=env_enter b=$not$exec_comb$17_y y=$and$csr_write_access$15_y scope=csr_write_access @4:63083-63098
+cell and $and$csr_write_access$18 a=ctrl[97] b=$eq$csr_check$7_y y=$and$csr_write_access$18_y scope=csr_write_access @4:60682-60699
+cell and $and$csr_write_access$19 a=ctrl[97] b=$eq$csr_check$8_y y=$and$csr_write_access$19_y scope=csr_write_access @4:60682-60699
+cell and $and$csr_write_access$20 a=ctrl[97] b=$eq$csr_check$10_y y=$and$csr_write_access$20_y scope=csr_write_access @4:60682-60699
+cell and $and$exec_comb$14 a=exec[86] b=$eq$exec_comb$28_y y=$and$exec_comb$14_y scope=exec_comb @4:19574-19755
+cell and $and$exec_comb$15 a=exec[111] b=$and$exec_comb$14_y y=$and$exec_comb$15_y scope=exec_comb @4:19574-19755
+cell and $and$exec_comb$16 a=$not$exec_comb$27_y b=$not$exec_comb$30_y y=$and$exec_comb$16_y scope=exec_comb @4:19909-20624
+cell and $and$exec_comb$17 a=$and$exec_comb$16_y b=$not$exec_comb$31_y y=$and$exec_comb$17_y scope=exec_comb @4:19909-20624
+cell and $and$exec_comb$18 a=$eq$exec_comb$28_y b=$eq$exec_comb$37_y y=$and$exec_comb$18_y scope=exec_comb @4:19909-20624
+cell and $and$exec_comb$19 a=$eq$exec_comb$28_y b=$eq$exec_comb$38_y y=$and$exec_comb$19_y scope=exec_comb @4:19909-20624
+cell and $and$exec_comb$20 a=$eq$exec_comb$29_y b=$eq$exec_comb$37_y y=$and$exec_comb$20_y scope=exec_comb @4:19909-20624
+cell and $and$exec_comb$21 a=$eq$exec_comb$30_y b=$eq$exec_comb$37_y y=$and$exec_comb$21_y scope=exec_comb @4:19909-20624
+cell and $and$exec_comb$22 a=$eq$exec_comb$31_y b=$eq$exec_comb$37_y y=$and$exec_comb$22_y scope=exec_comb @4:19909-20624
+cell and $and$exec_comb$23 a=$eq$exec_comb$32_y b=$eq$exec_comb$37_y y=$and$exec_comb$23_y scope=exec_comb @4:19909-20624
+cell and $and$exec_comb$24 a=$eq$exec_comb$33_y b=$eq$exec_comb$37_y y=$and$exec_comb$24_y scope=exec_comb @4:19909-20624
+cell and $and$exec_comb$25 a=exec[86] b=$or$exec_comb$20_y y=$and$exec_comb$25_y scope=exec_comb @4:19909-20624
+cell and $and$exec_comb$26 a=$not$exec_comb$21_y b=$not$exec_comb$24_y y=$and$exec_comb$26_y scope=exec_comb @4:23750-23809
+cell and $and$exec_comb$34 a=alu_add_i[1] b=branch_taken y=$and$exec_comb$34_y scope=exec_comb @4:24761-24779
+cell and $and$exec_comb$35 a=ctrl[103] b=$or$exec_comb$36_y y=$and$exec_comb$35_y scope=exec_comb @4:25827-25912
+cell and $and$exec_comb$39 a=$not$exec_comb$24_y b=$or$exec_comb$38_y y=$and$exec_comb$39_y scope=exec_comb @4:27027-27241
+cell and $and$exec_comb$40 a=$eq$exec_comb$28_y b=$eq$exec_comb$39_y y=$and$exec_comb$40_y scope=exec_comb @4:26457-26480
+cell and $and$exec_comb$41 a=$eq$exec_comb$28_y b=$eq$exec_comb$40_y y=$and$exec_comb$41_y scope=exec_comb @4:26457-26480
+cell and $and$exec_comb$42 a=$not$exec_comb$21_y b=$and$exec_comb$39_y y=$and$exec_comb$42_y scope=exec_comb @4:26457-26480
+cell and $and$exec_comb$43 a=$not$exec_comb$44_y b=$and$exec_comb$40_y y=$and$exec_comb$43_y scope=exec_comb @4:26348-26409
+cell and $and$exec_comb$44 a=$not$exec_comb$44_y b=$and$exec_comb$41_y y=$and$exec_comb$44_y scope=exec_comb @4:26348-26409
+cell and $and$exec_comb$45 a=$not$exec_comb$44_y b=$and$exec_comb$42_y y=$and$exec_comb$45_y scope=exec_comb @4:26348-26409
+cell and $and$exec_comb$46 a=$eq$exec_comb$9_y b=$and$exec_comb$7_y y=$and$exec_comb$46_y scope=exec_comb @4:15108-15118
+cell and $and$exec_comb$47 a=$eq$exec_comb$14_y b=$and$exec_comb$34_y y=$and$exec_comb$47_y scope=exec_comb @4:15108-15118
+cell and $and$exec_comb$48 a=$eq$exec_comb$17_y b=$and$exec_comb$43_y y=$and$exec_comb$48_y scope=exec_comb @4:15108-15118
+cell and $and$exec_comb$49 a=$eq$exec_comb$17_y b=$and$exec_comb$44_y y=$and$exec_comb$49_y scope=exec_comb @4:15108-15118
+cell and $and$exec_comb$5 a=frontend_i[50] b=$not$exec_comb$12_y y=$and$exec_comb$5_y scope=exec_comb @4:16146-16191
+cell and $and$exec_comb$6 a=frontend_i[0] b=$and$exec_comb$5_y y=$and$exec_comb$6_y scope=exec_comb @4:16146-16191
+cell and $and$exec_comb$7 a=$and$exec_comb$6_y b=$not$exec_comb$14_y y=$and$exec_comb$7_y scope=exec_comb @4:16004-16040
+cell and $and$exec_comb$8 a=ecause[6] b=csr[167] y=$and$exec_comb$8_y scope=exec_comb @4:17585-17627
+cell and $and$illegal_check$10 a=$mux$illegal_check$8_y b=$not$illegal_check$17_y y=$and$illegal_check$10_y scope=illegal_check @4:42091-42144
+cell and $and$illegal_check$3 a=$eq$exec_comb$43_y b=$eq$illegal_check$30_y y=$and$illegal_check$3_y scope=illegal_check @4:44724-44845
+cell and $and$illegal_check$4 a=csr[256] b=$not$csr_check$12_y y=$and$illegal_check$4_y scope=illegal_check @4:45385-45439
+cell and $and$illegal_check$5 a=$mux$illegal_check$2_y b=$not$illegal_check$9_y y=$and$illegal_check$5_y scope=illegal_check @4:44868-44919
+cell and $and$trap_buffer a=irq_buf[19] b=env_pend y=$and$trap_buffer_y scope=trap_buffer @4:48058-48166
+cell and $and$trap_buffer$10 a=irq_pnd[4] b=csr[238] y=$and$trap_buffer$10_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$11 a=irq_buf[4] b=env_pend y=$and$trap_buffer$11_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$12 a=irq_pnd[5] b=csr[239] y=$and$trap_buffer$12_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$13 a=irq_buf[5] b=env_pend y=$and$trap_buffer$13_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$14 a=irq_pnd[6] b=csr[240] y=$and$trap_buffer$14_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$15 a=irq_buf[6] b=env_pend y=$and$trap_buffer$15_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$16 a=irq_pnd[7] b=csr[241] y=$and$trap_buffer$16_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$17 a=irq_buf[7] b=env_pend y=$and$trap_buffer$17_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$18 a=irq_pnd[8] b=csr[242] y=$and$trap_buffer$18_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$19 a=irq_buf[8] b=env_pend y=$and$trap_buffer$19_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$2 a=irq_pnd[0] b=csr[255] y=$and$trap_buffer$2_y scope=trap_buffer @4:48173-48281
+cell and $and$trap_buffer$20 a=irq_pnd[9] b=csr[243] y=$and$trap_buffer$20_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$21 a=irq_buf[9] b=env_pend y=$and$trap_buffer$21_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$22 a=irq_pnd[10] b=csr[244] y=$and$trap_buffer$22_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$23 a=irq_buf[10] b=env_pend y=$and$trap_buffer$23_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$24 a=irq_pnd[11] b=csr[245] y=$and$trap_buffer$24_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$25 a=irq_buf[11] b=env_pend y=$and$trap_buffer$25_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$26 a=irq_pnd[12] b=csr[246] y=$and$trap_buffer$26_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$27 a=irq_buf[12] b=env_pend y=$and$trap_buffer$27_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$28 a=irq_pnd[13] b=csr[247] y=$and$trap_buffer$28_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$29 a=irq_buf[13] b=env_pend y=$and$trap_buffer$29_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$3 a=irq_buf[0] b=env_pend y=$and$trap_buffer$3_y scope=trap_buffer @4:48173-48281
+cell and $and$trap_buffer$30 a=irq_pnd[14] b=csr[248] y=$and$trap_buffer$30_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$31 a=irq_buf[14] b=env_pend y=$and$trap_buffer$31_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$32 a=irq_pnd[15] b=csr[249] y=$and$trap_buffer$32_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$33 a=irq_buf[15] b=env_pend y=$and$trap_buffer$33_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$34 a=irq_pnd[16] b=csr[250] y=$and$trap_buffer$34_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$35 a=irq_buf[16] b=env_pend y=$and$trap_buffer$35_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$36 a=irq_pnd[17] b=csr[251] y=$and$trap_buffer$36_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$37 a=irq_buf[17] b=env_pend y=$and$trap_buffer$37_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$38 a=irq_pnd[18] b=csr[252] y=$and$trap_buffer$38_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$39 a=irq_buf[18] b=env_pend y=$and$trap_buffer$39_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$4 a=irq_pnd[2] b=csr[254] y=$and$trap_buffer$4_y scope=trap_buffer @4:48288-48396
+cell and $and$trap_buffer$40 a=$or$trap_buffer$21_y b=$not$trap_buffer_y y=$and$trap_buffer$40_y scope=trap_buffer @4:48803-48899
+cell and $and$trap_buffer$41 a=$not$trap_buffer_y b=$or$trap_buffer$22_y y=$and$trap_buffer$41_y scope=trap_buffer @4:48906-49002
+cell and $and$trap_buffer$42 a=$not$trap_buffer_y b=$or$trap_buffer$23_y y=$and$trap_buffer$42_y scope=trap_buffer @4:49009-49105
+cell and $and$trap_buffer$43 a=$not$trap_buffer_y b=$or$trap_buffer$24_y y=$and$trap_buffer$43_y scope=trap_buffer @4:49112-49208
+cell and $and$trap_buffer$44 a=$not$trap_buffer_y b=$or$trap_buffer$25_y y=$and$trap_buffer$44_y scope=trap_buffer @4:49215-49311
+cell and $and$trap_buffer$45 a=$not$trap_buffer_y b=$or$trap_buffer$26_y y=$and$trap_buffer$45_y scope=trap_buffer @4:49318-49414
+cell and $and$trap_buffer$46 a=$not$trap_buffer_y b=$or$trap_buffer$27_y y=$and$trap_buffer$46_y scope=trap_buffer @4:49421-49517
+cell and $and$trap_buffer$47 a=$not$trap_buffer_y b=$or$trap_buffer$28_y y=$and$trap_buffer$47_y scope=trap_buffer @4:49524-49620
+cell and $and$trap_buffer$48 a=$not$trap_buffer_y b=$or$trap_buffer$29_y y=$and$trap_buffer$48_y scope=trap_buffer @4:49627-49723
+cell and $and$trap_buffer$49 a=$not$trap_buffer_y b=$or$trap_buffer$30_y y=$and$trap_buffer$49_y scope=trap_buffer @4:49730-49826
+cell and $and$trap_buffer$5 a=irq_buf[2] b=env_pend y=$and$trap_buffer$5_y scope=trap_buffer @4:48288-48396
+cell and $and$trap_buffer$50 a=$not$trap_buffer_y b=$or$trap_buffer$31_y y=$and$trap_buffer$50_y scope=trap_buffer @4:49833-49929
+cell and $and$trap_buffer$51 a=$not$trap_buffer_y b=$or$trap_buffer$32_y y=$and$trap_buffer$51_y scope=trap_buffer @4:49936-50032
+cell and $and$trap_buffer$6 a=irq_pnd[1] b=csr[253] y=$and$trap_buffer$6_y scope=trap_buffer @4:48403-48511
+cell and $and$trap_buffer$7 a=irq_buf[1] b=env_pend y=$and$trap_buffer$7_y scope=trap_buffer @4:48403-48511
+cell and $and$trap_buffer$8 a=irq_pnd[3] b=csr[237] y=$and$trap_buffer$8_y scope=trap_buffer @4:48548-48663
+cell and $and$trap_buffer$9 a=irq_buf[3] b=env_pend y=$and$trap_buffer$9_y scope=trap_buffer @4:48548-48663
+cell dff $dff$csr$part clk=clk_i d=103'0000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000 arstn=rstn_i value=103'0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 y=csr$part scope=csr_write_access @4:59615-59628
+cell dff $dff$csr$part$10 clk=clk_i d=3'100 arstn=rstn_i value=3'000 y=csr$part$10 scope=csr_write_access @4:59615-59628
+cell dff $dff$csr$part$11 clk=clk_i d=$mux$csr_write_access$13_y[72:71] en=$mux$csr_write_access$8_y arstn=rstn_i value=2'00 y=csr$part$11 scope=csr_write_access @4:59615-59628
+cell dff $dff$csr$part$12 clk=clk_i d=1'1 arstn=rstn_i value=1'1 y=csr$part$12 scope=csr_write_access @4:59615-59628
+cell dff $dff$csr$part$2 clk=clk_i d=csr_wdata en=$and$csr_write_access$20_y arstn=rstn_i value=32'00000000000000000000000000000000 y=csr$part$2 scope=csr_write_access @4:59615-59628
+cell dff $dff$csr$part$3 clk=clk_i d=$mux$csr_write_access$13_y[31:0] en=$mux$csr_write_access$12_y arstn=rstn_i value=32'00000000000000000000000000000000 y=csr$part$3 scope=csr_write_access @4:59615-59628
+cell dff $dff$csr$part$4 clk=clk_i d={csr_wdata[31:7],$mux$csr_write_access_y[5:1],1'0,$mux$csr_write_access_y[0]} en=$and$csr_write_access$19_y arstn=rstn_i value=32'00000000000000000000000000000000 y=csr$part$4 scope=csr_write_access @4:59615-59628
+cell dff $dff$csr$part$5 clk=clk_i d=$mux$csr_write_access$13_y[37:32] en=$mux$csr_write_access$11_y arstn=rstn_i value=6'000000 y=csr$part$5 scope=csr_write_access @4:59615-59628
+cell dff $dff$csr$part$6 clk=clk_i d=1'0 en=$mux$csr_write_access$10_y arstn=rstn_i value=1'0 y=csr$part$6 scope=csr_write_access @4:59615-59628
+cell dff $dff$csr$part$7 clk=clk_i d=1'0 arstn=rstn_i value=1'0 y=csr$part$7 scope=csr_write_access @4:59615-59628
+cell dff $dff$csr$part$8 clk=clk_i d=$mux$csr_write_access$13_y[68:39] en=$mux$csr_write_access$10_y arstn=rstn_i value=30'000000000000000000000000000000 y=csr$part$8 scope=csr_write_access @4:59615-59628
+cell dff $dff$csr$part$9 clk=clk_i d={csr_wdata[3],csr_wdata[11],csr_wdata[7],csr_wdata[31:16]} en=$and$csr_write_access$18_y arstn=rstn_i value=19'0000000000000000000 y=csr$part$9 scope=csr_write_access @4:59615-59628
+cell dff $dff$csr_rdata clk=clk_i d=$pmux$csr_read_access_y srstn=ctrl[96] value=32'00000000000000000000000000000000 y=csr_rdata scope=csr_read_access @4:67219-67228
+cell dff $dff$ctrl clk=clk_i d=ctrl_nxt arstn=rstn_i value=263'00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 y=ctrl scope=exec_sync @4:11881-11885
+cell dff $dff$env_pend clk=clk_i d=$not$trap_buffer_y en=$or$trap_pending$3_y arstn=rstn_i value=1'0 y=env_pend scope=trap_pending @4:50642-50650
+cell dff $dff$exc_buf clk=clk_i d={$and$trap_buffer$51_y,$and$trap_buffer$50_y,$and$trap_buffer$49_y,$and$trap_buffer$48_y,$and$trap_buffer$47_y,$and$trap_buffer$46_y,$and$trap_buffer$45_y,$and$trap_buffer$44_y,$and$trap_buffer$43_y,$and$trap_buffer$42_y,$and$trap_buffer$41_y,$and$trap_buffer$40_y} arstn=rstn_i value=12'000000000000 y=exc_buf scope=trap_buffer @4:47759-47766
+cell dff $dff$exec clk=clk_i d=exec_nxt arstn=rstn_i value=117'000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 init=117'0000xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx from=declaration y=exec scope=exec_sync @4:11923-11933
+cell dff $dff$irq_buf clk=clk_i d={$or$trap_buffer_y,$or$trap_buffer$20_y,$or$trap_buffer$19_y,$or$trap_buffer$18_y,$or$trap_buffer$17_y,$or$trap_buffer$16_y,$or$trap_buffer$15_y,$or$trap_buffer$14_y,$or$trap_buffer$13_y,$or$trap_buffer$12_y,$or$trap_buffer$11_y,$or$trap_buffer$10_y,$or$trap_buffer$9_y,$or$trap_buffer$8_y,$or$trap_buffer$7_y,$or$trap_buffer$6_y,$or$trap_buffer$5_y,$or$trap_buffer$3_y,$or$trap_buffer$4_y,$or$trap_buffer$2_y} arstn=rstn_i value=20'00000000000000000000 y=irq_buf scope=trap_buffer @4:47725-47732
+cell dff $dff$irq_pnd clk=clk_i d={debug_ctrl[3],irq_fast_i,irq_machine_i} arstn=rstn_i value=20'00000000000000000000 y=irq_pnd scope=trap_buffer @4:47691-47698
+cell dff $dff$monitor_cnt clk=clk_i d=$mux$multi_cycle_monitor_y arstn=rstn_i value=10'0000000000 y=monitor_cnt scope=multi_cycle_monitor @4:46457-46468
+cell dff $dff$retire_start clk=clk_i d=$not$exec_comb$59_y en=$or$retire_tracking_y arstn=rstn_i value=1'0 y=retire_start scope=retire_tracking @4:32475-32487
+cell eq $eq$_p41 a=exec[116:113] b=4'1010 y=$eq$_p41_y scope=_p41 @4:31181-31201
+cell eq $eq$csr_alu a={exec[93],exec[94]} b=2'01 y=$eq$csr_alu_y scope=csr_alu @4:59069-59124
+cell eq $eq$csr_alu$2 a={exec[93],exec[94]} b=2'11 y=$eq$csr_alu$2_y scope=csr_alu @4:59069-59124
+cell eq $eq$csr_check$10 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'000000101100 y=$eq$csr_check$10_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$11 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'100000101100 y=$eq$csr_check$11_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$12 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'010000101100 y=$eq$csr_check$12_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$13 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'001000101100 y=$eq$csr_check$13_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$14 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'110000101100 y=$eq$csr_check$14_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$15 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'101010001111 y=$eq$csr_check$15_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$16 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'000001001100 y=$eq$csr_check$16_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$17 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'100010001111 y=$eq$csr_check$17_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$18 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'010010001111 y=$eq$csr_check$18_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$19 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'110010001111 y=$eq$csr_check$19_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$20 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'000000111111 y=$eq$csr_check$20_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$204 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'000011011110 y=$eq$csr_check$204_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$205 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'100011011110 y=$eq$csr_check$205_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$206 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'010011011110 y=$eq$csr_check$206_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$21 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'100000111111 y=$eq$csr_check$21_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$212 a={ctrl[94],ctrl[95]} b=2'11 y=$eq$csr_check$212_y scope=csr_check @4:40153-40509
+cell eq $eq$csr_check$214 a={ctrl[92],ctrl[93]} b=2'00 y=$eq$csr_check$214_y scope=csr_check @4:41558-41619
+cell eq $eq$csr_check$22 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'011000001100 y=$eq$csr_check$22_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$4 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'000000001100 y=$eq$csr_check$4_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$5 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'000010001100 y=$eq$csr_check$5_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$6 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'100000001100 y=$eq$csr_check$6_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$7 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'001000001100 y=$eq$csr_check$7_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$8 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'101000001100 y=$eq$csr_check$8_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_check$9 a={ctrl[84],ctrl[85],ctrl[86],ctrl[87],ctrl[88],ctrl[89],ctrl[90],ctrl[91],ctrl[92],ctrl[93],ctrl[94],ctrl[95]} b=12'001010001111 y=$eq$csr_check$9_y scope=csr_check @4:33677-33690
+cell eq $eq$csr_write_access a={csr_wdata[0],csr_wdata[1]} b=2'10 y=$eq$csr_write_access_y scope=csr_write_access @4:61423-61451
+cell eq $eq$csr_write_access$2 a={ecause[0],ecause[1]} b=2'01 y=$eq$csr_write_access$2_y scope=csr_write_access @4:63987-64012
+cell eq $eq$csr_write_access$3 a={ecause[0],ecause[1]} b=2'00 y=$eq$csr_write_access$3_y scope=csr_write_access @4:64254-64303
+cell eq $eq$exec_comb a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'00010 y=$eq$exec_comb_y scope=exec_comb @4:13703-13711
+cell eq $eq$exec_comb$10 a=exec[116:113] b=4'0010 y=$eq$exec_comb$10_y scope=exec_comb @4:15108-15118
+cell eq $eq$exec_comb$11 a=exec[116:113] b=4'0011 y=$eq$exec_comb$11_y scope=exec_comb @4:15108-15118
+cell eq $eq$exec_comb$12 a=exec[116:113] b=4'0100 y=$eq$exec_comb$12_y scope=exec_comb @4:15108-15118
+cell eq $eq$exec_comb$13 a=exec[116:113] b=4'0101 y=$eq$exec_comb$13_y scope=exec_comb @4:15108-15118
+cell eq $eq$exec_comb$14 a=exec[116:113] b=4'0110 y=$eq$exec_comb$14_y scope=exec_comb @4:15108-15118
+cell eq $eq$exec_comb$15 a=exec[116:113] b=4'0111 y=$eq$exec_comb$15_y scope=exec_comb @4:15108-15118
+cell eq $eq$exec_comb$16 a=exec[116:113] b=4'1000 y=$eq$exec_comb$16_y scope=exec_comb @4:15108-15118
+cell eq $eq$exec_comb$17 a=exec[116:113] b=4'1001 y=$eq$exec_comb$17_y scope=exec_comb @4:15108-15118
+cell eq $eq$exec_comb$18 a={frontend_i[20],frontend_i[21],frontend_i[22],frontend_i[23],frontend_i[24]} b=5'00111 y=$eq$exec_comb$18_y scope=exec_comb @4:16833-16925
+cell eq $eq$exec_comb$19 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'00100 y=$eq$exec_comb$19_y scope=exec_comb @4:18764-18772
+cell eq $eq$exec_comb$2 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'00011 y=$eq$exec_comb$2_y scope=exec_comb @4:13703-13711
+cell eq $eq$exec_comb$20 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'00000 y=$eq$exec_comb$20_y scope=exec_comb @4:18764-18772
+cell eq $eq$exec_comb$21 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'10011 y=$eq$exec_comb$21_y scope=exec_comb @4:18764-18772
+cell eq $eq$exec_comb$22 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'11000 y=$eq$exec_comb$22_y scope=exec_comb @4:18764-18772
+cell eq $eq$exec_comb$23 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'00101 y=$eq$exec_comb$23_y scope=exec_comb @4:18764-18772
+cell eq $eq$exec_comb$24 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'01000 y=$eq$exec_comb$24_y scope=exec_comb @4:18764-18772
+cell eq $eq$exec_comb$25 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'01010 y=$eq$exec_comb$25_y scope=exec_comb @4:18764-18772
+cell eq $eq$exec_comb$26 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'01110 y=$eq$exec_comb$26_y scope=exec_comb @4:18764-18772
+cell eq $eq$exec_comb$27 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'01100 y=$eq$exec_comb$27_y scope=exec_comb @4:18764-18772
+cell eq $eq$exec_comb$28 a={exec[93],exec[94],exec[95]} b=3'000 y=$eq$exec_comb$28_y scope=exec_comb @4:18928-18936
+cell eq $eq$exec_comb$29 a={exec[93],exec[94],exec[95]} b=3'010 y=$eq$exec_comb$29_y scope=exec_comb @4:18928-18936
+cell eq $eq$exec_comb$3 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'10110 y=$eq$exec_comb$3_y scope=exec_comb @4:13703-13711
+cell eq $eq$exec_comb$30 a={exec[93],exec[94],exec[95]} b=3'110 y=$eq$exec_comb$30_y scope=exec_comb @4:18928-18936
+cell eq $eq$exec_comb$31 a={exec[93],exec[94],exec[95]} b=3'001 y=$eq$exec_comb$31_y scope=exec_comb @4:18928-18936
+cell eq $eq$exec_comb$32 a={exec[93],exec[94],exec[95]} b=3'011 y=$eq$exec_comb$32_y scope=exec_comb @4:18928-18936
+cell eq $eq$exec_comb$33 a={exec[93],exec[94],exec[95]} b=3'111 y=$eq$exec_comb$33_y scope=exec_comb @4:18928-18936
+cell eq $eq$exec_comb$34 a={exec[94],exec[95]} b=2'10 y=$eq$exec_comb$34_y scope=exec_comb @4:19574-19755
+cell eq $eq$exec_comb$35 a={exec[93],exec[94],exec[95]} b=3'100 y=$eq$exec_comb$35_y scope=exec_comb @4:19909-20624
+cell eq $eq$exec_comb$36 a={exec[93],exec[94],exec[95]} b=3'101 y=$eq$exec_comb$36_y scope=exec_comb @4:19909-20624
+cell eq $eq$exec_comb$37 a={exec[106],exec[107],exec[108],exec[109],exec[110],exec[111],exec[112]} b=7'0000000 y=$eq$exec_comb$37_y scope=exec_comb @4:19909-20624
+cell eq $eq$exec_comb$38 a={exec[106],exec[107],exec[108],exec[109],exec[110],exec[111],exec[112]} b=7'0000010 y=$eq$exec_comb$38_y scope=exec_comb @4:19909-20624
+cell eq $eq$exec_comb$39 a={exec[101],exec[102],exec[103]} b=3'000 y=$eq$exec_comb$39_y scope=exec_comb @4:26531-26584
+cell eq $eq$exec_comb$4 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'10100 y=$eq$exec_comb$4_y scope=exec_comb @4:13703-13711
+cell eq $eq$exec_comb$40 a={exec[101],exec[102],exec[103]} b=3'100 y=$eq$exec_comb$40_y scope=exec_comb @4:26531-26584
+cell eq $eq$exec_comb$41 a={exec[101],exec[102],exec[103]} b=3'010 y=$eq$exec_comb$41_y scope=exec_comb @4:26531-26584
+cell eq $eq$exec_comb$42 a={exec[101],exec[102],exec[103]} b=3'101 y=$eq$exec_comb$42_y scope=exec_comb @4:26531-26584
+cell eq $eq$exec_comb$43 a={exec[96],exec[97],exec[98],exec[99],exec[100]} b=5'00000 y=$eq$exec_comb$43_y scope=exec_comb @4:27027-27241
+cell eq $eq$exec_comb$5 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'11011 y=$eq$exec_comb$5_y scope=exec_comb @4:13703-13711
+cell eq $eq$exec_comb$6 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'11010 y=$eq$exec_comb$6_y scope=exec_comb @4:13703-13711
+cell eq $eq$exec_comb$7 a={exec[83],exec[84],exec[85],exec[86],exec[87]} b=5'00110 y=$eq$exec_comb$7_y scope=exec_comb @4:14970-14994
+cell eq $eq$exec_comb$8 a=exec[116:113] b=4'0000 y=$eq$exec_comb$8_y scope=exec_comb @4:15108-15118
+cell eq $eq$exec_comb$9 a=exec[116:113] b=4'0001 y=$eq$exec_comb$9_y scope=exec_comb @4:15108-15118
+cell eq $eq$illegal_check a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1110110 y=$eq$illegal_check_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$10 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1100100 y=$eq$illegal_check$10_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$11 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1100101 y=$eq$illegal_check$11_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$12 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1101110 y=$eq$illegal_check$12_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$13 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1101100 y=$eq$illegal_check$13_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$14 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1101000 y=$eq$illegal_check$14_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$15 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1101010 y=$eq$illegal_check$15_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$16 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1111000 y=$eq$illegal_check$16_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$17 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1100111 y=$eq$illegal_check$17_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$2 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1110100 y=$eq$illegal_check$2_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$29 a={exec[94],exec[95]} b=2'00 y=$eq$illegal_check$29_y scope=illegal_check @4:44370-44454
+cell eq $eq$illegal_check$3 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1111011 y=$eq$illegal_check$3_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$30 a={exec[88],exec[89],exec[90],exec[91],exec[92]} b=5'00000 y=$eq$illegal_check$30_y scope=illegal_check @4:44724-44845
+cell eq $eq$illegal_check$31 a={exec[101],exec[102],exec[103],exec[104],exec[105],exec[106],exec[107],exec[108],exec[109],exec[110],exec[111],exec[112]} b=12'000000000000 y=$eq$illegal_check$31_y scope=illegal_check @4:44868-44919
+cell eq $eq$illegal_check$32 a={exec[101],exec[102],exec[103],exec[104],exec[105],exec[106],exec[107],exec[108],exec[109],exec[110],exec[111],exec[112]} b=12'100000000000 y=$eq$illegal_check$32_y scope=illegal_check @4:44868-44919
+cell eq $eq$illegal_check$33 a={exec[101],exec[102],exec[103],exec[104],exec[105],exec[106],exec[107],exec[108],exec[109],exec[110],exec[111],exec[112]} b=12'010000001100 y=$eq$illegal_check$33_y scope=illegal_check @4:44868-44919
+cell eq $eq$illegal_check$34 a={exec[101],exec[102],exec[103],exec[104],exec[105],exec[106],exec[107],exec[108],exec[109],exec[110],exec[111],exec[112]} b=12'010011011110 y=$eq$illegal_check$34_y scope=illegal_check @4:44868-44919
+cell eq $eq$illegal_check$35 a={exec[101],exec[102],exec[103],exec[104],exec[105],exec[106],exec[107],exec[108],exec[109],exec[110],exec[111],exec[112]} b=12'101000001000 y=$eq$illegal_check$35_y scope=illegal_check @4:44868-44919
+cell eq $eq$illegal_check$36 a={csr_valid[0],csr_valid[1],csr_valid[2]} b=3'111 y=$eq$illegal_check$36_y scope=illegal_check @4:45953-45970
+cell eq $eq$illegal_check$4 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1110011 y=$eq$illegal_check$4_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$5 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1100011 y=$eq$illegal_check$5_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$6 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1100000 y=$eq$illegal_check$6_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$7 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1100010 y=$eq$illegal_check$7_y scope=illegal_check @4:42091-42144
+cell eq $eq$illegal_check$9 a={exec[81],exec[82],exec[83],exec[84],exec[85],exec[86],exec[87]} b=7'1100110 y=$eq$illegal_check$9_y scope=illegal_check @4:42091-42144
+cell mux $mux$_p25 a=csr[261] b=csr[258] s=csr[257] y=$mux$_p25_y scope=_p25 @4:30007-30029
+cell mux $mux$_p56 a={1'0,$not$_p56$31_y} b=2'10 s=irq_buf[2] y=$mux$_p56_y scope=_p56 @4:54686-54714
+cell mux $mux$_p56$10 a=$mux$_p56$9_y b=5'10111 s=irq_buf[10] y=$mux$_p56$10_y scope=_p56 @4:53851-53879
+cell mux $mux$_p56$11 a=$mux$_p56$10_y b=5'10110 s=irq_buf[9] y=$mux$_p56$11_y scope=_p56 @4:53763-53791
+cell mux $mux$_p56$12 a=$mux$_p56$11_y b=5'10101 s=irq_buf[8] y=$mux$_p56$12_y scope=_p56 @4:53675-53703
+cell mux $mux$_p56$13 a=$mux$_p56$12_y b=5'10100 s=irq_buf[7] y=$mux$_p56$13_y scope=_p56 @4:53587-53615
+cell mux $mux$_p56$14 a=$mux$_p56$13_y b=5'10011 s=irq_buf[6] y=$mux$_p56$14_y scope=_p56 @4:53499-53527
+cell mux $mux$_p56$15 a=$mux$_p56$14_y b=5'10010 s=irq_buf[5] y=$mux$_p56$15_y scope=_p56 @4:53411-53439
+cell mux $mux$_p56$16 a=$mux$_p56$15_y b=5'10001 s=irq_buf[4] y=$mux$_p56$16_y scope=_p56 @4:53323-53351
+cell mux $mux$_p56$17 a=$mux$_p56$16_y b=5'10000 s=irq_buf[3] y=$mux$_p56$17_y scope=_p56 @4:53235-53263
+cell mux $mux$_p56$18 a={1'1,$mux$_p56$17_y} b=6'000101 s=exc_buf[8] y=$mux$_p56$18_y scope=_p56 @4:52666-52694
+cell mux $mux$_p56$19 a=$mux$_p56$18_y b=6'000111 s=exc_buf[7] y=$mux$_p56$19_y scope=_p56 @4:52584-52612
+cell mux $mux$_p56$2 a={1'0,$mux$_p56_y} b=3'111 s=irq_buf[18] y=$mux$_p56$2_y scope=_p56 @4:54560-54588
+cell mux $mux$_p56$20 a=$mux$_p56$19_y b=6'000100 s=exc_buf[6] y=$mux$_p56$20_y scope=_p56 @4:52497-52525
+cell mux $mux$_p56$21 a=$mux$_p56$20_y b=6'000110 s=exc_buf[5] y=$mux$_p56$21_y scope=_p56 @4:52409-52437
+cell mux $mux$_p56$22 a=$mux$_p56$21_y b=6'000011 s=exc_buf[4] y=$mux$_p56$22_y scope=_p56 @4:52323-52351
+cell mux $mux$_p56$23 a={$mux$_p56$22_y[5],1'0,$mux$_p56$22_y[4:0]} b=trap_env s=exc_buf[3] y=$mux$_p56$23_y scope=_p56 @4:52229-52257
+cell mux $mux$_p56$24 a=$mux$_p56$23_y b=7'0000000 s=exc_buf[2] y=$mux$_p56$24_y scope=_p56 @4:52135-52163
+cell mux $mux$_p56$25 a=$mux$_p56$24_y b=7'0000010 s=exc_buf[1] y=$mux$_p56$25_y scope=_p56 @4:52052-52080
+cell mux $mux$_p56$26 a=$mux$_p56$25_y b=7'0000001 s=exc_buf[0] y=$mux$_p56$26_y scope=_p56 @4:51964-51992
+cell mux $mux$_p56$3 a={$mux$_p56$2_y,1'1} b=4'1110 s=irq_buf[17] y=$mux$_p56$3_y scope=_p56 @4:54471-54499
+cell mux $mux$_p56$4 a={$mux$_p56$3_y[3:1],1'1,$mux$_p56$3_y[0]} b=5'11101 s=irq_buf[16] y=$mux$_p56$4_y scope=_p56 @4:54382-54410
+cell mux $mux$_p56$5 a=$mux$_p56$4_y b=5'11100 s=irq_buf[15] y=$mux$_p56$5_y scope=_p56 @4:54293-54321
+cell mux $mux$_p56$6 a=$mux$_p56$5_y b=5'11011 s=irq_buf[14] y=$mux$_p56$6_y scope=_p56 @4:54204-54232
+cell mux $mux$_p56$7 a=$mux$_p56$6_y b=5'11010 s=irq_buf[13] y=$mux$_p56$7_y scope=_p56 @4:54115-54143
+cell mux $mux$_p56$8 a=$mux$_p56$7_y b=5'11001 s=irq_buf[12] y=$mux$_p56$8_y scope=_p56 @4:54027-54055
+cell mux $mux$_p56$9 a=$mux$_p56$8_y b=5'11000 s=irq_buf[11] y=$mux$_p56$9_y scope=_p56 @4:53939-53967
+cell mux $mux$_p58 a=exec[63:32] b=exec[31:0] s=ecause[6] y=$mux$_p58_y scope=_p58 @4:55146-55161
+cell mux $mux$branch_check a=$xor$branch_check_y b=$xor$branch_check$2_y s=exec[95] y=$mux$branch_check_y scope=branch_check @4:11270-11303
+cell mux $mux$csr_alu a=rf_rs1_i b={27'000000000000000000000000000,exec[100:96]} s=exec[95] y=$mux$csr_alu_y scope=csr_alu @4:58911-58944
+cell mux $mux$csr_alu$2 a=$mux$csr_alu_y b=$and$csr_alu_y s=$eq$csr_alu$2_y y=$mux$csr_alu$2_y scope=csr_alu @4:59069-59124
+cell mux $mux$csr_alu$3 a=$mux$csr_alu$2_y b=$or$csr_alu_y s=$eq$csr_alu_y y=$mux$csr_alu$3_y scope=csr_alu @4:59069-59124
+cell mux $mux$csr_write_access a={csr_wdata[6:2],1'0} b=6'000001 s=$eq$csr_write_access_y y=$mux$csr_write_access_y scope=csr_write_access @4:61423-61451
+cell mux $mux$csr_write_access$10 a=$and$csr_write_access$15_y b=$eq$csr_check$11_y s=ctrl[97] y=$mux$csr_write_access$10_y scope=csr_write_access @4:60682-60699
+cell mux $mux$csr_write_access$11 a=$and$csr_write_access$15_y b=$eq$csr_check$12_y s=ctrl[97] y=$mux$csr_write_access$11_y scope=csr_write_access @4:60682-60699
+cell mux $mux$csr_write_access$12 a=$and$csr_write_access$15_y b=$eq$csr_check$14_y s=ctrl[97] y=$mux$csr_write_access$12_y scope=csr_write_access @4:60682-60699
+cell mux $mux$csr_write_access$13 a={$mux$csr_write_access$7_y[2:0],1'0,epc[31:1],ecause[6],ecause[4:0],$mux$csr_write_access$5_y} b={csr_wdata[3],csr_wdata[7],$and$csr_write_access_y,csr_wdata[17],csr_wdata[31:1],csr_wdata[31],csr_wdata[4:0],csr_wdata} s=ctrl[97] y=$mux$csr_write_access$13_y scope=csr_write_access @4:60682-60699
+cell mux $mux$csr_write_access$2 a=32'00000000000000000000000000000000 b=exec[31:0] s=$eq$csr_write_access$3_y y=$mux$csr_write_access$2_y scope=csr_write_access @4:64254-64303
+cell mux $mux$csr_write_access$3 a=$mux$csr_write_access$2_y b=exec[112:81] s=$eq$csr_write_access$2_y y=$mux$csr_write_access$3_y scope=csr_write_access @4:63987-64012
+cell mux $mux$csr_write_access$4 a=$mux$csr_write_access$3_y b=lsu_mar_i s=ecause[2] y=$mux$csr_write_access$4_y scope=csr_write_access @4:63866-63881
+cell mux $mux$csr_write_access$5 a=$mux$csr_write_access$4_y b=32'00000000000000000000000000000000 s=ecause[6] y=$mux$csr_write_access$5_y scope=csr_write_access @4:63807-63822
+cell mux $mux$csr_write_access$6 a=env_exit b=$not$exec_comb$17_y s=env_enter y=$mux$csr_write_access$6_y scope=csr_write_access @4:63083-63098
+cell mux $mux$csr_write_access$7 a={csr[258],csr[259],2'10} b={2'10,csr[260],csr[261]} s=env_enter y=$mux$csr_write_access$7_y scope=csr_write_access @4:63083-63098
+cell mux $mux$csr_write_access$8 a=$mux$csr_write_access$6_y b=$eq$csr_check$4_y s=ctrl[97] y=$mux$csr_write_access$8_y scope=csr_write_access @4:60682-60699
+cell mux $mux$exec_comb a=exec[94] b=exec[93] s=exec[85] y=$mux$exec_comb_y scope=exec_comb @4:14541-14558
+cell mux $mux$exec_comb$10 a=32'00000000000000000000000000000000 b={exec[31:1],1'1} s=exec[83] y=$mux$exec_comb$10_y scope=exec_comb @4:25012-25047
+cell mux $mux$exec_comb$11 a=2'10 b=2'01 s=$or$exec_comb$31_y y=$mux$exec_comb$11_y scope=exec_comb @4:25434-25495
+cell mux $mux$exec_comb$12 a=exec[116:113] b=4'0001 s=$or$exec_comb$36_y y=$mux$exec_comb$12_y scope=exec_comb @4:25827-25912
+cell mux $mux$exec_comb$13 a=3'001 b=3'110 s=$eq$exec_comb$42_y y=$mux$exec_comb$13_y scope=exec_comb @4:26531-26584
+cell mux $mux$exec_comb$14 a=$mux$exec_comb$13_y b=3'011 s=$eq$exec_comb$41_y y=$mux$exec_comb$14_y scope=exec_comb @4:26531-26584
+cell mux $mux$exec_comb$15 a=3'001 b=$mux$exec_comb$14_y s=$eq$exec_comb$28_y y=$mux$exec_comb$15_y scope=exec_comb @4:26457-26480
+cell mux $mux$exec_comb$16 a=$mux$exec_comb$15_y b=3'001 s=$or$exec_comb$31_y y=$mux$exec_comb$16_y scope=exec_comb @4:26348-26409
+cell mux $mux$exec_comb$17 a=exec[116:113] b=4'0001 s=$or$exec_comb$58_y y=$mux$exec_comb$17_y scope=exec_comb @4:27706-27754
+cell mux $mux$exec_comb$2 a=exec[116:32] b={4'0100,frontend_i[49:1],exec[31:1],1'0} s=$and$exec_comb$5_y y=$mux$exec_comb$2_y scope=exec_comb @4:16146-16191
+cell mux $mux$exec_comb$3 a=$mux$exec_comb$2_y b={4'0010,exec[112:32]} s=$or$exec_comb$4_y y=$mux$exec_comb$3_y scope=exec_comb @4:16004-16040
+cell mux $mux$exec_comb$4 a=ctrl[95:84] b=frontend_i[49:38] s=$eq$exec_comb$18_y y=$mux$exec_comb$4_y scope=exec_comb @4:16833-16925
+cell mux $mux$exec_comb$5 a=csr[173:169] b=ecause[4:0] s=$and$exec_comb$8_y y=$mux$exec_comb$5_y scope=exec_comb @4:17585-17627
+cell mux $mux$exec_comb$6 a=2'01 b=2'10 s=$or$exec_comb$21_y y=$mux$exec_comb$6_y scope=exec_comb @4:19909-20624
+cell mux $mux$exec_comb$7 a={1'0,$or$exec_comb$28_y} b=2'10 s=exec[93] y=$mux$exec_comb$7_y scope=exec_comb @4:22713-22746
+cell mux $mux$exec_comb$8 a=exec[116:113] b=4'0001 s=$or$exec_comb$32_y y=$mux$exec_comb$8_y scope=exec_comb @4:24295-24383
+cell mux $mux$exec_comb$9 a=exec[31:0] b={alu_add_i[31:1],1'0} s=branch_taken y=$mux$exec_comb$9_y scope=exec_comb @4:24761-24779
+cell mux $mux$illegal_check a=$or$illegal_check$27_y b=$not$exec_comb$17_y s=$eq$illegal_check$34_y y=$mux$illegal_check_y scope=illegal_check @4:44868-44919
+cell mux $mux$illegal_check$2 a=$mux$illegal_check_y b=$or$illegal_check$25_y s=$eq$illegal_check$33_y y=$mux$illegal_check$2_y scope=illegal_check @4:44868-44919
+cell mux $mux$illegal_check$3 a=$or$illegal_check$29_y b=$or$illegal_check$28_y s=$eq$exec_comb$28_y y=$mux$illegal_check$3_y scope=illegal_check @4:44614-44682
+cell mux $mux$illegal_check$4 a=$or$illegal_check$31_y b=$not$illegal_check$7_y s=$eq$illegal_check$16_y y=$mux$illegal_check$4_y scope=illegal_check @4:42091-42144
+cell mux $mux$illegal_check$5 a=$mux$illegal_check$4_y b=$not$illegal_check$3_y s=$eq$illegal_check$7_y y=$mux$illegal_check$5_y scope=illegal_check @4:42091-42144
+cell mux $mux$illegal_check$6 a=$mux$illegal_check$5_y b=$not$illegal_check$2_y s=$eq$illegal_check$6_y y=$mux$illegal_check$6_y scope=illegal_check @4:42091-42144
+cell mux $mux$illegal_check$7 a=$mux$illegal_check$6_y b=$eq$exec_comb$34_y s=$eq$illegal_check$5_y y=$mux$illegal_check$7_y scope=illegal_check @4:42091-42144
+cell mux $mux$illegal_check$8 a=$mux$illegal_check$7_y b=$not$exec_comb$21_y s=$eq$illegal_check$4_y y=$mux$illegal_check$8_y scope=illegal_check @4:42091-42144
+cell mux $mux$multi_cycle_monitor a=10'0000000000 b=$add$multi_cycle_monitor_y s=$eq$exec_comb$13_y y=$mux$multi_cycle_monitor_y scope=multi_cycle_monitor @4:46533-46556
+cell not $not$_p41 a=$eq$_p41_y y=$not$_p41_y scope=_p41 @4:31181-31201
+cell not $not$_p46 a=ctrl[104] y=$not$_p46_y scope=_p46 @4:31871-31920
+cell not $not$_p52 a=csr[70] y=$not$_p52_y scope=_p52 @4:50107-50339
+cell not $not$_p52$2 a=csr[69] y=$not$_p52$2_y scope=_p52 @4:50107-50339
+cell not $not$_p54$3 a=csr[68] y=$not$_p54$3_y scope=_p54 @4:51106-51502
+cell not $not$_p56$31 a=irq_buf[0] y=$not$_p56$31_y scope=_p56 @4:54782-54810
+cell not $not$_p6 a=$or$_p6$5_y y=$not$_p6_y scope=_p6 @4:28525-28629
+cell not $not$csr_alu a=$mux$csr_alu_y y=$not$csr_alu_y scope=csr_alu @4:59210-59249
+cell not $not$csr_check$10 a=$and$csr_check$9_y y=$not$csr_check$10_y scope=csr_check @4:40153-40509
+cell not $not$csr_check$11 a=$eq$csr_check$214_y y=$not$csr_check$11_y scope=csr_check @4:41558-41619
+cell not $not$csr_check$12 a=csr[261] y=$not$csr_check$12_y scope=csr_check @4:41558-41619
+cell not $not$csr_check$13 a=$and$csr_check$10_y y=$not$csr_check$13_y scope=csr_check @4:41558-41619
+cell not $not$exec_comb$10 a=exc_fire y=$not$exec_comb$10_y scope=exec_comb @4:16004-16040
+cell not $not$exec_comb$11 a=frontend_i[50] y=$not$exec_comb$11_y scope=exec_comb @4:16146-16191
+cell not $not$exec_comb$12 a=hwtrig_i y=$not$exec_comb$12_y scope=exec_comb @4:16146-16191
+cell not $not$exec_comb$14 a=$or$exec_comb$4_y y=$not$exec_comb$14_y scope=exec_comb @4:16004-16040
+cell not $not$exec_comb$17 a=debug_ctrl[4] y=$not$exec_comb$17_y scope=exec_comb @4:17380-17422
+cell not $not$exec_comb$21 a=$eq$exec_comb$28_y y=$not$exec_comb$21_y scope=exec_comb @4:18928-18936
+cell not $not$exec_comb$24 a=$eq$exec_comb$31_y y=$not$exec_comb$24_y scope=exec_comb @4:18928-18936
+cell not $not$exec_comb$27 a=exec[86] y=$not$exec_comb$27_y scope=exec_comb @4:19574-19755
+cell not $not$exec_comb$30 a=$eq$exec_comb$35_y y=$not$exec_comb$30_y scope=exec_comb @4:19909-20624
+cell not $not$exec_comb$31 a=$eq$exec_comb$36_y y=$not$exec_comb$31_y scope=exec_comb @4:19909-20624
+cell not $not$exec_comb$32 a=$or$exec_comb$21_y y=$not$exec_comb$32_y scope=exec_comb @4:19909-20624
+cell not $not$exec_comb$40 a=$eq$exec_comb$22_y y=$not$exec_comb$40_y scope=exec_comb @4:18764-18772
+cell not $not$exec_comb$44 a=$or$exec_comb$31_y y=$not$exec_comb$44_y scope=exec_comb @4:24295-24383
+cell not $not$exec_comb$47 a=lsu_wait_i y=$not$exec_comb$47_y scope=exec_comb @4:25827-25912
+cell not $not$exec_comb$54 a=$eq$exec_comb$43_y y=$not$exec_comb$54_y scope=exec_comb @4:27027-27241
+cell not $not$exec_comb$59 a=$eq$exec_comb$9_y y=$not$exec_comb$59_y scope=exec_comb @4:15108-15118
+cell not $not$exec_comb$8 a=$eq$exec_comb$7_y y=$not$exec_comb$8_y scope=exec_comb @4:14970-14994
+cell not $not$illegal_check$14 a=$and$illegal_check$3_y y=$not$illegal_check$14_y scope=illegal_check @4:44724-44845
+cell not $not$illegal_check$15 a=$eq$illegal_check$36_y y=$not$illegal_check$15_y scope=illegal_check @4:45953-45970
+cell not $not$illegal_check$16 a=$eq$illegal_check$17_y y=$not$illegal_check$16_y scope=illegal_check @4:42091-42144
+cell not $not$illegal_check$17 a=$or$illegal_check$30_y y=$not$illegal_check$17_y scope=illegal_check @4:42091-42144
+cell not $not$illegal_check$2 a=$or$illegal_check$12_y y=$not$illegal_check$2_y scope=illegal_check @4:42787-42840
+cell not $not$illegal_check$3 a=$or$illegal_check$10_y y=$not$illegal_check$3_y scope=illegal_check @4:43083-43136
+cell not $not$illegal_check$7 a=$eq$illegal_check$29_y y=$not$illegal_check$7_y scope=illegal_check @4:44370-44454
+cell not $not$illegal_check$8 a=$eq$illegal_check$35_y y=$not$illegal_check$8_y scope=illegal_check @4:44868-44919
+cell not $not$illegal_check$9 a=$or$illegal_check$26_y y=$not$illegal_check$9_y scope=illegal_check @4:44868-44919
+cell not $not$trap_buffer a=env_enter y=$not$trap_buffer_y scope=trap_buffer @4:48803-48899
+cell or $or$_p51 a=$eq$exec_comb$12_y b=$eq$exec_comb$13_y y=$or$_p51_y scope=_p51 @4:46940-47107
+cell or $or$_p51$2 a=monitor_cnt[9] b=illegal_cmd y=$or$_p51$2_y scope=_p51 @4:46940-47107
+cell or $or$_p52 a=$and$_p52$3_y b=$and$_p52$6_y y=$or$_p52_y scope=_p52 @4:50107-50339
+cell or $or$_p53 a=exc_buf[10] b=exc_buf[11] y=$or$_p53_y scope=_p53 @8:76124-76139
+cell or $or$_p53$10 a=exc_buf[1] b=$or$_p53$9_y y=$or$_p53$10_y scope=_p53 @8:76124-76139
+cell or $or$_p53$11 a=exc_buf[0] b=$or$_p53$10_y y=$or$_p53$11_y scope=_p53 @8:76124-76139
+cell or $or$_p53$2 a=exc_buf[9] b=$or$_p53_y y=$or$_p53$2_y scope=_p53 @8:76124-76139
+cell or $or$_p53$3 a=exc_buf[8] b=$or$_p53$2_y y=$or$_p53$3_y scope=_p53 @8:76124-76139
+cell or $or$_p53$4 a=exc_buf[7] b=$or$_p53$3_y y=$or$_p53$4_y scope=_p53 @8:76124-76139
+cell or $or$_p53$5 a=exc_buf[6] b=$or$_p53$4_y y=$or$_p53$5_y scope=_p53 @8:76124-76139
+cell or $or$_p53$6 a=exc_buf[5] b=$or$_p53$5_y y=$or$_p53$6_y scope=_p53 @8:76124-76139
+cell or $or$_p53$7 a=exc_buf[4] b=$or$_p53$6_y y=$or$_p53$7_y scope=_p53 @8:76124-76139
+cell or $or$_p53$8 a=exc_buf[3] b=$or$_p53$7_y y=$or$_p53$8_y scope=_p53 @8:76124-76139
+cell or $or$_p53$9 a=exc_buf[2] b=$or$_p53$8_y y=$or$_p53$9_y scope=_p53 @8:76124-76139
+cell or $or$_p54 a=$eq$exec_comb$12_y b=$eq$_p41_y y=$or$_p54_y scope=_p54 @4:51106-51502
+cell or $or$_p54$10 a=irq_buf[9] b=$or$_p54$9_y y=$or$_p54$10_y scope=_p54 @8:76124-76139
+cell or $or$_p54$11 a=irq_buf[8] b=$or$_p54$10_y y=$or$_p54$11_y scope=_p54 @8:76124-76139
+cell or $or$_p54$12 a=irq_buf[7] b=$or$_p54$11_y y=$or$_p54$12_y scope=_p54 @8:76124-76139
+cell or $or$_p54$13 a=irq_buf[6] b=$or$_p54$12_y y=$or$_p54$13_y scope=_p54 @8:76124-76139
+cell or $or$_p54$14 a=irq_buf[5] b=$or$_p54$13_y y=$or$_p54$14_y scope=_p54 @8:76124-76139
+cell or $or$_p54$15 a=irq_buf[4] b=$or$_p54$14_y y=$or$_p54$15_y scope=_p54 @8:76124-76139
+cell or $or$_p54$16 a=irq_buf[3] b=$or$_p54$15_y y=$or$_p54$16_y scope=_p54 @8:76124-76139
+cell or $or$_p54$17 a=irq_buf[2] b=$or$_p54$16_y y=$or$_p54$17_y scope=_p54 @8:76124-76139
+cell or $or$_p54$18 a=irq_buf[1] b=$or$_p54$17_y y=$or$_p54$18_y scope=_p54 @8:76124-76139
+cell or $or$_p54$19 a=irq_buf[0] b=$or$_p54$18_y y=$or$_p54$19_y scope=_p54 @8:76124-76139
+cell or $or$_p54$2 a=irq_buf[17] b=irq_buf[18] y=$or$_p54$2_y scope=_p54 @8:76124-76139
+cell or $or$_p54$20 a=csr[260] b=$not$csr_check$12_y y=$or$_p54$20_y scope=_p54 @4:51106-51502
+cell or $or$_p54$3 a=irq_buf[16] b=$or$_p54$2_y y=$or$_p54$3_y scope=_p54 @8:76124-76139
+cell or $or$_p54$4 a=irq_buf[15] b=$or$_p54$3_y y=$or$_p54$4_y scope=_p54 @8:76124-76139
+cell or $or$_p54$5 a=irq_buf[14] b=$or$_p54$4_y y=$or$_p54$5_y scope=_p54 @8:76124-76139
+cell or $or$_p54$6 a=irq_buf[13] b=$or$_p54$5_y y=$or$_p54$6_y scope=_p54 @8:76124-76139
+cell or $or$_p54$7 a=irq_buf[12] b=$or$_p54$6_y y=$or$_p54$7_y scope=_p54 @8:76124-76139
+cell or $or$_p54$8 a=irq_buf[11] b=$or$_p54$7_y y=$or$_p54$8_y scope=_p54 @8:76124-76139
+cell or $or$_p54$9 a=irq_buf[10] b=$or$_p54$8_y y=$or$_p54$9_y scope=_p54 @8:76124-76139
+cell or $or$_p6 a=exc_buf[4] b=$or$exec_comb$35_y y=$or$_p6_y scope=_p6 @8:76124-76139
+cell or $or$_p6$2 a=exc_buf[3] b=$or$_p6_y y=$or$_p6$2_y scope=_p6 @8:76124-76139
+cell or $or$_p6$3 a=exc_buf[2] b=$or$_p6$2_y y=$or$_p6$3_y scope=_p6 @8:76124-76139
+cell or $or$_p6$4 a=exc_buf[1] b=$or$_p6$3_y y=$or$_p6$4_y scope=_p6 @8:76124-76139
+cell or $or$_p6$5 a=exc_buf[0] b=$or$_p6$4_y y=$or$_p6$5_y scope=_p6 @8:76124-76139
+cell or $or$branch_check a=exec[83] b=$mux$branch_check_y y=$or$branch_check_y scope=branch_check @4:11196-11231
+cell or $or$csr_alu a=csr_rdata b=$mux$csr_alu_y y=$or$csr_alu_y scope=csr_alu @4:59149-59181
+cell or $or$csr_check$10 a=$or$csr_check$9_y b=$eq$csr_check$12_y y=$or$csr_check$10_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$11 a=$or$csr_check$10_y b=$eq$csr_check$13_y y=$or$csr_check$11_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$12 a=$or$csr_check$11_y b=$eq$csr_check$14_y y=$or$csr_check$12_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$13 a=$or$csr_check$12_y b=$eq$csr_check$15_y y=$or$csr_check$13_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$14 a=$or$csr_check$13_y b=$eq$csr_check$16_y y=$or$csr_check$14_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$15 a=$or$csr_check$14_y b=$eq$csr_check$17_y y=$or$csr_check$15_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$16 a=$or$csr_check$15_y b=$eq$csr_check$18_y y=$or$csr_check$16_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$17 a=$or$csr_check$16_y b=$eq$csr_check$19_y y=$or$csr_check$17_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$18 a=$or$csr_check$17_y b=$eq$csr_check$20_y y=$or$csr_check$18_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$19 a=$or$csr_check$18_y b=$eq$csr_check$21_y y=$or$csr_check$19_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$3 a=$eq$csr_check$4_y b=$eq$csr_check$5_y y=$or$csr_check$3_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$4 a=$or$csr_check$3_y b=$eq$csr_check$6_y y=$or$csr_check$4_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$5 a=$or$csr_check$4_y b=$eq$csr_check$7_y y=$or$csr_check$5_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$6 a=$or$csr_check$5_y b=$eq$csr_check$8_y y=$or$csr_check$6_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$7 a=$or$csr_check$6_y b=$eq$csr_check$9_y y=$or$csr_check$7_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$8 a=$or$csr_check$7_y b=$eq$csr_check$10_y y=$or$csr_check$8_y scope=csr_check @4:33677-33690
+cell or $or$csr_check$9 a=$or$csr_check$8_y b=$eq$csr_check$11_y y=$or$csr_check$9_y scope=csr_check @4:33677-33690
+cell or $or$csr_read_access a=$eq$csr_check$17_y b=$eq$csr_check$22_y y=$or$csr_read_access_y scope=csr_read_access @4:67349-67362
+cell or $or$csr_read_access$2 a=$eq$csr_check$9_y b=$or$csr_read_access_y y=$or$csr_read_access$2_y scope=csr_read_access @4:67349-67362
+cell or $or$csr_read_access$3 a=$eq$csr_check$204_y b=$or$csr_read_access$2_y y=$or$csr_read_access$3_y scope=csr_read_access @4:67349-67362
+cell or $or$csr_read_access$4 a=$eq$csr_check$205_y b=$or$csr_read_access$3_y y=$or$csr_read_access$4_y scope=csr_read_access @4:67349-67362
+cell or $or$csr_read_access$5 a=$eq$csr_check$206_y b=$or$csr_read_access$4_y y=$or$csr_read_access$5_y scope=csr_read_access @4:67349-67362
+cell or $or$csr_read_access$6 a=$eq$csr_check$21_y b=$or$csr_read_access$5_y y=$or$csr_read_access$6_y scope=csr_read_access @4:67349-67362
+cell or $or$exec_comb a=$eq$exec_comb$3_y b=$eq$exec_comb$4_y y=$or$exec_comb_y scope=exec_comb @4:13703-13711
+cell or $or$exec_comb$10 a=$eq$exec_comb$24_y b=$eq$exec_comb$25_y y=$or$exec_comb$10_y scope=exec_comb @4:18764-18772
+cell or $or$exec_comb$11 a=$or$exec_comb$10_y b=$eq$exec_comb$26_y y=$or$exec_comb$11_y scope=exec_comb @4:18764-18772
+cell or $or$exec_comb$12 a=$or$exec_comb$11_y b=$eq$exec_comb$27_y y=$or$exec_comb$12_y scope=exec_comb @4:18764-18772
+cell or $or$exec_comb$13 a=$eq$exec_comb$29_y b=$eq$exec_comb$30_y y=$or$exec_comb$13_y scope=exec_comb @4:18928-18936
+cell or $or$exec_comb$14 a=$eq$exec_comb$34_y b=$and$exec_comb$15_y y=$or$exec_comb$14_y scope=exec_comb @4:19574-19755
+cell or $or$exec_comb$15 a=$and$exec_comb$18_y b=$and$exec_comb$19_y y=$or$exec_comb$15_y scope=exec_comb @4:19909-20624
+cell or $or$exec_comb$16 a=$or$exec_comb$15_y b=$and$exec_comb$20_y y=$or$exec_comb$16_y scope=exec_comb @4:19909-20624
+cell or $or$exec_comb$17 a=$or$exec_comb$16_y b=$and$exec_comb$21_y y=$or$exec_comb$17_y scope=exec_comb @4:19909-20624
+cell or $or$exec_comb$18 a=$or$exec_comb$17_y b=$and$exec_comb$22_y y=$or$exec_comb$18_y scope=exec_comb @4:19909-20624
+cell or $or$exec_comb$19 a=$or$exec_comb$18_y b=$and$exec_comb$23_y y=$or$exec_comb$19_y scope=exec_comb @4:19909-20624
+cell or $or$exec_comb$2 a=$eq$exec_comb$4_y b=$eq$exec_comb$5_y y=$or$exec_comb$2_y scope=exec_comb @4:14802-14890
+cell or $or$exec_comb$20 a=$or$exec_comb$19_y b=$and$exec_comb$24_y y=$or$exec_comb$20_y scope=exec_comb @4:19909-20624
+cell or $or$exec_comb$21 a=$and$exec_comb$17_y b=$and$exec_comb$25_y y=$or$exec_comb$21_y scope=exec_comb @4:19909-20624
+cell or $or$exec_comb$22 a=exec[111] b=exec[112] y=$or$exec_comb$22_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$23 a=exec[110] b=$or$exec_comb$22_y y=$or$exec_comb$23_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$24 a=exec[109] b=$or$exec_comb$23_y y=$or$exec_comb$24_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$25 a=exec[108] b=$or$exec_comb$24_y y=$or$exec_comb$25_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$26 a=exec[107] b=$or$exec_comb$25_y y=$or$exec_comb$26_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$27 a=exec[106] b=$or$exec_comb$26_y y=$or$exec_comb$27_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$28 a=exec[105] b=$or$exec_comb$27_y y=$or$exec_comb$28_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$29 a=$eq$exec_comb$23_y b=$or$exec_comb$12_y y=$or$exec_comb$29_y scope=exec_comb @4:18764-18772
+cell or $or$exec_comb$3 a=$eq$exec_comb$2_y b=$or$exec_comb$2_y y=$or$exec_comb$3_y scope=exec_comb @4:14802-14890
+cell or $or$exec_comb$30 a=exc_buf[1] b=exc_buf[2] y=$or$exec_comb$30_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$31 a=exc_buf[0] b=$or$exec_comb$30_y y=$or$exec_comb$31_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$32 a=alu_cp_done_i b=$or$exec_comb$31_y y=$or$exec_comb$32_y scope=exec_comb @4:24295-24383
+cell or $or$exec_comb$33 a=exc_buf[7] b=exc_buf[8] y=$or$exec_comb$33_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$34 a=exc_buf[6] b=$or$exec_comb$33_y y=$or$exec_comb$34_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$35 a=exc_buf[5] b=$or$exec_comb$34_y y=$or$exec_comb$35_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$36 a=$not$exec_comb$47_y b=$or$exec_comb$35_y y=$or$exec_comb$36_y scope=exec_comb @4:25827-25912
+cell or $or$exec_comb$37 a=$eq$exec_comb$35_y b=$eq$exec_comb$36_y y=$or$exec_comb$37_y scope=exec_comb @4:27027-27241
+cell or $or$exec_comb$38 a=$or$exec_comb$37_y b=$not$exec_comb$54_y y=$or$exec_comb$38_y scope=exec_comb @4:27027-27241
+cell or $or$exec_comb$39 a=irq_buf[18] b=irq_buf[19] y=$or$exec_comb$39_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$4 a=exc_fire b=env_pend y=$or$exec_comb$4_y scope=exec_comb @4:16004-16040
+cell or $or$exec_comb$40 a=irq_buf[17] b=$or$exec_comb$39_y y=$or$exec_comb$40_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$41 a=irq_buf[16] b=$or$exec_comb$40_y y=$or$exec_comb$41_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$42 a=irq_buf[15] b=$or$exec_comb$41_y y=$or$exec_comb$42_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$43 a=irq_buf[14] b=$or$exec_comb$42_y y=$or$exec_comb$43_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$44 a=irq_buf[13] b=$or$exec_comb$43_y y=$or$exec_comb$44_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$45 a=irq_buf[12] b=$or$exec_comb$44_y y=$or$exec_comb$45_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$46 a=irq_buf[11] b=$or$exec_comb$45_y y=$or$exec_comb$46_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$47 a=irq_buf[10] b=$or$exec_comb$46_y y=$or$exec_comb$47_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$48 a=irq_buf[9] b=$or$exec_comb$47_y y=$or$exec_comb$48_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$49 a=irq_buf[8] b=$or$exec_comb$48_y y=$or$exec_comb$49_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$5 a=$eq$exec_comb$7_y b=$eq$exec_comb$19_y y=$or$exec_comb$5_y scope=exec_comb @4:18764-18772
+cell or $or$exec_comb$50 a=irq_buf[7] b=$or$exec_comb$49_y y=$or$exec_comb$50_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$51 a=irq_buf[6] b=$or$exec_comb$50_y y=$or$exec_comb$51_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$52 a=irq_buf[5] b=$or$exec_comb$51_y y=$or$exec_comb$52_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$53 a=irq_buf[4] b=$or$exec_comb$52_y y=$or$exec_comb$53_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$54 a=irq_buf[3] b=$or$exec_comb$53_y y=$or$exec_comb$54_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$55 a=irq_buf[2] b=$or$exec_comb$54_y y=$or$exec_comb$55_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$56 a=irq_buf[1] b=$or$exec_comb$55_y y=$or$exec_comb$56_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$57 a=irq_buf[0] b=$or$exec_comb$56_y y=$or$exec_comb$57_y scope=exec_comb @8:76124-76139
+cell or $or$exec_comb$58 a=exc_fire b=$or$exec_comb$57_y y=$or$exec_comb$58_y scope=exec_comb @4:27706-27754
+cell or $or$exec_comb$6 a=$eq$exec_comb_y b=$eq$exec_comb$20_y y=$or$exec_comb$6_y scope=exec_comb @4:18764-18772
+cell or $or$exec_comb$7 a=$eq$exec_comb$6_y b=$or$exec_comb$6_y y=$or$exec_comb$7_y scope=exec_comb @4:18764-18772
+cell or $or$exec_comb$8 a=$eq$exec_comb$2_y b=$eq$exec_comb$5_y y=$or$exec_comb$8_y scope=exec_comb @4:18764-18772
+cell or $or$exec_comb$9 a=$or$exec_comb$8_y b=$eq$exec_comb$21_y y=$or$exec_comb$9_y scope=exec_comb @4:18764-18772
+cell or $or$illegal_check a=$eq$illegal_check_y b=$eq$illegal_check$2_y y=$or$illegal_check_y scope=illegal_check @4:42091-42144
+cell or $or$illegal_check$10 a=$eq$exec_comb$29_y b=$or$illegal_check$9_y y=$or$illegal_check$10_y scope=illegal_check @4:42787-42840
+cell or $or$illegal_check$11 a=$eq$exec_comb$31_y b=$or$illegal_check$10_y y=$or$illegal_check$11_y scope=illegal_check @4:42787-42840
+cell or $or$illegal_check$12 a=$eq$exec_comb$36_y b=$or$illegal_check$11_y y=$or$illegal_check$12_y scope=illegal_check @4:42787-42840
+cell or $or$illegal_check$2 a=$or$illegal_check_y b=$eq$illegal_check$3_y y=$or$illegal_check$2_y scope=illegal_check @4:42091-42144
+cell or $or$illegal_check$25 a=debug_ctrl[4] b=$not$csr_check$12_y y=$or$illegal_check$25_y scope=illegal_check @4:45135-45188
+cell or $or$illegal_check$26 a=$eq$illegal_check$31_y b=$eq$illegal_check$32_y y=$or$illegal_check$26_y scope=illegal_check @4:44868-44919
+cell or $or$illegal_check$27 a=$and$illegal_check$4_y b=$not$illegal_check$8_y y=$or$illegal_check$27_y scope=illegal_check @4:44868-44919
+cell or $or$illegal_check$28 a=$and$illegal_check$5_y b=$not$illegal_check$14_y y=$or$illegal_check$28_y scope=illegal_check @4:44724-44845
+cell or $or$illegal_check$29 a=$eq$exec_comb$31_y b=$not$illegal_check$15_y y=$or$illegal_check$29_y scope=illegal_check @4:45609-45679
+cell or $or$illegal_check$3 a=$eq$illegal_check$9_y b=$eq$illegal_check$10_y y=$or$illegal_check$3_y scope=illegal_check @4:42091-42144
+cell or $or$illegal_check$30 a=$or$illegal_check$2_y b=$or$illegal_check$8_y y=$or$illegal_check$30_y scope=illegal_check @4:42091-42144
+cell or $or$illegal_check$31 a=$mux$illegal_check$3_y b=$not$illegal_check$16_y y=$or$illegal_check$31_y scope=illegal_check @4:42091-42144
+cell or $or$illegal_check$4 a=$or$illegal_check$3_y b=$eq$illegal_check$11_y y=$or$illegal_check$4_y scope=illegal_check @4:42091-42144
+cell or $or$illegal_check$5 a=$or$illegal_check$4_y b=$eq$illegal_check$12_y y=$or$illegal_check$5_y scope=illegal_check @4:42091-42144
+cell or $or$illegal_check$6 a=$or$illegal_check$5_y b=$eq$illegal_check$13_y y=$or$illegal_check$6_y scope=illegal_check @4:42091-42144
+cell or $or$illegal_check$7 a=$or$illegal_check$6_y b=$eq$illegal_check$14_y y=$or$illegal_check$7_y scope=illegal_check @4:42091-42144
+cell or $or$illegal_check$8 a=$or$illegal_check$7_y b=$eq$illegal_check$15_y y=$or$illegal_check$8_y scope=illegal_check @4:42091-42144
+cell or $or$illegal_check$9 a=$eq$exec_comb$28_y b=$eq$exec_comb$35_y y=$or$illegal_check$9_y scope=illegal_check @4:42787-42840
+cell or $or$retire_tracking a=$eq$exec_comb$9_y b=$eq$exec_comb$12_y y=$or$retire_tracking_y scope=retire_tracking @4:32540-32563
+cell or $or$trap_buffer a=irq_pnd[19] b=$and$trap_buffer_y y=$or$trap_buffer_y scope=trap_buffer @4:48058-48166
+cell or $or$trap_buffer$10 a=$and$trap_buffer$18_y b=$and$trap_buffer$19_y y=$or$trap_buffer$10_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$11 a=$and$trap_buffer$20_y b=$and$trap_buffer$21_y y=$or$trap_buffer$11_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$12 a=$and$trap_buffer$22_y b=$and$trap_buffer$23_y y=$or$trap_buffer$12_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$13 a=$and$trap_buffer$24_y b=$and$trap_buffer$25_y y=$or$trap_buffer$13_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$14 a=$and$trap_buffer$26_y b=$and$trap_buffer$27_y y=$or$trap_buffer$14_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$15 a=$and$trap_buffer$28_y b=$and$trap_buffer$29_y y=$or$trap_buffer$15_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$16 a=$and$trap_buffer$30_y b=$and$trap_buffer$31_y y=$or$trap_buffer$16_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$17 a=$and$trap_buffer$32_y b=$and$trap_buffer$33_y y=$or$trap_buffer$17_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$18 a=$and$trap_buffer$34_y b=$and$trap_buffer$35_y y=$or$trap_buffer$18_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$19 a=$and$trap_buffer$36_y b=$and$trap_buffer$37_y y=$or$trap_buffer$19_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$2 a=$and$trap_buffer$2_y b=$and$trap_buffer$3_y y=$or$trap_buffer$2_y scope=trap_buffer @4:48173-48281
+cell or $or$trap_buffer$20 a=$and$trap_buffer$38_y b=$and$trap_buffer$39_y y=$or$trap_buffer$20_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$21 a=exc_buf[0] b=instr_be y=$or$trap_buffer$21_y scope=trap_buffer @4:48803-48899
+cell or $or$trap_buffer$22 a=exc_buf[1] b=instr_il y=$or$trap_buffer$22_y scope=trap_buffer @4:48906-49002
+cell or $or$trap_buffer$23 a=exc_buf[2] b=instr_ma y=$or$trap_buffer$23_y scope=trap_buffer @4:49009-49105
+cell or $or$trap_buffer$24 a=exc_buf[3] b=ecall y=$or$trap_buffer$24_y scope=trap_buffer @4:49112-49208
+cell or $or$trap_buffer$25 a=exc_buf[4] b=ebreak_trig y=$or$trap_buffer$25_y scope=trap_buffer @4:49215-49311
+cell or $or$trap_buffer$26 a=lsu_err_i[2] b=exc_buf[5] y=$or$trap_buffer$26_y scope=trap_buffer @4:49318-49414
+cell or $or$trap_buffer$27 a=lsu_err_i[0] b=exc_buf[6] y=$or$trap_buffer$27_y scope=trap_buffer @4:49421-49517
+cell or $or$trap_buffer$28 a=lsu_err_i[3] b=exc_buf[7] y=$or$trap_buffer$28_y scope=trap_buffer @4:49524-49620
+cell or $or$trap_buffer$29 a=lsu_err_i[1] b=exc_buf[8] y=$or$trap_buffer$29_y scope=trap_buffer @4:49627-49723
+cell or $or$trap_buffer$3 a=$and$trap_buffer$4_y b=$and$trap_buffer$5_y y=$or$trap_buffer$3_y scope=trap_buffer @4:48288-48396
+cell or $or$trap_buffer$30 a=exc_buf[9] b=debug_ctrl[1] y=$or$trap_buffer$30_y scope=trap_buffer @4:49730-49826
+cell or $or$trap_buffer$31 a=exc_buf[10] b=debug_ctrl[2] y=$or$trap_buffer$31_y scope=trap_buffer @4:49833-49929
+cell or $or$trap_buffer$32 a=exc_buf[11] b=debug_ctrl[0] y=$or$trap_buffer$32_y scope=trap_buffer @4:49936-50032
+cell or $or$trap_buffer$4 a=$and$trap_buffer$6_y b=$and$trap_buffer$7_y y=$or$trap_buffer$4_y scope=trap_buffer @4:48403-48511
+cell or $or$trap_buffer$5 a=$and$trap_buffer$8_y b=$and$trap_buffer$9_y y=$or$trap_buffer$5_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$6 a=$and$trap_buffer$10_y b=$and$trap_buffer$11_y y=$or$trap_buffer$6_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$7 a=$and$trap_buffer$12_y b=$and$trap_buffer$13_y y=$or$trap_buffer$7_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$8 a=$and$trap_buffer$14_y b=$and$trap_buffer$15_y y=$or$trap_buffer$8_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_buffer$9 a=$and$trap_buffer$16_y b=$and$trap_buffer$17_y y=$or$trap_buffer$9_y scope=trap_buffer @4:48548-48663
+cell or $or$trap_pending a=irq_fire[0] b=irq_fire[1] y=$or$trap_pending_y scope=trap_pending @8:76124-76139
+cell or $or$trap_pending$2 a=exc_fire b=$or$trap_pending_y y=$or$trap_pending$2_y scope=trap_pending @4:50822-50871
+cell or $or$trap_pending$3 a=env_enter b=$or$trap_pending$2_y y=$or$trap_pending$3_y scope=trap_pending @4:50703-50718
+cell pmux $pmux$csr_read_access a=xcsr_rdata_i b={96'000000000000000000000000000000110000000100010011000001100000000000000000000000000000000000010011,irq_pnd[18:3],4'0000,irq_pnd[2],3'000,irq_pnd[1],3'000,irq_pnd[0],3'000,csr[166:135],csr[204],26'00000000000000000000000000,csr[203:199],csr[236:206],1'0,csr[134:103],32'00000000000000000000000000000000,csr[198:167],csr[252:237],4'0000,csr[254],3'000,csr[253],3'000,csr[255],49'0000100000010000000000000010000000000000000000000,csr[257],4'0000,csr[258],csr[258],3'000,csr[259],3'000,csr[260],3'000} s={$eq$csr_check$20_y,$eq$csr_check$19_y,$eq$csr_check$18_y,$eq$csr_check$13_y,$eq$csr_check$14_y,$eq$csr_check$12_y,$eq$csr_check$11_y,$eq$csr_check$10_y,$or$csr_read_access$6_y,$eq$csr_check$8_y,$eq$csr_check$7_y,$eq$csr_check$6_y,$eq$csr_check$4_y} y=$pmux$csr_read_access_y scope=csr_read_access @4:67349-67362
+cell pmux $pmux$exec_comb a={exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112:101]} b={32'00000000000000000000000000000000,exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[100:93],exec[101],exec[111:102],1'0,exec[112:93],12'000000000000,exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[88],exec[111:106],exec[92:89],1'0,exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112],exec[112:106],exec[92:88]} s={$eq$exec_comb$6_y,$eq$exec_comb$5_y,$or$exec_comb_y,$eq$exec_comb$2_y,$eq$exec_comb_y} y=$pmux$exec_comb_y scope=exec_comb @4:13703-13711
+cell pmux $pmux$exec_comb$2 a=3'000 b=15'111110101011001 s={$eq$exec_comb$33_y,$eq$exec_comb$32_y,$eq$exec_comb$31_y,$or$exec_comb$13_y,$eq$exec_comb$28_y} y=$pmux$exec_comb$2_y scope=exec_comb @4:18928-18936
+cell pmux $pmux$exec_comb$3 a={9'000000000,ctrl[103:102],1'0,$and$exec_comb$26_y} b={9'000000010,ctrl[103:102],11'00000000001,ctrl[103:102],2'00,$mux$exec_comb$7_y[1],8'00000000,ctrl[103:102],$mux$exec_comb$7_y[0],10'0000000000,ctrl[103:102],11'00000000000,$not$exec_comb$27_y,exec[86],11'00010010000,ctrl[103:102],11'00011000000,ctrl[103:102],3'000,$mux$exec_comb$6_y[1],$pmux$exec_comb$2_y,$or$exec_comb$14_y,$mux$exec_comb$6_y[0],2'00,ctrl[103:102],2'00} s={$or$exec_comb$12_y,$eq$exec_comb$23_y,$eq$exec_comb$22_y,$or$exec_comb$9_y,$or$exec_comb$7_y,$eq$exec_comb$4_y,$eq$exec_comb$3_y,$or$exec_comb$5_y} y=$pmux$exec_comb$3_y scope=exec_comb @4:18764-18772
+cell pmux $pmux$exec_comb$4 a=4'1001 b={21'010100000110011100010,$not$exec_comb$32_y,2'01} s={$or$exec_comb$29_y,$eq$exec_comb$22_y,$or$exec_comb$9_y,$or$exec_comb$7_y,$or$exec_comb_y,$or$exec_comb$5_y} y=$pmux$exec_comb$4_y scope=exec_comb @4:18764-18772
+cell pmux $pmux$exec_comb$5 a={39'000000000000000000000000000000000000000,$or$exec_comb$3_y,$not$exec_comb$8_y,$pmux$exec_comb_y,4'0000,ctrl[103:102],3'000,ctrl[95:84]} b={39'000000000000000000000000000000000100000,$or$exec_comb$3_y,$not$exec_comb$8_y,$pmux$exec_comb_y,4'0000,ctrl[103:102],1'0,$and$exec_comb$45_y,1'0,ctrl[95:84],33'000000000000000000000000000000000,$and$exec_comb$35_y,5'00000,$or$exec_comb$3_y,$not$exec_comb$8_y,$pmux$exec_comb_y,4'0000,ctrl[103:102],3'000,ctrl[95:84],39'000000000000000000000000000000000000000,$or$exec_comb$3_y,$not$exec_comb$8_y,$pmux$exec_comb_y,3'000,$not$exec_comb$44_y,ctrl[103:102],3'000,ctrl[95:84],branch_taken,1'0,$mux$exec_comb$10_y,5'00000,$or$exec_comb$3_y,$not$exec_comb$8_y,$pmux$exec_comb_y,4'0000,ctrl[103:102],3'000,ctrl[95:84],33'000000000000000000000000000000000,alu_cp_done_i,5'00100,$or$exec_comb$3_y,$not$exec_comb$8_y,$pmux$exec_comb_y,4'0000,ctrl[103:102],3'000,ctrl[95:84],1'0,$pmux$exec_comb$3_y[12],31'0000000000000000000000000000000,$pmux$exec_comb$3_y[11],1'0,$pmux$exec_comb$3_y[10:7],$or$exec_comb$3_y,$not$exec_comb$8_y,$pmux$exec_comb_y,$pmux$exec_comb$3_y[6:4],1'0,$pmux$exec_comb$3_y[3:1],1'0,$pmux$exec_comb$3_y[0],ctrl[95:84],77'00000000000000000000000000000000000000011000000000000000000000000000001000000,ctrl[103:102],3'000,$mux$exec_comb$4_y,39'100000000000000000000000000000000010000,$or$exec_comb$3_y,$not$exec_comb$8_y,$pmux$exec_comb_y,4'0000,ctrl[103:102],3'000,ctrl[95:84]} s={$eq$exec_comb$17_y,$eq$exec_comb$16_y,$eq$exec_comb$15_y,$eq$exec_comb$14_y,$eq$exec_comb$13_y,$eq$exec_comb$12_y,$eq$exec_comb$9_y,$eq$exec_comb$8_y} y=$pmux$exec_comb$5_y scope=exec_comb @4:15108-15118
+cell pmux $pmux$exec_comb$6 a={$mux$exec_comb$17_y,exec[112:0]} b={$mux$exec_comb$16_y[2],1'0,$mux$exec_comb$16_y[1:0],exec[112:0],$mux$exec_comb$12_y,exec[112:0],$mux$exec_comb$11_y[1],2'00,$mux$exec_comb$11_y[0],exec[112:0],4'0001,exec[112:32],$mux$exec_comb$9_y,$mux$exec_comb$8_y,exec[112:0],$pmux$exec_comb$4_y,exec[112:32],alu_add_i[31:1],5'00000,exec[112:32],csr[236:206],5'00000,exec[112:32],csr[198:174],$mux$exec_comb$5_y,2'00,$mux$exec_comb$3_y,exec[31:0],4'0001,exec[112:0]} s={$eq$exec_comb$17_y,$eq$exec_comb$16_y,$eq$exec_comb$15_y,$eq$exec_comb$14_y,$eq$exec_comb$13_y,$eq$exec_comb$12_y,$eq$exec_comb$11_y,$eq$exec_comb$10_y,$eq$exec_comb$9_y,$eq$exec_comb$8_y} y=$pmux$exec_comb$6_y scope=exec_comb @4:15108-15118
+cell xor $xor$branch_check a=alu_cmp_i[0] b=exec[93] y=$xor$branch_check_y scope=branch_check @4:11331-11392
+cell xor $xor$branch_check$2 a=alu_cmp_i[1] b=exec[93] y=$xor$branch_check$2_y scope=branch_check @4:11431-11492
+end
+module neorv32.neorv32_cpu_frontend(neorv32_cpu_frontend_rtl)#5d27be34 logic neorv32 neorv32_cpu_frontend neorv32_cpu_frontend_rtl @5:1260-1280
+generic hart_id 0
+generic riscv_c "false"
+generic riscv_zcb "false"
+generic riscv_zcmop "false"
+net $add$fetch_fsm_y 30 @5:5091-5169
+net $and$_p15_y 1 @5:6617-6714
+net $and$_p5_y 1 @5:5901-5948
+net $and$fetch_fsm_y 1 @5:4074-4085
+net $and$issue_disabled._p6_y 1 @5:11335-11402
+net $eq$fetch_fsm$2_y 1 @5:4074-4085
+net $eq$fetch_fsm$3_y 1 @5:4074-4085
+net $eq$fetch_fsm$4_y 1 @5:4578-4593
+net $eq$fetch_fsm_y 1 @5:4074-4085
+net $mux$fetch_fsm$2_y 2 @5:4074-4085
+net $mux$fetch_fsm$3_y 3 @5:4074-4085
+net $mux$fetch_fsm$4_y 32 @5:4074-4085
+net $mux$fetch_fsm_y 1 @5:4074-4085
+net $not$fetch_fsm$2_y 1 @5:4674-4687
+net $not$fetch_fsm$5_y 1 @5:4074-4085
+net $or$_p0_y 1 @5:5532-5574
+net $or$_p13_y 1 @5:6408-6485
+net $or$fetch_fsm$2_y 1 @5:4074-4085
+net $or$fetch_fsm$3_y 1 @5:4074-4085
+net $or$fetch_fsm_y 1 @5:4578-4593
+net align_clr 1 type=std_ulogic @5:3141-3150
+net align_q 1 type=std_ulogic @5:3121-3128
+net align_set 1 type=std_ulogic @5:3130-3139
+net clk_i 1 type=std_ulogic @5:1568-1573
+net cmd16 16 type=ieee.std_logic_1164.std_ulogic_vector$9 @5:3228-3233
+net cmd32 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @5:3277-3282
+net ctrl_i 263 type=neorv32.neorv32_package.ctrl_bus_t @5:1698-1704
+net fetch 35 type=neorv32.neorv32_cpu_frontend_rtl.fetch_t @5:2644-2649
+net fetch$part 32 @5:3909-3920
+net fetch$part$2 1 @5:3909-3920
+net fetch$part$3 2 @5:3909-3920
+net frontend_o 51 type=neorv32.neorv32_package.if_bus_t @5:2112-2122
+net ibus_req_o 82 type=neorv32.neorv32_package.bus_req_t @5:1789-1799
+net ibus_rsp_i 34 type=neorv32.neorv32_package.bus_rsp_t @5:1832-1842
+net ipb_avail 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @5:3035-3044
+net ipb_avail$inst 1 @5:7535-7547
+net ipb_avail$inst$2 1 @5:7535-7547
+net ipb_free 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @5:3024-3032
+net ipb_free$inst 1 @5:7424-7435
+net ipb_free$inst$2 1 @5:7424-7435
+net ipb_rdata 34 type="anonymous array type" @5:2928-2937
+net ipb_rdata$inst 17 @5:7504-7516
+net ipb_rdata$inst$2 17 @5:7504-7516
+net ipb_re 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @5:2972-2978
+net ipb_wdata 34 type="anonymous array type" @5:2917-2926
+net ipb_we 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @5:2961-2967
+net issue_valid 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @5:3174-3185
+net pmp_addr_o 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @5:1900-1910
+net pmp_err_i 1 type=std_ulogic @5:2030-2039
+net pmp_priv_o 1 type=std_ulogic @5:1971-1981
+net restart 1 type=std_ulogic @5:2723-2730
+net rstn_i 1 type=std_ulogic @5:1630-1636
+port in clk_i
+port in rstn_i
+port in ctrl_i
+port out ibus_req_o
+port in ibus_rsp_i
+port out pmp_addr_o
+port out pmp_priv_o
+port in pmp_err_i
+port out frontend_o
+assign align_clr 1'0
+assign align_q 1'0
+assign align_set 1'0
+assign cmd16 16'0000000000000000
+assign cmd32 32'00000000000000000000000000000000
+assign fetch {fetch$part$3,fetch$part$2,fetch$part}
+assign frontend_o {ipb_avail[0],ipb_rdata[32:17],ipb_rdata[15:0],17'00000000000000000,ipb_rdata[16]}
+assign ibus_req_o {2'00,ctrl_i[0],ctrl_i[3],1'1,fetch[31:2],38'00000000000000000000000000000000001111,$and$_p5_y,8'00000000}
+assign ipb_avail {ipb_avail$inst$2,ipb_avail$inst}
+assign ipb_free {ipb_free$inst$2,ipb_free$inst}
+assign ipb_rdata {ipb_rdata$inst$2,ipb_rdata$inst}
+assign ipb_re {$and$issue_disabled._p6_y,$and$issue_disabled._p6_y}
+assign ipb_wdata {$or$_p13_y,ibus_rsp_i[31:16],$or$_p13_y,ibus_rsp_i[15:0]}
+assign ipb_we {$and$_p15_y,$and$_p15_y}
+assign issue_valid 2'00
+assign pmp_addr_o {fetch[31:2],2'00}
+assign pmp_priv_o ctrl_i[3]
+assign restart $or$_p0_y
+cell add $add$fetch_fsm a=fetch[31:2] b=30'000000000000000000000000000001 y=$add$fetch_fsm_y scope=fetch_fsm @5:5091-5169
+cell and $and$_p15 a=ibus_rsp_i[33] b=$eq$fetch_fsm$3_y y=$and$_p15_y scope=_p15 @5:6617-6714
+cell and $and$_p5 a=$eq$fetch_fsm$2_y b=$eq$fetch_fsm$4_y y=$and$_p5_y scope=_p5 @5:5901-5948
+cell and $and$fetch_fsm a=ibus_rsp_i[33] b=$not$fetch_fsm$5_y y=$and$fetch_fsm_y scope=fetch_fsm @5:4074-4085
+cell and $and$issue_disabled._p6 a=ctrl_i[261] b=ipb_avail[0] y=$and$issue_disabled._p6_y scope=issue_disabled._p6 @5:11335-11402
+cell dff $dff$fetch$part clk=clk_i d=$mux$fetch_fsm$4_y en=$or$fetch_fsm$3_y arstn=rstn_i value=32'00000000000000000000000000000000 y=fetch$part scope=fetch_fsm @5:3909-3920
+cell dff $dff$fetch$part$2 clk=clk_i d=$mux$fetch_fsm$3_y[0] arstn=rstn_i value=1'1 y=fetch$part$2 scope=fetch_fsm @5:3909-3920
+cell dff $dff$fetch$part$3 clk=clk_i d=$mux$fetch_fsm$3_y[2:1] en=$or$fetch_fsm$2_y arstn=rstn_i value=2'00 init=2'00 from=reset y=fetch$part$3 scope=fetch_fsm @5:3909-3920
+cell eq $eq$fetch_fsm a=fetch[34:33] b=2'00 y=$eq$fetch_fsm_y scope=fetch_fsm @5:4074-4085
+cell eq $eq$fetch_fsm$2 a=fetch[34:33] b=2'01 y=$eq$fetch_fsm$2_y scope=fetch_fsm @5:4074-4085
+cell eq $eq$fetch_fsm$3 a=fetch[34:33] b=2'10 y=$eq$fetch_fsm$3_y scope=fetch_fsm @5:4074-4085
+cell eq $eq$fetch_fsm$4 a={ipb_free[0],ipb_free[1]} b=2'11 y=$eq$fetch_fsm$4_y scope=fetch_fsm @5:4578-4593
+cell mux $mux$fetch_fsm a=ibus_rsp_i[33] b=$or$fetch_fsm_y s=$eq$fetch_fsm$2_y y=$mux$fetch_fsm_y scope=fetch_fsm @5:4074-4085
+cell mux $mux$fetch_fsm$2 a={1'0,$not$fetch_fsm$2_y} b={$eq$fetch_fsm$4_y,1'0} s=$eq$fetch_fsm$2_y y=$mux$fetch_fsm$2_y scope=fetch_fsm @5:4074-4085
+cell mux $mux$fetch_fsm$3 a={$mux$fetch_fsm$2_y,restart} b=3'010 s=$eq$fetch_fsm_y y=$mux$fetch_fsm$3_y scope=fetch_fsm @5:4074-4085
+cell mux $mux$fetch_fsm$4 a={$add$fetch_fsm_y,2'00} b=ctrl_i[227:196] s=$eq$fetch_fsm_y y=$mux$fetch_fsm$4_y scope=fetch_fsm @5:4074-4085
+cell not $not$fetch_fsm$2 a=restart y=$not$fetch_fsm$2_y scope=fetch_fsm @5:4674-4687
+cell not $not$fetch_fsm$5 a=$eq$fetch_fsm$2_y y=$not$fetch_fsm$5_y scope=fetch_fsm @5:4074-4085
+cell or $or$_p0 a=ctrl_i[262] b=fetch[32] y=$or$_p0_y scope=_p0 @5:5532-5574
+cell or $or$_p13 a=ibus_rsp_i[32] b=pmp_err_i y=$or$_p13_y scope=_p13 @5:6408-6485
+cell or $or$fetch_fsm a=restart b=$eq$fetch_fsm$4_y y=$or$fetch_fsm_y scope=fetch_fsm @5:4578-4593
+cell or $or$fetch_fsm$2 a=$eq$fetch_fsm_y b=$mux$fetch_fsm_y y=$or$fetch_fsm$2_y scope=fetch_fsm @5:4074-4085
+cell or $or$fetch_fsm$3 a=$eq$fetch_fsm_y b=$and$fetch_fsm_y y=$or$fetch_fsm$3_y scope=fetch_fsm @5:4074-4085
+cell inst prefetch_buffer(0).ipb_inst of=neorv32.neorv32_prim_fifo(neorv32_prim_fifo_rtl)#6e433a7f @5:7054-7554
+  out avail_o ipb_avail$inst
+  in clear_i restart
+  in clk_i clk_i
+  out free_o ipb_free$inst
+  out rdata_o ipb_rdata$inst
+  in re_i ipb_re[0]
+  in rstn_i rstn_i
+  in wdata_i ipb_wdata[16:0]
+  in we_i ipb_we[0]
+cell inst prefetch_buffer(1).ipb_inst of=neorv32.neorv32_prim_fifo(neorv32_prim_fifo_rtl)#6e433a7f @5:7054-7554
+  out avail_o ipb_avail$inst$2
+  in clear_i restart
+  in clk_i clk_i
+  out free_o ipb_free$inst$2
+  out rdata_o ipb_rdata$inst$2
+  in re_i ipb_re[1]
+  in rstn_i rstn_i
+  in wdata_i ipb_wdata[33:17]
+  in we_i ipb_we[1]
+end
+module neorv32.neorv32_cpu_lsu(neorv32_cpu_lsu_rtl)#8ad2e113 logic neorv32 neorv32_cpu_lsu neorv32_cpu_lsu_rtl @6:912-927
+generic amo_en "false"
+generic hart_id 0
+net $and$_p2$2_y 1 @6:5935-6005
+net $and$_p2_y 1 @6:5935-6005
+net $and$_p6$2_y 1 @6:8132-8192
+net $and$_p6_y 1 @6:8132-8192
+net $and$_p7_y 1 @6:8214-8297
+net $and$_p8$2_y 1 @6:8321-8381
+net $and$_p8_y 1 @6:8321-8381
+net $and$_p9_y 1 @6:8404-8487
+net $and$mem_di_reg$2_y 1 @6:6843-6952
+net $and$mem_di_reg$3_y 1 @6:6982-7092
+net $and$mem_di_reg$4_y 1 @6:7122-7232
+net $and$mem_di_reg_y 1 @6:6705-6813
+net $and$mem_do_reg$2_y 1 @6:4886-4936
+net $and$mem_do_reg$3_y 1 @6:4949-4999
+net $and$mem_do_reg$4_y 1 @6:5012-5062
+net $and$mem_do_reg$5_y 1 @6:4608-4636
+net $and$mem_do_reg_y 1 @6:4823-4873
+net $eq$mem_di_reg$2_y 1 @6:6652-6672
+net $eq$mem_di_reg$3_y 1 @6:6652-6672
+net $eq$mem_di_reg_y 1 @6:6652-6672
+net $eq$mem_do_reg$2_y 1 @6:4608-4636
+net $eq$mem_do_reg_y 1 @6:4608-4636
+net $mux$mem_di_reg$2_y 32 @6:6572-6600
+net $mux$mem_di_reg$3_y 32 @6:6572-6600
+net $mux$mem_di_reg_y 32 @6:7364-7381
+net $mux$mem_do_reg$2_y 28 @6:4608-4636
+net $mux$mem_do_reg$3_y 1 @6:4608-4636
+net $mux$mem_do_reg_y 20 @6:4608-4636
+net $not$_p2$2_y 1 @6:5935-6005
+net $not$_p2_y 1 @6:5935-6005
+net $not$_p5_y 1 @6:7839-7868
+net $not$mem_di_reg$2_y 1 @6:6705-6813
+net $not$mem_do_reg$3_y 1 @6:4823-4873
+net $not$mem_do_reg$4_y 1 @6:4823-4873
+net $not$mem_do_reg$5_y 1 @6:4608-4636
+net $or$_p7_y 1 @6:8214-8297
+net $or$mem_do_reg_y 1 @6:5436-5471
+net $pmux$mem_di_reg_y 32 @6:6652-6672
+net addr_i 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @6:1325-1331
+net clk_i 1 type=std_ulogic @6:1100-1105
+net ctrl_i 263 type=neorv32.neorv32_package.ctrl_bus_t @6:1232-1238
+net dbus_req_o 82 type=neorv32.neorv32_package.bus_req_t @6:1891-1901
+net dbus_rsp_i 34 type=neorv32.neorv32_package.bus_rsp_t @6:1935-1945
+net err_o 4 type=ieee.std_logic_1164.std_ulogic_vector$10 @6:1706-1711
+net mar_o 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @6:1532-1537
+net misalign 1 type=std_ulogic @6:2085-2093
+net pmp_fault_i 1 type=std_ulogic @6:1787-1798
+net rdata_o 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @6:1465-1472
+net req 82 type=neorv32.neorv32_package.bus_req_t @6:2059-2062
+net req$part 1 @6:4322-4330
+net req$part$2 68 @6:4322-4330
+net rstn_i 1 type=std_ulogic @6:1163-1169
+net wait_o 1 type=std_ulogic @6:1621-1627
+net wdata_i 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @6:1397-1404
+port in clk_i
+port in rstn_i
+port in ctrl_i
+port in addr_i
+port in wdata_i
+port out rdata_o
+port out mar_o
+port out wait_o
+port out err_o
+port in pmp_fault_i
+port out dbus_req_o
+port in dbus_rsp_i
+assign dbus_req_o req
+assign err_o {$and$_p9_y,$and$_p8$2_y,$and$_p7_y,$and$_p6$2_y}
+assign mar_o req[76:45]
+assign req {2'00,ctrl_i[0],ctrl_i[99],1'0,req$part$2,$and$_p2$2_y,req$part,7'0000000}
+assign wait_o $not$_p5_y
+cell and $and$_p2 a=ctrl_i[104] b=$not$_p2_y y=$and$_p2_y scope=_p2 @6:5935-6005
+cell and $and$_p2$2 a=$and$_p2_y b=$not$_p2$2_y y=$and$_p2$2_y scope=_p2 @6:5935-6005
+cell and $and$_p6 a=ctrl_i[100] b=ctrl_i[103] y=$and$_p6_y scope=_p6 @6:8132-8192
+cell and $and$_p6$2 a=misalign b=$and$_p6_y y=$and$_p6$2_y scope=_p6 @6:8132-8192
+cell and $and$_p7 a=$and$_p6_y b=$or$_p7_y y=$and$_p7_y scope=_p7 @6:8214-8297
+cell and $and$_p8 a=ctrl_i[100] b=ctrl_i[102] y=$and$_p8_y scope=_p8 @6:8321-8381
+cell and $and$_p8$2 a=misalign b=$and$_p8_y y=$and$_p8$2_y scope=_p8 @6:8321-8381
+cell and $and$_p9 a=$or$_p7_y b=$and$_p8_y y=$and$_p9_y scope=_p9 @6:8404-8487
+cell and $and$mem_di_reg a=dbus_rsp_i[7] b=$not$mem_di_reg$2_y y=$and$mem_di_reg_y scope=mem_di_reg @6:6705-6813
+cell and $and$mem_di_reg$2 a=dbus_rsp_i[15] b=$not$mem_di_reg$2_y y=$and$mem_di_reg$2_y scope=mem_di_reg @6:6843-6952
+cell and $and$mem_di_reg$3 a=dbus_rsp_i[23] b=$not$mem_di_reg$2_y y=$and$mem_di_reg$3_y scope=mem_di_reg @6:6982-7092
+cell and $and$mem_di_reg$4 a=dbus_rsp_i[31] b=$not$mem_di_reg$2_y y=$and$mem_di_reg$4_y scope=mem_di_reg @6:7122-7232
+cell and $and$mem_do_reg a=$not$mem_do_reg$3_y b=$not$mem_do_reg$4_y y=$and$mem_do_reg_y scope=mem_do_reg @6:4823-4873
+cell and $and$mem_do_reg$2 a=addr_i[0] b=$not$mem_do_reg$3_y y=$and$mem_do_reg$2_y scope=mem_do_reg @6:4886-4936
+cell and $and$mem_do_reg$3 a=addr_i[1] b=$not$mem_do_reg$4_y y=$and$mem_do_reg$3_y scope=mem_do_reg @6:4949-4999
+cell and $and$mem_do_reg$4 a=addr_i[0] b=addr_i[1] y=$and$mem_do_reg$4_y scope=mem_do_reg @6:5012-5062
+cell and $and$mem_do_reg$5 a=$mux$mem_do_reg$3_y b=$not$mem_do_reg$5_y y=$and$mem_do_reg$5_y scope=mem_do_reg @6:4608-4636
+cell dff $dff$misalign clk=clk_i d=$and$mem_do_reg$5_y en=ctrl_i[101] arstn=rstn_i value=1'0 y=misalign scope=mem_do_reg @6:4450-4458
+cell dff $dff$rdata_o clk=clk_i d=$mux$mem_di_reg$3_y srstn=ctrl_i[100] value=32'00000000000000000000000000000000 y=rdata_o scope=mem_di_reg @6:6439-6446
+cell dff $dff$req$part clk=clk_i d=ctrl_i[102] en=ctrl_i[101] arstn=rstn_i value=1'0 y=req$part scope=mem_do_reg @6:4322-4330
+cell dff $dff$req$part$2 clk=clk_i d={addr_i,$mux$mem_do_reg$2_y[27:4],wdata_i[7:0],$mux$mem_do_reg$2_y[3:0]} en=ctrl_i[101] arstn=rstn_i value=68'00000000000000000000000000000000000000000000000000000000000000000000 y=req$part$2 scope=mem_do_reg @6:4322-4330
+cell eq $eq$mem_di_reg a={req[45],req[46]} b=2'00 y=$eq$mem_di_reg_y scope=mem_di_reg @6:6652-6672
+cell eq $eq$mem_di_reg$2 a={req[45],req[46]} b=2'10 y=$eq$mem_di_reg$2_y scope=mem_di_reg @6:6652-6672
+cell eq $eq$mem_di_reg$3 a={req[45],req[46]} b=2'01 y=$eq$mem_di_reg$3_y scope=mem_di_reg @6:6652-6672
+cell eq $eq$mem_do_reg a={ctrl_i[40],ctrl_i[41]} b=2'00 y=$eq$mem_do_reg_y scope=mem_do_reg @6:4608-4636
+cell eq $eq$mem_do_reg$2 a={ctrl_i[40],ctrl_i[41]} b=2'10 y=$eq$mem_do_reg$2_y scope=mem_do_reg @6:4608-4636
+cell mux $mux$mem_di_reg a={$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,dbus_rsp_i[15:0]} b={$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,dbus_rsp_i[31:16]} s=req[46] y=$mux$mem_di_reg_y scope=mem_di_reg @6:7364-7381
+cell mux $mux$mem_di_reg$2 a=dbus_rsp_i[31:0] b=$mux$mem_di_reg_y s=$eq$mem_do_reg$2_y y=$mux$mem_di_reg$2_y scope=mem_di_reg @6:6572-6600
+cell mux $mux$mem_di_reg$3 a=$mux$mem_di_reg$2_y b=$pmux$mem_di_reg_y s=$eq$mem_do_reg_y y=$mux$mem_di_reg$3_y scope=mem_di_reg @6:6572-6600
+cell mux $mux$mem_do_reg a={wdata_i[31:16],4'1111} b={wdata_i[15:0],addr_i[1],addr_i[1],$not$mem_do_reg$3_y,$not$mem_do_reg$3_y} s=$eq$mem_do_reg$2_y y=$mux$mem_do_reg_y scope=mem_do_reg @6:4608-4636
+cell mux $mux$mem_do_reg$2 a={$mux$mem_do_reg_y[19:4],wdata_i[15:8],$mux$mem_do_reg_y[3:0]} b={wdata_i[7:0],wdata_i[7:0],wdata_i[7:0],$and$mem_do_reg$4_y,$and$mem_do_reg$3_y,$and$mem_do_reg$2_y,$and$mem_do_reg_y} s=$eq$mem_do_reg_y y=$mux$mem_do_reg$2_y scope=mem_do_reg @6:4608-4636
+cell mux $mux$mem_do_reg$3 a=$or$mem_do_reg_y b=addr_i[0] s=$eq$mem_do_reg$2_y y=$mux$mem_do_reg$3_y scope=mem_do_reg @6:4608-4636
+cell not $not$_p2 a=misalign y=$not$_p2_y scope=_p2 @6:5935-6005
+cell not $not$_p2$2 a=pmp_fault_i y=$not$_p2$2_y scope=_p2 @6:5935-6005
+cell not $not$_p5 a=dbus_rsp_i[33] y=$not$_p5_y scope=_p5 @6:7839-7868
+cell not $not$mem_di_reg$2 a=ctrl_i[42] y=$not$mem_di_reg$2_y scope=mem_di_reg @6:6705-6813
+cell not $not$mem_do_reg$3 a=addr_i[1] y=$not$mem_do_reg$3_y scope=mem_do_reg @6:4823-4873
+cell not $not$mem_do_reg$4 a=addr_i[0] y=$not$mem_do_reg$4_y scope=mem_do_reg @6:4823-4873
+cell not $not$mem_do_reg$5 a=$eq$mem_do_reg_y y=$not$mem_do_reg$5_y scope=mem_do_reg @6:4608-4636
+cell or $or$_p7 a=pmp_fault_i b=dbus_rsp_i[32] y=$or$_p7_y scope=_p7 @6:8214-8297
+cell or $or$mem_do_reg a=addr_i[0] b=addr_i[1] y=$or$mem_do_reg_y scope=mem_do_reg @6:5436-5471
+cell pmux $pmux$mem_di_reg a={$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,$and$mem_di_reg$4_y,dbus_rsp_i[31:24]} b={$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,$and$mem_di_reg$3_y,dbus_rsp_i[23:16],$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,$and$mem_di_reg$2_y,dbus_rsp_i[15:8],$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,$and$mem_di_reg_y,dbus_rsp_i[7:0]} s={$eq$mem_di_reg$3_y,$eq$mem_di_reg$2_y,$eq$mem_di_reg_y} y=$pmux$mem_di_reg_y scope=mem_di_reg @6:6652-6672
+end
+module neorv32.neorv32_cpu_regfile(neorv32_cpu_regfile_rtl)#039b27d5 logic neorv32 neorv32_cpu_regfile neorv32_cpu_regfile_rtl @7:1695-1714
+generic archsel 0
+generic awidth 5
+net $and$arch_sram_sync._p0_y 1 @7:3529-3604
+net $mux$arch_sram_sync._p1$2_y 5 @7:3640-3653
+net $mux$arch_sram_sync._p1_y 5 @7:3714-3727
+net $or$arch_sram_sync._p0$2_y 1 @8:76124-76139
+net $or$arch_sram_sync._p0$3_y 1 @8:76124-76139
+net $or$arch_sram_sync._p0$4_y 1 @8:76124-76139
+net $or$arch_sram_sync._p0$5_y 1 @7:3529-3604
+net $or$arch_sram_sync._p0_y 1 @8:76124-76139
+net $sub$arch_sram_sync.rf_access$2_y 5 @7:4097-4172
+net $sub$arch_sram_sync.rf_access_y 5 @7:3926-3994
+net addr 5 type=ieee.std_logic_1164.std_ulogic_vector$4 @7:2778-2782
+net clk_i 1 type=std_ulogic @7:1891-1896
+net onehot 31 type=ieee.std_logic_1164.std_ulogic_vector$14 @7:2877-2883
+net rd_addr_i 5 type=ieee.std_logic_1164.std_ulogic_vector$4 @7:2193-2202
+net rd_data_i 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @7:2257-2266
+net rd_we_i 1 type=std_ulogic @7:2124-2131
+net rf_we 1 type=std_ulogic @7:2748-2753
+net rs1_addr_i 5 type=ieee.std_logic_1164.std_ulogic_vector$4 @7:2352-2362
+net rs1_data_o 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @7:2416-2426
+net rs2_addr_i 5 type=ieee.std_logic_1164.std_ulogic_vector$4 @7:2510-2520
+net rs2_data_o 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @7:2574-2584
+net rstn_i 1 type=std_ulogic @7:1953-1959
+net wdata 32 type=ieee.std_logic_1164.std_ulogic_vector$3 @7:2827-2832
+net zero_i 1 type=std_ulogic @7:2021-2027
+port in clk_i
+port in rstn_i
+port in zero_i
+port in rd_we_i
+port in rd_addr_i
+port in rd_data_i
+port in rs1_addr_i
+port out rs1_data_o
+port in rs2_addr_i
+port out rs2_data_o
+assign addr $mux$arch_sram_sync._p1$2_y
+assign onehot 31'0000000000000000000000000000000
+assign rf_we $or$arch_sram_sync._p0$5_y
+assign wdata 32'00000000000000000000000000000000
+cell and $and$arch_sram_sync._p0 a=rd_we_i b=$or$arch_sram_sync._p0$4_y y=$and$arch_sram_sync._p0_y scope=arch_sram_sync._p0 @7:3529-3604
+cell mux $mux$arch_sram_sync._p1 a=rs1_addr_i b=rd_addr_i s=rd_we_i y=$mux$arch_sram_sync._p1_y scope=arch_sram_sync._p1 @7:3714-3727
+cell mux $mux$arch_sram_sync._p1$2 a=$mux$arch_sram_sync._p1_y b=5'00000 s=zero_i y=$mux$arch_sram_sync._p1$2_y scope=arch_sram_sync._p1 @7:3640-3653
+cell or $or$arch_sram_sync._p0 a=rd_addr_i[3] b=rd_addr_i[4] y=$or$arch_sram_sync._p0_y scope=arch_sram_sync._p0 @8:76124-76139
+cell or $or$arch_sram_sync._p0$2 a=rd_addr_i[2] b=$or$arch_sram_sync._p0_y y=$or$arch_sram_sync._p0$2_y scope=arch_sram_sync._p0 @8:76124-76139
+cell or $or$arch_sram_sync._p0$3 a=rd_addr_i[1] b=$or$arch_sram_sync._p0$2_y y=$or$arch_sram_sync._p0$3_y scope=arch_sram_sync._p0 @8:76124-76139
+cell or $or$arch_sram_sync._p0$4 a=rd_addr_i[0] b=$or$arch_sram_sync._p0$3_y y=$or$arch_sram_sync._p0$4_y scope=arch_sram_sync._p0 @8:76124-76139
+cell or $or$arch_sram_sync._p0$5 a=zero_i b=$and$arch_sram_sync._p0_y y=$or$arch_sram_sync._p0$5_y scope=arch_sram_sync._p0 @7:3529-3604
+cell sub $sub$arch_sram_sync.rf_access a=5'11111 b=addr y=$sub$arch_sram_sync.rf_access_y scope=arch_sram_sync.rf_access @7:3926-3994
+cell sub $sub$arch_sram_sync.rf_access$2 a=5'11111 b=rs2_addr_i y=$sub$arch_sram_sync.rf_access$2_y scope=arch_sram_sync.rf_access @7:4097-4172
+cell mem regfile depth=32 width=32 @7:3047-3054
+  read addr=$sub$arch_sram_sync.rf_access_y data=rs1_data_o clk=clk_i rdw=old @7:4019-4088|7:4019-4029
+  read addr=$sub$arch_sram_sync.rf_access$2_y data=rs2_data_o clk=clk_i rdw=old @7:4097-4172|7:4097-4107
+  write addr=$sub$arch_sram_sync.rf_access_y data=rd_data_i en={rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we,rf_we} clk=clk_i @7:3926-3994
+end
+module neorv32.neorv32_prim_fifo(neorv32_prim_fifo_rtl)#6e433a7f logic neorv32 neorv32_prim_fifo neorv32_prim_fifo_rtl @9:1209-1226
+generic asyncrd "true"
+generic awidth 1
+generic dwidth 17
+generic outgate "false"
+net $add$_p2_y 2 @9:3559-3567
+net $add$_p3_y 2 @9:3679-3687
+net $and$_p0_y 1 @9:3310-3337
+net $and$_p1_y 1 @9:3371-3397
+net $and$status_large._p1_y 1 @9:4075-4125
+net $and$status_large._p2_y 1 @9:4158-4208
+net $mux$_p2$2_y 2 @9:3494-3507
+net $mux$_p2_y 2 @9:3559-3567
+net $mux$_p3$2_y 2 @9:3614-3627
+net $mux$_p3_y 2 @9:3679-3687
+net $not$_p0_y 1 @9:3310-3337
+net $not$_p1_y 1 @9:3371-3397
+net $not$status_large._p0_y 1 @9:3990-4041
+net $not$status_large._p1_y 1 @9:4075-4125
+net $sub$memory_large.memory_large_async_read._p0_y 1 @9:6083-6145
+net $sub$memory_large.memory_large_async_read.memory_core_y 1 @9:5959-6023
+net $xor$status_large._p0_y 1 @9:3990-4041
+net $xor$status_large._p1_y 1 @9:4075-4125
+net avail 1 type=std_ulogic @9:2749-2754
+net avail_o 1 type=std_ulogic @9:2219-2226
+net clear_i 1 type=std_ulogic @9:1718-1725
+net clk_i 1 type=std_ulogic @9:1557-1562
+net empty 1 type=std_ulogic @9:2742-2747
+net free_o 1 type=std_ulogic @9:1964-1970
+net full 1 type=std_ulogic @9:2736-2740
+net match 1 type=std_ulogic @9:2729-2734
+net memory_large.memory_large_async_read.fifo$rd 17 @9:6083-6145
+net r_nxt 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @9:2799-2804
+net r_pnt 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @9:2792-2797
+net rdata 17 type=ieee.std_logic_1164.std_ulogic_vector @9:2666-2671
+net rdata_o 17 type=ieee.std_logic_1164.std_ulogic_vector @9:2150-2157
+net re 1 type=std_ulogic @9:2725-2727
+net re_i 1 type=std_ulogic @9:2079-2083
+net rstn_i 1 type=std_ulogic @9:1635-1641
+net w_nxt 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @9:2785-2790
+net w_pnt 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @9:2778-2783
+net wdata_i 17 type=ieee.std_logic_1164.std_ulogic_vector @9:1822-1829
+net we 1 type=std_ulogic @9:2721-2723
+net we_i 1 type=std_ulogic @9:1892-1896
+port in clk_i
+port in rstn_i
+port in clear_i
+port in wdata_i
+port in we_i
+port out free_o
+port in re_i
+port out rdata_o
+port out avail_o
+assign avail $not$_p0_y
+assign avail_o avail
+assign empty $and$status_large._p2_y
+assign free_o $not$_p1_y
+assign full $and$status_large._p1_y
+assign match $not$status_large._p0_y
+assign r_nxt $mux$_p3$2_y
+assign rdata memory_large.memory_large_async_read.fifo$rd
+assign rdata_o rdata
+assign re $and$_p0_y
+assign w_nxt $mux$_p2$2_y
+assign we $and$_p1_y
+cell add $add$_p2 a=w_pnt b=2'01 y=$add$_p2_y scope=_p2 @9:3559-3567
+cell add $add$_p3 a=r_pnt b=2'01 y=$add$_p3_y scope=_p3 @9:3679-3687
+cell and $and$_p0 a=re_i b=$not$_p0_y y=$and$_p0_y scope=_p0 @9:3310-3337
+cell and $and$_p1 a=we_i b=$not$_p1_y y=$and$_p1_y scope=_p1 @9:3371-3397
+cell and $and$status_large._p1 a=match b=$xor$status_large._p1_y y=$and$status_large._p1_y scope=status_large._p1 @9:4075-4125
+cell and $and$status_large._p2 a=match b=$not$status_large._p1_y y=$and$status_large._p2_y scope=status_large._p2 @9:4158-4208
+cell dff $dff$r_pnt clk=clk_i d=r_nxt arstn=rstn_i value=2'00 y=r_pnt scope=pointer_reg @9:3153-3158
+cell dff $dff$w_pnt clk=clk_i d=w_nxt arstn=rstn_i value=2'00 y=w_pnt scope=pointer_reg @9:3121-3126
+cell mux $mux$_p2 a=w_pnt b=$add$_p2_y s=we y=$mux$_p2_y scope=_p2 @9:3559-3567
+cell mux $mux$_p2$2 a=$mux$_p2_y b=2'00 s=clear_i y=$mux$_p2$2_y scope=_p2 @9:3494-3507
+cell mux $mux$_p3 a=r_pnt b=$add$_p3_y s=re y=$mux$_p3_y scope=_p3 @9:3679-3687
+cell mux $mux$_p3$2 a=$mux$_p3_y b=2'00 s=clear_i y=$mux$_p3$2_y scope=_p3 @9:3614-3627
+cell not $not$_p0 a=empty y=$not$_p0_y scope=_p0 @9:3310-3337
+cell not $not$_p1 a=full y=$not$_p1_y scope=_p1 @9:3371-3397
+cell not $not$status_large._p0 a=$xor$status_large._p0_y y=$not$status_large._p0_y scope=status_large._p0 @9:3990-4041
+cell not $not$status_large._p1 a=$xor$status_large._p1_y y=$not$status_large._p1_y scope=status_large._p1 @9:4075-4125
+cell sub $sub$memory_large.memory_large_async_read._p0 a=1'1 b=r_pnt[0] y=$sub$memory_large.memory_large_async_read._p0_y scope=memory_large.memory_large_async_read._p0 @9:6083-6145
+cell sub $sub$memory_large.memory_large_async_read.memory_core a=1'1 b=w_pnt[0] y=$sub$memory_large.memory_large_async_read.memory_core_y scope=memory_large.memory_large_async_read.memory_core @9:5959-6023
+cell xor $xor$status_large._p0 a=w_pnt[0] b=r_pnt[0] y=$xor$status_large._p0_y scope=status_large._p0 @9:3990-4041
+cell xor $xor$status_large._p1 a=w_pnt[1] b=r_pnt[1] y=$xor$status_large._p1_y scope=status_large._p1 @9:4075-4125
+cell mem memory_large.memory_large_async_read.fifo depth=2 width=17 @9:5789-5793
+  read addr=$sub$memory_large.memory_large_async_read._p0_y data=memory_large.memory_large_async_read.fifo$rd @9:6083-6145
+  write addr=$sub$memory_large.memory_large_async_read.memory_core_y data=wdata_i en={we,we,we,we,we,we,we,we,we,we,we,we,we,we,we,we,we} clk=clk_i @9:5959-6023
+end

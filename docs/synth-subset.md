@@ -309,7 +309,7 @@ holds the exact message of every example.
 | `wait-for`, `wait-forms`, `multi-waveform`, `time-now`, `sim-control`, `access-type`, `file-io`, `real-signal`, `shared-variable`, `guarded`, `history-attr`, `edge-else`, `two-edges`, `dynamic-loop` | error `synth/unsupported` |
 | `after-delay` | warning `synth/delay-ignored`; the delay is dropped |
 | `latch` | warning `synth/latch` for each signal or variable |
-| `init-as-reset` | accepted, the initial value is the register's; `synth/init-ignored` is reserved for a target that cannot load it |
+| `init-as-reset` | accepted, the initial value is the register's; `synth/init-ignored` if the target of `--map` cannot load it: a latch on iCE40 |
 | `comb-loop` | error `synth/comb-loop` with the nets of the loop |
 | `multi-driver` | error `synth/multi-driver` for a resolved signal with two drivers that are not three-state |
 | `sensitivity` | accepted; `lint/sensitivity-list` reports it |

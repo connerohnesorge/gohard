@@ -3,6 +3,7 @@ package export
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -243,11 +244,15 @@ func (r *rtlilReader) file(src string) error {
 	}
 }
 
-// metadata reads the name table: root N "text" and suffix N OF "text".
+// A twine is a name of the table that ends in text and starts with the
+// name of, "" for none.
+type twine struct{ of, text string }
+
+// metadata reads the name table: root N "text" and suffix N OF "text",
+// where OF may come later.
 func (r *rtlilReader) metadata() error {
-	if r.twines == nil {
-		r.twines = map[string]string{}
-	}
+	table := map[string]twine{}
+	var order []string
 	for depth := 1; ; {
 		if err := r.end(); err != nil {
 			return err
@@ -262,32 +267,62 @@ func (r *rtlilReader) metadata() error {
 		switch t := r.take(); t {
 		case "end":
 			if depth--; depth == 0 {
-				return nil
+				return r.names(order, table)
 			}
 		case "twines":
 			depth++
 		case "root", "suffix":
-			n, name := r.take(), ""
+			n, x := r.take(), twine{}
 			if t == "suffix" {
-				of := r.take()
-				name, ok = r.twines[of]
-				if !ok {
-					return fmt.Errorf("no name %s", of)
+				if x.of = r.take(); x.of == "" {
+					return errors.New("bad name")
 				}
 			}
-			s := r.take()
-			if n == "" || !strings.HasPrefix(s, `"`) {
+			s, ok := strings.CutPrefix(r.take(), `"`)
+			if n == "" || !ok {
 				return errors.New("bad name")
 			}
-			name += s[1:]
-			if err := r.spend(len(name)); err != nil {
-				return err
+			x.text = s
+			if _, ok := r.twines[n]; ok || table[n] != (twine{}) {
+				return fmt.Errorf("two names %s", n)
 			}
-			r.twines[n] = name
+			table[n], order = x, append(order, n)
 		default:
 			return fmt.Errorf("unknown metadata %q", t)
 		}
 	}
+}
+
+// names puts the names of the table together.
+func (r *rtlilReader) names(order []string, table map[string]twine) error {
+	if r.twines == nil {
+		r.twines = map[string]string{}
+	}
+	var up []string // each starts with the next
+	for _, n := range order {
+		up = up[:0]
+		name := ""
+		for at := n; at != ""; at = table[at].of {
+			if s, ok := r.twines[at]; ok {
+				name = s
+				break
+			}
+			if _, ok := table[at]; !ok {
+				return fmt.Errorf("no name %s", at)
+			}
+			if up = append(up, at); len(up) > len(table) {
+				return fmt.Errorf("the name %s starts with itself", n)
+			}
+		}
+		for _, at := range slices.Backward(up) {
+			name += table[at].text
+			if err := r.spend(len(name)); err != nil {
+				return err
+			}
+			r.twines[at] = name
+		}
+	}
+	return nil
 }
 
 func (r *rtlilReader) attribute() error {
