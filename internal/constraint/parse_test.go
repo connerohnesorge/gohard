@@ -137,7 +137,8 @@ var parseCases = []struct {
 		"IOBUF PORT \"a\" IO_TYPE;\nFREQUENCY PORT \"a\" 25MHZ;\n" +
 		"FREQUENCY PORT \"a\" 25 PS;\nSYSCONFIG FOO=1;\n" +
 		"FREQUENCY PORT \"a\" 25MHZ MHZ;\nLOCATE COMP \"a\" SITE \"B2\"",
-		"clock a 25MHz\n1:1 refused: expected LOCATE COMP \"PORT\" SITE \"PIN\";\n" +
+		"clock a 25MHz\n" +
+			"1:1 refused: expected LOCATE COMP \"PORT\" SITE \"PIN\";\n" +
 			"2:1 refused: a quoted name has no closing quote\n" +
 			"3:1 refused: expected IOBUF PORT \"PORT\" ATTR=VALUE...;\n" +
 			"4:16 refused: expected ATTR=VALUE, not IO_TYPE\n" +
