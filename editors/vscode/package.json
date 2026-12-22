@@ -125,6 +125,11 @@
           "type": "boolean",
           "default": false,
           "markdownDescription": "Show the static value of a constant or a generic default when static evaluation succeeds within the editor's limit of 1,000,000 steps, which the values of one request share in source order."
+        },
+        "gohard.inlay_hints.widths": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Show how many bits synthesis stores a signal or port of an integer type in."
         }
       }
     }

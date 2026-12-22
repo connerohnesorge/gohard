@@ -53,12 +53,50 @@ func hintText(src string, hs []Hint) string {
 	return b.String()
 }
 
+// TestWidthHints: signals and ports of integer types, by the range that
+// synthesis stores; none for other types, a range that depends on a
+// generic, or an object that is no signal.
+func TestWidthHints(t *testing.T) {
+	const src = `entity e is
+  generic (W : natural := 8);
+  port (a : in natural range 0 to 1000; b : out bit;
+        c : in integer range -5 to 4);
+end entity;
+architecture rtl of e is
+  subtype count_t is integer range 0 to 15;
+  constant K : count_t := 3;
+  signal x, y : count_t;
+  signal z : integer := 0;
+  signal n : natural range 0 to 0;
+  signal g : integer range 0 to W;
+  signal v : bit_vector(0 to 3);
+begin
+end architecture;
+`
+	r := analyzeOne(t, src)
+	if len(r.Diagnostics) > 0 {
+		t.Fatalf("diagnostics: %v", r.Diagnostics)
+	}
+	got := hintText(src, Hints(r, "a.vhd", 0, len(src),
+		HintKinds{Widths: true}))
+	const want = `3:39 10 bits
+4:37 4 bits
+9:24 4 bits
+10:21 32 bits
+11:34 1 bit
+`
+	if got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestHints(t *testing.T) {
 	r := analyzeOne(t, hintSrc)
 	if len(r.Diagnostics) > 0 {
 		t.Fatalf("diagnostics: %v", r.Diagnostics)
 	}
-	all := HintKinds{ParameterNames: true, Types: true, Values: true}
+	all := HintKinds{ParameterNames: true, Types: true, Values: true,
+		Widths: true}
 	for _, c := range []struct {
 		name string
 		k    HintKinds

@@ -195,7 +195,7 @@ func RerunAssertsTitle(seed uint64, a *SimAsserts) string {
 // virtual time: saves within it start one round of runs.
 const AutoRunDelay = 300 * time.Millisecond
 
-// PrioritySim is a simulation slice: it runs after everything else
+// PrioritySim is a simulation or synthesis slice: it runs after everything else
 // due at the same time.
 const PrioritySim = PrioritySlice + 1
 
@@ -276,7 +276,7 @@ func (RunWritten) body()     {}
 func (WaveformOpened) body() {}
 func (AutoRun) body()        {}
 func (w work) pri() Priority {
-	if w.sim != nil {
+	if w.background() {
 		return PrioritySim
 	}
 	return PrioritySlice
@@ -305,9 +305,13 @@ func mapTask[A, B any](t Task[A], f func(A) B) Task[B] {
 	})
 }
 
-// features are the analyzer's features plus the simulator's.
+// features are the analyzer's features plus the simulator's and the
+// synthesizer's.
 func (s *State) features() Features {
 	f := s.an.Features()
+	if s.opts.Synthesizer != nil {
+		f.Set |= FeatureCodeLens | FeatureHover | FeatureFSM
+	}
 	if s.opts.Simulator == nil {
 		return f
 	}
@@ -328,12 +332,12 @@ func (s *State) running(tb string) bool {
 	return false
 }
 
-// outranked reports whether work other than simulation is waiting:
-// then a sim slice yields (editor requests outrank simulation).
+// outranked reports whether work that is not in the background is
+// waiting: then a background slice yields.
 func (s *State) outranked(id uint64) bool {
 	for _, k := range sortedKeys(s.work) {
 		w := s.work[k]
-		if k != id && w.sim == nil && w.parked == nil {
+		if k != id && !w.background() && w.parked == nil {
 			return true
 		}
 	}

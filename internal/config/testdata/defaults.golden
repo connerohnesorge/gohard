@@ -137,6 +137,14 @@ gohard.yaml:2:11: warning[config/redundant-default]: inlay_hints.values is set t
 summary: 0 errors, 1 warning, 0 hints, 1 file
 set inlay_hints.values = false
 
+== inlay_hints.widths
+| inlay_hints:
+|   widths: false
+exit 0
+gohard.yaml:2:11: warning[config/redundant-default]: inlay_hints.widths is set to its default value false
+summary: 0 errors, 1 warning, 0 hints, 1 file
+set inlay_hints.widths = false
+
 == simulation.auto_run_on_save
 | simulation:
 |   auto_run_on_save: false
@@ -234,6 +242,14 @@ exit 0
 gohard.yaml:2:15: warning[config/redundant-default]: synth.blackboxes is set to its default value []
 summary: 0 errors, 1 warning, 0 hints, 1 file
 set synth.blackboxes = []
+
+== synth.check_on_save
+| synth:
+|   check_on_save: true
+exit 0
+gohard.yaml:2:18: warning[config/redundant-default]: synth.check_on_save is set to its default value true
+summary: 0 errors, 1 warning, 0 hints, 1 file
+set synth.check_on_save = true
 
 == synth.step_budget
 | synth:

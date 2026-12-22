@@ -1,0 +1,1 @@
+{"contents":{"kind":"markdown","value":"```vhdl\nsignal a : mem_t(0 to 15)\n```\n\n---\n\n**Hardware**: RAM 16x8, 1 write port, 1 read port write-first, 1 read port combinational, with contents"},"range":{"start":{"line":43,"character":9},"end":{"line":43,"character":10}}}

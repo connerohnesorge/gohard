@@ -30,6 +30,7 @@ built with; use a `gohard` of the same release.
 | `gohard.inlay_hints.parameter_names` | `false` | the formal name before each positional actual |
 | `gohard.inlay_hints.types` | `false` | the type of an alias without a subtype indication and of a loop parameter |
 | `gohard.inlay_hints.values` | `false` | the static value of a constant or a generic default |
+| `gohard.inlay_hints.widths` | `false` | the bits of a signal or port of an integer type |
 
 The `gohard.inlay_hints.*` settings are the `inlay_hints` keys of
 `gohard.yaml`. A key that `gohard.yaml` also sets keeps the

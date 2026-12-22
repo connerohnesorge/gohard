@@ -17,6 +17,7 @@ export const forwardedKeys = [
   'inlay_hints.parameter_names',
   'inlay_hints.types',
   'inlay_hints.values',
+  'inlay_hints.widths',
 ] as const;
 
 /** The values WorkspaceConfiguration.inspect reports that count here:

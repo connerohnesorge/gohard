@@ -3,10 +3,12 @@ package ide
 import (
 	"cmp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
+	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/libs"
 	"github.com/connerohnesorge/gohard/v2/internal/lint"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
@@ -18,13 +20,28 @@ func init() { provide(server.FeatureCodeActions) }
 
 // CodeActions implements server.Analyzer: the quick fixes
 // (Analysis.QuickFixes), then the generated rewrites and source
-// actions (Analysis.Refactors, #57).
+// actions (Analysis.Refactors, #57), and the state diagrams (#97) if
+// the snapshot is the one that was synthesized.
 func (a *Analyzer) CodeActions(q server.Query, r server.Span, create bool,
 ) server.Task[[]server.CodeAction] {
-	return Query(a, q.Snap, func(an *Analysis) []server.CodeAction {
-		return slices.Concat(an.QuickFixes(q.URI, r),
-			an.Refactors(q.URI, r, Generate{
-				ToolVersion: a.opts.ToolVersion, Create: create}))
+	refactors := func(an *Analysis) []server.CodeAction {
+		return an.Refactors(q.URI, r, Generate{
+			ToolVersion: a.opts.ToolVersion, Create: create})
+	}
+	if q.Hardware == nil || q.Hardware != q.Snap {
+		return Query(a, q.Snap, func(an *Analysis) []server.CodeAction {
+			return slices.Concat(an.QuickFixes(q.URI, r), refactors(an))
+		})
+	}
+	return both(a, q.Snap, q.Hardware, func(an *Analysis, h *Hardware,
+	) []server.CodeAction {
+		shown := *an
+		shown.Diagnostics = group(an, h.Check())
+		out := slices.Concat(shown.QuickFixes(q.URI, r), refactors(an))
+		if create {
+			out = append(out, h.diagrams(q)...)
+		}
+		return out
 	})
 }
 
@@ -38,7 +55,9 @@ func (a *Analyzer) CodeActions(q server.Query, r server.Span, create bool,
 //     the unit does not name LIB yet) for every package that declares
 //     the name, project libraries first, then std and ieee;
 //   - lint/sensitivity-list: add the signal to the process's
-//     sensitivity list (#54).
+//     sensitivity list (#54);
+//   - synth/latch and lint/latch: assign a default at the top of the
+//     process (#97).
 func (an *Analysis) QuickFixes(uri string, r server.Span,
 ) []server.CodeAction {
 	path, ok := an.Path(uri)
@@ -70,6 +89,8 @@ func (an *Analysis) QuickFixes(uri string, r server.Span,
 				as = an.addUse(path, uri, doc.Text(), s, e)
 			case diag.LintSensitivityList:
 				as = an.addSensitivity(path, uri, doc.Text(), s, e)
+			case diag.SynthLatch, diag.LintLatch:
+				as = an.addDefault(path, uri, doc.Text(), s)
 			}
 			for _, a := range as {
 				if !seen[a.Title] {
@@ -241,6 +262,87 @@ func (an *Analysis) addSensitivity(path, uri string, text []byte, s, e int,
 		}}
 	}
 	return nil
+}
+
+// addDefault is the fix of a latch for the object assigned at s: give it
+// a value before the first statement of the process, so that every path
+// assigns it.
+func (an *Analysis) addDefault(path, uri string, text []byte, s int,
+) []server.CodeAction {
+	f, ok := an.Result.File(path)
+	if !ok {
+		return nil
+	}
+	ref, ok := an.Result.RefAt(path, s)
+	if !ok || ref.Decl == nil {
+		return nil
+	}
+	op := " <= "
+	switch ref.Decl.Kind {
+	case sema.DeclSignal, sema.DeclPort:
+	case sema.DeclVariable:
+		op = " := "
+	default:
+		return nil
+	}
+	v, ok := zero(ref.Decl.Type)
+	if !ok {
+		return nil
+	}
+	for n := range f.Root().Covering(s, s+1).Ancestors() {
+		if n.Kind() != cst.KindProcessStmt {
+			continue
+		}
+		ss := (cst.ProcessStmt{Node: n}).Stmts()
+		if ss.IsZero() || ss.Span().Start > s {
+			return nil
+		}
+		at := ss.Span().Start
+		in := leading(text[lineStart(text, at):at])
+		if strings.TrimSpace(string(text[lineStart(text, at):at])) != "" {
+			in += "  " // "begin" is on the line
+		}
+		name := ref.Decl.Text
+		return []server.CodeAction{{
+			Title: "Assign " + name + " a default at the top of the " +
+				"process",
+			Kind: server.ActionQuickFix, Preferred: true,
+			Edits: []server.FileEdit{{URI: uri, Edits: []server.Edit{{
+				Span:    server.Span{Start: at, End: at},
+				NewText: name + op + v + ";\n" + in,
+			}}}},
+		}}
+	}
+	return nil
+}
+
+// zero returns a value of the type t to start from: '0', the number
+// next to 0 or the first literal, for each element of a vector.
+func zero(t *sema.Type) (string, bool) {
+	if t == nil || t.Unknown() {
+		return "", false
+	}
+	b := t.Base()
+	switch {
+	case len(b.Literals) > 0:
+		for _, l := range b.Literals {
+			if l.Text == "'0'" {
+				return l.Text, true
+			}
+		}
+		return b.Literals[0].Text, true
+	case t.IsScalar() && t.Eval != nil &&
+		t.Eval.Kind == eval.KindInteger &&
+		t.Eval.Range.Low() <= t.Eval.Range.High():
+		return strconv.FormatInt(min(max(0, t.Eval.Range.Low()),
+			t.Eval.Range.High()), 10), true
+	case b.Class == sema.TypeArray && t.Dims() == 1 &&
+		t.FullyConstrained():
+		if v, ok := zero(b.Elem); ok {
+			return "(others => " + v + ")", true
+		}
+	}
+	return "", false
 }
 
 func boolCmp(a, b bool) int {

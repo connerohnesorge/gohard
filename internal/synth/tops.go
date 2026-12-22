@@ -16,6 +16,11 @@ import (
 // testbenches (simulation.testbenches); an entity only a testbench
 // instantiates is a top.
 func Tops(r *sema.Result, testbenches []string) []string {
+	return TopsOf(hier.Build(r, hier.Options{}), testbenches)
+}
+
+// TopsOf is Tops for the hierarchy of the project.
+func TopsOf(h *hier.Result, testbenches []string) []string {
 	bench := func(e *sema.Decl) bool {
 		return len(ports(e.Region)) == 0 ||
 			named(testbenches, nameOf(e), string(e.Name))
@@ -40,7 +45,7 @@ func Tops(r *sema.Result, testbenches []string) []string {
 			walk(c, design)
 		}
 	}
-	for _, in := range hier.Build(r, hier.Options{}).Tops {
+	for _, in := range h.Tops {
 		walk(in, false)
 	}
 	return slices.DeleteFunc(tops, func(n string) bool {

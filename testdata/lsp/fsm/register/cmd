@@ -1,0 +1,2 @@
+# gohard/fsm at a state register: that machine only (#97).
+gohard lsp fsm --at top.vhd:48:15

@@ -343,7 +343,7 @@ the same release.
 | --- | --- | --- |
 | `gohard.path` | `gohard` | the `gohard` binary to start as `gohard lsp`: a command on `PATH` or an absolute path; a change restarts the server |
 | `gohard.trace.server` | `off` | `messages` or `verbose` logs the LSP messages to the GoHard output |
-| `gohard.inlay_hints.parameter_names`, `.types`, `.values` | `false` | the inlay hint kinds of [Signature help and inlay hints](#signature-help-and-inlay-hints) |
+| `gohard.inlay_hints.parameter_names`, `.types`, `.values`, `.widths` | `false` | the inlay hint kinds of [Signature help and inlay hints](#signature-help-and-inlay-hints) |
 
 The extension sends the `gohard.inlay_hints.*` settings as the
 `inlay_hints` keys of the editor settings, in `initializationOptions`
@@ -510,6 +510,7 @@ the editor settings, all off by default:
 | `inlay_hints.parameter_names` | `formal =>` before each positional actual of a call, generic map or port map |
 | `inlay_hints.types` | `: TYPE` after the name of an object alias without a subtype indication and of a loop parameter |
 | `inlay_hints.values` | `= VALUE` after the value of a constant or a generic default, when static evaluation succeeds within the editor's limit of 1,000,000 steps; the values of one request share that limit in source order, so once it is spent the later values of the file get none; a value written as a literal and a composite value of more than 1,024 scalars get none, and an image longer than 40 bytes is cut |
+| `inlay_hints.widths` | the bits that synthesis stores a signal or port of an integer type in, after its subtype indication: `integer range 0 to 1000` shows `10 bits` and `natural` `31 bits`; none if the range depends on a generic |
 
 A changed key takes effect at the next request; a client that
 announces `workspace.inlayHint.refreshSupport` is asked to request its

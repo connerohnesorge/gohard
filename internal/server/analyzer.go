@@ -99,6 +99,7 @@ const (
 	FeatureSemanticTokens
 	FeatureSignatureHelp
 	FeatureInlayHints
+	FeatureFSM // gohard/fsm (#97)
 )
 
 // Features is what an Analyzer provides.
@@ -125,6 +126,8 @@ type Query struct {
 	Snap   *Snapshot
 	URI    string
 	Offset int // byte offset into the document's text
+	// Hardware is the snapshot that was synthesized last, or nil (#97).
+	Hardware *Snapshot
 }
 
 // Span is a half-open byte range [Start, End) of one document.
