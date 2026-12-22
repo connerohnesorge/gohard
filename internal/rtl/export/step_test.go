@@ -15,6 +15,8 @@ const stepIL = `module \top
   wire input 2 \rst
   wire width 2 input 3 \d
   wire width 2 output 4 \q
+  attribute \init 2'10
+  attribute \src "top.vhd:1.1-1.5"
   wire width 2 \held
   wire width 2 $1
   wire width 3 \cut0
@@ -90,6 +92,12 @@ func TestStep(t *testing.T) {
 		cuts)
 	if err != nil {
 		t.Fatal(err)
+	}
+	// SymbiYosys starts from the init of any wire: the step would be from
+	// the first state only.
+	if s := string(out); strings.Contains(s, `\init`) ||
+		!strings.Contains(s, `\src "top.vhd`) {
+		t.Errorf("a wire has the init of its register, or lost all:\n%s", s)
 	}
 	n, err := export.ReadRTLIL(out)
 	if err != nil {

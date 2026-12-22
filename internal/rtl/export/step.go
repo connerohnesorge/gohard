@@ -20,9 +20,10 @@ const (
 // has no state left, which any prover of plain logic can take.
 //
 // Its two sides are modules that Yosys has made flat, with registers of
-// the cells $dff and $adff alone and the wires of cuts. The hypothesis is that gate
-// refines gold in every cut that holds a register, and the claim that it
-// still does after the clock edge, and that it does at every output.
+// the cells $dff and $adff alone and the wires of cuts. The hypothesis
+// is that gate refines gold in every cut that holds a register, and the
+// claim that it still does after the clock edge, and that it does at
+// every output.
 // Gold gets the state of gate where it holds one: what is 0 or 1 for an
 // unknown state is the same for every state.
 //
@@ -133,6 +134,10 @@ func newStep(m *Module, clock string) (*stepSide, error) {
 	c.Conns = slices.Clone(m.Conns)
 	var clk rtl.SigBit
 	for i, w := range c.Wires {
+		// The state is any state. An init that a register left on its
+		// wire would make a prover take only those that start with it.
+		c.Wires[i].Attrs = slices.DeleteFunc(slices.Clone(w.Attrs),
+			func(p Prop) bool { return plain(p.ID) == "init" })
 		s.port = max(s.port, w.Port)
 		if w.Port == 0 || w.Dir != rtl.In {
 			continue

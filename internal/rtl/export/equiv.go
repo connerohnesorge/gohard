@@ -55,8 +55,8 @@ type Equiv struct {
 // SBY returns a SymbiYosys file that proves with ABC's pdr that Gate
 // refines Gold on every output. d gives the ports; it is either of the
 // two or the design both come from. Inputs are 0 or 1, and an integer or
-// enumeration has a value of its type. An unknown or undriven bit of Gate may have any value, in each step another; one of
-// Gold allows all.
+// enumeration has a value of its type. An unknown or undriven bit of Gate
+// may have any value, in each step another; one of Gold allows all.
 //
 // Properties inside the two are removed: an assumption of either would
 // limit what is compared, and a false one would prove anything. With one

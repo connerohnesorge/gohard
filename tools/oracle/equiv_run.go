@@ -333,7 +333,8 @@ func stepScript(s export.EquivSide, name string) []byte {
 // stepHarness proves what export.Step writes. All that is unknown in
 // GoHard's netlist may be anything.
 // There is no state, so one step is all; Bitwuzla sees words, which it
-// needs for products.
+// needs for products. The step is from any state: a wire that still had
+// the init of its register would limit it to the first one.
 const stepHarness = `[options]
 mode bmc
 depth 1
@@ -343,6 +344,7 @@ smtbmc bitwuzla
 
 [script]
 read_rtlil step.il
+select -assert-none */w:* a:init %i
 setundef -undriven -undef gold
 xprop -formal -split-outputs -assume-def-inputs gold
 setundef -undriven -anyseq gate

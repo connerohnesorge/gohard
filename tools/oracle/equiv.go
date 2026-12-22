@@ -400,25 +400,35 @@ func invert(d *rtl.Design, i int) string {
 	return m.Net(p.Net).Name
 }
 
-// injectCPU makes an add of the ALU a subtraction. Random inputs do not
-// get as far as an instruction, so here only the proof shows it.
+// injectCPU makes the CPU execute whether or not an instruction has been
+// fetched: "or" for the "and" that reads the valid bit in the state that
+// waits for one. Random inputs do not get as far as an instruction, so
+// here only the proof shows it, and only one that is from any state: the
+// CPU starts in another.
 func (e *equivDesign) injectCPU(text []byte) error {
 	d, err := rtl.Decode(text)
 	if err != nil {
 		return err
 	}
 	for _, m := range d.Modules {
+		if m.Entity != "neorv32_cpu_control" {
+			continue
+		}
+		in := m.FindNet("frontend_i")
 		for i := range m.Cells {
-			if m.Entity == "neorv32_cpu_alu" && m.Cells[i].Kind == rtl.Add {
-				m.Cells[i].Kind = rtl.Sub
+			c := &m.Cells[i]
+			// The valid bit is the first field, so the highest.
+			if c.Kind == rtl.And && len(c.A) == 1 && in != 0 &&
+				c.A[0] == (rtl.Chunk{Net: in, Lo: m.Net(in).Width - 1,
+					Width: 1}) {
+				c.Kind = rtl.Or
 				e.bad = d
-				e.fault = "minus for plus at " + m.Name + ":" +
-					m.Cells[i].Name
+				e.fault = "or for and at " + m.Name + ":" + c.Name
 				return nil
 			}
 		}
 	}
-	return errors.New("the ALU has no adder")
+	return errors.New("the CPU does not wait for an instruction")
 }
 
 func faultyCell(d *rtl.Design, do func(*rtl.Cell) bool, skip int) string {
