@@ -32,6 +32,14 @@ type project struct {
 	libs  []config.Library
 	// dir holds the data files, if the design reads any.
 	dir string
+	// generics of the top.
+	generics []hier.Override
+	lenient  bool
+	// survey ignores errors in the files and compares a run up to the
+	// first error of the design.
+	survey bool
+	// prev is an earlier analysis of the files.
+	prev *sema.Result
 }
 
 // fs is the file system of the design's data files.
@@ -81,10 +89,11 @@ func analyze(tb testing.TB, p project) *sema.Result {
 	tb.Helper()
 	cfg := config.Defaults()
 	cfg.Standard, cfg.Libraries = "2008", p.libs
+	cfg.Lenient = p.lenient
 	r := sema.Analyze(sema.Input{Config: cfg, Jobs: env.Sequential{},
-		Files: p.files})
+		Files: p.files, Prev: p.prev})
 	for _, d := range r.Diagnostics {
-		if d.Severity == diag.Error {
+		if d.Severity == diag.Error && !p.survey {
 			tb.Fatalf("%s:%d: %s %s", d.Path, d.Line, d.Code, d.Message)
 		}
 	}
@@ -101,11 +110,15 @@ func show(ds []diag.Diagnostic) string {
 }
 
 // lower returns the valid IR of top.
-func (p project) lower(tb testing.TB, top string, gen ...hier.Override,
+func (p project) lower(tb testing.TB, top string,
 ) *rtl.Design {
 	tb.Helper()
-	d, ds := synth.Elaborate(analyze(tb, p), synth.Options{Top: top,
-		Generics: gen, Env: elab.InterpOptions{FS: p.fs()}})
+	r := p.prev
+	if r == nil {
+		r = analyze(tb, p)
+	}
+	d, ds := synth.Elaborate(r, synth.Options{Top: top,
+		Generics: p.generics, Env: elab.InterpOptions{FS: p.fs()}})
 	if d == nil {
 		tb.Fatalf("%s: no design\n%s", top, show(ds))
 	}
@@ -258,7 +271,13 @@ func (s *stimulus) value(t *rtl.Type) string {
 
 // testbench returns the text of an entity synth_tb that drives d's top
 // for n clock cycles.
-func testbench(t testing.TB, d *rtl.Design, seed uint64, n int) string {
+func testbench(
+	t testing.TB,
+	p project,
+	d *rtl.Design,
+	seed uint64,
+	n int,
+) string {
 	flat, err := rtl.Flatten(d, d.Top, 1<<22)
 	if err != nil {
 		t.Fatal(err)
@@ -301,6 +320,16 @@ func testbench(t testing.TB, d *rtl.Design, seed uint64, n int) string {
 		s.m.Entity)
 	if s.m.Arch != "" {
 		fmt.Fprintf(&b, "(%s)", s.m.Arch)
+	}
+	for i, g := range p.generics {
+		sep := ","
+		if i == 0 {
+			sep = " generic map ("
+		}
+		fmt.Fprintf(&b, "%s\n    %s => %s", sep, g.Name, g.Value)
+	}
+	if len(p.generics) > 0 {
+		b.WriteString(")")
 	}
 	for i, x := range ports {
 		sep := ","
@@ -367,7 +396,7 @@ func record(t testing.TB, p project, d *rtl.Design, seed uint64,
 	n int,
 ) *trace.Trace {
 	t.Helper()
-	tb := testbench(t, d, seed, n)
+	tb := testbench(t, p, d, seed, n)
 	p.files = append(slices.Clone(p.files), sema.Source{
 		Path: "synth_tb.vhd", Text: []byte(tb)})
 	cfg := config.Defaults()
@@ -376,9 +405,15 @@ func record(t testing.TB, p project, d *rtl.Design, seed uint64,
 	r := simrun.Run(simrun.Options{Result: analyze(t, p),
 		Sim: cfg.Simulation, Testbench: "synth_tb",
 		Env: simrun.Env{FS: p.fs()}})
-	if r.Status != sim.Quiet {
+	if r.Trace == nil || r.Status != sim.Quiet && !p.survey {
 		t.Fatalf("seed %d: %v: %s\n%s", seed, r.Status,
 			show(r.Diagnostics), tb)
+	}
+	if c := r.Trace.Changes; r.Status != sim.Quiet && len(c) > 0 {
+		// The run stopped within its last step.
+		last := c[len(c)-1].Time
+		r.Trace.Changes = slices.DeleteFunc(c,
+			func(x trace.Change) bool { return x.Time == last })
 	}
 	return r.Trace
 }

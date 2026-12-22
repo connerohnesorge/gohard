@@ -99,6 +99,9 @@ func (p *proc) readMem(id int, off word) (eval.Value, error) {
 		return eval.Value{}, wholeMem{id}
 	}
 	k := bitsKey(off.bits)
+	if o.shared && p.dom == 0 {
+		return eval.Value{}, errShared
+	}
 	data, ok := mem.reads[k]
 	if !ok {
 		n := p.g.Net(o.name+"$rd", mem.width)
@@ -243,44 +246,81 @@ func (p *proc) mergeWrites(w, v memWrite, a, b []bit, same bool,
 // significant first.
 type leafSet struct{ en, oe, val []bit }
 
+// newLeafSet is a set of n unassigned bits.
+func newLeafSet(n int) leafSet {
+	return leafSet{en: make([]bit, n), oe: fill(b1, n),
+		val: make([]bit, n)}
+}
+
 // bitsOf splits v, shaped like shape, into bits.
 func (vs *values) bitsOf(v, shape eval.Value) (leafSet, error) {
 	n, err := widthOf(shape)
 	if err != nil {
 		return leafSet{}, err
 	}
-	s := leafSet{en: make([]bit, n), oe: make([]bit, n),
-		val: make([]bit, n)}
-	end := n
-	var walk func(v, shape eval.Value) error
-	walk = func(v, shape eval.Value) error {
-		if composite(shape) {
-			if len(v.E) != len(shape.E) {
-				return eval.LengthError(int64(len(shape.E)),
-					int64(len(v.E)))
-			}
-			for i := range shape.E {
-				if err := walk(v.E[i], shape.E[i]); err != nil {
-					return err
-				}
-			}
-			return nil
-		}
+	s := newLeafSet(n)
+	_, err = vs.eachLeaf(v, shape, eval.Value{}, n,
+		func(p part, lo, w int) error { return vs.split1(s, p, lo, w) })
+	return s, err
+}
+
+// split1 writes a leaf to the w bits from lo of s.
+func (vs *values) split1(s leafSet, p part, lo, w int) error {
+	bs, err := vs.leafBits(p.val, w)
+	if err != nil {
+		return err
+	}
+	copy(s.val[lo:lo+w], extend(bs, w, false))
+	for i := lo; i < lo+w; i++ {
+		s.en[i], s.oe[i] = p.en, p.oe
+	}
+	return nil
+}
+
+// eachLeaf calls f with every leaf of v, shaped like shape and ending
+// below bit end, and its bits. It skips the parts that are the same as
+// in hold.
+func (vs *values) eachLeaf(v, shape, hold eval.Value, end int,
+	f func(p part, lo, w int) error,
+) (int, error) {
+	if !composite(shape) {
 		w, err := leafWidth(shape.T)
 		if err != nil {
-			return err
+			return end, err
 		}
 		p := vs.split(v)
-		bs, err := vs.leafBits(p.val, w)
-		if err != nil {
-			return err
+		if hold.T != nil && p.en == b0 {
+			return end - w, nil
 		}
-		copy(s.val[end-w:end], extend(bs, w, false))
-		for i := end - w; i < end; i++ {
-			s.en[i], s.oe[i] = p.en, p.oe
-		}
-		end -= w
-		return nil
+		return end - w, f(p, end-w, w)
 	}
-	return s, walk(v, shape)
+	if len(v.E) != len(shape.E) {
+		return end, eval.LengthError(int64(len(shape.E)),
+			int64(len(v.E)))
+	}
+	if hold.T != nil && same(v, hold) {
+		w, err := widthOf(shape)
+		return end - w, err
+	}
+	w, err := 0, error(nil)
+	for i := range shape.E {
+		var h eval.Value
+		if hold.T != nil {
+			h = hold.E[i]
+			if composite(h) && same(v.E[i], h) {
+				if w == 0 || shape.Kind() != eval.KindArray {
+					if w, err = widthOf(shape.E[i]); err != nil {
+						return end, err
+					}
+				}
+				end -= w
+				continue
+			}
+		}
+		if end, err = vs.eachLeaf(v.E[i], shape.E[i], h, end,
+			f); err != nil {
+			return end, err
+		}
+	}
+	return end, nil
 }

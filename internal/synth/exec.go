@@ -24,6 +24,7 @@ type object struct {
 	file   *sema.File
 	shape  eval.Value // the initial value, with the subtypes
 	signal bool
+	shared bool // a shared variable, which must be a memory
 	given  bool // the declaration gives the initial value
 	// local objects start at every run of the process with a value of
 	// their own; the others keep it from run to run.
@@ -33,6 +34,7 @@ type object struct {
 	net   rtl.NetID // a signal's value, or a variable's last one
 	cur   eval.Value
 	hold  eval.Value // cached holdAll(shape)
+	init  []bit      // cached bits of shape
 	mem   *memory
 	port  bool
 	dir   rtl.Dir

@@ -22,6 +22,10 @@ func (vs *values) Operation(_ *eval.Budget, o eval.Op, rt *eval.Type,
 ) (eval.Value, error) {
 	for _, a := range args {
 		switch a.Kind() {
+		case eval.KindArray:
+			if a.F != 0 {
+				return a, errWholeMem(a)
+			}
 		case eval.KindFloating:
 			return eval.Value{}, errReal
 		case eval.KindPhysical:
@@ -450,11 +454,12 @@ func (vs *values) arith(o eval.Op, a, b word) (word, error) {
 			extend(b.bits, w, b.signed()), o == eval.OpSub)
 		switch {
 		case b.base == -1 && o == eval.OpAdd:
-			r.base, r.off = a.base, a.off+b.off
+			r.base, r.mul, r.off = a.base, a.mul, satAdd(a.off, b.off)
 		case b.base == -1:
-			r.base, r.off = a.base, a.off-b.off
+			r.base, r.mul = a.base, a.mul
+			r.off = satAdd(a.off, satNeg(b.off))
 		case a.base == -1 && o == eval.OpAdd:
-			r.base, r.off = b.base, b.off+a.off
+			r.base, r.mul, r.off = b.base, b.mul, satAdd(a.off, b.off)
 		}
 		return r, nil
 	case eval.OpMul:
@@ -474,6 +479,13 @@ func (vs *values) arith(o eval.Op, a, b word) (word, error) {
 			y = extend(y, len(y)+1, false)
 		}
 		r.bits = g.mul(rtl.IntWidth(r.lo, r.hi), x, y, signed)
+		if a.base == -1 {
+			a, b = b, a
+		}
+		if b.base == -1 && b.off != 0 {
+			r.base, r.mul = a.base, satMul(a.mul, b.off)
+			r.off = satMul(a.off, b.off)
+		}
 		return r, nil
 	case eval.OpDiv, eval.OpMod, eval.OpRem:
 		return vs.divide(o, a, b), nil
@@ -817,7 +829,7 @@ func (vs *values) sliceAt(a, l, r eval.Value, dir eval.Dir) (word, int,
 	if err != nil {
 		return word{}, 0, err
 	}
-	if x.base != y.base {
+	if x.base != y.base || x.mul != y.mul {
 		return word{}, 0, errors.New("a slice whose length depends on " +
 			"a signal")
 	}

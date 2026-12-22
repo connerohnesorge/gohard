@@ -18,7 +18,8 @@ import (
 //
 // A record is compared field by field, as the trace has it.
 //
-// It fails when the trace has no such instance, a port has no signal,
+// It fails when the trace has no such instance, a port has no signal
+// (except an output of an array of composites, which no trace has),
 // a type has no encoding, or a value does not fit its net. The caller
 // judges a itself.
 func Replay(
@@ -40,7 +41,7 @@ func Replay(
 	input := map[rtl.NetID]rtl.Const{}
 	for _, x := range f.Ports {
 		n := f.Net(x.Net)
-		if !bound[x.Net] {
+		if !bound[x.Net] && (x.Dir == rtl.In || recorded(d, n.Type)) {
 			return fmt.Errorf("the trace has no signal %s.%s", dut,
 				strings.ToLower(n.Name))
 		}
@@ -87,6 +88,18 @@ func Replay(
 		}
 	}
 	return nil
+}
+
+// recorded reports whether a trace can hold a signal of the type: it
+// leaves out arrays of composites.
+func recorded(d *rtl.Design, name string) bool {
+	t := d.Type(name)
+	if t == nil || t.Kind != rtl.ArrayType {
+		return true
+	}
+	e := d.Type(t.Elem)
+	return e == nil || e.Kind != rtl.ArrayType &&
+		e.Kind != rtl.RecordType
 }
 
 // A part is the slice of a net that a trace signal shows.

@@ -34,11 +34,11 @@ const (
 type word struct {
 	bits   []bit
 	lo, hi int64
-	// The word is word base-1 plus off, for the width of slices such
-	// as x(i+7 downto i). A word that is no sum is its own base, and a
-	// constant has the base -1.
-	base int
-	off  int64
+	// The word is word base-1 times mul plus off, for the width of
+	// slices such as x(8*i+7 downto 8*i). A word that is no such sum is
+	// its own base, and a constant has the base -1.
+	base     int
+	mul, off int64
 }
 
 func (w word) signed() bool { return w.lo < 0 }
@@ -123,12 +123,15 @@ func widthOf(v eval.Value) (int, error) {
 	if !composite(v) {
 		return leafWidth(v.T)
 	}
+	if v.Kind() == eval.KindArray {
+		if len(v.E) == 0 {
+			return 0, nil
+		}
+		w, err := widthOf(v.E[0]) // all have one subtype
+		return w * len(v.E), err
+	}
 	n := 0
 	for i := range v.E {
-		if i > 0 && v.Kind() == eval.KindArray && !composite(v.E[i]) {
-			w, _ := leafWidth(v.E[0].T)
-			return w * len(v.E), nil
-		}
 		w, err := widthOf(v.E[i])
 		if err != nil {
 			return 0, err
@@ -169,7 +172,7 @@ func (vs *values) word(t *eval.Type, w word) eval.Value {
 	if !ok {
 		id = len(vs.words)
 		if w.base == 0 {
-			w.base = id + 1
+			w.base, w.mul = id+1, 1
 		}
 		vs.words = append(vs.words, w)
 		vs.ids[string(k)] = id

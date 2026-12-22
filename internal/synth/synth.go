@@ -22,6 +22,7 @@ package synth
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
@@ -70,6 +71,9 @@ func Elaborate(r *sema.Result, o Options) (*rtl.Design,
 	b := eval.NewBudget(o.StepBudget)
 	ed, ds := elab.Elaborate(r, elab.Options{Top: o.Top, Budget: b,
 		Env: o.Env.Env, Constants: &o.Env, Generics: o.Generics})
+	for i := range ds {
+		ds[i] = translate(ds[i], o.Top)
+	}
 	if ed == nil || ed.Top == nil || hasError(ds) {
 		return nil, ds
 	}
@@ -90,6 +94,26 @@ func Elaborate(r *sema.Result, o Options) (*rtl.Design,
 	}
 	d.out.Top = u.mod.Name
 	return d.out, d.diags
+}
+
+// translate words a finding of the simulator's elaboration for
+// synthesis.
+func translate(g diag.Diagnostic, top string) diag.Diagnostic {
+	var n diag.Diagnostic
+	switch g.Code {
+	case diag.SimUnknownTestbench:
+		n = diag.New(diag.CLIUsage, "no entity or configuration "+top)
+	case diag.SimBudgetExceeded:
+		n = diag.New(diag.SynthBudgetExceeded, "the step budget")
+	case diag.SimRuntimeError:
+		m := strings.TrimSuffix(g.Message, " at 0 fs")
+		m = strings.Replace(m, " of the testbench ", " of ", 1)
+		n = diag.New(diag.SynthUnsupported, m)
+	default:
+		return g
+	}
+	g.Code, g.Severity, g.Message = n.Code, n.Severity, n.Message
+	return g
 }
 
 func hasError(ds []diag.Diagnostic) bool {

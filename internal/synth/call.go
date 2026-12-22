@@ -27,7 +27,8 @@ type (
 	}
 )
 
-var errShared = errors.New("a shared variable")
+var errShared = errors.New("a shared variable that is no memory " +
+	"accessed at clock edges")
 
 // maxFrames bounds the nesting of calls.
 const maxFrames = 256
@@ -46,7 +47,8 @@ func (p *proc) binding(d *sema.Decl) (binding, bool) {
 			return b, true
 		}
 	}
-	if d.Kind == sema.DeclSignal || d.Kind == sema.DeclPort {
+	if d.Kind == sema.DeclSignal || d.Kind == sema.DeclPort ||
+		d.Kind == sema.DeclSharedVariable {
 		id, ok := p.m.signalOf(p.in, d)
 		return binding{obj: id}, ok
 	}
@@ -58,9 +60,7 @@ func (p *proc) Ref(d *sema.Decl) (eval.Ref, bool) {
 	switch d.Kind {
 	case sema.DeclSignal, sema.DeclPort, sema.DeclVariable,
 		sema.DeclConstant, sema.DeclParameter, sema.DeclLoopParam,
-		sema.DeclGeneric:
-	case sema.DeclSharedVariable:
-		return errRef{errShared}, true
+		sema.DeclGeneric, sema.DeclSharedVariable:
 	default:
 		return nil, false
 	}
@@ -70,6 +70,8 @@ func (p *proc) Ref(d *sema.Decl) (eval.Ref, bool) {
 		return placeRef{*b.place}, true
 	case ok:
 		return objRef{b.obj}, true
+	case d.Kind == sema.DeclSharedVariable:
+		return errRef{errShared}, true
 	case d.Kind == sema.DeclSignal || d.Kind == sema.DeclPort:
 		return errRef{errors.New("the signal " + d.Text +
 			", which is not part of the design unit")}, true

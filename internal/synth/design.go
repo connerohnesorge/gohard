@@ -187,7 +187,10 @@ func (d *design) key(in *hier.Instance) string {
 			}
 		}
 	case hier.KindUnbound:
-		fmt.Fprintf(&b, "component %s", in.Stmt.Component.Name)
+		b.WriteString("component")
+		if x := in.Stmt.Component; x != nil {
+			b.WriteString(" " + string(x.Name))
+		}
 	default:
 		valueKey(&b, in.Param)
 	}
@@ -540,6 +543,9 @@ func (m *lowering) run() {
 	var walk func(in *hier.Instance)
 	walk = func(in *hier.Instance) {
 		for _, p := range m.d.procs[in] {
+			if p.Actual != nil {
+				continue // instance evaluates it
+			}
 			if m.d.stop {
 				return
 			}

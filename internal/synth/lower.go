@@ -123,6 +123,9 @@ func (m *lowering) signals(in *hier.Instance, prefix string) {
 			if x.Kind == sema.DeclSignal || x.Kind == sema.DeclPort {
 				m.signal(in, x, prefix)
 			}
+			if x.Kind == sema.DeclSharedVariable {
+				m.shared(in, x, prefix)
+			}
 		}
 	}
 	for _, c := range in.Children {
@@ -190,6 +193,33 @@ func (m *lowering) signal(in *hier.Instance, x *sema.Decl,
 	}
 	m.g.M.Net(o.net).Type = m.d.typeOf(x.Type, v)
 	m.g.Srcs = nil
+}
+
+// shared declares a shared variable without a protected type. Processes
+// that write it at clock edges see each other's values in no defined
+// order, unless it is a memory whose words they do not share: so it must
+// be a memory.
+func (m *lowering) shared(in *hier.Instance, x *sema.Decl,
+	prefix string,
+) {
+	at := site{x.File, x.Node}
+	if x.Type.Base().Class == sema.TypeProtected {
+		return // an error where it is used
+	}
+	p := m.newProc(in, "", x.File)
+	_, v, err := p.object(x)
+	if err != nil {
+		m.report(p.located(err, x.Node), at)
+		return
+	}
+	o := &object{name: prefix + string(x.Name), decl: x, file: x.File,
+		shape: v, shared: true, given: x.Value != nil}
+	if m.memoryFor(o); o.mem == nil {
+		m.report(errShared, at)
+		return
+	}
+	m.sigs[sigKey{in, x}] = len(m.objs)
+	m.objs = append(m.objs, o)
 }
 
 // variable returns the object of a variable of the process p.
@@ -355,42 +385,70 @@ func (p *proc) finishObject(id, by int) error {
 	if o.width == 0 {
 		return nil
 	}
-	get := func(dom int) (leafSet, bool, error) {
+	// Most processes assign a small part of a large array: only the
+	// bits from base to top matter.
+	base, top := o.width, 0
+	type leaf struct {
+		p     part
+		lo, w int
+	}
+	get := func(dom int) ([]leaf, error) {
 		v, ok := p.st.get(slot{id, dom})
 		if !ok {
-			return leafSet{}, false, nil
+			return nil, nil
 		}
-		s, err := p.bitsOf(v, o.shape)
-		return s, true, err
+		var out []leaf
+		_, err := p.eachLeaf(v, o.shape, o.unassigned(), o.width,
+			func(p part, lo, w int) error {
+				out = append(out, leaf{p, lo, w})
+				base, top = min(base, lo), max(top, lo+w)
+				return nil
+			})
+		return out, err
 	}
+	leaves := make([][]leaf, len(p.m.domains)+1)
 	first := write{}
-	lvl, hasLvl, err := get(0)
+	for d := range leaves {
+		var err error
+		if leaves[d], err = get(d); err != nil {
+			return err
+		}
+		if w := p.wrote[slot{id, d}]; leaves[d] != nil &&
+			(first.seq == 0 || d > 0 && w.seq < first.seq) {
+			first = w
+		}
+	}
+	if base >= top {
+		return nil
+	}
+	width := top - base
+	set := func(ls []leaf) (leafSet, error) {
+		s := newLeafSet(width)
+		for _, l := range ls {
+			if err := p.split1(s, l.p, l.lo-base, l.w); err != nil {
+				return s, err
+			}
+		}
+		return s, nil
+	}
+	lvl, err := set(leaves[0])
 	if err != nil {
 		return err
-	}
-	if hasLvl {
-		first = p.wrote[slot{id, 0}]
-	} else {
-		lvl = leafSet{en: make([]bit, o.width), oe: fill(b1, o.width),
-			val: make([]bit, o.width)}
 	}
 	type domSet struct {
 		dom int
 		s   leafSet
 	}
 	var doms []domSet
-	for d := range p.m.domains {
-		s, ok, err := get(d + 1)
+	for d := 1; d < len(leaves); d++ {
+		if leaves[d] == nil {
+			continue
+		}
+		s, err := set(leaves[d])
 		if err != nil {
 			return err
 		}
-		if ok {
-			doms = append(doms, domSet{d + 1, s})
-			if w := p.wrote[slot{id, d + 1}]; first.seq == 0 ||
-				w.seq < first.seq {
-				first = w
-			}
-		}
+		doms = append(doms, domSet{d, s})
 	}
 	for i := range lvl.en {
 		if lvl.en[i].isEdge() {
@@ -398,9 +456,8 @@ func (p *proc) finishObject(id, by int) error {
 		}
 	}
 	fail := func(err error) error { return &siteError{first.src, err} }
-	sig := make([]control, o.width)
-	clk := leafSet{en: make([]bit, o.width), oe: make([]bit, o.width),
-		val: make([]bit, o.width)}
+	sig := make([]control, width)
+	clk := newLeafSet(width)
 	for i := range sig {
 		c := control{len: lvl.en[i], loe: lvl.oe[i], oe: b1}
 		for _, d := range doms {
@@ -429,12 +486,13 @@ func (p *proc) finishObject(id, by int) error {
 		}
 		sig[i] = c
 	}
-	for lo := 0; lo < o.width; {
+	for lo := 0; lo < width; {
 		hi := lo + 1
-		for hi < o.width && sig[hi] == sig[lo] {
+		for hi < width && sig[hi] == sig[lo] {
 			hi++
 		}
-		err := p.finishBits(o, id, by, sig[lo], lo, hi, lvl, clk, first.src)
+		err := p.finishBits(o, id, by, sig[lo], base, lo, hi, lvl, clk,
+			first.src)
 		if err != nil {
 			return err
 		}
@@ -443,12 +501,13 @@ func (p *proc) finishObject(id, by int) error {
 	return nil
 }
 
-// finishBits makes the logic of bits lo to hi-1 of o, which share c.
-func (p *proc) finishBits(o *object, id, by int, c control, lo, hi int,
-	lvl, clk leafSet, src site,
+// finishBits makes the logic of bits lo to hi-1 above base of o, which
+// share c.
+func (p *proc) finishBits(o *object, id, by int, c control,
+	base, lo, hi int, lvl, clk leafSet, src site,
 ) error {
 	g, w := p.g, hi-lo
-	cl := claim{lo: lo, w: w, by: by, src: src, scope: g.Scope}
+	cl := claim{lo: base + lo, w: w, by: by, src: src, scope: g.Scope}
 	add := func() { p.m.claims[id] = append(p.m.claims[id], cl) }
 	if c.dom == 0 {
 		switch c.len {
@@ -470,7 +529,7 @@ func (p *proc) finishBits(o *object, id, by int, c control, lo, hi int,
 		}
 		cl.latch = true
 		cl.reg = &rtl.Reg{D: g.sig(lvl.val[lo:hi]), En: g.sig([]bit{c.len})}
-		p.m.initial(o, lo, hi, cl.reg, lvl.val[lo:hi])
+		p.m.initial(o, base+lo, w, cl.reg)
 		add()
 		return nil
 	}
@@ -497,7 +556,7 @@ func (p *proc) finishBits(o *object, id, by int, c control, lo, hi int,
 		return r
 	}
 	r := reg(clk.val[lo:hi], lvl.val[lo:hi])
-	p.m.initial(o, lo, hi, r, lvl.val[lo:hi])
+	p.m.initial(o, base+lo, w, r)
 	if c.oe == b1 && c.loe == b1 {
 		cl.reg = r
 		add()
@@ -524,14 +583,16 @@ func (m *lowering) srcs(s site) []rtl.Span {
 	return []rtl.Span{m.d.span(s.file, s.node.Span())}
 }
 
-// initial sets the power-up value of a register of bits lo to hi-1 of
-// o from its declaration.
-func (m *lowering) initial(o *object, lo, hi int, r *rtl.Reg, _ []bit) {
-	bs, err := m.vs.flat(o.shape, o.shape)
-	if err != nil {
-		return
+// initial sets the power-up value of a register of the w bits from lo
+// of o from its declaration.
+func (m *lowering) initial(o *object, lo, w int, r *rtl.Reg) {
+	if o.init == nil {
+		var err error
+		if o.init, err = m.vs.flat(o.shape, o.shape); err != nil {
+			return
+		}
 	}
-	c := constOf(bs[lo:hi])
+	c := constOf(o.init[lo : lo+w])
 	if unknown(c) {
 		return
 	}
@@ -576,6 +637,11 @@ func (m *lowering) drive(o *object, cs []claim) {
 	}
 	slices.SortStableFunc(cs, func(a, b claim) int {
 		return cmp.Compare(a.lo, b.lo)
+	})
+	// Drivers that are the same logic agree.
+	cs = slices.CompactFunc(cs, func(a, b claim) bool {
+		return a.lo == b.lo && a.bits != nil &&
+			slices.Equal(a.bits, b.bits)
 	})
 	end, last := 0, claim{}
 	for _, c := range cs {
