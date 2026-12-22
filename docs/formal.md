@@ -74,7 +74,9 @@ The rules are in [semantics.md](semantics.md). In short:
   folds it into the other gates, as with `if rst then s <= idle; else
   case s is ...`, it is found by its name. With logic in front of it, as
   in `rst and enable`, it is not found; the run of a refuted assertion
-  then starts in a state that the reset would have left.
+  then starts in a state that the reset would have left. An input that
+  does it at one level for one register and at the other for another is
+  no reset.
 * Any input that alone decides whether a register is loaded with a
   constant at a clock edge looks like a synchronous reset: `if clear =
   '1' then n <= 0`. It is taken for one only if its name says `rst` or
