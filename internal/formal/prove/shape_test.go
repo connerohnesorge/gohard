@@ -254,3 +254,47 @@ end;
 		t.Error("the word before the first edge:", statuses(r))
 	}
 }
+
+// TestResetSteps: a reset has to be active until it came through the
+// registers in front of what it resets. With an edge less the design
+// would start in a state that the reset leaves to nobody, and with one
+// more, runs were left out.
+func TestResetSteps(t *testing.T) {
+	for want, body := range []string{
+		"  p : assert always (a = a);",
+		`
+  process (clk) begin
+    if rising_edge(clk) then
+      if rst = '1' then v1 <= "00"; else v1 <= a & b; end if;
+    end if;
+  end process;
+  p : assert always (v1 = "00" or true);`,
+		`
+  process (clk) begin
+    if rising_edge(clk) then
+      w <= rst;
+      if w = '1' then v1 <= "00"; else v1 <= v1(0) & v1(1);
+      end if;
+    end if;
+  end process;
+  p : assert always v1 /= "11";`,
+		`
+  process (clk) begin
+    if rising_edge(clk) then
+      z <= rst; w <= z;
+      if w = '1' then v1 <= "00"; else v1 <= v1(0) & v1(1);
+      end if;
+    end if;
+  end process;
+  p : assert always v1 /= "11";`,
+	} {
+		for _, c := range []model.Clocking{model.Auto, model.Instant} {
+			r := read(t, "top", text(shapeHead+body+"\nend;\n")).run(t,
+				prove.Options{Model: model.Options{Clocking: c}})
+			if n := r.Model.ResetSteps; n != want ||
+				r.Props[0].Status != prove.Proved {
+				t.Errorf("%d steps, want %d: %s", n, want, statuses(r))
+			}
+		}
+	}
+}

@@ -122,7 +122,8 @@ func (an *Analysis) prove(top string, quick bool, o Options,
 	}
 	co := check.Options{D: d, Top: top, Config: cfg, Text: text, Sim: sim,
 		Checks: !quick,
-		Budget: min(cfg.Formal.StepBudget, maxEditorBudget)}
+		Budget: min(cfg.Formal.StepBudget, maxEditorBudget),
+		Capped: cfg.Formal.StepBudget > maxEditorBudget}
 	if quick {
 		co.Depth = int(cfg.Formal.OnSaveDepth)
 	}
@@ -312,8 +313,6 @@ func (an *Analysis) proved(top string, quick bool, rep *check.Report,
 	out.Report = server.NewProofReport(top, out.Properties, out.Run)
 	out.Report.InitialValues = rep.Initial
 	out.Report.Resets = rep.Resets
-	if rep.Ends {
-		out.Report.Assumptions = check.MayEnd
-	}
+	out.Report.Undecided = rep.Undecided
 	return out
 }

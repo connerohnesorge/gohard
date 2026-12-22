@@ -50,6 +50,8 @@ type Options struct {
 	// configuration's.
 	Depth  int
 	Budget int64
+	// Capped: see prove.Options.
+	Capped bool
 	// Only, if set, selects the properties to look at.
 	Only func(p *prove.Property, at rtl.SrcLoc) bool
 	// Checks decides the findings of synthesis too: D is of
@@ -101,10 +103,6 @@ type Finding struct {
 	Diagnostic *diag.Diagnostic
 }
 
-// MayEnd says what Report.Ends means for the proofs.
-const MayEnd = "the assumptions may contradict each other after some " +
-	"steps; a proof covers the steps before"
-
 // Report is the result of a check.
 type Report struct {
 	Findings []Finding // in the order of the design
@@ -117,9 +115,9 @@ type Report struct {
 	// Resets says which inputs were taken for resets, "" without a
 	// model: "rst active first".
 	Resets string
-	// Ends: it is not known whether the assumptions let a run go on for
-	// ever (prove.Result).
-	Ends bool
+	// Undecided names the implications that are proved while it is not
+	// known if anything meets their left sides, "" if there are none.
+	Undecided string
 	// Checked counts the properties behind the findings of synthesis:
 	// "1 proved, 2 refuted".
 	Checked string
@@ -204,7 +202,7 @@ func Start(o Options) (*Running, error) {
 	c := o.Config.Formal
 	mo, rule := Model(o.Config, o.Top, o.Sim.Result)
 	po := prove.Options{Model: mo, Depth: int(c.Depth),
-		Budget: c.StepBudget, Stop: o.Stop}
+		Budget: c.StepBudget, Stop: o.Stop, Capped: o.Capped}
 	if o.Depth > 0 {
 		po.Depth = o.Depth
 	}
@@ -243,14 +241,14 @@ func Start(o Options) (*Running, error) {
 // what there is to say.
 func (r *Running) Report() (*Report, error) {
 	res := r.Result()
-	out := &Report{Initial: r.rule,
-		Ends: res.Model != nil && !res.Endless}
+	out := &Report{Initial: r.rule}
 	if res.Model != nil {
 		out.Resets = resets(res.Model, r.o.Config.Formal.Reset)
 	}
 	if err := r.decide(res, out); err != nil {
 		return nil, err
 	}
+	var unmet []string
 	count := map[prove.Status]int{}
 	for i := range res.Props {
 		p := &res.Props[i]
@@ -270,6 +268,9 @@ func (r *Running) Report() (*Report, error) {
 			continue
 		}
 		count[p.Status]++
+		if res.Unmet(p) != "" {
+			unmet = append(unmet, p.Name)
+		}
 		f := Finding{Property: p}
 		f.At, f.Placed = prove.Place(r.o.D, p.Srcs, r.texts)
 		if err := r.finding(res, &f, out); err != nil {
@@ -280,6 +281,11 @@ func (r *Running) Report() (*Report, error) {
 			x.EndLine, x.EndCol = f.At.EndLine, f.At.EndCol
 		}
 		out.Findings = append(out.Findings, f)
+	}
+	if len(unmet) > 0 {
+		out.Undecided = "it is not known whether any run meets the left " +
+			"side of " + strings.Join(unmet, ", ") +
+			", which may be proved for that reason alone"
 	}
 	out.Summary = summary(count)
 	return out, nil

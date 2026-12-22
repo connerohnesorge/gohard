@@ -308,8 +308,8 @@ func (f formal) decide(r *diag.Report, top string) *check.Report {
 		if out.Resets != "" {
 			f.inv.Logf("formal %s: resets: %s", top, out.Resets)
 		}
-		if out.Ends {
-			f.inv.Logf("formal %s: %s", top, check.MayEnd)
+		if out.Undecided != "" {
+			f.inv.Logf("formal %s: %s", top, out.Undecided)
 		}
 	}
 	return out

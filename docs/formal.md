@@ -27,7 +27,8 @@ gohard: formal arb: 1 proved, 1 refuted, 1 covered
 `{s} |-> p` and `{s} |=> p`, under `always` and `abort` or not. Such an
 assertion says nothing: often a value in it is wrong, or an assumption
 forbids too much. Whether its left side is met is asked only after the
-proof, with the same budget; without an answer nothing is said.
+proof, with the same budget. The proof is right either way; without an
+answer a line of the output names the assertion.
 
 A proof is only reported after a separate checker accepted its
 certificate. A certificate from an earlier run is checked again and
@@ -111,9 +112,10 @@ The rules are in [semantics.md](semantics.md). In short:
   them is any value, so a counterexample may not be real and is reported
   as unknown.
 * Assumptions under which every run comes to an end, at the start or
-  later, prove nothing: what they would prove is `formal/unknown`. If
-  that is not decided in a small budget, a line of the output says so. A
-  set that stops only some runs is not reported.
+  later, prove nothing: what they would prove is `formal/unknown`. So is
+  all of it if the budget ends before a run is found that goes on for
+  ever; the reason names `formal.step_budget`. A set that stops only some
+  runs is not reported.
 * A directive without `always` or `never` counts from the first clock
   edge after the reset. A simulation counts from its first edge, which
   is during the reset, so it may not show the violation.

@@ -1367,7 +1367,18 @@ func (x pslParser) prefixAt(i int) bool {
 	default:
 		return false
 	}
-	nk := x.kindAt(x.visibleAt(i + 1))
+	next := x.visibleAt(i + 1)
+	nk := x.kindAt(next)
+	if nk == token.KwU || nk == token.KwW {
+		// A signal with that name, as in `always w = '1'`: an operator
+		// cannot follow k. Only if k is one letter may it be the name:
+		// `x W y`.
+		letter := k == token.KwA || k == token.KwE || k == token.KwX ||
+			k == token.KwF || k == token.KwG
+		if !letter || !operandStart(x.kindAt(x.visibleAt(next+1))) {
+			nk = token.Identifier
+		}
+	}
 	switch k {
 	case token.KwEventually:
 		return nk == token.PSLBangSuffix || operandStart(nk)

@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/check"
 	"github.com/connerohnesorge/gohard/v2/internal/server"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 	"github.com/connerohnesorge/gohard/v2/internal/wcp/wcptest"
@@ -310,8 +309,8 @@ func TestProveOnSave(t *testing.T) {
 	}
 }
 
-// TestProofAssumptions: the log says when it is not known whether the
-// assumptions let a run go on for ever.
+// TestProofAssumptions: nothing is proved while it is not known whether
+// the assumptions let a run go on for ever.
 func TestProofAssumptions(t *testing.T) {
 	const text = `library ieee;
 use ieee.std_logic_1164.all;
@@ -337,7 +336,7 @@ end;
 	c.deliver(`{"jsonrpc":"2.0","method":"textDocument/didSave",` +
 		`"params":{"textDocument":{"uri":"` + topURI + `"}}}`)
 	logs := strings.Join(c.since(0, "window/logMessage"), "\n")
-	if !strings.Contains(logs, check.MayEnd) {
+	if !strings.Contains(logs, "proved top: 1 unknown") {
 		t.Error(logs)
 	}
 }

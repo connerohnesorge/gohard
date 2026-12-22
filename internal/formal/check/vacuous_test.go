@@ -2,6 +2,7 @@ package check_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/config"
@@ -159,5 +160,32 @@ func TestResets(t *testing.T) {
 	}
 	if r.Findings[0].Status != prove.Refuted {
 		t.Errorf("%s: %q", r.Findings[0].Status, r.Resets)
+	}
+}
+
+// TestUndecidedLeftSide: whether the counter ever gets that far is not
+// decided with the budget. The proof stands, but the report says so.
+func TestUndecidedLeftSide(t *testing.T) {
+	o := counter(t, "first", "rst", "rst = '1'", `
+  far : block
+    signal m : unsigned(31 downto 0);
+  begin
+    process (clk) begin
+      if rising_edge(clk) then
+        if rst = '1' then m <= x"00000000"; else m <= m + 1; end if;
+      end if;
+    end process;
+    p : assert always (m = x"fffffff0" -> m /= 3);
+  end block;
+  p2 : assert always (n = 5 -> next (n /= 4));
+`)
+	o.Budget, o.Depth = 100_000, 4
+	r, err := check.Run(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Findings[0].Status != prove.Proved ||
+		!strings.Contains(r.Undecided, "left side of far.p, which") {
+		t.Errorf("%s %q", r.Findings[0].Status, r.Undecided)
 	}
 }
