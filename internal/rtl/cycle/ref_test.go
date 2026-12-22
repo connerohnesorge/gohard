@@ -81,10 +81,10 @@ func newRef(m *rtl.Module, free bool) *ref {
 		}
 		r.mem[rtl.CellID(i)] = words
 		for _, p := range c.Mem.Reads {
-			init(p.Data, p.Init, c.Mem.InitFrom)
+			init(p.Data, p.Init, p.InitFrom())
 		}
 	}
-	r.settleComb()
+	r.settleComb(true)
 	return r
 }
 
@@ -399,7 +399,8 @@ func (r *ref) read(words [][]rtl.Bit, addr []rtl.Bit) []rtl.Bit {
 }
 
 // settleComb recomputes every net that is no state from x.
-func (r *ref) settleComb() {
+// At power-up latches hold their value: the inputs are still x.
+func (r *ref) settleComb(powerUp bool) {
 	m := r.m
 	hold := map[rtl.CellID][]rtl.Bit{}
 	keep := map[rtl.NetID]bool{}
@@ -413,7 +414,8 @@ func (r *ref) settleComb() {
 		if c.Kind == rtl.Latch {
 			hold[rtl.CellID(i)] = r.val[c.Y]
 		}
-		if c.Kind == rtl.Dff || c.Kind == rtl.Inst {
+		if c.Kind == rtl.Dff || c.Kind == rtl.Inst ||
+			c.Kind == rtl.Latch && powerUp {
 			c.Outputs(func(_ string, n rtl.NetID) { keep[n] = true })
 		}
 		if c.Mem != nil {
@@ -450,7 +452,7 @@ func (r *ref) settleComb() {
 			switch {
 			case c.Kind.Comb():
 				set(c.Y, comb(r.val, c, m.Nets[c.Y].Width))
-			case c.Kind == rtl.Latch:
+			case c.Kind == rtl.Latch && !powerUp:
 				q := pick(in(r.val, c.Reg.En)[0], in(r.val, c.Reg.D),
 					hold[rtl.CellID(i)])
 				set(c.Y, r.async(r.val, c.Reg, q))
@@ -535,7 +537,7 @@ func (r *ref) settle(set map[rtl.NetID]rtl.Const) bool {
 		old := make(nets, len(r.val))
 		copy(old, r.val) // the bit slices are never written in place
 		change()
-		r.settleComb()
+		r.settleComb(false)
 		edge := func(s rtl.Sig, neg bool) bool {
 			a, b := sigOf(old, s)[0], sigOf(r.val, s)[0]
 			if neg {

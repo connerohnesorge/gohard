@@ -157,7 +157,8 @@ words. It maps to one `$mem_v2`.
 
 * A read port without a clock is combinational. One with a clock has an
   output register with optional enable, synchronous reset (priority over
-  the enable) and power-up value.
+  the enable) and power-up value. That value counts as from `reset` if
+  the port's reset gives the same one, else as from `declaration`.
 * `rdw=` has one entry per write port for a read and write of the same
   word at the same edge: `old` (a VHDL signal array), `new` (a shared
   variable written first) or `x`. They are the transparency and

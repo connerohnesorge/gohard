@@ -39,6 +39,7 @@ type Program struct {
 	doms  []domain
 	clkOf [][]int32 // per slot, the domains whose clock it can change
 	props []rtl.CellID
+	latch []int32 // the ops that compute latches
 	wide  int // words of the widest operand
 	// rounds bounds Settle. A register loading itself shifted can take
 	// one round per bit, so the bits of loaded registers count.
@@ -348,6 +349,16 @@ func constWords(k rtl.Const) []word {
 	return out
 }
 
+// stateWords is constWords for the value of a register or memory, which
+// cannot hold a z: it is x.
+func stateWords(k rtl.Const) []word {
+	out := constWords(k)
+	for i := range out {
+		out[i].v &^= out[i].x
+	}
+	return out
+}
+
 // constant returns the index of a word holding w.
 func (c *compiler) constant(w word) int32 {
 	i, ok := c.pool[w]
@@ -419,7 +430,7 @@ func (c *compiler) init(at int32, k rtl.Const, from rtl.InitFrom) {
 	if from == rtl.InitDecl && c.o.FreeInit {
 		return
 	}
-	for i, w := range constWords(k) {
+	for i, w := range stateWords(k) {
 		c.vals[int(at)+i] = w
 	}
 }
@@ -483,7 +494,7 @@ func (c *compiler) memory(id rtl.CellID, m *rtl.Memory) {
 	}
 	if m.InitFrom != rtl.InitDecl || !c.o.FreeInit {
 		for _, w := range m.Init {
-			copy(x.init[w.Addr*x.words:], constWords(w.Data))
+			copy(x.init[w.Addr*x.words:], stateWords(w.Data))
 		}
 	}
 	idx := int32(len(c.mems))
@@ -506,7 +517,7 @@ func (c *compiler) memory(id rtl.CellID, m *rtl.Memory) {
 		if p.syncClock {
 			p.domain = join(r.Clock, r.ClockNeg)
 			if r.Init != "" {
-				c.init(c.slots[p.y].off, r.Init, m.InitFrom)
+				c.init(c.slots[p.y].off, r.Init, r.InitFrom())
 			}
 		}
 		x.reads = append(x.reads, p)
@@ -671,6 +682,12 @@ func (c *compiler) fanout() {
 // clocks finds which slots can change each clock.
 func (c *compiler) clocks() {
 	writer := make([]int32, len(c.slots)) // op driving each slot, or -1
+	drives := func(x *op, i int) {
+		writer[x.y] = int32(i)
+		if x.kind == rtl.Latch {
+			c.latch = append(c.latch, int32(i))
+		}
+	}
 	for i := range writer {
 		writer[i] = -1
 	}
@@ -679,11 +696,11 @@ func (c *compiler) clocks() {
 		switch x.kind {
 		case opGroup:
 			for j := range c.group[x.idx] {
-				writer[c.group[x.idx][j].y] = int32(i)
+				drives(&c.group[x.idx][j], i)
 			}
 		case opAsync:
 		default:
-			writer[x.y] = int32(i)
+			drives(x, i)
 		}
 	}
 	reads := make([][]int32, len(c.ops)) // slots per op

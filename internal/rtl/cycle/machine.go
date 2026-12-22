@@ -1,6 +1,7 @@
 package cycle
 
 import (
+	"errors"
 	"math/bits"
 	"slices"
 
@@ -29,7 +30,8 @@ type Machine struct {
 	before  []uint8 // clock value of a candidate before the instant
 	buf     [6][]word
 	steps   uint64
-	fresh   bool // nothing has been evaluated yet
+	// fresh: nothing has been evaluated yet, and latches do not change.
+	fresh bool
 }
 
 // memInputs holds the captured inputs of one memory's ports.
@@ -173,7 +175,7 @@ func (m *Machine) SetState(net rtl.NetID, c rtl.Const) (ok bool) {
 	if s < 0 || int(m.p.slots[s].width) != len(c) {
 		return false
 	}
-	copy(m.vals[m.p.slots[s].off:], constWords(c))
+	copy(m.vals[m.p.slots[s].off:], stateWords(c))
 	m.touchAll()
 	return true
 }
@@ -246,7 +248,7 @@ func (m *Machine) SetWord(id rtl.CellID, addr int, c rtl.Const) (ok bool) {
 		len(c) != m.p.mems[i].width {
 		return false
 	}
-	copy(m.mem[i][addr*m.p.mems[i].words:], constWords(c))
+	copy(m.mem[i][addr*m.p.mems[i].words:], stateWords(c))
 	m.touchAll()
 	return true
 }
@@ -269,8 +271,18 @@ func (m *Machine) Property(id rtl.CellID) (en, holds rtl.Bit) {
 
 // Tick sets the net clk to 1, settles, sets it to 0 and settles again:
 // one cycle of a rising-edge clock. Set the inputs before it; they are
-// settled first, so the edge samples them.
+// settled first, so the edge samples them. A clock that is still x
+// starts at 0. It is an error if clk is not one bit that Set can
+// change.
 func (m *Machine) Tick(clk rtl.NetID) error {
+	s := m.input(clk)
+	if s < 0 || m.p.slots[s].width != 1 {
+		return errors.New("Tick: the net is no clock input")
+	}
+	at := m.p.slots[s].off
+	if !m.isIn[s] && m.vals[at].x != 0 {
+		m.SetUint(clk, 0)
+	}
 	if err := m.Settle(); err != nil {
 		return err
 	}
@@ -288,12 +300,13 @@ func (m *Machine) Settle() error {
 	if m.fresh {
 		// Work the logic out from the power-up state alone first: what
 		// it goes through on the way is no clock edge. Asynchronous
-		// resets wait for the inputs, which are still x.
-		m.fresh = false
+		// resets and latches wait for the inputs, which are still x.
 		inputs := m.stage
 		m.stage = nil
 		m.sweep()
 		m.drop()
+		m.fresh = false
+		m.mark(m.p.latch)
 		m.stage, m.changed = inputs, true
 		for i := range m.p.ops {
 			if m.p.ops[i].kind == opAsync {

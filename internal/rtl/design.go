@@ -381,6 +381,18 @@ type ReadPort struct {
 	Srcs    []Span
 }
 
+// InitFrom returns where Init comes from: InitReset if the port's reset
+// gives the same value, else InitDecl.
+func (r *ReadPort) InitFrom() InitFrom {
+	switch {
+	case r.Init == "":
+		return InitNone
+	case len(r.Rst) > 0 && r.Init == r.Value:
+		return InitReset
+	}
+	return InitDecl
+}
+
 // WritePort writes the bits of Data whose En bit is 1 at each clock
 // edge. When ports with the same clock and edge write the same bit, the
 // later one in Memory.Writes wins; with different clocks the bit

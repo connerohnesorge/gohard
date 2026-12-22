@@ -287,6 +287,9 @@ func divide(k rtl.Kind, a, b uint64, signed bool) uint64 {
 
 // evalLatch: a is D, s the enable, b the reset value and c the reset.
 func (m *Machine) evalLatch(o *op, hold []word) bool {
+	if m.fresh {
+		return false
+	}
 	n := int(o.w+63) / 64
 	y := &m.p.slots[o.y]
 	if hold == nil {
@@ -515,6 +518,9 @@ func (m *Machine) evalGroup(o *op) {
 		hold = append(hold, nil)
 		if body[i].kind == rtl.Latch {
 			hold[i] = old[i]
+			if m.fresh {
+				continue
+			}
 		}
 		fillX(at, int(y.width))
 		limit += int(y.width)

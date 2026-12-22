@@ -127,6 +127,7 @@ nobody drives.
   | `declaration` | the value | free by default (`cycle.Options.FreeInit`); the value if the target loads it, as iCE40 bitstreams do for 0 |
   | none | `U`, unknown | free |
 
+* A latch holds its power-up value until its enable is known.
 * A register without reset and init is free in the first state and stays
   so until it is loaded.
 
