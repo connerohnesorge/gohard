@@ -102,25 +102,24 @@ func TestSplitKinds(t *testing.T) {
 
 // TestMemories: registers behave like the memory they replace.
 func TestMemories(t *testing.T) {
-	n, clocks := 0, 0
+	n := 0
 	for seed := range uint64(200) {
 		d := rtltest.Random(seed, rtltest.Config{
 			Mems: true, Cells: 8, Clocks: seed%5 == 0,
 			Defined: seed%2 == 0,
 		})
-		n += check(t, seed, d, func(d *rtl.Design) (*rtl.Design, error) {
-			g, err := gates.Memories(d, limit)
-			if err != nil && (strings.Contains(err.Error(),
-				"different clocks") ||
-				strings.Contains(err.Error(), "another clock")) {
-				clocks++
-				return d, nil
+		if _, err := gates.Memories(d, limit); err != nil {
+			if !strings.Contains(err.Error(), "clock") {
+				t.Fatal(err)
 			}
-			return g, err
+			rtltest.OneWriteClock(d)
+		}
+		n += check(t, seed, d, func(d *rtl.Design) (*rtl.Design, error) {
+			return gates.Memories(d, limit)
 		})
 	}
-	if n < 8000 || clocks > 40 {
-		t.Errorf("%d bits compared, %d designs refused", n, clocks)
+	if n < 8000 {
+		t.Errorf("only %d bits compared", n)
 	}
 }
 

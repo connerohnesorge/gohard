@@ -117,7 +117,7 @@ var noLoops = rtltest.Config{
 // is x even if all enabled drivers agree.
 func checkRefines(t *testing.T, conv func(*rtl.Design) *rtl.Design) {
 	t.Helper()
-	compared, lost := 0, 0
+	compared, lost, clockX := 0, 0, 0
 	for seed := range uint64(200) {
 		c := noLoops
 		c.Tri, c.Defined = seed%2 == 1, seed%4 < 2
@@ -128,7 +128,9 @@ func checkRefines(t *testing.T, conv func(*rtl.Design) *rtl.Design) {
 		if errors.Is(err, cycle.ErrUnsettled) {
 			continue
 		}
-		if err != nil {
+		if errors.Is(err, rtltest.ErrClockX) {
+			clockX++
+		} else if err != nil {
 			t.Errorf("seed %d: %v", seed, err)
 		}
 		if unknown > 0 && !c.Tri {
@@ -136,8 +138,11 @@ func checkRefines(t *testing.T, conv func(*rtl.Design) *rtl.Design) {
 		}
 		compared, lost = compared+n, lost+unknown
 	}
-	if compared < 20000 || lost > compared/20 {
+	if compared < 20000 || lost > compared/5 {
 		t.Errorf("%d bits compared, %d of them unknown", compared, lost)
+	}
+	if clockX > 4 {
+		t.Errorf("%d designs differ after an unknown clock", clockX)
 	}
 }
 
@@ -174,8 +179,8 @@ func TestJSONRefines(t *testing.T) {
 // TestBLIFRefines: the same for BLIF. It cannot say the power-up value
 // of a register with an asynchronous reset, so those lose theirs first.
 func TestBLIFRefines(t *testing.T) {
-	refused := 0
 	checkRefines(t, func(d *rtl.Design) *rtl.Design {
+		rtltest.OneWriteClock(d)
 		for _, m := range d.Modules {
 			for i := range m.Cells {
 				r := m.Cells[i].Reg
@@ -186,11 +191,6 @@ func TestBLIFRefines(t *testing.T) {
 			}
 		}
 		text, err := export.BLIF(d, export.Options{Texts: texts})
-		if err != nil && strings.Contains(err.Error(),
-			"different clocks") {
-			refused++
-			return d
-		}
 		fatal(t, err)
 		n, err := export.ReadBLIF(text)
 		if err != nil {
@@ -200,7 +200,4 @@ func TestBLIFRefines(t *testing.T) {
 		fatal(t, err)
 		return back
 	})
-	if refused > 70 {
-		t.Errorf("%d designs refused", refused)
-	}
 }

@@ -8,6 +8,37 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
 )
 
+// ErrClockX is a difference after some clock of gold was x. A register
+// ignores a change from x (docs/semantics.md, Q5), so a gate that chose
+// a value for that x may see an edge that gold does not have: the
+// agreement law holds only for designs whose clocks are known.
+var ErrClockX = errors.New("a clock of the reference was x")
+
+// clocks returns the clocks of a flat module.
+func clocks(m *rtl.Module) []rtl.Sig {
+	var out []rtl.Sig
+	add := func(s rtl.Sig) {
+		if len(s) > 0 {
+			out = append(out, s)
+		}
+	}
+	for i := range m.Cells {
+		c := &m.Cells[i]
+		if c.Reg != nil {
+			add(c.Reg.Clock)
+		}
+		if c.Mem != nil {
+			for j := range c.Mem.Reads {
+				add(c.Mem.Reads[j].Clock)
+			}
+			for j := range c.Mem.Writes {
+				add(c.Mem.Writes[j].Clock)
+			}
+		}
+	}
+	return out
+}
+
 // Refines runs two designs with the same ports on the same random
 // inputs for a number of steps and checks the agreement law on every
 // output (docs/semantics.md, Q6): where gold is 0, 1 or z, gate is the
@@ -27,6 +58,7 @@ func Refines(gold, gate *rtl.Design, seed uint64, steps int) (
 	}
 	a, b := ms[0], ms[1]
 	m := gold.Module(gold.Top)
+	clks, lostClock := clocks(a.Program().Module()), false
 	r := NewRand(seed)
 	for i := range steps {
 		for _, p := range m.Ports {
@@ -43,6 +75,9 @@ func Refines(gold, gate *rtl.Design, seed uint64, steps int) (
 		if err := errors.Join(a.Settle(), b.Settle()); err != nil {
 			return defined, unknown, err
 		}
+		for _, c := range clks {
+			lostClock = lostClock || a.Probe(c) == "x"
+		}
 		for _, p := range m.Ports {
 			n := m.Net(p.Net)
 			if p.Dir != rtl.Out {
@@ -57,6 +92,8 @@ func Refines(gold, gate *rtl.Design, seed uint64, steps int) (
 				defined++
 				if y.Bit(k) == rtl.X {
 					unknown++
+				} else if x.Bit(k) != y.Bit(k) && lostClock {
+					return defined, unknown, ErrClockX
 				} else if x.Bit(k) != y.Bit(k) {
 					return defined, unknown, fmt.Errorf(
 						"step %d: %s is %s, want %s", i, n.Name, y, x)
@@ -90,4 +127,22 @@ func Tame(d *rtl.Design) {
 			}
 		}
 	}
+}
+
+// OneWriteClock gives all write ports of a memory the clock of the
+// first, which its translation to registers needs, and then calls Tame.
+func OneWriteClock(d *rtl.Design) {
+	for _, m := range d.Modules {
+		for i := range m.Cells {
+			x := m.Cells[i].Mem
+			if x == nil {
+				continue
+			}
+			for j := range x.Writes {
+				x.Writes[j].Clock = x.Writes[0].Clock
+				x.Writes[j].ClockNeg = x.Writes[0].ClockNeg
+			}
+		}
+	}
+	Tame(d)
 }
