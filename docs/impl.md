@@ -91,6 +91,47 @@ or misses its timing (`impl/rejected`, `impl/unconstrained`,
 `impl/timing-failed`); 2 a program is missing, crashed or ran past
 `--timeout` (`impl/tool-missing`, `impl/tool-failed`, `impl/timeout`).
 
+## Incremental builds
+
+    gohard impl --target icebreaker --incremental
+
+starts place and route from the build before, in the folder of the target
+(#89, iCE40 and ECP5). Synthesis always runs in full. A cell with the same
+name and type goes back to its place, unless it is next to a new cell on a
+small net, and the wires between two such cells are used again. A carry
+chain or a shared tile goes back whole or not at all.
+
+nextpnr has no option for this. GoHard hands it two Python programs
+(`lock_place.py`, `lock_route.py`, `lock.txt`) with `--pre-place` and
+`--pre-route`. They choose places and wires only, nextpnr checks each,
+and the netlist is that of a full build.
+
+The build is a full one, and `incremental.full` in the record says why,
+when there is no build before or it was for another part, when more than
+30 % of the cells would move, or when nextpnr finds no way to place or
+route the rest. The result depends on the build before, so for equal bytes
+build in full. Do that for a release too.
+
+`tools/implbench` measures it with 21 one-line edits of the designs in
+`testdata/fpga`, on a shared machine with 4 virtual CPUs and a load of 8
+to 34 (nextpnr 0.11.1, one thread, seed 1):
+
+| | iCE40 HX8K, 55 % full, 12 edits | ECP5 25F, 42 % full, 4 edits |
+| --- | --- | --- |
+| built from the build before | 7 | 2 |
+| nextpnr then | 8 to 20 s, 6.6 to 9.9 s of CPU time (full: 36 s, about 18 s of CPU time) | 13 and 21 s, 11 and 12 s of CPU time (full: 108 s) |
+| `gohard impl` then | 19 to 47 s (full: 28 to 54 s) | 40 and 50 s (full: 125 and 195 s) |
+| fmax lost against a full build | -1.2 to 4.4 % | -1.7 and 0.5 % |
+
+* All 21 iCE40 bitstreams did what the simulator says for at least 5000
+  cycles, and nextpnr gave the same bytes when run again.
+* No decoder checks the ECP5 bitstreams; only their netlists are compared.
+* The other edits changed too much and were built in full. Subtracting in
+  each lane, for one, renames 559 of 4737 cells, and with their neighbours
+  that is more than 30 %.
+* A design of a few hundred cells is built faster in full: loading the
+  names of the wires alone takes seconds on a UP5K or HX8K.
+
 ## The implementation record
 
 `record.json` is the only interface to a build: editor features read it
@@ -107,6 +148,7 @@ it. The Go type is `impl.Record`.
 | `frontend`, `seed`, `threads` | how it was built |
 | `inputs` | `path`, `role` (such as `vhdl`, `constraints`), `library`, `sha256` of each input; the record is stale when one differs |
 | `tools`, `commands` | name and reported version of each program; each command line |
+| `incremental` | with `--incremental` only: `base` (the `placed_sha256` of the build before), `cells_kept` of `cells`, `arcs_kept` of `arcs`, or `full`, why nothing was kept |
 | `bitstream` | `path` in this folder, `size`, `sha256` |
 | `netlist_sha256`, `report_sha256`, `placed_sha256` | hashes of the normalized files |
 | `placement_sha256` | hash of only where each cell was placed |

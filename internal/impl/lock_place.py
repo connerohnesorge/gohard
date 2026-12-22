@@ -54,7 +54,7 @@ for _, net in ctx.nets:
             broken.add(a)
 # Between fixed cells a new one can end up far from what it is wired to.
 # The cells next to it on a small net move with it: on the designs of
-# tools/implbench this turns a loss of 9 to 12 % fmax into 0 to 2 %.
+# tools/implbench this turns a loss of 9 to 12 % fmax into less than 5 %.
 for _, net in ctx.nets:
     if net.driver.cell is None:
         continue
