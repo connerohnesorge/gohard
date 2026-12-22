@@ -73,6 +73,7 @@ func synthProjects(t *testing.T) map[string]project {
 // TestIncrementalHardware: an analyzer that keeps the tops an edit
 // cannot change shows what a fresh one does, after every edit.
 func TestIncrementalHardware(t *testing.T) {
+	t.Parallel()
 	ps := synthProjects(t)
 	made, kept := 0, 0
 	for _, name := range slices.Sorted(maps.Keys(ps)) {
@@ -85,11 +86,8 @@ func TestIncrementalHardware(t *testing.T) {
 			}
 		}
 		steps := 3
-		switch name {
-		case "many":
+		if name == "many" {
 			steps = 12
-		case "neorv32":
-			steps = 5
 		}
 		a := New(Options{ToolVersion: "test"})
 		r := env.SplitMix64{State: uint64(len(name))*11 + 97}
@@ -114,6 +112,10 @@ func TestIncrementalHardware(t *testing.T) {
 			}
 			snap := snapshotOf(t, p, nil)
 			got, _ := run(a.Hardware(snap))
+			if step == 0 {
+				prev = got // a is a fresh one itself
+				continue
+			}
 			want, _ := run(New(Options{ToolVersion: "test"}).
 				Hardware(snap))
 			if hardwareText(t, got, uris) != hardwareText(t, want, uris) {

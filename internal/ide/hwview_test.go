@@ -28,6 +28,7 @@ func synthExample(t *testing.T, name string) []byte {
 // no crash, state machines that hold together, and an architecture lens
 // that counts every register and latch of a design of one module.
 func TestHardwareViews(t *testing.T) {
+	t.Parallel()
 	ps := synthProjects(t)
 	delete(ps, "neorv32")
 	delete(ps, "many")
@@ -38,8 +39,16 @@ func TestHardwareViews(t *testing.T) {
 		h, _ := run(a.Hardware(snap))
 		text := ps[name]["top.vhd"]
 		q := server.Query{Snap: snap, Hardware: snap, URI: uri("top.vhd")}
+		var was *sema.Decl
+		field := ""
 		for q.Offset = range text {
 			hovers += len(h.hover(h.Analysis, q))
+			// The machines at a byte depend on the object there.
+			o, f := h.object(q)
+			if o == was && f == field && text[q.Offset] != '\n' {
+				continue
+			}
+			was, field = o, f
 			for _, m := range h.machines(q) {
 				machines++
 				checkMachine(t, name, m)
