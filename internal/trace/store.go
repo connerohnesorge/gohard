@@ -1,8 +1,10 @@
 package trace
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"path/filepath"
 	"slices"
@@ -127,9 +129,13 @@ func (s *store) put(hash string, data []byte) error {
 		}
 		s.part = true
 	}
+	// A chunk that is there but damaged is written again.
 	if fi, err := s.fsys.Stat(name); err == nil &&
 		fi.Size() == int64(len(data)) {
-		return nil
+		if old, err := s.fsys.ReadFile(name); err == nil &&
+			bytes.Equal(old, data) {
+			return nil
+		}
 	}
 	if err := env.WriteAtomic(s.fsys, name, data, 0); err != nil {
 		return err
@@ -140,13 +146,35 @@ func (s *store) put(hash string, data []byte) error {
 
 func (s *store) commit(data []byte) error {
 	old, _ := s.fsys.ReadFile(s.name)
-	if err := WriteFile(s.fsys, s.name, data); err != nil {
+	err := s.complete(data)
+	if err == nil {
+		err = WriteFile(s.fsys, s.name, data)
+	}
+	if err != nil {
 		s.abort()
 		return err
 	}
 	s.done()
 	s.created = nil
-	s.prune(manifestHashes(old))
+	unused, _ := manifestHashes(old)
+	s.prune(unused)
+	return nil
+}
+
+// complete checks that every chunk data names is stored: another run of
+// the same trace file that ends first removes the mark of both, and
+// with it what keeps the chunks of this one.
+func (s *store) complete(data []byte) error {
+	hashes, err := manifestHashes(data)
+	if err != nil {
+		return err
+	}
+	for _, h := range hashes {
+		if _, err := s.fsys.Stat(objectName(s.name, h)); err != nil {
+			return fmt.Errorf("chunk %s/%s, which another run may "+
+				"have removed: %v", ObjectsDir, h, err)
+		}
+	}
 	return nil
 }
 
@@ -163,24 +191,26 @@ func (s *store) done() {
 	}
 }
 
-func manifestHashes(data []byte) []string {
+// manifestHashes returns the chunks a trace file names, none for text.
+func manifestHashes(data []byte) ([]string, error) {
 	if !IsManifest(data) {
-		return nil
+		return nil, nil
 	}
 	_, chunks, _, err := parseManifest(data)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	out := make([]string, len(chunks))
 	for i := range chunks {
 		out[i] = chunks[i].Hash
 	}
-	return out
+	return out, nil
 }
 
 // prune removes the chunks hashes that no trace file in the folder
 // names. It removes nothing while another run is in progress, whose
-// file does not name its chunks yet, or when a file cannot be read. An
+// file does not name its chunks yet, or when it cannot tell what a trace
+// file names: one it cannot read, damaged or of a later version. An
 // unremoved chunk costs space only, so errors are dropped.
 func (s *store) prune(hashes []string) {
 	if len(hashes) == 0 {
@@ -203,7 +233,11 @@ func (s *store) prune(hashes []string) {
 		if err != nil {
 			return
 		}
-		for _, h := range manifestHashes(data) {
+		named, err := manifestHashes(data)
+		if err != nil {
+			return
+		}
+		for _, h := range named {
 			used[h] = true
 		}
 	}
@@ -216,28 +250,31 @@ func (s *store) prune(hashes []string) {
 }
 
 // manifest returns the content of the trace file name if it is a
-// manifest; it does not read all of a long text trace.
+// manifest, nil if it is text; it does not read all of a long text trace.
 func (s *store) manifest(name string) ([]byte, error) {
 	f, err := s.fsys.Open(name)
 	if err != nil {
 		return nil, err
 	}
 	head := make([]byte, len(MagicChunked)+1)
-	n := 0
-	for n < len(head) {
-		k, err := f.Read(head[n:])
-		n += k
-		if err != nil {
-			break
-		}
-	}
-	if err := f.Close(); err != nil {
+	n, err := io.ReadFull(f, head)
+	cerr := f.Close()
+	if err != nil && err != io.EOF && err != io.ErrUnexpectedEOF {
 		return nil, err
 	}
-	if !IsManifest(head[:n]) {
-		return nil, nil
+	if cerr != nil {
+		return nil, cerr
 	}
-	return s.fsys.ReadFile(name)
+	head = head[:n]
+	switch {
+	case IsManifest(head):
+		return s.fsys.ReadFile(name)
+	case bytes.HasPrefix(head, []byte("gohard-trace ")) &&
+		!bytes.HasPrefix(head, []byte(Magic+"\n")) &&
+		!bytes.HasPrefix(head, []byte(Magic2+"\n")):
+		return nil, fmt.Errorf("%s: unknown trace format", name)
+	}
+	return nil, nil
 }
 
 // Open returns a Reader of the trace file name (an OS path), whatever
