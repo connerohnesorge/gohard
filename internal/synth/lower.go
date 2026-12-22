@@ -410,10 +410,14 @@ func (p *proc) finishObject(id, by int) error {
 	}
 	leaves := make([][]leaf, len(p.m.domains)+1)
 	first := write{}
+	at := 0 // a clock edge that assigns the object
 	for d := range leaves {
 		var err error
 		if leaves[d], err = get(d); err != nil {
 			return err
+		}
+		if at == 0 && d > 0 && p.wrote[slot{id, d}].seq != 0 {
+			at = d
 		}
 		if w := p.wrote[slot{id, d}]; leaves[d] != nil &&
 			(first.seq == 0 || d > 0 && w.seq < first.seq) {
@@ -471,6 +475,11 @@ func (p *proc) finishObject(id, by int) error {
 			}
 			c.dom, c.en, c.oe = d.dom, d.s.en[i], d.s.oe[i]
 			clk.val[i] = d.s.val[i]
+		}
+		if c.dom == 0 && at != 0 && c.len != b0 && c.len != b1 {
+			// A register with a reset whose value never changes at the
+			// edge is no latch.
+			c.dom, c.en = at, b0
 		}
 		if c.dom != 0 && c.len != b0 {
 			c.constant = lvl.val[i].isConst()

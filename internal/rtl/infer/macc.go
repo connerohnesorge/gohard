@@ -26,6 +26,9 @@ func maccs(d *rtl.Design, m *rtl.Module) {
 	}
 	for i := 1; i < len(m.Cells); i++ {
 		c := m.Cell(rtl.CellID(i))
+		if x.users(c.Y) == 0 {
+			continue // a product fused away
+		}
 		if c.Kind == rtl.Macc || c.Kind == rtl.Mul && x.variable(c) {
 			x.noteMacc(rtl.CellID(i))
 		}

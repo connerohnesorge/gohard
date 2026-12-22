@@ -1,0 +1,98 @@
+gohard-rtl 1
+file testdata/synth/multiply-ok/top.vhd "2d23b4233d1566e287e9956bfc27cb7d4b17e4043441da97ec0521c937969c62"
+type ieee.numeric_std.unresolved_signed array 8 7 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_signed$2 array 16 15 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_signed$3 array 20 19 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_unsigned array 6 5 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_unsigned$2 array 12 11 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_unsigned$3 array 13 12 downto 0 std_ulogic
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:149-152
+net $add$_p0_y 20 @1:1025-1048
+net $add$_p2_y 16 @1:1157-1175
+net $add$_p7_y 13 @1:1480-1513
+net $mul$_p4_y 12 @1:1338-1354
+net $mul$_p6_y 12 @1:1461-1477
+net $mul$_p9_y 12 @1:1578-1610
+net $sub$_p3_y 16 @1:1178-1196
+net a 8 type=ieee.numeric_std.unresolved_signed @1:204-205
+net acc 20 type=ieee.numeric_std.unresolved_signed$3 @1:336-339
+net ar 6 type=ieee.numeric_std.unresolved_unsigned @1:740-742
+net b 8 type=ieee.numeric_std.unresolved_signed @1:207-208
+net both 13 type=ieee.numeric_std.unresolved_unsigned$3 @1:514-518
+net br 6 type=ieee.numeric_std.unresolved_unsigned @1:744-746
+net c 16 type=ieee.numeric_std.unresolved_signed$2 @1:247-248
+net clk 1 type=std_ulogic @1:169-172
+net common 12 type=ieee.numeric_std.unresolved_unsigned$2 @1:821-827
+net diff 16 type=ieee.numeric_std.unresolved_signed$2 @1:424-428
+net en 1 type=std_ulogic @1:179-181
+net pipe 12 type=ieee.numeric_std.unresolved_unsigned$2 @1:468-472
+net prod 12 type=ieee.numeric_std.unresolved_unsigned$2 @1:780-784
+net rst 1 type=std_ulogic @1:174-177
+net scaled 12 type=ieee.numeric_std.unresolved_unsigned$2 @1:606-612
+net sum 16 type=ieee.numeric_std.unresolved_signed$2 @1:380-383
+net total 20 type=ieee.numeric_std.unresolved_signed$3 @1:701-706
+net twice 12 type=ieee.numeric_std.unresolved_unsigned$2 @1:560-565
+net u 6 type=ieee.numeric_std.unresolved_unsigned @1:291-292
+net v 6 type=ieee.numeric_std.unresolved_unsigned @1:294-295
+port in clk
+port in rst
+port in en
+port in a
+port in b
+port in c
+port in u
+port in v
+port out acc
+port out sum
+port out diff
+port out pipe
+port out both
+port out twice
+port out scaled
+assign acc total
+assign both $add$_p7_y
+assign common $mul$_p6_y
+assign diff $sub$_p3_y
+assign pipe prod
+assign scaled $mul$_p9_y
+assign sum $add$_p2_y
+assign twice common
+cell macc $add$_p0 signed a=a b=b c=total y=$add$_p0_y scope=_p0 @1:1025-1048
+cell macc $add$_p2 signed a=a b=a c=c y=$add$_p2_y scope=_p2 @1:1157-1175
+cell add $add$_p7 a={1'0,common} b={7'0000000,u} y=$add$_p7_y scope=_p7 @1:1480-1513
+cell dff $dff$ar clk=clk d=u y=ar scope=_p4 @1:1304-1306
+cell dff $dff$br clk=clk d=v y=br scope=_p4 @1:1321-1323
+cell dff $dff$prod clk=clk d=$mul$_p4_y y=prod scope=_p4 @1:1338-1342
+cell dff $dff$total clk=clk d=$add$_p0_y en=en srst=rst value=20'00000000000000000000 y=total scope=_p0 @1:965-970
+cell mul $mul$_p4 a=ar b=br y=$mul$_p4_y scope=_p4 @1:1338-1354
+cell mul $mul$_p6 a=u b=v y=$mul$_p6_y scope=_p6 @1:1461-1477
+cell mul $mul$_p9 a=u b=6'000101 y=$mul$_p9_y scope=_p9 @1:1578-1610
+cell macc $sub$_p3 signed sub a=b b=b c=c y=$sub$_p3_y scope=_p3 @1:1178-1196
+note macc $add$_p0 @1:1025-1048
+  attr accumulates "yes"
+  attr form "a*b+c"
+  attr format "signed"
+  attr reg_p "yes"
+  attr size "8x8"
+note macc $add$_p2 @1:1157-1175
+  attr form "a*b+c"
+  attr format "signed"
+  attr size "8x8"
+note macc $mul$_p4 @1:1338-1354
+  attr form "a*b"
+  attr format "unsigned"
+  attr reg_a "yes"
+  attr reg_b "yes"
+  attr reg_p "yes"
+  attr size "6x6"
+note macc $mul$_p6 @1:1461-1477
+  attr form "a*b"
+  attr format "unsigned"
+  attr size "6x6"
+note macc $sub$_p3 @1:1178-1196
+  attr form "c-a*b"
+  attr format "signed"
+  attr size "8x8"
+end

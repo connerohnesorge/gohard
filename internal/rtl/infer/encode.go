@@ -18,6 +18,13 @@ const autoHot = 32
 func machines(d *rtl.Design, m *rtl.Module, o Options) []Finding {
 	var out []Finding
 	done := map[string]bool{}
+	find := func(f *FSM, x Finding) {
+		x.Module, x.Subject = m, f.Name
+		if x.Srcs = m.Net(f.Net).Srcs; len(x.Srcs) == 0 {
+			x.Srcs = f.Srcs
+		}
+		out = append(out, x)
+	}
 	for again := true; again; {
 		again = false
 		for _, f := range Extract(d, m, o.Steps) {
@@ -26,9 +33,8 @@ func machines(d *rtl.Design, m *rtl.Module, o Options) []Finding {
 			}
 			done[f.Name] = true
 			bad := func(attr, why string) {
-				out = append(out, Finding{Problem: BadEncoding, Module: m,
-					Subject: f.Name, Attr: attr, Detail: why,
-					Srcs: f.Srcs})
+				find(&f, Finding{Problem: BadEncoding, Attr: attr,
+					Detail: why})
 			}
 			codes, name := encoding(d, m, &f, o, bad)
 			was := ""
@@ -42,17 +48,12 @@ func machines(d *rtl.Design, m *rtl.Module, o Options) []Finding {
 			}
 			noteFSM(m, &f, was)
 			for _, s := range f.States {
-				x := Finding{Module: m, Subject: f.Name, State: s.Name,
-					Srcs: f.Srcs}
 				switch {
 				case s.Unreachable:
-					x.Problem = Unreachable
+					find(&f, Finding{Problem: Unreachable, State: s.Name})
 				case s.DeadEnd:
-					x.Problem = DeadEnd
-				default:
-					continue
+					find(&f, Finding{Problem: DeadEnd, State: s.Name})
 				}
-				out = append(out, x)
 			}
 			if again {
 				break // the cells of f are new
@@ -174,10 +175,16 @@ func recode(d *rtl.Design, m *rtl.Module, f *FSM, codes []rtl.Const) {
 			rtl.Literal{Name: l.Name, Code: codes[i]})
 	}
 	c.hot = Encoding(&nt) == "one-hot"
-	for i := 2; nt.Name == "" || d.Type(nt.Name) != nil; i++ {
-		nt.Name = s.typ.Name + "$" + strconv.Itoa(i)
+	for i := 2; nt.Name == ""; i++ {
+		name := s.typ.Name + "$" + strconv.Itoa(i)
+		have := d.Type(name)
+		if have == nil {
+			nt.Name = name
+			d.Types = append(d.Types, nt)
+		} else if slices.Equal(have.Literals, nt.Literals) {
+			nt.Name = name
+		}
 	}
-	d.Types = append(d.Types, nt)
 	c.b.Srcs, c.b.Scope, c.b.Hint = slices.Clone(cell.Srcs), cell.Scope,
 		f.Name
 	port := slices.ContainsFunc(m.Ports,
