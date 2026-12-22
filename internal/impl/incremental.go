@@ -1,0 +1,212 @@
+package impl
+
+import (
+	"bytes"
+	_ "embed"
+	"errors"
+	"fmt"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
+	"github.com/connerohnesorge/gohard/v2/internal/parts"
+)
+
+// Incremental runs (#89): place and route start from the build before.
+// nextpnr has no option for that, but it runs Python before it places
+// and before it routes. Those programs, lock_place.py and lock_route.py,
+// bind each cell that has the name and type of a cell of the build
+// before to the same place, then the wires between such cells. What is
+// bound is legal by nextpnr's own checks, and it places and routes the
+// rest around it. The function of the netlist is not touched: only the
+// place of a cell comes from the old build, never what it does.
+
+//go:embed lock_place.py
+var lockPlace string
+
+//go:embed lock_route.py
+var lockRoute string
+
+// MaxChanged is the part of the cells that may be new in an incremental
+// run. With more, nothing is bound and the run is a full one.
+const MaxChanged = 0.3
+
+// Incremental says how much of the build before a build kept.
+type Incremental struct {
+	// Base is the placed_sha256 of the build before.
+	Base string `json:"base"`
+	// Full is why the run was a full one after all, or "".
+	Full string `json:"full,omitempty"`
+	// CellsKept of Cells are where they were, ArcsKept of Arcs (a net
+	// and one of its sinks) use the same wires. Cells with a fixed
+	// place are not counted as kept.
+	CellsKept int `json:"cells_kept"`
+	Cells     int `json:"cells"`
+	ArcsKept  int `json:"arcs_kept"`
+	Arcs      int `json:"arcs"`
+}
+
+// links are the output ports that a dedicated wire joins to an input of
+// a neighbour, with those inputs: nextpnr places such cells together.
+var links = map[parts.Family]map[string][]string{
+	parts.ICE40: {"COUT": {"CIN", "I3"}, "LO": {"I2"}},
+	parts.ECP5: {"FCO": {"FCI"}, "F": {"DI", "FXA", "FXB"},
+		"OFX": {"DI", "FXA", "FXB"}},
+}
+
+// base reads what an incremental run needs of the build before, prior to
+// its removal; why says why there is none.
+func (f *flow) base() (data []byte, inc *Incremental, why string) {
+	if links[f.Part.Family] == nil {
+		return nil, nil, "it needs an iCE40 or ECP5 part"
+	}
+	text, err := f.read(f.dir + "/" + RecordFile)
+	if err != nil {
+		return nil, nil, "there is no build before"
+	}
+	r, err := Unmarshal(text)
+	if err != nil {
+		return nil, nil, "the record of the build before cannot be read"
+	}
+	if r.Part != Describe(f.Part) {
+		return nil, nil, "the build before is for " + r.Part.Name
+	}
+	placed, err := f.read(f.dir + "/placed.json")
+	if err != nil || hash(Normalize(placed)) != r.PlacedSHA256 {
+		return nil, nil, "placed.json is not that of the build before"
+	}
+	data, err = lockData(placed, links[f.Part.Family])
+	if err != nil {
+		return nil, nil, "placed.json cannot be read: " +
+			clip(err.Error())
+	}
+	return data, &Incremental{Base: r.PlacedSHA256}, ""
+}
+
+type pin struct{ cell, port string }
+
+// lockData writes a placed netlist as the lines the programs read, with
+// tabs between the fields:
+//
+//	c CELL TYPE BEL
+//	l CELL PORT DRIVER PORT             a dedicated wire (links)
+//	n NET DRIVER PORT SINKS ROUTE       SINKS is "CELL PORT ...",
+//	                                    ROUTE nextpnr's ROUTING
+//
+// Names with white space, which only a few tools write, are left out.
+func lockData(placed []byte, links map[string][]string) ([]byte, error) {
+	n, err := parseNetlist(placed)
+	if err != nil {
+		return nil, err
+	}
+	var b bytes.Buffer
+	line := func(fields ...string) {
+		b.WriteString(strings.Join(fields, "\t"))
+		b.WriteByte('\n')
+	}
+	odd := func(s string) bool { return strings.ContainsAny(s, " \t\r\n") }
+	driver, sinks := map[bit]pin{}, map[bit][]pin{}
+	for _, name := range sortedKeys(n.top.Cells) {
+		c := n.top.Cells[name]
+		bel, _ := c.Attributes["NEXTPNR_BEL"].(string)
+		if bel == "" || odd(name) {
+			continue
+		}
+		line("c", name, c.Type, bel)
+		for _, port := range sortedKeys(c.Connections) {
+			for _, x := range c.Connections[port] {
+				if x == constant {
+					continue
+				}
+				if c.Directions[port] == "output" {
+					driver[x] = pin{name, port}
+				} else {
+					sinks[x] = append(sinks[x], pin{name, port})
+				}
+			}
+		}
+	}
+	for _, name := range sortedKeys(n.top.Nets) {
+		net := n.top.Nets[name]
+		if len(net.Bits) != 1 || odd(name) {
+			continue
+		}
+		x := net.Bits[0]
+		d, ok := driver[x]
+		if !ok || len(sinks[x]) == 0 {
+			continue
+		}
+		var to []string
+		for _, s := range sinks[x] {
+			to = append(to, s.cell, s.port)
+			if slices.Contains(links[d.port], s.port) {
+				line("l", s.cell, s.port, d.cell, d.port)
+			}
+		}
+		route, _ := net.Attributes["ROUTING"].(string)
+		if route = strings.TrimSpace(route); route != "" && !odd(route) {
+			line("n", name, d.cell, d.port, strings.Join(to, " "),
+				route)
+		}
+	}
+	return b.Bytes(), nil
+}
+
+// lock writes the programs and what they read, and returns the options
+// of nextpnr that run them.
+func (f *flow) lock(data []byte) ([]string, error) {
+	name := f.dir + "/lock.txt"
+	place, route := f.dir+"/lock_place.py", f.dir+"/lock_route.py"
+	var head strings.Builder
+	fmt.Fprintf(&head, "DATA = %s\nLIMIT = %g\nLINKS = {",
+		strconv.QuoteToASCII(name), MaxChanged)
+	m := links[f.Part.Family]
+	for _, out := range sortedKeys(m) {
+		fmt.Fprintf(&head, "%q: (\"%s\",), ", out,
+			strings.Join(m[out], `", "`))
+	}
+	head.WriteString("}\n")
+	for _, w := range []struct{ name, text string }{
+		{name, string(data)}, {place, head.String() + lockPlace},
+		{route, lockRoute},
+	} {
+		if err := f.write(w.name, []byte(w.text)); err != nil {
+			return nil, err
+		}
+	}
+	return []string{"--pre-place", place, "--pre-route", route}, nil
+}
+
+var (
+	keptCells = regexp.MustCompile(
+		`(?m)^gohard: kept (\d+) of (\d+) cells`)
+	keptArcs = regexp.MustCompile(
+		`(?m)^gohard: kept (\d+) of (\d+) arcs`)
+)
+
+// kept reads what the programs printed.
+func (inc *Incremental) kept(out []byte) {
+	get := func(re *regexp.Regexp, n, of *int) {
+		if m := re.FindSubmatch(out); m != nil {
+			*n, _ = strconv.Atoi(string(m[1]))
+			*of, _ = strconv.Atoi(string(m[2]))
+		}
+	}
+	get(keptCells, &inc.CellsKept, &inc.Cells)
+	get(keptArcs, &inc.ArcsKept, &inc.Arcs)
+	if inc.CellsKept == 0 {
+		inc.Full = "too much of the netlist changed"
+	}
+}
+
+// failure is the message of a failed step; ok is false when the step was
+// interrupted or could not be started, which a full run cannot help.
+func failure(err error) (msg string, ok bool) {
+	var s stop
+	if !errors.As(err, &s) || s.d.Code == diag.ImplTimeout {
+		return "", false
+	}
+	return s.d.Message, true
+}

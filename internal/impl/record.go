@@ -29,6 +29,9 @@ type Record struct {
 	Tools    []Tool     `json:"tools"`
 	Commands [][]string `json:"commands"`
 
+	// Incremental is set for a run with Options.Incremental.
+	Incremental *Incremental `json:"incremental,omitempty"`
+
 	Bitstream Output `json:"bitstream"`
 	// NetlistSHA256, ReportSHA256 and PlacedSHA256 hash the normalized
 	// files (normalize.go): no install path, no tool banner, no thread

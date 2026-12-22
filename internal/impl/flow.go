@@ -52,6 +52,9 @@ type Options struct {
 	// FreqMHz, when positive, is the target frequency of clocks without
 	// a constraint of their own.
 	FreqMHz float64
+	// Incremental starts place and route from the build that is in the
+	// target folder (incremental.go).
+	Incremental bool
 	// Timeout bounds each program run.
 	Timeout time.Duration
 	// Top is the top-level entity.
@@ -170,6 +173,14 @@ func (f *flow) run(ctx context.Context) (*Record, []diag.Diagnostic,
 	if err != nil {
 		return nil, ds, err
 	}
+	var lock []byte
+	if f.Incremental {
+		var why string
+		lock, rec.Incremental, why = f.base()
+		if why != "" {
+			rec.Incremental = &Incremental{Full: why}
+		}
+	}
 	if err := f.prepare(plan); err != nil {
 		return nil, ds, err
 	}
@@ -188,7 +199,7 @@ func (f *flow) run(ctx context.Context) (*Record, []diag.Diagnostic,
 			return nil, ds, err
 		}
 	}
-	res, err := f.step(ctx, f.place(netlist, pins))
+	res, err := f.implement(ctx, f.place(netlist, pins), lock, rec)
 	if err != nil {
 		return nil, ds, err
 	}
@@ -305,7 +316,8 @@ func (f *flow) findTools(ctx context.Context, plan Plan) ([]Tool,
 // family, since a target may be built for another part. The record goes
 // first: what is left when a removal fails has none.
 var results = []string{RecordFile, "design.v", "design.il",
-	"netlist.json", "placed.json", "report.json", "design.asc",
+	"netlist.json", "lock.txt", "lock_place.py", "lock_route.py",
+	"placed.json", "report.json", "design.asc",
 	"design.config", "design.bin", "design.bit", "design.fs",
 	"ghdl.log", "yosys.log", "nextpnr.log", "pack.log"}
 
@@ -399,6 +411,37 @@ func (f *flow) place(netlist, pins string) Step {
 		s.Outputs = append(s.Outputs, routed)
 	}
 	return s
+}
+
+// implement runs nextpnr, from the build before if there is a lock, and
+// once more without one if that fails: a change can leave no way to
+// place or to route the rest.
+func (f *flow) implement(ctx context.Context, s Step, lock []byte,
+	rec *Record,
+) (env.Result, error) {
+	if lock != nil {
+		opts, err := f.lock(lock)
+		if err != nil {
+			return env.Result{}, err
+		}
+		locked := s
+		locked.Args = append(slices.Clone(s.Args), opts...)
+		n := len(f.commands)
+		res, err := f.step(ctx, locked)
+		if err == nil {
+			rec.Incremental.kept(append(slices.Clone(res.Stdout),
+				res.Stderr...))
+			return res, nil
+		}
+		msg, ok := failure(err)
+		if !ok {
+			return res, err
+		}
+		f.Log("incremental run failed, running in full: %s", msg)
+		rec.Incremental.Full = msg
+		f.commands = f.commands[:n]
+	}
+	return f.step(ctx, s)
 }
 
 func (f *flow) packer() Step {

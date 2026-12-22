@@ -123,6 +123,7 @@ var genericName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*=`)
 func implOptions(inv *Invocation) (o impl.Options, problem string) {
 	o = impl.Options{Env: inv.Env, Gohard: Version, Log: inv.Logf,
 		Seed:               inv.Int("seed"),
+		Incremental:        inv.Bool("incremental"),
 		AllowUnconstrained: inv.Bool("allow-unconstrained")}
 	var err error
 	if p := inv.String("part"); p != "" {
@@ -355,6 +356,14 @@ func implSummary(rec *impl.Record) string {
 		}
 		fmt.Fprintf(&b, "; %s %.2f MHz (constraint %.2f)", name,
 			c.AchievedMHz, c.ConstraintMHz)
+	}
+	switch i := rec.Incremental; {
+	case i == nil:
+	case i.Full != "":
+		b.WriteString("; built in full: " + i.Full)
+	default:
+		fmt.Fprintf(&b, "; kept %d of %d cells, %d of %d arcs",
+			i.CellsKept, i.Cells, i.ArcsKept, i.Arcs)
 	}
 	return b.String()
 }

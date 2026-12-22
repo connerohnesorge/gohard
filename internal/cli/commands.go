@@ -213,6 +213,11 @@ var commands = []Command{
 				Usage: "set a generic of the top-level entity",
 			},
 			{
+				Name: "incremental", Kind: Bool,
+				Usage: "keep the places and wires of the build " +
+					"before where the netlist did not change",
+			},
+			{
 				Name: "netlist", Kind: String, Value: "FILE",
 				Usage: "build a netlist instead of the VHDL: RTLIL " +
 					"(.il), or mapped Yosys JSON (.json)",
