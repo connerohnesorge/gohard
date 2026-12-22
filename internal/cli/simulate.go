@@ -154,6 +154,13 @@ type simInput struct {
 	res   *sema.Result
 	files []workspace.Source
 	repro reproRun
+	// replay is the trace of --replay.
+	replay replayInput
+}
+
+// traceName is the trace file of the run h records.
+func traceName(h *repro.Header) string {
+	return strings.TrimSuffix(h.FileName(), ".repro.json") + trace.Ext
 }
 
 // seedFor returns the run's seed: the repro's, else --seed (random
@@ -182,6 +189,10 @@ func testbenches(inv *Invocation, in simInput) ([]string,
 	[]diag.Diagnostic,
 ) {
 	cands := simrun.Candidates(in.res, in.cfg.Simulation)
+	if in.replay.src != nil {
+		tb, ds := replayTop(inv, in, in.replay)
+		return []string{tb}, ds
+	}
 	want := ""
 	switch {
 	case in.repro.header != nil:
@@ -219,8 +230,16 @@ func simulate(inv *Invocation, r *diag.Report, in simInput) {
 	if !ok {
 		return // --seed was already reported as cli/usage
 	}
+	var ds []diag.Diagnostic
+	if in.replay, ds = loadReplay(inv, in); len(ds) > 0 {
+		r.Diagnostics = append(r.Diagnostics, ds...)
+		return
+	}
 	tbs, ds := testbenches(inv, in)
 	r.Diagnostics = append(r.Diagnostics, ds...)
+	if len(ds) > 0 {
+		return
+	}
 	world := realEnv(inv, in)
 	world.ToolVersion, world.Root, world.FS = Version, in.root,
 		inv.Env.FS
@@ -233,13 +252,26 @@ func simulate(inv *Invocation, r *diag.Report, in simInput) {
 		opts := simrun.Options{Result: in.res,
 			Sim: in.cfg.Simulation, Testbench: tb, Seed: seed, Env: w,
 			Cancelled: func() bool { return inv.Ctx.Err() != nil },
-			Coverage:  cover}
-		name := trace.FileName(strings.ToLower(tb), seed)
+			Coverage:  cover, Replay: in.replay.src,
+			Generics: in.replay.generics}
+		name := traceName(&h)
+		if p := in.replay.rec; p != nil && p.Trace.Path == name {
+			r.Diagnostics = append(r.Diagnostics, diag.New(
+				diag.SimReplayInvalid, name, "the trace of the new run "+
+					"would replace it; copy it to another name"))
+			return
+		}
 		file := trace.NewFileWriter(inv.Env.FS, filepath.Join(in.root,
 			filepath.FromSlash(name)),
 			trace.StreamOptions{DumpScope: opts.Sim.DumpScope})
 		opts.Stream = file.StreamWriter
 		out := simrun.Run(opts)
+		if out.Replay != nil && len(out.Replay.Driven()) == 0 {
+			out.Diagnostics = append(out.Diagnostics, diag.New(
+				diag.SimReplayInvalid, in.replay.src.Name, tb+" has no "+
+					"input to drive; name the entity to replay it into "+
+					"with --tb"))
+		}
 		h.Inputs = repro.InputFiles(out.Inputs)
 		h.Listings = repro.InputFiles(out.Listings)
 		run := testbenchRun(out)
@@ -250,7 +282,7 @@ func simulate(inv *Invocation, r *diag.Report, in simInput) {
 				herr)
 			run.Diagnostics = append(run.Diagnostics, wds...)
 			if len(wds) == 0 {
-				run.Repro = repro.FileName(out.Testbench, out.Seed)
+				run.Repro = h.FileName()
 				if out.Coverage != nil {
 					covs = append(covs, *out.Coverage)
 				}
@@ -354,10 +386,10 @@ func writeRun(inv *Invocation, in simInput, out simrun.Outcome,
 	}
 	if err := file.Err(); err != nil {
 		// A chunk could not be stored, which stopped the run.
-		return failed(trace.FileName(out.Testbench, out.Seed), err)
+		return failed(traceName(&h), err)
 	}
 	if out.Recorded {
-		name := trace.FileName(out.Testbench, out.Seed)
+		name := traceName(&h)
 		abs := filepath.Join(in.root, filepath.FromSlash(name))
 		if in.repro.mismatch {
 			// Before Commit, which removes the chunks of the old one.
@@ -378,10 +410,10 @@ func writeRun(inv *Invocation, in simInput, out simrun.Outcome,
 		}
 	}
 	if herr != nil {
-		return failed(repro.FileName(out.Testbench, out.Seed), herr)
+		return failed(h.FileName(), herr)
 	}
 	if _, err := repro.Write(fsys, in.root, h); err != nil {
-		return failed(repro.FileName(out.Testbench, out.Seed), err)
+		return failed(h.FileName(), err)
 	}
 	return nil
 }
@@ -453,7 +485,7 @@ func header(inv *Invocation, in simInput, tb string, seed uint64,
 		Go: b.Go, Standard: in.cfg.Standard,
 		Testbench: strings.ToLower(tb), Seed: seed,
 		Defines: map[string]string{}, Models: map[string]string{},
-		Env: repro.NewEnv(s.Env, real)}
+		Env: repro.NewEnv(s.Env, real), Replay: in.replay.rec}
 	if r := in.repro.header; r != nil && r.Env != nil {
 		// A file recorded before #138 has the values of its variables.
 		// They stay in it, so it can be replayed again.

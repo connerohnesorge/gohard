@@ -23,7 +23,9 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/coverage"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/elab"
+	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v2/internal/replay"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/sim"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
@@ -66,7 +68,12 @@ type Options struct {
 	Sim config.Simulation
 	// Testbench is the entity or configuration to run.
 	Testbench string
-	Seed      uint64
+	// Generics replace the defaults of its generics.
+	Generics []hier.Override
+	// Replay, when set, drives Testbench, which may then be any entity,
+	// from a recorded trace instead of a test bench (#100).
+	Replay *replay.Source
+	Seed   uint64
 	// Code is the interpreter; nil means the registered interpreter
 	// with Env (see DefaultCode).
 	Code CodeFunc
@@ -134,6 +141,8 @@ type Outcome struct {
 	Chunks []trace.Chunk
 	// Model is the elaborated model; nil when elaboration failed.
 	Model *sim.Model
+	// Replay is Options.Replay bound to the model, nil without one.
+	Replay *replay.Plan
 	// Asserts are the assertion violations the kernel counted (#18):
 	// the counts of the status JSON and the re-run code lens.
 	Asserts sim.Asserts

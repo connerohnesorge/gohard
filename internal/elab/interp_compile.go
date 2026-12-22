@@ -727,6 +727,38 @@ func (pc *progCache) reads(p *Proc, ns []*node, out []sim.Target,
 	return out
 }
 
+// Reads returns, for each process of the model, the parts of signals its
+// statements read, wherever they are in it: conditions, values and
+// indices, and the prefixes of attributes ('EVENT, 'DELAYED). As for
+// process(all), what a called subprogram reads by itself is not
+// included.
+func (d *Design) Reads() [][]sim.Target {
+	pc := newProgCache(d)
+	out := make([][]sim.Target, len(d.Model.Processes))
+	for _, p := range d.Procs {
+		if p.Stmt == nil || p.Index >= len(out) {
+			continue
+		}
+		var body []*node
+		if p.Stmt.Kind == sema.StmtProcess {
+			body, _ = pc.seq(p.File, p.Stmt.Seq)
+		} else if n, err := pc.concurrent(p); err == nil && n != nil {
+			body = []*node{n}
+		}
+		walkReads(body, func(e *sema.Expr) bool {
+			if e.Kind == sema.ExprAttr {
+				return false // its prefix is read
+			}
+			t, ok := d.staticTarget(p.Inst, e, p.Ev)
+			if ok {
+				out[p.Index] = appendTarget(out[p.Index], t)
+			}
+			return ok
+		})
+	}
+	return out
+}
+
 // walkProgram calls f on every expression (and subexpression) of ns.
 func walkProgram(ns []*node, f func(*sema.Expr)) {
 	var expr func(e *sema.Expr)

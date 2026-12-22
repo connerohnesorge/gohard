@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "mode": "sampled",
+  "a": "a.trace",
+  "b": "b.trace",
+  "same": false,
+  "truncated": false,
+  "divergences": [
+    {
+      "kind": "value",
+      "time_fs": 30000000,
+      "delta": 0,
+      "sample": 1,
+      "a": {
+        "signal": "tb.q",
+        "value": "01",
+        "time_fs": 10000000,
+        "delta": 1,
+        "process": "tb.count"
+      },
+      "b": {
+        "signal": "tb.q",
+        "value": "0X",
+        "time_fs": 10000000,
+        "delta": 1,
+        "process": "tb.count"
+      }
+    }
+  ],
+  "signals": 2,
+  "samples_a": 2,
+  "samples_b": 2,
+  "end_a_fs": 40000000,
+  "end_b_fs": 40000000,
+  "only_a": [],
+  "only_b": [],
+  "skipped": []
+}

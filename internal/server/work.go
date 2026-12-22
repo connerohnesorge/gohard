@@ -31,6 +31,9 @@ type work struct {
 	edits  uint64
 	// sim marks simulation work (sim.go).
 	sim *simJob
+	// wave marks a request that waits for the waveform viewer
+	// (wave.go): it has no slice.
+	wave *waveWait
 }
 
 // runner is a Task with its result converted to the value the server
@@ -107,7 +110,7 @@ func (s *State) finish(o *out, w work) {
 // dropped: a result for an older snapshot is never published (P3).
 func (s *State) slice(o *out, id uint64) {
 	w, ok := s.work[id]
-	if !ok || w.parked != nil {
+	if !ok || w.parked != nil || w.wave != nil {
 		return // cancelled or superseded
 	}
 	if w.snap != s.snap.ID {

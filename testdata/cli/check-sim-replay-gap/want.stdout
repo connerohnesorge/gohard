@@ -1,0 +1,3 @@
+gohard: error[sim/replay-gap]: cex.trace has an unknown value for cnt.d at 10 ns; choose what to drive with --replay-gap hold, x or keep
+cnt.vhd:12:10: warning[lint/unused-signal]: signal seen is never read
+summary: 1 error, 1 warning, 0 hints, 1 file

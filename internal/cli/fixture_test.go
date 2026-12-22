@@ -3,6 +3,7 @@ package cli_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -10,6 +11,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,8 +20,11 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/cli"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/env/realenv"
+	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
 	"github.com/connerohnesorge/gohard/v2/internal/libs"
 	"github.com/connerohnesorge/gohard/v2/internal/stdlib"
+	"github.com/connerohnesorge/gohard/v2/internal/wcp"
+	"github.com/connerohnesorge/gohard/v2/internal/wcp/wcptest"
 )
 
 var update = flag.Bool("update", false,
@@ -214,6 +219,33 @@ func sameOutcome(a, b outcome, checkTree bool) bool {
 // runOnce copies in/ to a fresh temp dir, adds the analysis cache files
 // cache, runs args there, and returns the outcome with the temp dir
 // replaced by $WORK in both streams.
+// fixtureNet replaces the Net door of e, so that no fixture reaches a
+// viewer of the machine it runs on: only the recorded session in
+// surfer.txt, if the fixture has one, listens (#76). In it $WORK/PATH is
+// the native name of the file PATH of the project.
+func fixtureNet(t tb, dir, work string, e *env.Env) *wcptest.Transcript {
+	v := &wcptest.Transcript{}
+	ls := map[string]simenv.Listener{}
+	name := filepath.Join(dir, "surfer.txt")
+	if exists(name) {
+		text := workPath.ReplaceAllStringFunc(string(read(t, name)),
+			func(s string) string {
+				b, err := json.Marshal(filepath.Join(work,
+					filepath.FromSlash(s[len(`"$WORK`):len(s)-1])))
+				if err != nil {
+					t.Fatal(err)
+				}
+				return string(b)
+			})
+		v = wcptest.NewTranscript(text)
+		ls[wcp.DefaultAddr] = simenv.Listener{Accept: v.Accept}
+	}
+	e.Net = simenv.New(simenv.Options{Listeners: ls}).Net
+	return v
+}
+
+var workPath = regexp.MustCompile(`"\$WORK/[^"]*"`)
+
 func runOnce(t tb, dir string, args []string,
 	stdin []byte, run runner, cache map[string][]byte,
 ) outcome {
@@ -257,7 +289,12 @@ func runOnce(t tb, dir string, args []string,
 	for _, p := range st.bundleErr {
 		ctx = stdlib.WithInternalError(ctx, p)
 	}
+	viewer := fixtureNet(t, dir, work, &e)
 	exit := run(ctx, e, args)
+	if viewer.Err != "" || len(viewer.Lines) > 0 {
+		t.Errorf("surfer.txt: %s\nnot sent: %q", viewer.Err,
+			viewer.Lines)
+	}
 	st.restorePerms(t)
 	clean := func(b []byte) []byte {
 		// A Windows path in a URI is file:///C:/...; show it as

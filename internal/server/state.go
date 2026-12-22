@@ -110,6 +110,13 @@ type State struct {
 	anDiags     []FileDiagnostics
 	saves       uint64
 	lensRefresh bool
+	// Waveforms (wave.go): the viewer, the cursor of the values the
+	// editor shows, the number of the last run, and whether the client
+	// takes window/showDocument.
+	wave         waveState
+	cursor       *WaveCursor
+	runCount     uint64
+	showDocument bool
 	// hintRefresh: the client takes workspace/inlayHint/refresh (#56).
 	hintRefresh bool
 
@@ -195,6 +202,12 @@ func Step(s State, ev Event) (State, []Effect) {
 		st.autoRun(b.Gen)
 	case WaveformOpened:
 		st.waveformOpened(&o, b)
+	case WaveExported:
+		st.waveExported(&o, b)
+	case WaveDialed:
+		st.waveDialed(&o, b)
+	case WaveInput:
+		st.waveInput(&o, b)
 	case RunWritten:
 		if b.Err != "" && st.phase != phaseExited {
 			st.log(&o, LogError, "simulation: "+b.Err)

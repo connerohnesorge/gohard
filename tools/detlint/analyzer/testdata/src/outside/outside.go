@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"math/rand"           // want `import of math/rand: take randomness`
 	randv2 "math/rand/v2" // want `import of math/rand/v2`
-	"net"                 // want `import of net: the network`
+	"net"                 // want `import of net: reach a program`
 	"net/http"            // want `import of net/http`
 	"net/netip"
 	"net/url"

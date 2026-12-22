@@ -128,11 +128,45 @@ func (k *Kernel) beginTrace() error {
 	if w == nil {
 		return nil
 	}
-	var tt typeTable
-	var d trace.Design
-	d.Scopes = append(d.Scopes, k.m.Scopes...)
-	for i := range k.m.Signals {
-		s := &k.m.Signals[i]
+	d, sigs := k.m.traceDesign()
+	k.traceSigs = sigs
+	for i := range sigs {
+		s := &k.sigs[sigs[i].sig]
+		s.traces = append(s.traces, int32(i))
+	}
+	return w.Begin(trace.Header{Testbench: k.m.Testbench,
+		Seed: k.opts.Seed, NonReproducible: k.opts.NonReproducible,
+		Source: k.opts.Source, Inputs: k.opts.Inputs}, d)
+}
+
+// TraceSignal is what a signal of a trace shows: a scalar or an array,
+// or one field of a record.
+type TraceSignal struct {
+	Target Target
+	// Shape is a value of its type.
+	Shape eval.Value
+}
+
+// TraceDesign returns what a trace of m declares and, for each of its
+// signals, the elements it shows.
+func (m *Model) TraceDesign() (trace.Design, []TraceSignal) {
+	d, sigs := m.traceDesign()
+	out := make([]TraceSignal, len(sigs))
+	for i, s := range sigs {
+		out[i] = TraceSignal{
+			Target: Target{Sig: s.sig, First: s.first, N: s.n},
+			Shape:  s.tmpl}
+	}
+	return d, out
+}
+
+// traceDesign is what a trace of m declares; signal i of the design is
+// recorded from traceSig i.
+func (m *Model) traceDesign() (trace.Design, []traceSig) {
+	k := declarer{m: m}
+	k.d.Scopes = append(k.d.Scopes, m.Scopes...)
+	for i := range m.Signals {
+		s := &m.Signals[i]
 		if s.Implicit != ImplicitNone {
 			continue
 		}
@@ -140,24 +174,30 @@ func (k *Kernel) beginTrace() error {
 		if dir == 0 {
 			dir = trace.Internal
 		}
-		k.declare(&tt, &d, SigID(i), s.Path, s.Init, 0, dir)
+		k.declare(SigID(i), s.Path, s.Init, 0, dir)
 	}
-	d.Types = tt.types
-	for _, p := range k.m.Processes {
-		d.Processes = append(d.Processes, trace.Process{Path: p.Path,
+	k.d.Types = k.tt.types
+	for _, p := range m.Processes {
+		k.d.Processes = append(k.d.Processes, trace.Process{Path: p.Path,
 			Modeled: p.Modeled, Src: p.Src.traceSrc()})
 	}
-	return w.Begin(trace.Header{Testbench: k.m.Testbench,
-		Seed: k.opts.Seed, NonReproducible: k.opts.NonReproducible}, d)
+	return k.d, k.sigs
+}
+
+type declarer struct {
+	m    *Model
+	tt   typeTable
+	d    trace.Design
+	sigs []traceSig
 }
 
 // declare adds the trace signals of the value shape v at leaf offset
 // first of signal s. Shapes the trace cannot hold (arrays of composites,
 // multi-dimensional arrays) are not recorded.
-func (k *Kernel) declare(tt *typeTable, d *trace.Design, s SigID,
-	path string, v eval.Value, first int, dir trace.Dir,
+func (k *declarer) declare(s SigID, path string, v eval.Value, first int,
+	dir trace.Dir,
 ) {
-	t := v.T
+	t, tt, d := v.T, &k.tt, &k.d
 	if t == nil {
 		return
 	}
@@ -173,7 +213,7 @@ func (k *Kernel) declare(tt *typeTable, d *trace.Design, s SigID,
 			} else if i < len(t.Fields) {
 				name = t.Fields[i].Name
 			}
-			k.declare(tt, d, s, path+"."+name, e, off, dir)
+			k.declare(s, path+"."+name, e, off, dir)
 			off += leaves(e)
 		}
 		return
@@ -211,11 +251,10 @@ func (k *Kernel) declare(tt *typeTable, d *trace.Design, s SigID,
 	k.addTraceSig(s, first, 1, v, isLogic(t), t.Kind == eval.KindFloating)
 }
 
-func (k *Kernel) addTraceSig(s SigID, first, n int, tmpl eval.Value,
+func (k *declarer) addTraceSig(s SigID, first, n int, tmpl eval.Value,
 	logic, real bool,
 ) {
-	k.sigs[s].traces = append(k.sigs[s].traces, int32(len(k.traceSigs)))
-	k.traceSigs = append(k.traceSigs, traceSig{sig: s, first: first,
+	k.sigs = append(k.sigs, traceSig{sig: s, first: first,
 		n: n, tmpl: tmpl, logic: logic, real: real})
 }
 
@@ -246,12 +285,27 @@ func (k *Kernel) emitInitial() {
 	for i := range k.traceSigs {
 		ts := &k.traceSigs[i]
 		err := w.Change(trace.Change{Signal: i, Value: k.traceValue(ts),
-			Modeled: k.m.Signals[ts.sig].Modeled})
+			Modeled: k.m.Signals[ts.sig].Modeled || k.overridden(ts)})
 		if err != nil {
 			k.fail(err)
 			return
 		}
 	}
+}
+
+// overridden reports whether an override of a modeled process gives
+// part of ts its value.
+func (k *Kernel) overridden(ts *traceSig) bool {
+	if len(k.forced) == 0 {
+		return false
+	}
+	for _, ni := range k.sigs[ts.sig].nets[ts.first : ts.first+ts.n] {
+		if d := k.override(&k.nets[ni]); d != nil && !d.null &&
+			k.m.Processes[d.proc].Modeled {
+			return true
+		}
+	}
+	return false
 }
 
 // emitChanges writes the trace changes of the signals with an event in
@@ -265,17 +319,18 @@ func (k *Kernel) emitChanges(changed []int32) {
 	for _, s := range changed {
 		for _, ti := range k.sigs[s].traces {
 			ts := &k.traceSigs[ti]
-			proc := int32(-1)
+			proc, modeled := int32(-1), k.m.Signals[s].Modeled
 			for _, ni := range k.sigs[s].nets[ts.first : ts.first+ts.n] {
 				n := &k.nets[ni]
-				if n.eventCyc == k.cyc && n.actProc >= 0 &&
-					(proc < 0 || n.actProc < proc) {
+				if n.eventCyc != k.cyc || n.actProc < 0 {
+					continue
+				}
+				if proc < 0 || n.actProc < proc {
 					proc = n.actProc
 				}
-			}
-			modeled := k.m.Signals[s].Modeled
-			if proc >= 0 && k.m.Processes[proc].Modeled {
-				modeled = true
+				if k.m.Processes[n.actProc].Modeled {
+					modeled = true // one element is enough
+				}
 			}
 			err := w.Change(trace.Change{Time: k.now, Delta: k.delta,
 				Signal: int(ti), Value: k.traceValue(ts),

@@ -2,10 +2,11 @@
 // doors (#29). Everything it does is a function of its Options, above
 // all the seed: a virtual clock and timers, an in-memory file system, a
 // splitmix64 random source, scripted standard streams, a fake
-// subprocess executor with a configurable PATH, getenv from a map,
-// jobs run one at a time in a seed-determined order, and seeded fault
-// injection (P6): short and failing reads, files vanishing mid-walk and
-// failing writes.
+// subprocess executor with a configurable PATH, a network of simulated
+// loopback listeners, getenv from a map, jobs run one at a time in a
+// seed-determined order, and seeded fault injection (P6): short and
+// failing reads, files vanishing mid-walk, failing writes, and
+// connections that are refused, cut off, split up or left unanswered.
 //
 // The same Options and the same sequence of calls always give the same
 // results, so tests, replay and fuzzing are reproducible (P1). simenv
@@ -60,7 +61,10 @@ type Options struct {
 	// Programs are the executables the Executor knows, by absolute
 	// path.
 	Programs map[string]Program
-	// Faults are the seeded fault rates of the FS.
+	// Listeners are the programs the Net door can reach, by loopback
+	// address (HOST:PORT).
+	Listeners map[string]Listener
+	// Faults are the seeded fault rates of the FS and Net doors.
 	Faults Faults
 }
 
@@ -70,6 +74,7 @@ type Sim struct {
 	Clock    *Clock
 	FS       *FS
 	Executor *Executor
+	Net      *Net
 	Stdout   *Output
 	Stderr   *Output
 	Jobs     *Jobs
@@ -82,6 +87,7 @@ const (
 	randSalt  = 0x52414e44a5a5a5a5
 	faultSalt = 0x4641554c545a5a5a
 	jobsSalt  = 0x4a4f4253c3c3c3c3
+	netSalt   = 0x4e455444969696a5
 )
 
 // New builds a simulated environment. It panics if Files cannot be
@@ -111,6 +117,7 @@ func New(o Options) *Sim {
 		Clock:    clock,
 		FS:       fsys,
 		Executor: NewExecutor(path, o.Programs),
+		Net:      NewNet(clock, o.Listeners, o.Seed, o.Faults),
 		Stdout:   &Output{},
 		Stderr:   &Output{},
 		Jobs:     &Jobs{seed: o.Seed},
@@ -125,6 +132,7 @@ func New(o Options) *Sim {
 			Stderr: s.Stderr,
 		},
 		Executor: s.Executor,
+		Net:      s.Net,
 		Getenv:   env.LookupFunc(vars),
 		Jobs:     s.Jobs,
 		Order:    env.SeedOrder{Seed: o.Seed},

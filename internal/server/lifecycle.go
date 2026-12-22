@@ -27,6 +27,9 @@ type initializeParams struct {
 		} `json:"general"`
 		Window struct {
 			WorkDoneProgress bool `json:"workDoneProgress"`
+			ShowDocument     struct {
+				Support bool `json:"support"`
+			} `json:"showDocument"`
 		} `json:"window"`
 		Workspace struct {
 			CodeLens struct {
@@ -113,6 +116,7 @@ func (s *State) initialize(o *out, m call) {
 	}
 	s.enc = Negotiate(p.Capabilities.General.PositionEncodings)
 	s.progressOK = p.Capabilities.Window.WorkDoneProgress
+	s.showDocument = p.Capabilities.Window.ShowDocument.Support
 	s.lensRefresh = p.Capabilities.Workspace.CodeLens.RefreshSupport
 	s.hintRefresh = p.Capabilities.Workspace.InlayHint.RefreshSupport
 	s.watchReg = p.Capabilities.Workspace.DidChangeWatchedFiles.

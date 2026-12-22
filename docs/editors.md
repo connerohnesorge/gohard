@@ -603,6 +603,68 @@ writing its edits and creating its file, and prints it.
 `--no-resource-operations` plays a client without the `create`
 resource operation.
 
+## Waveforms in Surfer
+
+The server talks to a running [Surfer](https://surfer-project.org) over
+its waveform control protocol, WCP (#76). It was tested with Surfer
+0.7.0. Surfer listens when its `config.toml` (`~/.config/surfer/` on
+Linux) has
+
+```toml
+[wcp]
+autostart = true
+```
+
+Keep `address` at its default, `127.0.0.1:54321`: the server connects
+there and nowhere else. When nothing listens, the server starts the
+`surfer` on `PATH` with a command file, `.gohard/surfer.sucl`, that
+switches WCP on, so a new Surfer needs no configuration. Surfer answers
+one client at a time; close other WCP clients first.
+
+| Command | Does |
+| --- | --- |
+| `gohard.showInWaveform` | adds signals to Surfer, with a marker for each failed assertion and report of the run (the first 200) |
+| `gohard.setWaveformCursor` | sets the cursor to `time`, here and in Surfer, and returns the values there; without `time` it removes the cursor |
+| `gohard.signalInfo` | returns the declaration of signals, the processes that drive and read them, and the signals behind those |
+
+Each takes one object. It names the signals by path
+(`{"signal": "tb.dut.q"}`) or by the name at a position (`uri` and
+`position`), which means that signal in every instance. `testbench`
+and `seed` pick the run. Without them the server uses the last run on
+the current text that has the signals, and simulates when there is
+none. `delta` with `time` picks a delta cycle of that time.
+
+After a run, the code action "Show in waveform" is offered on the name
+of a signal. While Surfer is connected:
+
+* "Go to declaration" on a variable opens the declaration in the editor
+  (`window/showDocument`; a client without it gets a message with the
+  file and line)
+* "Add drivers" and "Add loads" add the signals behind the variable:
+  what the driving processes read, or what the reading processes drive,
+  and the name at the other end of a port; reads inside a called
+  subprogram are not counted
+* a new run of the testbench reloads the waveform; a run at another
+  seed is another file, which gets the signals the server had added
+
+The first signal shown loads the server's file, which clears what
+Surfer displayed before.
+
+With a cursor set, a hover on a signal lists its value in each instance
+and its values in the delta cycles of that time, and an inlay hint after
+each signal and port declaration shows `= VALUE`, up to three distinct
+values over the instances. The hints need no `inlay_hints` key, and they
+disappear when the file no longer has the text of the run. Moving the
+cursor in Surfer does not move the server's: Surfer does not report it.
+
+From a shell, `gohard lsp show-waveform --at PATH:LINE:COL [SIGNAL]`,
+`gohard lsp signal --at PATH:LINE:COL [SIGNAL]` and `gohard lsp values
+--at PATH:LINE:COL TIME [DELTA]` do the same (`25ns` or `"25 ns"`).
+
+When Surfer is missing, refuses, exits or owes an answer for 15 seconds,
+the command fails with a message that names the exported FST file, and
+the next command connects again.
+
 ## Platform notes
 
 * **Linux:** the plugin and the Helix snippet work as shown. To open

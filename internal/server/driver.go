@@ -46,6 +46,8 @@ type Driver struct {
 	loadFiles func(LoadWorkspace) WorkspaceLoaded
 	// bundle maps bundled std/ieee URIs to the cached files (#33).
 	bundle bundleFiles
+	// wave is the connection to the waveform viewer (wavedriver.go).
+	wave waveShell
 }
 
 // NewDriver returns a driver for a new server. send writes one
@@ -179,9 +181,12 @@ func (d *Driver) perform(e Effect) error {
 		w = d.bundle.dropCached(d.env, w)
 		d.State = d.State.Push(w, PriorityResult)
 	case Exit:
+		d.closeWave()
 		d.exit, d.done = e.Code, true
 	case WriteRun, OpenWaveform:
 		d.performSim(e)
+	case ExportWave, DialWave, SendWave, CloseWave:
+		d.performWave(e)
 	}
 	return nil
 }

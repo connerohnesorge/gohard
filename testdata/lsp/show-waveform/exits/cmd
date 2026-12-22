@@ -1,0 +1,1 @@
+gohard lsp show-waveform --at hier_generate_tb.vhd:1:1 hier_generate_tb.dut.dout

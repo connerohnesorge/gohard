@@ -1,0 +1,1 @@
+gohard trace diff --mode gate --clock tb.clk a.trace b.trace -o both.fst

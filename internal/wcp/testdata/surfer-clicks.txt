@@ -1,0 +1,11 @@
+# Recorded from Surfer 0.7.0 (nixpkgs, Linux, X11) over its WCP socket.
+# Right clicks on the second variable: Go to declaration, Add drivers, Add loads.
+> {"type":"greeting","version":"0","commands":["waveforms_loaded","goto_declaration","add_drivers","add_loads"]}
+< {"type":"greeting","version":"0","commands":["add_variables","set_viewport_to","cursor_set","reload","add_scope","add_items","get_item_list","set_item_color","get_item_info","clear_item","focus_item","clear","load","zoom_to_fit","add_markers","set_viewport_range_to"]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.din"]}
+< {"type":"response","command":"add_variables","ids":[1]}
+> {"type":"command","command":"add_variables","variables":["hier_generate_tb.dut.lanes(1).u.a"]}
+< {"type":"response","command":"add_variables","ids":[2]}
+< {"type":"event","event":"goto_declaration","variable":"hier_generate_tb.dut.lanes(1).u.a"}
+< {"type":"event","event":"add_drivers","variable":"hier_generate_tb.dut.lanes(1).u.a"}
+< {"type":"event","event":"add_loads","variable":"hier_generate_tb.dut.lanes(1).u.a"}
