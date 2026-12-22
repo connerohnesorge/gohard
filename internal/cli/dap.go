@@ -1,12 +1,17 @@
 package cli
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
+	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/connerohnesorge/gohard/v2/internal/config"
 	"github.com/connerohnesorge/gohard/v2/internal/dap"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
@@ -14,6 +19,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/repro"
 	"github.com/connerohnesorge/gohard/v2/internal/simdbg"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
+	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
 
 func init() { lookup("dap").Run = runDAP }
@@ -57,39 +63,93 @@ func runDAP(inv *Invocation) Result {
 	return Result{}
 }
 
-// dapLaunch analyzes the project of the current directory as `gohard
-// check --sim --tb TB --seed N` does and starts the debug session of
-// that run: the same analysis, configuration, std.env environment and
-// run directory, so the session runs exactly what check --sim runs.
-// The analysis must have no error.
+// dapLaunch starts the session a launch request asks for: a run
+// (dapRun), or a finished trace.
 func dapLaunch(inv *Invocation, a dap.LaunchArgs) (*dap.Launched,
 	error,
+) {
+	if a.Trace == "" {
+		l, _, err := dapRun(inv, a)
+		return l, err
+	}
+	shown := filepath.ToSlash(a.Trace)
+	r, err := trace.Open(inv.Env.FS, a.Trace)
+	if err != nil {
+		return nil, errors.New("opening " + shown + ": " +
+			errReason(err))
+	}
+	cwd, err := inv.Env.FS.Getwd()
+	if err != nil {
+		return nil, errors.New(errReason(err))
+	}
+	root, _ := config.FindRoot(inv.Env.FS, cwd)
+	l := &dap.Launched{Root: root, Report: &diag.Report{},
+		Testbench: r.Header().Testbench, Trace: shown}
+	run := dap.LaunchArgs{Testbench: l.Testbench, Seed: a.Seed,
+		Repro: a.Repro}
+	if run.Repro == "" {
+		// The repro file next to the trace says how it was run.
+		n := strings.TrimSuffix(a.Trace, trace.Ext) + ".repro.json"
+		if _, err := inv.Env.FS.Stat(n); err == nil {
+			run.Repro = n
+		}
+	}
+	post, err := simdbg.Open(r, func() (*simdbg.Session, error) {
+		x, s, err := dapRun(inv, run)
+		if err != nil {
+			return nil, err
+		}
+		l.Fork, l.Seed = x.Fork, x.Seed
+		return s, nil
+	})
+	if err != nil {
+		return nil, errors.New("opening " + shown + ": " +
+			errReason(err))
+	}
+	l.Session = post
+	return l, nil
+}
+
+// dapRun analyzes the project of the current directory as `gohard
+// check --sim --tb TB --seed N` (or --repro FILE) does and starts the
+// debug session of that run: the same analysis, configuration, std.env
+// environment and run directory, so the session runs exactly what
+// check --sim runs. The analysis must have no error.
+func dapRun(inv *Invocation, a dap.LaunchArgs) (*dap.Launched,
+	*simdbg.Session, error,
 ) {
 	sub := *inv
 	sub.Command = lookup("check")
 	sub.Args = nil
 	sub.values = map[string][]string{}
+	if a.Repro != "" {
+		sub.values["repro"] = []string{a.Repro}
+	}
 	var rep *diag.Report
 	var in simInput
 	sub.analyzed = func(r *diag.Report, i simInput) { rep, in = r, i }
 	res := runCheck(&sub)
 	if rep == nil {
 		if res.Report == nil {
-			return nil, errors.New("the project could not be analyzed")
+			return nil, nil, errors.New("the project could not be " +
+				"analyzed")
 		}
-		return nil, errors.New(string(diag.RenderText(res.Report)))
+		return nil, nil, errors.New(string(diag.RenderText(res.Report)))
 	}
 	rep.Diagnostics = append(rep.Diagnostics, applyEnv(&sub, &in)...)
 	if in.res == nil || failedReport(rep) {
-		return nil, errors.New("the design has errors:\n" +
+		return nil, nil, errors.New("the design has errors:\n" +
 			string(diag.RenderText(rep)))
 	}
 	seed, err := launchSeed(inv, a.Seed, in.cfg.Simulation.Seed)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	want := a.Testbench
+	if r := in.repro.header; r != nil {
+		want, seed = r.Testbench, r.Seed
 	}
 	cands := simrun.Candidates(in.res, in.cfg.Simulation)
-	want := a.Testbench
 	if want == "" && len(cands) == 1 {
 		want = cands[0]
 	}
@@ -100,23 +160,82 @@ func dapLaunch(inv *Invocation, a dap.LaunchArgs) (*dap.Launched,
 			list = "none"
 		}
 		if want == "" {
-			return nil, errors.New("launch needs a testbench, one of: " +
-				list)
+			return nil, nil, errors.New("launch needs a testbench, " +
+				"one of: " + list)
 		}
-		return nil, errors.New(diag.New(diag.SimUnknownTestbench, want,
-			list).Message)
+		return nil, nil, errors.New(diag.New(diag.SimUnknownTestbench,
+			want, list).Message)
 	}
 	h, err := header(&sub, in, tb, seed, false)
 	if err != nil {
-		return nil, errors.New("hashing the sources: " + errReason(err))
+		return nil, nil, errors.New("hashing the sources: " +
+			errReason(err))
 	}
 	o := simrun.Options{Result: in.res, Sim: in.cfg.Simulation,
-		Testbench: tb, Seed: seed,
+		Testbench: tb, Seed: seed, Forces: forces(h),
 		Env: simrun.Env{ToolVersion: Version, Root: in.root,
 			FS: inv.Env.FS, RunDir: repro.RunDir(h)},
 		Cancelled: func() bool { return inv.Ctx.Err() != nil }}
-	return &dap.Launched{Session: simdbg.Start(o), Root: in.root,
-		Report: rep, Testbench: tb, Seed: seed}, nil
+	s := simdbg.StartBudget(o, in.cfg.Debug.CheckpointBytes)
+	return &dap.Launched{Session: s, Root: in.root, Report: rep,
+		Testbench: tb, Seed: seed,
+		Fork: func(fs []simrun.Force) (dap.Forked, error) {
+			return forkRun(&sub, in, o, h, fs)
+		}}, s, nil
+}
+
+// forkRun runs the testbench of o again with more forces and
+// writes the trace and the repro file of the fork, numbered after the
+// last one there is (#74). The files the design writes go to the
+// fork's own run directory.
+func forkRun(inv *Invocation, in simInput, o simrun.Options,
+	h repro.Header, more []simrun.Force,
+) (dap.Forked, error) {
+	name := trace.FileName(strings.ToLower(o.Testbench), o.Seed)
+	h.Forces = slices.Clone(h.Forces)
+	for _, f := range more {
+		h.Forces = append(h.Forces, repro.Force{
+			Time: config.Time(f.At).String(), Delta: f.Delta,
+			Signal: f.Signal, Value: f.Value})
+	}
+	slices.SortStableFunc(h.Forces, func(a, b repro.Force) int {
+		s, _ := config.ParseTime(a.Time)
+		t, _ := config.ParseTime(b.Time)
+		return cmp.Or(cmp.Compare(s, t), cmp.Compare(a.Delta, b.Delta))
+	})
+	path := func(n int) string {
+		return filepath.Join(in.root, filepath.FromSlash(
+			repro.ForkName(name, n)))
+	}
+	out := dap.Forked{Base: repro.ForkName(name, h.Fork)}
+	for h.Fork = 1; h.Fork < repro.MaxFork; h.Fork++ {
+		_, err := inv.Env.FS.Stat(path(h.Fork))
+		if errors.Is(err, fs.ErrNotExist) {
+			break
+		}
+	}
+	o.Forces, o.Env.RunDir = forces(h), repro.RunDir(h)
+	file := trace.NewFileWriter(inv.Env.FS, path(h.Fork),
+		trace.StreamOptions{DumpScope: o.Sim.DumpScope})
+	defer file.Abort() // after a Commit it does nothing
+	o.Stream = file.StreamWriter
+	run := simrun.Run(o)
+	if !run.Recorded || hasTool(run.Diagnostics) {
+		return out, errors.New("the fork gave no trace:\n" + string(
+			diag.RenderText(&diag.Report{Diagnostics: run.Diagnostics})))
+	}
+	h.Inputs = repro.InputFiles(run.Inputs)
+	h.Listings = repro.InputFiles(run.Listings)
+	ds := writeRun(inv, in, run, file, o.Env.RunDir, h, nil)
+	if len(ds) > 0 {
+		return out, errors.New(ds[0].Message)
+	}
+	out.Trace = repro.ForkName(name, h.Fork)
+	out.Repro = repro.ForkName(repro.FileName(strings.ToLower(
+		o.Testbench), o.Seed), h.Fork)
+	out.Status = run.Status.String() + " at " +
+		config.Time(run.End).String()
+	return out, nil
 }
 
 // failedReport reports an error or a tool failure: the run would not
