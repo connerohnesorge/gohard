@@ -17,19 +17,36 @@ type Device uint8
 const (
 	UP5K Device = iota // iCE40UP5K-SG48
 	HX1K               // iCE40HX1K-TQ144
+	HX8K               // iCE40HX8K
 )
 
 func (d Device) String() string {
-	if d == HX1K {
+	switch d {
+	case HX1K:
 		return "hx1k"
+	case HX8K:
+		return "hx8k"
 	}
 	return "up5k"
 }
 
+// timed is the name of the device whose delays d has. The database has
+// the same for both HX parts, but for the pads, which are no part of
+// the estimate.
+func (d Device) timed() string {
+	if d == HX8K {
+		return HX1K.String()
+	}
+	return d.String()
+}
+
 // registers is how many registers the device has, one per logic cell.
 func (d Device) registers() int {
-	if d == HX1K {
+	switch d {
+	case HX1K:
 		return 1280
+	case HX8K:
+		return 7680
 	}
 	return 5280
 }
@@ -124,12 +141,12 @@ func Estimate(d *rtl.Design, dev Device) (*Timing, error) {
 }
 
 func (t *timer) delay(cell, from, to string) int32 {
-	v, _ := ice40.Delay(t.dev.String(), cell, from, to)
+	v, _ := ice40.Delay(t.dev.timed(), cell, from, to)
 	return int32(v)
 }
 
 func (t *timer) setup(cell, pin, clock string) int32 {
-	v, _ := ice40.Setup(t.dev.String(), cell, pin, clock)
+	v, _ := ice40.Setup(t.dev.timed(), cell, pin, clock)
 	return int32(v)
 }
 
@@ -352,7 +369,7 @@ func (t *timer) end(x load) (ps int32, ok bool) {
 		if port == "CLK" {
 			return 0, false
 		}
-		if v, ok := ice40.Setup(t.dev.String(),
+		if v, ok := ice40.Setup(t.dev.timed(),
 			"SB_MAC16_MAC_U_16X16_BYPASS", port, "posedge:CLK"); ok {
 			for _, c := range n.Conns {
 				if c.Port == "CLK" {
@@ -523,7 +540,7 @@ func (t *timer) path(end load, id int32, period int) []Step {
 // fanoutWire adds one or more segments of the general routing for every
 // doubling of the loads.
 func fanoutWire(dev Device, loads int) int {
-	seg, _ := ice40.Delay(dev.String(), "Odrv4", "I", "O")
+	seg, _ := ice40.Delay(dev.timed(), "Odrv4", "I", "O")
 	return seg * bits.Len(uint(loads)) / 2
 }
 

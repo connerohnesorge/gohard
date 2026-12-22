@@ -97,7 +97,8 @@ func synthFormatNames() []string {
 }
 
 // synthDevices are the parts --device chooses from (#99).
-var synthDevices = []techmap.Device{techmap.UP5K, techmap.HX1K}
+var synthDevices = []techmap.Device{techmap.UP5K, techmap.HX1K,
+	techmap.HX8K}
 
 func synthDeviceNames() []string {
 	var out []string

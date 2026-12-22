@@ -49,7 +49,8 @@ func TestEstimate(t *testing.T) {
 	}{
 		{"ICE40UP5K-SG48", techmap.UP5K, true},
 		{"iCE40HX1K-TQ144", techmap.HX1K, true},
-		{"iCE40HX8K-CT256", 0, false},
+		{"iCE40HX8K-CT256", techmap.HX8K, true},
+		{"iCE40LP8K-CM81", 0, false},
 		{"LFE5U-25F-6BG381C", 0, false},
 	} {
 		a := New(Options{ToolVersion: "test"})
