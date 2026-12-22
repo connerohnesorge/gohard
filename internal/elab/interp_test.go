@@ -83,7 +83,8 @@ func simulate(t *testing.T, src, top string, o runOpts) run {
 	if o.seed != 0 {
 		opts.Order = env.SeedOrder{Seed: o.seed}
 	}
-	k, err := sim.New(d.Model, opts)
+	var made []diag.Diagnostic
+	k, err := sim.New(d.Model, keepAll(opts, &made))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +92,7 @@ func simulate(t *testing.T, src, top string, o runOpts) run {
 	if err := k.Err(); err != nil {
 		t.Fatal(err)
 	}
-	res := run{k: k, diags: k.Diagnostics(), out: out}
+	res := run{k: k, diags: made, out: out}
 	if tr, err := rec.Trace(); err == nil {
 		res.text = trace.Encode(tr)
 	}

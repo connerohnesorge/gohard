@@ -13,10 +13,20 @@ import (
 // the disk, so discovery and reads drain in microseconds and the run
 // reports `interrupted` well within main's grace period instead of
 // finishing its work first. The --output file and crash reports are
-// written through the unwrapped FS.
+// written, and the chunks of an unfinished trace removed, through the
+// unwrapped FS (uncancelled).
 type cancelFS struct {
 	env.FS
 	ctx context.Context
+}
+
+// uncancelled is the file system below a cancelFS, for the little that
+// is done after a signal.
+func uncancelled(fsys env.FS) env.FS {
+	if c, ok := fsys.(cancelFS); ok {
+		return c.FS
+	}
+	return fsys
 }
 
 // err is what every call returns after cancellation.

@@ -97,8 +97,9 @@ func gSim(t *testing.T, files []gSource, top string, env EnvOptions,
 	b := eval.NewBudget(0)
 	d := gDesign(t, files, top, env, b)
 	rec := trace.NewRecorder(nil)
-	k, err := sim.New(d.Model, sim.Options{Budget: b,
-		TimeBudget: 10_000_000_000_000_000, Writer: rec})
+	var made []diag.Diagnostic
+	k, err := sim.New(d.Model, keepAll(sim.Options{Budget: b,
+		TimeBudget: 10_000_000_000_000_000, Writer: rec}, &made))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +118,7 @@ func gSim(t *testing.T, files []gSource, top string, env EnvOptions,
 			res.msgs = append(res.msgs, e.Message)
 		}
 	}
-	for _, x := range k.Diagnostics() {
+	for _, x := range made {
 		if x.Severity == diag.Error {
 			res.errs = append(res.errs, string(x.Code)+": "+x.Message)
 		}

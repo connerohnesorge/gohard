@@ -205,6 +205,13 @@ writes a temp file and renames it. `docs/ci.md` is the documented CI
 example: it uploads SARIF only on exit 0 or 1, so an exit-2 run never
 wipes existing GitHub alerts.
 
+Every format prints exact duplicates once (`diag.Normalize`), so the
+kernel keeps each distinct diagnostic of a run once, in the order they
+first came (#101): a report in a clocked process costs memory once.
+`sim.Options.Reported` is told each occurrence, and the trace holds
+each as an event. Reports whose texts differ, as with `now` in them, are
+all printed, so all are kept: about 0.8 kB each at the peak.
+
 ### PSL verification units (#66)
 
 A `vunit`, `vmode` or `vprop` is bound to a design entity in its
@@ -554,8 +561,13 @@ and run information of a fork.
   hash; a trace of at most 4,096 entries is its canonical text alone.
   Copy `objects/` along with a trace. Writing a trace again removes
   the chunks only its old file named. While a run is storing chunks a
-  `<name>.trace.part` marks it and nothing is removed; one left by a
-  killed run goes when that testbench and seed run again. Nor is
+  `<name>.trace.part` marks it and nothing is removed. A run stopped by
+  SIGINT or SIGTERM removes its mark and the chunks it stored (#101),
+  unless another run is in progress; a second signal, or main's grace
+  period, ends that early. A killed run leaves both: the mark goes when
+  that testbench and seed run again, the chunks stay, since they cannot
+  be told from those of a run in progress. Without any run in progress
+  `.gohard/traces/` can be deleted. Nor is
   anything removed while a trace file in the folder is damaged or of a
   later version, since its chunks are not known. Trace files
   of older versions (`gohard-trace 1` text) are read as before.
