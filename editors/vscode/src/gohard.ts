@@ -10,6 +10,7 @@ export const showOutputCommand = 'gohard.showOutput';
 /** The server command whose string result is copied to the clipboard,
  * so the "Copy repro" lens copies (internal/server/sim.go CmdRepro). */
 export const copyReproCommand = 'gohard.copyRepro';
+export const criticalPathCommand = 'gohard.criticalPath';
 
 /** The constraint files the client sends to the server (#82), as
  * internal/constraint.Extensions lists them. */
@@ -195,6 +196,39 @@ export function copyText(command: string, result: unknown): string | undefined {
     return result;
   }
   return undefined;
+}
+
+/** A step of a critical path as gohard.criticalPath answers it. */
+interface TimingStep {
+  location?: {
+    uri: string;
+    range: {
+      start: { line: number; character: number };
+      end: { line: number; character: number };
+    };
+  };
+}
+
+/** pathLocations returns the places of the critical paths that the
+ * result of a server command holds, in the order of the paths and each
+ * once, or undefined for another command. */
+export function pathLocations(
+  command: string,
+  result: unknown,
+): NonNullable<TimingStep['location']>[] | undefined {
+  if (command !== criticalPathCommand || !Array.isArray(result)) {
+    return undefined;
+  }
+  const seen = new Set<string>();
+  return (result as { hops: TimingStep[] }[])
+    .flatMap((p) => p.hops)
+    .flatMap((h) => (h.location ? [h.location] : []))
+    .filter((l) => {
+      const key = JSON.stringify(l);
+      const first = !seen.has(key);
+      seen.add(key);
+      return first;
+    });
 }
 
 /** The part of LanguageClient that Lifecycle uses. */

@@ -6,12 +6,14 @@ import { test } from 'node:test';
 import {
   copyReproCommand,
   copyText,
+  criticalPathCommand,
   cursorCommand,
   debugCommand,
   debugConfiguration,
   debugType,
   forwardedKeys,
   Inspected,
+  pathLocations,
   restartServerCommand,
   serverCommand,
   serverSettings,
@@ -92,6 +94,25 @@ test('copyText copies only the repro command', () => {
   assert.equal(copyText(copyReproCommand, ''), undefined);
   assert.equal(copyText(copyReproCommand, { error: 'x' }), undefined);
   assert.equal(copyText('gohard.runTestbench', cmd), undefined);
+});
+
+test('pathLocations lists the places of critical paths once', () => {
+  const at = (line: number) => ({
+    uri: 'file:///w/a.vhd',
+    range: { start: { line, character: 0 }, end: { line, character: 4 } },
+  });
+  const paths = [
+    { hops: [{ location: at(3) }, {}, { location: at(1) }] },
+    { hops: [{ location: at(3) }, { location: at(2) }] },
+  ];
+  assert.deepEqual(pathLocations(criticalPathCommand, paths), [
+    at(3),
+    at(1),
+    at(2),
+  ]);
+  assert.deepEqual(pathLocations(criticalPathCommand, []), []);
+  assert.equal(pathLocations(criticalPathCommand, null), undefined);
+  assert.equal(pathLocations(copyReproCommand, paths), undefined);
 });
 
 test('package.json forwards exactly the forwarded keys', () => {
