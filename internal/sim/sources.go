@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"container/heap"
 	"slices"
 
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
@@ -278,12 +279,18 @@ func (k *Kernel) lift(touched []int32, changed *[]int32) (rest []int32,
 	done bool,
 ) {
 	// A port has a higher number than the nets around it.
-	for i := len(touched) - 1; i >= 0; i = len(touched) - 1 {
-		ni := touched[i]
-		if ni < k.split {
-			break
+	cut, _ := slices.BinarySearch(touched, k.split)
+	ports := touched[cut:]
+	var around []int32   // the nets that ports touch, not ports themselves
+	var nested portQueue // the ports that ports touch
+	for len(ports) > 0 || len(nested) > 0 {
+		var ni int32
+		if n := len(ports); len(nested) == 0 || n > 0 &&
+			ports[n-1] > nested[0] {
+			ni, ports = ports[n-1], ports[:n-1]
+		} else {
+			ni = heap.Pop(&nested).(int32)
 		}
-		touched = touched[:i]
 		if k.updateNet(ni, changed) {
 			return nil, true
 		}
@@ -302,8 +309,11 @@ func (k *Kernel) lift(touched []int32, changed *[]int32) (rest []int32,
 			for _, x := range out.drivers { // of an earlier cycle
 				k.drivers[x].proc = max(k.drivers[x].proc, -1)
 			}
-			at, _ := slices.BinarySearch(touched, d.net)
-			touched = slices.Insert(touched, at, d.net)
+			if d.net < k.split {
+				around = append(around, d.net)
+			} else {
+				heap.Push(&nested, d.net)
+			}
 		}
 		d.cur, d.proc = v, liftedProc(n.actProc)
 		if j := k.findSite(n); j >= 0 {
@@ -313,7 +323,28 @@ func (k *Kernel) lift(touched []int32, changed *[]int32) (rest []int32,
 			out.actProc = n.actProc
 		}
 	}
-	return touched, false
+	rest = touched[:cut]
+	if len(around) > 0 {
+		rest = append(rest, around...)
+		slices.Sort(rest)
+	}
+	return rest, false
+}
+
+// portQueue is a heap with the highest net first.
+type portQueue []int32
+
+func (q portQueue) Len() int           { return len(q) }
+func (q portQueue) Less(i, j int) bool { return q[i] > q[j] }
+func (q portQueue) Swap(i, j int)      { q[i], q[j] = q[j], q[i] }
+func (q *portQueue) Push(x any)        { *q = append(*q, x.(int32)) }
+
+func (q *portQueue) Pop() any {
+	old := *q
+	n := len(old) - 1
+	x := old[n]
+	*q = old[:n]
+	return x
 }
 
 // liftedProc is driver.proc of the driver that a port is: the process
