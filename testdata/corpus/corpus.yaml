@@ -3863,6 +3863,76 @@ fpga:
     files: [mac.vhd]
     builds:
       - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
+  # The designs of #107, built by GoHard's own synthesis and mapping:
+  # `placements` and `faults` are how many seeds and how many changed
+  # bitstreams icesim compares, `seeds` how many placements fmax does.
+  - name: blinky_fsm
+    path: testdata/fpga/blinky_fsm
+    vectors: blinky_fsm_tb
+    top: blinky_fsm
+    fmax_sha256: d0409d4dc1dce4dbd8734d439c4e9014529c02b96fe1e146f76020a551ad0c2f
+    icesim_sha256: 6a81dfadd8613c48d3815d66697ab68704b51849ee35801792785dac60b179e3
+    ports_sha256: 9dc8d5073214d4daebea36e7eb1eb6b91fa53f84ded4473e326290f7e358dfcf
+    bitstream_sha256: 822ebdebbf83d1970d2c6d77714974d333234bf841b40c9902b9f1583a2e3376
+    impl_sha256: 446e892cad9f12330289acee89dca750947858e751c2f3dba2e8cfc1d520de7e
+    frontend: gohard
+    placements: 5
+    faults: 100
+    seeds: 15
+    files: [blinky_fsm.vhd]
+    builds:
+      - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
+      - {name: hx1k, part: ice40-hx1k-tq144, constraints: hx1k.pcf}
+  - name: bram
+    path: testdata/fpga/bram
+    vectors: bram_tb
+    top: bram
+    fmax_sha256: 877db25e27af966a64b06089775677f1b0f535485aa2cd5a09ebe787108fc711
+    icesim_sha256: 6f0ed21db7513f239563d39c89fd07d16f80e25ce364e767ea9f9334626a3a45
+    ports_sha256: 38fea9d01aea7b3a308a3a6fbe4d50fe643e1d942ff66ef600f6042a8393e39e
+    bitstream_sha256: cd389587da004a7efebddf822c437435dd770667393c4eb77394b112ccef3fe8
+    impl_sha256: 8d26090b71c31fde9c4cf5c469a9f75d35362a36c497fed7e7d02e319b649a9c
+    frontend: gohard
+    placements: 5
+    faults: 100
+    seeds: 15
+    files: [bram.vhd]
+    builds:
+      - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
+      - {name: hx1k, part: ice40-hx1k-tq144, constraints: hx1k.pcf}
+  - name: carry
+    path: testdata/fpga/carry
+    vectors: carry_tb
+    top: carry
+    fmax_sha256: 833575726dd8047907ec19e6f26f387c4557c0fe491bfd84dfbbe138418f7237
+    icesim_sha256: 1f2bf551bf83b035efbbd918b6c5c491aa2426ea49ae4003e10e46aab2e030f9
+    ports_sha256: 1052d54e2459341e4f46c5129833d2d7d0d68878914496a65f2387b4feddf909
+    bitstream_sha256: 9a2aa023a47e637779d1e417bfd98303a4410b0466b5f985e00b17a9d8388517
+    impl_sha256: eee1b12e971e421f95a3f6e24cccc2b8f5cff34643980976f262c12cd189bbaf
+    frontend: gohard
+    placements: 5
+    faults: 100
+    seeds: 15
+    files: [carry.vhd]
+    builds:
+      - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
+      - {name: hx1k, part: ice40-hx1k-tq144, constraints: hx1k.pcf}
+  - name: macc
+    path: testdata/fpga/macc
+    vectors: macc_tb
+    top: macc
+    fmax_sha256: 8bfda83b3009e3115627a15d22a6faab1c690178d152868c10fbee7e636425f9
+    icesim_sha256: 2222dac7382001d437f083b3ccab7c944410eaf9b02d99f58370d7fe4685ff85
+    ports_sha256: 18e1e9abd0c1fcc7b063dd6660db0a59c870a9c38928def62cadf50464fb6654
+    bitstream_sha256: 35289355328d6225e707bdbb9c80a83a0467f1d375972bdef9bdd30db39e9636
+    impl_sha256: 2920643610aea4cf2fc5b1ecc7b4d0d115a8206d483a6f10fa40028dfb38597d
+    frontend: gohard
+    placements: 5
+    faults: 100
+    seeds: 15
+    files: [macc.vhd]
+    builds:
+      - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
   # Only the ports section: too many bits for the pins of a package.
   - name: ports
     path: testdata/fpga/ports

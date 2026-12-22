@@ -130,7 +130,16 @@
 //     tools/icesim, against the vectors the design's testbench writes
 //     under GoHard's simulator (golden/<name>.vec). The check writes the
 //     vectors again and requires golden/icesim.txt to name them and the
-//     recorded bitstreams. Hash: icesim_sha256.
+//     recorded bitstreams. Hash: icesim_sha256. The designs with
+//     `frontend: gohard` (fpga_slice.go) keep only the hash of the
+//     vectors, compare several placements, and record how many faults
+//     of the bitstream the vectors notice.
+//
+//   - fmax (#107): the netlists of GoHard and of GHDL and Yosys for the
+//     same design and constraints, each placed with the seeds 1 to
+//     `seeds`: cells, the median, lowest and highest clock rate, and the
+//     nets of the critical paths with a place in the VHDL. The check
+//     holds them to the gates of #107. Hash: fmax_sha256.
 //
 //   - rtl (#92): the netlists internal/rtl/export writes behave like
 //     the design. The reference is the cycle evaluator. Yosys's sim runs
@@ -147,11 +156,11 @@
 //     It needs yosys (with ghdl), iverilog, sby, nextpnr-ice40 and
 //     icepack. No corpus.yaml hash.
 //
-// The sections impl to icesim run the tools of the .#fpga shell and
+// The sections impl to fmax run the tools of the .#fpga shell and
 // refuse other versions than impl.Pinned:
 //
 //	nix develop .#fpga -c go run ./tools/oracle --update impl \
-//	    bitstream ports constraints icesim
+//	    bitstream ports constraints icesim fmax
 //
 // Several sections may feed one hash field (oracle_sha256 covers the
 // GHDL/NVC traces and the --disp-tree output): the

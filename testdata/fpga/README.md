@@ -12,6 +12,8 @@ said. No test runs a tool.
 | `rom` | block RAM with initial contents |
 | `mac` | a DSP block of the UP5K, registers included |
 | `ports` | one port of each type class, for the `ports` section |
+| `blinky_fsm`, `bram`, `carry`, `macc` | the slice of #107, built by GoHard's own synthesis: a state machine with a counter, a block RAM, a carry chain, a multiply-accumulate |
+| `neorv32` | the system of #107: `neorv32_top` with 8 KiB each of IMEM and DMEM, 4 GPIO and UART0; `boot.S` is its program, `image.sh` makes the image of it |
 
 The testbenches `<name>_tb.vhd` write the vectors that the decoded iCE40
 bitstreams must match (`tools/icesim`).

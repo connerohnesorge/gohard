@@ -43,7 +43,7 @@ func TestSectionsRegistered(t *testing.T) {
 	}
 	if out.String() != "format\nsemerr\ntrace\ntree\ngolden\n"+
 		"coverage\nstdlib\nconformance\nimpl\nbitstream\n"+
-		"ports\nconstraints\nicesim\nrtl\n" {
+		"ports\nconstraints\nicesim\nfmax\nrtl\n" {
 		t.Fatalf("sections %q", out.String())
 	}
 	if code := run([]string{"nope"}, &out, &out); code != 2 {

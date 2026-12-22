@@ -1,0 +1,6 @@
+# iCE40 HX1K, TQ144 package.
+set_io clk 21
+set_io rst 1
+set_io go 2
+set_io led[0] 3
+set_io led[1] 4

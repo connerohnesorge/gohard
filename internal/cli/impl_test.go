@@ -82,7 +82,12 @@ func runCLI(e env.Env, args ...string) (int, string) {
 // for the version of GoHard: the target gives the same commands.
 func TestImplTargets(t *testing.T) {
 	builds := 0
-	for _, design := range []string{"blinky", "mac", "rom", "tally"} {
+	for _, design := range []string{"blinky", "mac", "rom", "tally",
+		"blinky_fsm", "bram", "carry", "macc"} {
+		front := []string{"--frontend", "ghdl"}
+		if builds >= 11 {
+			front = nil // GoHard's own, by default
+		}
 		src, err := os.ReadFile(filepath.Join(fpgaRoot, design,
 			config.FileName))
 		if err != nil {
@@ -96,8 +101,8 @@ func TestImplTargets(t *testing.T) {
 			builds++
 			t.Run(design+"/"+tg.Name, func(t *testing.T) {
 				e, _ := implWorld(t, design, tg.Name+".replay.gz")
-				if code, out := runCLI(e, "impl", "--target",
-					tg.Name); code != 0 {
+				if code, out := runCLI(e, append([]string{"impl",
+					"--target", tg.Name}, front...)...); code != 0 {
 					t.Fatalf("exit %d\n%s", code, out)
 				}
 				got, err := e.FS.ReadFile("/w/" + impl.Dir + "/" +
@@ -124,7 +129,7 @@ func TestImplTargets(t *testing.T) {
 			})
 		}
 	}
-	if builds != 11 {
+	if builds != 18 {
 		t.Errorf("%d builds", builds)
 	}
 }
@@ -174,7 +179,11 @@ func TestImplChecksFirst(t *testing.T) {
 			[]string{"--generic", "lanes=4"}, 1,
 			"hit[3] has no pin in target a"},
 		{"a generic GoHard cannot read", yaml, "",
-			[]string{"--generic", "LANES=16#4#"}, 2, ""},
+			[]string{"--generic", "LANES=16#4#", "--frontend", "ghdl"},
+			2, ""},
+		{"a generic GoHard needs", yaml, "",
+			[]string{"--generic", "LANES=16#4#"}, 2,
+			"generic LANES: \"16#4#\" is not a value of INTEGER"},
 		{"no top", strings.Replace(yaml, "top: tally", "top: tolly", 1),
 			"", nil, 1, "gohard.yaml:3:10: error[constraint/unknown-top]"},
 		{"--top overrides", strings.Replace(yaml, "top: tally",
@@ -246,7 +255,7 @@ func TestImplBoard(t *testing.T) {
 		"constraints: [/w/up5k.pcf]}}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if code, out := runCLI(e, "impl"); code != 0 {
+	if code, out := runCLI(e, "impl", "--frontend", "ghdl"); code != 0 {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
 	b, err := e.FS.ReadFile("/w/.gohard/impl/up5k/record.json")
@@ -262,7 +271,7 @@ func TestImplDefaultFolder(t *testing.T) {
 		"ice40-up5k-sg48"} {
 		e, _ := implWorld(t, "blinky", "up5k.replay.gz")
 		_, out := runCLI(e, "impl", "--part", part, "--constraints",
-			"up5k.pcf")
+			"up5k.pcf", "--frontend", "ghdl")
 		if !strings.Contains(out, ".gohard/impl/ice40-up5k-sg48/") {
 			t.Errorf("%s: %s", part, out)
 		}
@@ -297,6 +306,68 @@ end;
 			"--constraints", "a.pcf", "--allow-unconstrained",
 		); !strings.Contains(out, want) {
 			t.Errorf("%s: %s", typ, out)
+		}
+	}
+}
+
+// TestImplFrontend: auto is GoHard for the parts it maps to and GHDL for
+// the others; GoHard can be asked for by name only where it can.
+func TestImplFrontend(t *testing.T) {
+	const pins = "--allow-unconstrained"
+	for _, c := range []struct{ part, front, want string }{
+		{"ice40-up5k-sg48", "auto", "needs icepack, nextpnr-ice40 for"},
+		{"ice40-hx1k-tq144", "", "needs icepack, nextpnr-ice40 for"},
+		{"ice40-hx1k-tq144", "ghdl", "needs ghdl, icepack"},
+		{"ice40-hx8k-ct256", "", "needs ghdl, icepack"},
+		{"ice40-hx8k-ct256", "gohard", "error[cli/usage]: --frontend " +
+			"gohard builds for the iCE40 UP5K and HX1K, not for " +
+			"ice40-hx8k-ct256; use --frontend ghdl"},
+		{"LFE5U-25F-6BG256C", "auto", "needs ecppack, ghdl"},
+		{"ice40-up5k-sg48", "yosys", "--frontend must be one of"},
+	} {
+		e, _ := implWorld(t, "blinky", "")
+		if err := e.FS.WriteFile("/w/none.pcf", []byte("# none\n"),
+			0o644); err != nil {
+			t.Fatal(err)
+		}
+		args := []string{"impl", "--part", c.part, pins}
+		if strings.HasPrefix(c.part, "ice40") {
+			args = append(args, "--constraints", "none.pcf")
+		}
+		if c.front != "" {
+			args = append(args, "--frontend", c.front)
+		}
+		if code, out := runCLI(e, args...); code != 2 ||
+			!strings.Contains(out, c.want) {
+			t.Errorf("%s %s: exit %d\n%s", c.part, c.front, code, out)
+		}
+	}
+}
+
+// TestImplSynthError: what GoHard cannot synthesize ends the run at its
+// place in the VHDL, before any tool, and --frontend ghdl goes on.
+func TestImplSynthError(t *testing.T) {
+	const vhd = `entity top is port (c : in bit; q : out bit); end;
+architecture a of top is begin
+  process begin
+    q <= c;
+    wait for 5 ns;
+  end process;
+end;
+`
+	for front, want := range map[string]string{
+		"gohard": "t.vhd:5:5: error[synth/",
+		"ghdl":   "error[impl/tool-missing]",
+	} {
+		e := simenv.New(simenv.Options{Dir: "/w", Files: map[string][]byte{
+			"/w/gohard.yaml": nil, "/w/t.vhd": []byte(vhd),
+			"/w/a.pcf": []byte("# none\n"),
+		}}).Env()
+		e.Executor = simenv.NewExecutor(nil, nil)
+		if _, out := runCLI(e, "impl", "--part", "up5k-sg48",
+			"--constraints", "a.pcf", "--allow-unconstrained",
+			"--frontend", front); !strings.Contains(out, want) {
+			t.Errorf("%s: %s", front, out)
 		}
 	}
 }
