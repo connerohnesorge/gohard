@@ -48,7 +48,11 @@ type design struct {
 func (d *design) fileID(f *sema.File) span.FileID {
 	id, ok := d.files[f]
 	if !ok {
-		id = d.out.AddFile(f.Path, hashOf(f.Text))
+		text := f.Text
+		if d.o.Text != nil {
+			text = d.o.Text(f.Path)
+		}
+		id = d.out.AddFile(f.Path, hashOf(text))
 		d.files[f] = id
 		for len(d.byID) <= int(id) {
 			d.byID = append(d.byID, nil)
@@ -123,7 +127,7 @@ func (d *design) exceeded(at site) {
 		return
 	}
 	d.stop = true
-	what := strconv.FormatInt(d.budget.Limit(), 10) + " steps"
+	what := stepLimit(d.budget.Limit())
 	if !d.budget.Exhausted() {
 		what = strconv.Itoa(maxCells) + " cells"
 	}
@@ -212,9 +216,8 @@ func (d *design) black(in *hier.Instance) bool {
 	if in.Arch == nil || in.Arch.Opaque || d.d.IsStandIn(in) {
 		return true
 	}
-	name := string(in.Entity.Unit.Library) + "." + string(in.Entity.Name)
-	return slices.Contains(d.o.BlackBoxes, name) ||
-		slices.Contains(d.o.BlackBoxes, string(in.Entity.Name))
+	return named(d.o.BlackBoxes, nameOf(in.Entity),
+		string(in.Entity.Name))
 }
 
 func ports(r *sema.Region) []*sema.Decl {

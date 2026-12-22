@@ -87,12 +87,15 @@ func runCheck(inv *Invocation) Result {
 		l.Root)
 
 	in := simInput{root: l.Root, cfg: cfg, res: res, files: srcs,
-		repro: rp}
+		context: append(ctx, libs...), repro: rp}
 	switch {
 	case inv.analyzed != nil:
 		inv.analyzed(r, in)
 	case simRequested(inv):
 		simulate(inv, r, in)
+	}
+	if synthRequested(inv) {
+		checkSynth(inv, r, in)
 	}
 	return Result{Report: r}
 }

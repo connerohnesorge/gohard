@@ -632,6 +632,11 @@ func (m *lowering) drive(o *object, cs []claim) {
 		return
 	}
 	if tri {
+		if o.kept {
+			m.report(errors.New("a shared bus that is assigned to "+
+				"itself"), cs[0].src)
+			return
+		}
 		m.bus(o, cs)
 		return
 	}

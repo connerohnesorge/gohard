@@ -1,0 +1,2 @@
+top.vhd:18:7: warning[synth/latch]: latch for q: it is not assigned on every path
+summary: 0 errors, 1 warning, 0 hints, 1 file

@@ -22,6 +22,7 @@ package synth
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"strconv"
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
@@ -50,10 +51,17 @@ type Options struct {
 	// Env is the world of the constants that read files or call std.env
 	// functions.
 	Env elab.InterpOptions
+	// Text returns the text of a file as it is on disk, for its hash in
+	// the IR; nil: as analyzed, which Strip may have changed.
+	Text func(path string) []byte
 }
 
 // DefaultSteps is the step budget of an elaboration.
-const DefaultSteps = 200_000_000
+const DefaultSteps = 20_000_000
+
+// maxFlat bounds the nets and cells of the flat design the loop check
+// looks at.
+const maxFlat = 20_000_000
 
 func hashOf(b []byte) string {
 	h := sha256.Sum256(b)
@@ -72,7 +80,7 @@ func Elaborate(r *sema.Result, o Options) (*rtl.Design,
 	ed, ds := elab.Elaborate(r, elab.Options{Top: o.Top, Budget: b,
 		Env: o.Env.Env, Constants: &o.Env, Generics: o.Generics})
 	for i := range ds {
-		ds[i] = translate(ds[i], o.Top)
+		ds[i] = translate(ds[i], o)
 	}
 	if ed == nil || ed.Top == nil || hasError(ds) {
 		return nil, ds
@@ -93,18 +101,25 @@ func Elaborate(r *sema.Result, o Options) (*rtl.Design,
 		return nil, d.diags
 	}
 	d.out.Top = u.mod.Name
+	if d.loops(d.out.Top); hasError(d.diags) {
+		return nil, d.diags
+	}
 	return d.out, d.diags
+}
+
+func stepLimit(n int64) string {
+	return strconv.FormatInt(n, 10) + " steps (synth.step_budget)"
 }
 
 // translate words a finding of the simulator's elaboration for
 // synthesis.
-func translate(g diag.Diagnostic, top string) diag.Diagnostic {
+func translate(g diag.Diagnostic, o Options) diag.Diagnostic {
 	var n diag.Diagnostic
 	switch g.Code {
 	case diag.SimUnknownTestbench:
-		n = diag.New(diag.CLIUsage, "no entity or configuration "+top)
+		n = diag.New(diag.CLIUsage, "no entity or configuration "+o.Top)
 	case diag.SimBudgetExceeded:
-		n = diag.New(diag.SynthBudgetExceeded, "the step budget")
+		n = diag.New(diag.SynthBudgetExceeded, stepLimit(o.StepBudget))
 	case diag.SimRuntimeError:
 		m := strings.TrimSuffix(g.Message, " at 0 fs")
 		m = strings.Replace(m, " of the testbench ", " of ", 1)

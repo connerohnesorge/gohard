@@ -153,7 +153,9 @@ type simInput struct {
 	cfg   config.Config
 	res   *sema.Result
 	files []workspace.Source
-	repro reproRun
+	// context are the sources names resolve in besides files.
+	context []workspace.Source
+	repro   reproRun
 }
 
 // seedFor returns the run's seed: the repro's, else --seed (random

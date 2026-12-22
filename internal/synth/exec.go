@@ -38,6 +38,7 @@ type object struct {
 	mem   *memory
 	port  bool
 	dir   rtl.Dir
+	kept  bool // some process assigns the signal to itself
 }
 
 // A slot names a value of an object: the level-sensitive one (dom 0) or

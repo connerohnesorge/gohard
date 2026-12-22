@@ -1,0 +1,37 @@
+gohard-rtl 1
+file top.vhd a84d78aee7365e2b78dfb31eaece2a0efe5a32181a41c48e007bec05121a07d5
+type std_ulogic logic 1
+top work.top(rtl)
+module work.gate(rtl) logic work gate rtl @1:117-121
+net $not$_p0_y 1 @1:225-238
+net $or$_p0_y 1 @1:225-238
+net a 1 type=std_ulogic @1:133-134
+net b 1 type=std_ulogic @1:136-137
+net y 1 type=std_ulogic @1:155-156
+port in a
+port in b
+port out y
+assign y $not$_p0_y
+cell not $not$_p0 a=$or$_p0_y y=$not$_p0_y scope=_p0 @1:225-238
+cell or $or$_p0 a=a b=b y=$or$_p0_y scope=_p0 @1:225-238
+end
+module work.top(rtl) logic work top rtl @1:309-312
+net $not$_p0_y 1 @1:488-501
+net $or$_p0_y 1 @1:488-501
+net q 1 type=std_ulogic @1:346-347
+net r 1 type=std_ulogic @1:327-328
+net s 1 type=std_ulogic @1:324-325
+net x 1 type=std_ulogic @1:416-417
+net y 1 type=std_ulogic @1:419-420
+port in s
+port in r
+port out q
+assign q x
+assign x $not$_p0_y
+cell not $not$_p0 a=$or$_p0_y y=$not$_p0_y scope=_p0 @1:488-501
+cell or $or$_p0 a=r b=y y=$or$_p0_y scope=_p0 @1:488-501
+cell inst one of=work.gate(rtl) @1:443-485
+  in a s
+  in b r
+  out y y
+end

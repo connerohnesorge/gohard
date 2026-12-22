@@ -310,6 +310,9 @@ func (p *proc) store(pl place, v eval.Value, n cst.Node) error {
 	if err != nil {
 		return err
 	}
+	if o.signal && o.cur.T != nil && o.dir != rtl.InOut {
+		nv = p.keepAt(o, nv, o.cur, pl.path)
+	}
 	p.st.set(k, nv)
 	if !o.local {
 		w, ok := p.wrote[k]
@@ -323,6 +326,47 @@ func (p *proc) store(pl place, v eval.Value, n cst.Node) error {
 		p.wrote[k] = w
 	}
 	return nil
+}
+
+// keepAt returns nv with the scalars path selects unassigned where they
+// are the signal's own value: "x <= x" stores x, it is no loop.
+func (p *proc) keepAt(o *object, nv, own eval.Value, path []step,
+) eval.Value {
+	if len(path) > 0 {
+		s := path[0]
+		if s.slice || !s.static() {
+			return nv
+		}
+		i := toUint(s.at.bits)
+		nv.E[i] = p.keepAt(o, nv.E[i], own.E[i], path[1:])
+		return nv // setAt made the slice
+	}
+	if !composite(nv) {
+		if k, h := nv.Symbolic(); k != 0 && k != symHold {
+			if ok, oh := own.Symbolic(); ok == k && oh == h {
+				o.kept = true
+				return hold(nv)
+			}
+		}
+		return nv
+	}
+	if len(nv.E) != len(own.E) {
+		return nv
+	}
+	var e []eval.Value
+	for i := range nv.E {
+		x := p.keepAt(o, nv.E[i], own.E[i], nil)
+		if e == nil && (composite(x) || x.F != nv.E[i].F) {
+			e = slices.Clone(nv.E)
+		}
+		if e != nil {
+			e[i] = x
+		}
+	}
+	if e != nil {
+		nv.E = e
+	}
+	return nv
 }
 
 // setAt returns cur with the part path selects replaced by v.

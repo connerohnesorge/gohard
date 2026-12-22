@@ -79,6 +79,9 @@ func TestSurvey(t *testing.T) {
 			continue
 		}
 		total++
+		if testing.Verbose() { // an entity may take all the memory
+			fmt.Fprintln(os.Stderr, name)
+		}
 		d, ds := synth.Elaborate(p.prev, synth.Options{Top: name,
 			Generics: q.generics})
 		if d == nil {
@@ -176,15 +179,18 @@ func surveyed(t *testing.T, name string) project {
 	add("unisim", "testdata/stubs/xilinx/unisims", nil)
 	add("unimacro", "testdata/stubs/xilinx/unimacro", nil)
 	add("altera_mf", "testdata/stubs/intel/altera_mf", nil)
-	if b, err := os.ReadFile("../../testdata/nvc/lib/synopsys/" +
-		"std_logic_misc.vhd"); err == nil {
-		pre2008 := regexp.MustCompile(
-			"(?s)`if VHDL_VERSION < \"2008\" then\n.*?`end if\n")
-		p.libs = append(p.libs, ieeeLibrary)
-		p.files = append(p.files, sema.Source{
-			Path: "synopsys/std_logic_misc.vhd",
+	pre2008 := regexp.MustCompile(
+		"(?s)`if VHDL_VERSION < \"2008\" then\n.*?`end if\n")
+	for _, n := range []string{"misc", "arith", "unsigned", "signed"} {
+		n = "std_logic_" + n + ".vhd"
+		b, err := os.ReadFile("../../testdata/nvc/lib/synopsys/" + n)
+		if err != nil {
+			continue
+		}
+		p.files = append(p.files, sema.Source{Path: "synopsys/" + n,
 			Text: pre2008.ReplaceAll(b, nil)})
 	}
+	p.libs = append(p.libs, ieeeLibrary)
 	return p
 }
 

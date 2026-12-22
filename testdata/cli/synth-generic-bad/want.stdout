@@ -1,0 +1,3 @@
+gohard: error[cli/usage]: counter has no generic constant nope; run 'gohard help' for usage
+gohard: error[cli/usage]: generic step: "x" is not a value of INTEGER; run 'gohard help' for usage
+summary: 2 errors, 0 warnings, 0 hints, 2 files
