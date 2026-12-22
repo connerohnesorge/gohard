@@ -63,7 +63,13 @@ const (
 	Box
 	// Pulse is the level of an asynchronous reset between two edges.
 	Pulse
+	// Power is the free first value of a state; see Determined.
+	Power
 )
+
+func (k InputKind) String() string {
+	return [...]string{"port", "unknown", "box", "pulse", "power"}[k]
+}
 
 // Var is an input or a state.
 type Var struct {

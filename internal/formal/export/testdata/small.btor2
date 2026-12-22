@@ -1,0 +1,43 @@
+; gohard 1
+1 sort bitvec 1
+; port clk rtl/a%20b.vhd:2.3-2.7
+2 input 1 clk
+; port en rtl/a%20b.vhd:2.3-2.7
+3 input 1 en
+4 sort bitvec 3
+; port step rtl/a%20b.vhd:2.3-2.7
+5 input 4 step
+; power q.init rtl/a%20b.vhd:2.3-2.7
+6 input 4 q.init
+7 const 4 000
+; state q rtl/a%20b.vhd:2.3-2.7
+8 state 4 q
+9 init 4 8 7
+10 const 1 1
+; state $first_step
+11 state 1 $first_step
+12 init 1 11 10
+13 const 1 0
+14 sort bitvec 2
+15 concat 14 11 11
+16 concat 4 11 15
+17 and 4 6 16
+18 or 4 8 17
+19 const 1 1
+20 add 4 5 18
+21 ite 4 3 20 18
+22 const 4 000
+23 eq 1 18 22
+24 redxor 1 18
+25 slice 1 5 2 2
+26 not 1 25
+27 next 4 8 21
+28 next 1 11 13
+; assume small%20step rtl/a%20b.vhd:2.3-2.7
+29 constraint 26 small%20step
+; assert cover%20%5Ca%20%7Cb%3B%5C rtl/a%20b.vhd:2.3-2.7
+30 bad 23 cover%20%5Ca%20%7Cb%3B%5C
+; cover odd rtl/a%20b.vhd:2.3-2.7
+31 bad 24 odd
+; cover $alive
+32 bad 19 $alive
