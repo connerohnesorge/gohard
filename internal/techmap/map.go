@@ -1,6 +1,7 @@
 package techmap
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -27,16 +28,20 @@ type Options struct {
 // A tune holds the thresholds that were found by measurement. Tests set
 // others to reach code that small designs would not.
 type tune struct {
-	ramSmall int // bits per block of a memory that is not worth one
-	romSmall int // the same for all of a memory that is never written
-	chain    int // the shortest adder with SB_CARRY
-	enables  int // registers that must share an enable
-	resets   int // registers that must share a synchronous reset
-	slack    int // percent of delay to give for fewer LUTs
+	ramSmall int  // bits per block of a memory that is not worth one
+	romSmall int  // the same for all of a memory that is never written
+	chain    int  // the shortest adder with SB_CARRY
+	enables  int  // registers that must share an enable
+	resets   int  // registers that must share a synchronous reset
+	slack    int  // percent of delay to give for fewer LUTs
+	cuts     int  // LUTs to choose from at each node
+	fold     bool // no register gets a clock enable
+	keep     bool // every register keeps its clock enable
 }
 
 var usualTune = tune{
 	ramSmall: 64, romSmall: 1024, chain: 3, enables: 1, resets: 8,
+	cuts: 20,
 }
 
 // A Report says what the mapped netlist contains and how fast it may be.
@@ -173,9 +178,6 @@ func own(m *rtl.Module) {
 
 func (m *Mapping) plan(d *rtl.Design, o Options) {
 	lib := &library40{used: map[string]bool{}}
-	usual := o.Device.usual()
-	var n *netlist
-	var c *cover
 	rep := &Report{Device: o.Device}
 	m.steps = []func() error{
 		func() (err error) {
@@ -197,25 +199,75 @@ func (m *Mapping) plan(d *rtl.Design, o Options) {
 				}
 				multipliers(d, lib)
 			}
+			w := &work{m: m, d: d, o: o, lib: lib, rep: rep}
+			w.try(nil, func(t *trial, err error) error {
+				if err != nil {
+					return err
+				}
+				if o.tune.keep {
+					w.take(t)
+				} else {
+					w.unfold(t, maxTrials)
+				}
+				return nil
+			})
 			return nil
 		},
-		func() (err error) {
-			if n, err = blast(d, o.Limit, o.tune.chain); err != nil {
-				return err
-			}
-			rep.Properties = n.props
-			rep.InitLost = n.initLost()
-			return nil
-		},
-		func() error { n.controls(o.tune); return nil },
 	}
-	rounds, forms := o.Rounds, &library{}
+}
+
+// work is the mapping of the logic and the registers of d; rep has what
+// is known of the rest. Its methods add steps to m.
+type work struct {
+	m   *Mapping
+	d   *rtl.Design
+	o   Options
+	lib *library40
+	rep *Report
+}
+
+func (w *work) take(t *trial) { w.m.out, w.m.rep = t.out, &t.rep }
+
+// A trial is the netlist for one choice of registers without an enable.
+type trial struct {
+	out  *rtl.Design
+	rep  Report
+	fold map[regBit]bool
+	late [][]regBit // registers with the latest enables, by enable
+}
+
+// try maps with the registers of fold without a clock enable. done gets
+// the netlist or the error, and may add more steps.
+func (w *work) try(fold map[regBit]bool, done func(*trial, error) error) {
+	t := &trial{rep: *w.rep, fold: fold}
+	usual := w.o.Device.usual()
+	var n *netlist
+	var c *cover
+	var failed error
+	step := func(f func() error) {
+		w.m.steps = append(w.m.steps, func() error {
+			if failed == nil {
+				failed = f()
+			}
+			return nil
+		})
+	}
+	step(func() (err error) {
+		if n, err = blast(w.d, w.o.Limit, w.o.tune.chain); err != nil {
+			return err
+		}
+		t.rep.Properties = n.props
+		t.rep.InitLost = n.initLost()
+		return nil
+	})
+	step(func() error { n.controls(w.o.tune, fold); return nil })
+	rounds, forms := w.o.Rounds, &library{}
 	if rounds == 0 {
 		rounds = 5
 	}
 	// improve makes the logic small, a part of a round at a time.
 	improve := func(f func() (*graph, []lit)) {
-		m.steps = append(m.steps, func() error {
+		step(func() error {
 			if !n.g.full() && n.err == nil {
 				n.move(f())
 			}
@@ -235,30 +287,83 @@ func (m *Mapping) plan(d *rtl.Design, o Options) {
 	improve(func() (*graph, []lit) {
 		return balance(n.g, n.rootList(), usual)
 	})
-	m.steps = append(m.steps,
-		func() error {
-			if n.err == nil && n.g.full() {
-				n.err = errLimit
-			}
-			if n.err != nil {
-				return n.err
-			}
-			c = newCover(n.g, n.rootList(), usual, nil, 9)
-			return nil
-		},
-		func() error { c.solve(o.tune.slack, 4); return nil },
-		func() error { m.out = emit(n, c, lib); return nil },
-		func() error { m.rep = rep; return rep.measure(m.out) },
-	)
+	step(func() error {
+		if n.err == nil && n.g.full() {
+			n.err = errLimit
+		}
+		if n.err != nil {
+			return n.err
+		}
+		c = newCover(n.g, n.rootList(), usual, nil,
+			max(w.o.tune.cuts, 9))
+		return nil
+	})
+	step(func() error { c.solve(w.o.tune.slack, 4); return nil })
+	step(func() error {
+		t.late = n.late(c)
+		t.out = emit(n, c, w.lib)
+		return nil
+	})
+	step(func() error { return t.rep.measure(t.out) })
+	w.m.steps = append(w.m.steps, func() error { return done(t, failed) })
 }
 
-// controls infers the enables and resets of the registers.
-func (n *netlist) controls(t tune) {
+// maxTrials bounds the netlists that unfold makes.
+const maxTrials = 8
+
+// unfold looks for a faster netlist than t among those where the
+// registers with the latest enables choose between the new and the old
+// value in the logic of their data. An enable is one more LUT behind the
+// condition, and that LUT cannot be merged with the one for the data. It
+// takes such a netlist only if the estimate is faster and it is no
+// larger, and makes at most left of them.
+func (w *work) unfold(t *trial, left int) {
+	sets := t.late
+	if len(sets) > 1 {
+		// All of them first: one alone may not be the longest path.
+		sets = append([][]regBit{slices.Concat(sets...)}, sets...)
+	}
+	w.unfoldOne(t, sets, left)
+}
+
+func (w *work) unfoldOne(t *trial, sets [][]regBit, left int) {
+	if len(sets) == 0 || left == 0 {
+		w.take(t)
+		return
+	}
+	fold := maps.Clone(t.fold)
+	if fold == nil {
+		fold = map[regBit]bool{}
+	}
+	for _, b := range sets[0] {
+		fold[b] = true
+	}
+	w.try(fold, func(x *trial, err error) error {
+		switch {
+		case errors.Is(err, errLimit):
+			w.take(t) // t itself is within the limit
+		case err != nil:
+			return err
+		case x.rep.Timing.Period < t.rep.Timing.Period &&
+			x.rep.LUTs <= t.rep.LUTs &&
+			x.rep.LogicCells <= t.rep.LogicCells:
+			w.unfold(x, left-1)
+		default:
+			w.unfoldOne(t, sets[1:], left-1)
+		}
+		return nil
+	})
+}
+
+// controls infers the enables and resets of the registers. Those of fold
+// get no enable.
+func (n *netlist) controls(t tune, fold map[regBit]bool) {
 	n.tidy()
 	n.enables(t.enables)
 	n.tidy()
 	n.resets(t.resets)
 	n.legalize()
+	n.fold(fold, t.fold)
 	n.tidy()
 }
 

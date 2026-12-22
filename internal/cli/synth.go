@@ -100,7 +100,8 @@ func synthFormatNames() []string {
 }
 
 // synthDevices are the parts --device chooses from (#99).
-var synthDevices = []techmap.Device{techmap.UP5K, techmap.HX1K}
+var synthDevices = []techmap.Device{techmap.UP5K, techmap.HX1K,
+	techmap.HX8K}
 
 func synthDeviceNames() []string {
 	var out []string
@@ -110,17 +111,25 @@ func synthDeviceNames() []string {
 	return out
 }
 
-// mapSynth is --map ice40: it returns the netlist of iCE40 primitives
-// of the design, nil with an error in r, and logs what it is made of
-// (#99). What the parts cannot do as written becomes a diagnostic.
-func (s synthesis) mapSynth(r *diag.Report, d *rtl.Design) *rtl.Design {
-	inv := s.inv
+// mapOptions are --device and --dsp.
+func mapOptions(inv *Invocation) techmap.Options {
 	o := techmap.Options{DSP: inv.Bool("dsp")}
 	for _, v := range synthDevices {
 		if v.String() == inv.String("device") {
 			o.Device = v
 		}
 	}
+	return o
+}
+
+// mapSynth is --map ice40 and the gohard front end of gohard impl: it
+// returns the netlist of iCE40 primitives of the design, nil with an
+// error in r, and logs what it is made of (#99). What the parts cannot
+// do as written becomes a diagnostic.
+func (s synthesis) mapSynth(r *diag.Report, d *rtl.Design,
+	o techmap.Options,
+) *rtl.Design {
+	inv := s.inv
 	texts := s.texts(d)
 	report := func(srcs []rtl.Span, g diag.Diagnostic) {
 		if len(srcs) > 0 {
@@ -217,7 +226,7 @@ func runSynth(inv *Invocation) Result {
 		}
 		out = s.output(s.run(r, top))
 		if out.Design != nil && mapped && !anyError(r.Diagnostics) {
-			out.Mapped = s.mapSynth(r, out.Design)
+			out.Mapped = s.mapSynth(r, out.Design, mapOptions(inv))
 		}
 		if out.Mapped != nil && !anyError(r.Diagnostics) &&
 			inv.String("format") == traceFormat {
@@ -335,7 +344,8 @@ func newSynthesis(inv *Invocation, r *diag.Report, in simInput) (
 		s.generics = append(s.generics,
 			hier.Override{Name: strings.TrimSpace(n), Value: v})
 	}
-	if len(s.generics) > 0 && !inv.IsSet("top") {
+	if len(s.generics) > 0 && !inv.IsSet("top") &&
+		inv.Command.Name != "impl" { // which has one top anyway
 		r.Diagnostics = append(r.Diagnostics,
 			newUsage("--generic needs --top"))
 		return s, false

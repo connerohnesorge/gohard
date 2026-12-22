@@ -1,0 +1,839 @@
+{
+  "schema": 1,
+  "gohard": "oracle",
+  "target": "up5k",
+  "top": "blinky_fsm",
+  "generics": [],
+  "part": {
+    "name": "ice40-up5k-sg48",
+    "family": "ice40",
+    "device": "up5k",
+    "package": "sg48"
+  },
+  "frontend": "gohard",
+  "seed": 1,
+  "threads": 1,
+  "inputs": [
+    {
+      "path": "blinky_fsm.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "2bfba49fe4f688f01ec245829a21d0f6488ddcbff8b92b8b9d77bbf43dabbb76"
+    },
+    {
+      "path": "up5k.pcf",
+      "role": "constraints",
+      "sha256": "bc002dfc8493149bde5ef627b3db79bd4314a9b2e6c40a275f9e523e05be6e18"
+    },
+    {
+      "path": "gohard.yaml",
+      "role": "config",
+      "sha256": "ab86a21bf2505ad870d3037d4a6da9b3007d403de2376d20df6f7c82b933ea7c"
+    }
+  ],
+  "tools": [
+    {
+      "name": "icepack",
+      "version": "icestorm-0-unstable-2025-06-03"
+    },
+    {
+      "name": "nextpnr-ice40",
+      "version": "0.11.1"
+    }
+  ],
+  "commands": [
+    [
+      "nextpnr-ice40",
+      "--up5k",
+      "--package",
+      "sg48",
+      "--pcf",
+      "up5k.pcf",
+      "--asc",
+      ".gohard/impl/up5k/design.asc",
+      "--json",
+      ".gohard/impl/up5k/netlist.json",
+      "--write",
+      ".gohard/impl/up5k/placed.json",
+      "--report",
+      ".gohard/impl/up5k/report.json",
+      "--detailed-timing-report",
+      "--seed",
+      "1",
+      "--threads",
+      "1",
+      "--timing-allow-fail"
+    ],
+    [
+      "icepack",
+      ".gohard/impl/up5k/design.asc",
+      ".gohard/impl/up5k/design.bin"
+    ]
+  ],
+  "bitstream": {
+    "path": "design.bin",
+    "size": 104090,
+    "sha256": "710c4fc55e1906309ca3251cb3b0123427ea8b98d636f4c22cbdf13496345edc"
+  },
+  "netlist_sha256": "e3b30367b43f627016c8a3e5657bffa694ba90e8186f556787bbf395fd8239a9",
+  "report_sha256": "4aaa7e6f660336c71747ea61d9f687ce5c6adaab0769ced48c6a82a7ac7ec5a7",
+  "placed_sha256": "d4a66e6296695e99be58907707635e217f1945c1f371b92eb7fb59094cca8c4c",
+  "placement_sha256": "0be74587062a9746bfb7c97477fa5ef40fdcc2b8c311aadeaf3bea5f6b0c40f1",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "go",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "led",
+      "direction": "output",
+      "width": 2
+    },
+    {
+      "name": "rst",
+      "direction": "input",
+      "width": 1
+    }
+  ],
+  "cells": [
+    {
+      "type": "SB_CARRY",
+      "count": 2
+    },
+    {
+      "type": "SB_DFFESR",
+      "count": 4
+    },
+    {
+      "type": "SB_DFFSR",
+      "count": 2
+    },
+    {
+      "type": "SB_LUT4",
+      "count": 9
+    }
+  ],
+  "utilization": [
+    {
+      "bel": "ICESTORM_DSP",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "ICESTORM_HFOSC",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_LC",
+      "used": 12,
+      "available": 5280
+    },
+    {
+      "bel": "ICESTORM_LFOSC",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_PLL",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_RAM",
+      "used": 0,
+      "available": 30
+    },
+    {
+      "bel": "ICESTORM_SPRAM",
+      "used": 0,
+      "available": 4
+    },
+    {
+      "bel": "IO_I3C",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_GB",
+      "used": 1,
+      "available": 8
+    },
+    {
+      "bel": "SB_I2C",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_IO",
+      "used": 5,
+      "available": 39
+    },
+    {
+      "bel": "SB_LEDDA_IP",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "SB_RGBA_DRV",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "SB_SPI",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_WARMBOOT",
+      "used": 0,
+      "available": 1
+    }
+  ],
+  "clocks": [
+    {
+      "net": "clk$SB_IO_IN_$glb_clk",
+      "signal": "clk",
+      "achieved_mhz": 142.45,
+      "constraint_mhz": 12,
+      "met": true
+    }
+  ],
+  "critical_paths": [
+    {
+      "from": "posedge clk$SB_IO_IN_$glb_clk",
+      "to": "posedge clk$SB_IO_IN_$glb_clk",
+      "delay_ns": 7.02,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "required_ns": 83.333,
+      "slack_ns": 76.313,
+      "start": {
+        "cell": "$cell$dff$count%5B0%5D",
+        "net": "count[0]",
+        "signal": "count",
+        "spans": [
+          {
+            "path": "blinky_fsm.vhd",
+            "line": 28,
+            "column": 9,
+            "end_line": 28,
+            "end_column": 14
+          }
+        ]
+      },
+      "end": {
+        "cell": "$cell$dff$state%5B1%5D",
+        "net": "state[1]",
+        "signal": "state",
+        "spans": [
+          {
+            "path": "blinky_fsm.vhd",
+            "line": 27,
+            "column": 9,
+            "end_line": 27,
+            "end_column": 14
+          }
+        ]
+      },
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 1.39,
+          "from": {
+            "cell": "$cell$lut$count%5B0%5D$n_LC",
+            "port": "O",
+            "x": 10,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$count%5B0%5D$n_LC",
+            "port": "O",
+            "x": 10,
+            "y": 1
+          },
+          "object": "count",
+          "signal": "count",
+          "spans": [
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 28,
+              "column": 9,
+              "end_line": 28,
+              "end_column": 14
+            },
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 18,
+              "column": 10,
+              "end_line": 18,
+              "end_column": 15
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "$cell$lut$count%5B0%5D$n_LC",
+            "port": "O",
+            "x": 10,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$mux$p_state_LC",
+            "port": "I0",
+            "x": 10,
+            "y": 1
+          },
+          "net": "count[0]",
+          "object": "count",
+          "signal": "count",
+          "spans": [
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 18,
+              "column": 10,
+              "end_line": 18,
+              "end_column": 15
+            },
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 28,
+              "column": 9,
+              "end_line": 28,
+              "end_column": 14
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 1.284,
+          "from": {
+            "cell": "$cell$lut$mux$p_state_LC",
+            "port": "I0",
+            "x": 10,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$mux$p_state_LC",
+            "port": "O",
+            "x": 10,
+            "y": 1
+          },
+          "object": "p_state",
+          "spans": [
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 30,
+              "column": 14,
+              "end_line": 30,
+              "end_column": 19
+            },
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 36,
+              "column": 13,
+              "end_line": 36,
+              "end_column": 32
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "$cell$lut$mux$p_state_LC",
+            "port": "O",
+            "x": 10,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$mux$p_state$2$3_LC",
+            "port": "I3",
+            "x": 9,
+            "y": 1
+          },
+          "net": "$lut$mux$p_state",
+          "object": "p_state",
+          "spans": [
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 30,
+              "column": 14,
+              "end_line": 30,
+              "end_column": 19
+            },
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 36,
+              "column": 13,
+              "end_line": 36,
+              "end_column": 32
+            }
+          ]
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0.824,
+          "from": {
+            "cell": "$cell$lut$mux$p_state$2$3_LC",
+            "port": "I3",
+            "x": 9,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$mux$p_state$2$3_LC",
+            "port": "I3",
+            "x": 9,
+            "y": 1
+          },
+          "object": "p_state",
+          "spans": [
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 30,
+              "column": 14,
+              "end_line": 30,
+              "end_column": 19
+            },
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 20,
+              "column": 22,
+              "end_line": 20,
+              "end_column": 33
+            },
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 27,
+              "column": 9,
+              "end_line": 27,
+              "end_column": 14
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "<async>",
+      "to": "posedge clk$SB_IO_IN_$glb_clk",
+      "delay_ns": 5.54,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "end": {
+        "cell": "$cell$dff$count%5B1%5D",
+        "net": "count[1]",
+        "signal": "count",
+        "spans": [
+          {
+            "path": "blinky_fsm.vhd",
+            "line": 28,
+            "column": 9,
+            "end_line": 28,
+            "end_column": 14
+          }
+        ]
+      },
+      "hops": [
+        {
+          "type": "source",
+          "delay_ns": 0,
+          "from": {
+            "cell": "rst$sb_io",
+            "port": "D_IN_0",
+            "x": 8,
+            "y": 0
+          },
+          "to": {
+            "cell": "rst$sb_io",
+            "port": "D_IN_0",
+            "x": 8,
+            "y": 0
+          },
+          "signal": "rst",
+          "spans": [
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 9,
+              "column": 5,
+              "end_line": 9,
+              "end_column": 8
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "rst$sb_io",
+            "port": "D_IN_0",
+            "x": 8,
+            "y": 0
+          },
+          "to": {
+            "cell": "$cell$lut$mux$p_state$2_LC",
+            "port": "I1",
+            "x": 9,
+            "y": 1
+          },
+          "net": "rst$SB_IO_IN",
+          "signal": "rst",
+          "spans": [
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 9,
+              "column": 5,
+              "end_line": 9,
+              "end_column": 8
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 1.231,
+          "from": {
+            "cell": "$cell$lut$mux$p_state$2_LC",
+            "port": "I1",
+            "x": 9,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$mux$p_state$2_LC",
+            "port": "O",
+            "x": 9,
+            "y": 1
+          },
+          "object": "p_state",
+          "spans": [
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 30,
+              "column": 14,
+              "end_line": 30,
+              "end_column": 19
+            },
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 20,
+              "column": 22,
+              "end_line": 20,
+              "end_column": 33
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 2.448,
+          "from": {
+            "cell": "$cell$lut$mux$p_state$2_LC",
+            "port": "O",
+            "x": 9,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$$add$p_state_y%5B1%5D_LC",
+            "port": "CEN",
+            "x": 10,
+            "y": 1
+          },
+          "net": "$lut$mux$p_state$2",
+          "object": "p_state",
+          "spans": [
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 30,
+              "column": 14,
+              "end_line": 30,
+              "end_column": 19
+            },
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 20,
+              "column": 22,
+              "end_line": 20,
+              "end_column": 33
+            }
+          ]
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0.1,
+          "from": {
+            "cell": "$cell$lut$$add$p_state_y%5B1%5D_LC",
+            "port": "CEN",
+            "x": 10,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$$add$p_state_y%5B1%5D_LC",
+            "port": "CEN",
+            "x": 10,
+            "y": 1
+          },
+          "object": "p_state",
+          "spans": [
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 36,
+              "column": 13,
+              "end_line": 36,
+              "end_column": 32
+            },
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 28,
+              "column": 9,
+              "end_line": 28,
+              "end_column": 14
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "posedge clk$SB_IO_IN_$glb_clk",
+      "to": "<async>",
+      "delay_ns": 6.117,
+      "start": {
+        "cell": "$cell$dff$state%5B0%5D",
+        "net": "state[0]",
+        "signal": "state",
+        "spans": [
+          {
+            "path": "blinky_fsm.vhd",
+            "line": 27,
+            "column": 9,
+            "end_line": 27,
+            "end_column": 14
+          }
+        ]
+      },
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 1.39,
+          "from": {
+            "cell": "$cell$lut$mux$p_state$2$2_LC",
+            "port": "O",
+            "x": 9,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$mux$p_state$2$2_LC",
+            "port": "O",
+            "x": 9,
+            "y": 1
+          },
+          "object": "state",
+          "signal": "state",
+          "spans": [
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 27,
+              "column": 9,
+              "end_line": 27,
+              "end_column": 14
+            },
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 17,
+              "column": 10,
+              "end_line": 17,
+              "end_column": 15
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "$cell$lut$mux$p_state$2$2_LC",
+            "port": "O",
+            "x": 9,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$led%5B0%5D_LC",
+            "port": "I2",
+            "x": 9,
+            "y": 1
+          },
+          "net": "state[0]",
+          "object": "state",
+          "signal": "state",
+          "spans": [
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 17,
+              "column": 10,
+              "end_line": 17,
+              "end_column": 15
+            },
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 27,
+              "column": 9,
+              "end_line": 27,
+              "end_column": 14
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 1.205,
+          "from": {
+            "cell": "$cell$lut$led%5B0%5D_LC",
+            "port": "I2",
+            "x": 9,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$led%5B0%5D_LC",
+            "port": "O",
+            "x": 9,
+            "y": 1
+          },
+          "object": "_p0",
+          "spans": [
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 20,
+              "column": 22,
+              "end_line": 20,
+              "end_column": 33
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "$cell$lut$led%5B0%5D_LC",
+            "port": "O",
+            "x": 9,
+            "y": 1
+          },
+          "to": {
+            "cell": "led[0]$sb_io",
+            "port": "D_OUT_0",
+            "x": 9,
+            "y": 0
+          },
+          "net": "led[0]$SB_IO_OUT",
+          "signal": "led",
+          "spans": [
+            {
+              "path": "blinky_fsm.vhd",
+              "line": 11,
+              "column": 5,
+              "end_line": 11,
+              "end_column": 8
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "late_registers": [],
+  "instances": [
+    {
+      "path": "blinky_fsm",
+      "entity": "work.blinky_fsm",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 2
+        },
+        {
+          "type": "SB_DFFESR",
+          "count": 4
+        },
+        {
+          "type": "SB_DFFSR",
+          "count": 2
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 9
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "signal": "clk",
+      "span": {
+        "path": "blinky_fsm.vhd",
+        "line": 8,
+        "column": 5,
+        "end_line": 8,
+        "end_column": 8
+      },
+      "fanout": 6
+    },
+    {
+      "signal": "count",
+      "span": {
+        "path": "blinky_fsm.vhd",
+        "line": 18,
+        "column": 10,
+        "end_line": 18,
+        "end_column": 15
+      },
+      "fanout": 4,
+      "slack_ns": 78.567
+    },
+    {
+      "signal": "go",
+      "span": {
+        "path": "blinky_fsm.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 7
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "led",
+      "span": {
+        "path": "blinky_fsm.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 8
+      },
+      "fanout": 3,
+      "slack_ns": 78.567
+    },
+    {
+      "signal": "rst",
+      "span": {
+        "path": "blinky_fsm.vhd",
+        "line": 9,
+        "column": 5,
+        "end_line": 9,
+        "end_column": 8
+      },
+      "fanout": 7
+    },
+    {
+      "signal": "state",
+      "span": {
+        "path": "blinky_fsm.vhd",
+        "line": 17,
+        "column": 10,
+        "end_line": 17,
+        "end_column": 15
+      },
+      "fanout": 4,
+      "slack_ns": 76.313
+    }
+  ]
+}

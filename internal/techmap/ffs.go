@@ -544,3 +544,70 @@ func (n *netlist) subst(old, l lit) {
 		n.err = err
 	}
 }
+
+// A regBit names a register before the logic is optimized.
+type regBit struct {
+	cell rtl.CellID
+	bit  int
+}
+
+// fold gives registers of legalize that have an enable, those of which
+// or all, logic that loads the old value instead.
+func (n *netlist) fold(which map[regBit]bool, all bool) {
+	for i := range n.regs {
+		r := &n.regs[i]
+		if en, ok := n.foldable(r); ok &&
+			(all || which[regBit{r.cell, r.bit}]) {
+			r.d, r.en = n.g.mux(en, r.q, r.d), lit1
+		}
+	}
+}
+
+// foldable returns when r loads its data, not counting a reset. ok is
+// false for a register that has no enable or one that a reset needs too:
+// without it the reset would act at more times.
+func (n *netlist) foldable(r *reg) (en lit, ok bool) {
+	if r.dead || r.latch || r.en == lit1 {
+		return 0, false
+	}
+	if r.kind != rtl.ResetSync {
+		return r.en, true
+	}
+	if r.en == r.rst {
+		return lit0, true
+	}
+	f := finder{g: n.g}
+	off := lit1
+	for _, x := range f.factors(r.en.not(), nil) {
+		if x == r.rst.not() {
+			ok = true
+		} else {
+			off = n.g.and(off, x)
+		}
+	}
+	return off.not(), ok
+}
+
+// late returns the registers whose enables are the latest nets of all
+// that registers and blocks read.
+func (n *netlist) late(c *cover) [][]regBit {
+	by := map[lit][]regBit{}
+	var keys []lit
+	t := c.latest()
+	for i := range n.regs {
+		r := &n.regs[i]
+		if r.dead || r.latch || r.en.constant() ||
+			c.arr[r.en.node()] < t {
+			continue
+		}
+		if by[r.en] == nil {
+			keys = append(keys, r.en)
+		}
+		by[r.en] = append(by[r.en], regBit{r.cell, r.bit})
+	}
+	var out [][]regBit
+	for _, k := range keys {
+		out = append(out, by[k])
+	}
+	return out
+}

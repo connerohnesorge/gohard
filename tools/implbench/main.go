@@ -60,6 +60,7 @@ func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
 type bench struct {
 	gohard, work string
+	frontend     string
 	runs         int
 	out          io.Writer
 	rows         []row
@@ -82,6 +83,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs.StringVar(&b.work, "work", "", "an empty folder for the builds")
 	fs.IntVar(&b.runs, "runs", 5, "incremental runs that must agree, "+
 		"for the first edit of a design")
+	fs.StringVar(&b.frontend, "frontend", "auto", "the --frontend of "+
+		"gohard impl")
 	only := fs.String("only", "", "only the edits with this in "+
 		"DESIGN/TARGET/NAME")
 	trellis := fs.Bool("ecp5", false, "measure the ECP5 instead")
@@ -259,7 +262,8 @@ func (b *bench) impl(dir string, g group, more ...string) (time.Duration,
 	}
 	name := filepath.Join(dir, impl.Dir, g.Target, "record.json")
 	before, _ := os.ReadFile(name)
-	args := append([]string{"impl", "--target", g.Target}, more...)
+	args := append([]string{"impl", "--target", g.Target, "--frontend",
+		b.frontend}, more...)
 	d, _, err := command(dir, b.gohard, args...)
 	if err != nil {
 		after, bad := os.ReadFile(name)

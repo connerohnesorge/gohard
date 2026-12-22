@@ -1,0 +1,2 @@
+gohard: error[impl/tool-missing]: ghdl was not found on PATH. gohard impl needs ghdl, icepack, nextpnr-ice40, yosys for ice40 parts; see docs/impl.md
+summary: 1 error, 0 warnings, 0 hints, 1 file

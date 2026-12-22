@@ -1,0 +1,8 @@
+sources 45094ae9468d49bd607ef9cf468eddd0a79e515491ecea94b25a9c3ce97221b0
+tools ghdl 6.1.0, yosys 0.72+post (git sha1 v0.72)
+a input 8
+acc output 18
+b input 8
+clear input 1
+clk input 1
+en input 1

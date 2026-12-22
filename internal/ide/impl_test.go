@@ -96,15 +96,15 @@ func same(t *testing.T, got, want []string) {
 func TestImplDiagnostics(t *testing.T) {
 	for target, want := range map[string][]string{
 		"up5k": {
-			"mixer.vhd:30 impl/timing-failed the critical path of " +
-				"clock clk of target up5k reaches 26.10 MHz, below " +
-				"its constraint of 100.00 MHz; u_mixer.state to " +
-				"u_mixer.state, 38.32 ns, 3 of 119 steps have no " +
-				"VHDL source",
 			"mixer.vhd:30 impl/late-register u_mixer.state gets its " +
-				"data 28.32 ns too late for clock clk of target up5k",
+				"data 28.36 ns too late for clock clk of target up5k",
+			"slow.vhd:21 impl/timing-failed the critical path of " +
+				"clock clk of target up5k reaches 26.07 MHz, below " +
+				"its constraint of 100.00 MHz; taps to " +
+				"u_mixer.state, 38.36 ns, 3 of 121 steps have no " +
+				"VHDL source",
 			"slow.vhd:33 impl/late-register answer.sum[15] gets its " +
-				"data 0.06 ns too late for clock clk of target up5k",
+				"data 0.17 ns too late for clock clk of target up5k",
 		},
 		"plugin": {
 			"slow.vhd:15 impl/timing-failed the critical path of " +
@@ -179,7 +179,7 @@ func TestImplLenses(t *testing.T) {
 	same(t, lensTitles(snap, "slow.vhd"), []string{
 		"rtl: impl ecp5: 65 LUT4 · 40 CCU2C · 49 FF · fmax 75.32 MHz " +
 			"(target 400.00)",
-		"rtl: impl up5k: 141 LUT4 · 49 FF · fmax 26.10 MHz (target " +
+		"rtl: impl up5k: 141 LUT4 · 49 FF · fmax 26.07 MHz (target " +
 			"100.00)",
 		"u_mixer: impl up5k: 124 LUT4 · 16 FF"})
 	same(t, lensTitles(snap, "mixer.vhd"), []string{
@@ -281,7 +281,7 @@ func TestImplHover(t *testing.T) {
 	snap := snapshotOf(t, built(t, "slow", "up5k"), nil)
 	for text, want := range map[string]string{
 		"digest <=": "",
-		"state <=":  "**impl up5k**: fan-out 8 · worst slack -28.32 ns",
+		"state <=":  "**impl up5k**: fan-out 10 · worst slack -28.36 ns",
 		"rounds":    "", "v :=": "",
 	} {
 		got := hoverAt(t, snap, "mixer.vhd", text)
@@ -304,7 +304,7 @@ func TestImplStale(t *testing.T) {
 	edited := string(p["slow.vhd"]) + "\n"
 	snap := snapshotOf(t, p, map[string]string{"slow.vhd": edited})
 	got := implDiags(snap)
-	if len(got) != 2 {
+	if len(got) != 1 {
 		t.Errorf("got %s", strings.Join(got, "\n"))
 	}
 	for _, g := range got {

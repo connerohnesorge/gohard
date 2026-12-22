@@ -1,0 +1,6 @@
+# iCE40 UP5K, SG48 package.
+set_io clk 35
+set_io rst 2
+set_io go 3
+set_io led[0] 4
+set_io led[1] 6

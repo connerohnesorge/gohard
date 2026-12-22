@@ -56,7 +56,7 @@ func implReports(inv *Invocation, r *diag.Report, l config.Loaded,
 	if hasErrors(r) {
 		return
 	}
-	_, res := implAnalyze(inv, r, l, cwd)
+	res := implAnalyze(inv, r, l, cwd).res
 	if res == nil {
 		return
 	}

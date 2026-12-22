@@ -328,6 +328,7 @@
             "x": 68,
             "y": 10
           },
+          "object": "shift",
           "signal": "u_mixer.digest",
           "spans": [
             {
@@ -355,6 +356,7 @@
             "y": 7
           },
           "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT_S0[0]",
+          "object": "shift",
           "signal": "u_mixer.digest",
           "spans": [
             {
@@ -1665,6 +1667,7 @@
             "x": 67,
             "y": 8
           },
+          "object": "hold",
           "signal": "u_mixer.digest",
           "spans": [
             {
@@ -1767,6 +1770,7 @@
             "x": 68,
             "y": 10
           },
+          "object": "shift",
           "signal": "u_mixer.seed",
           "spans": [
             {

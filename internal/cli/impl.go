@@ -19,9 +19,9 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/impl"
 	"github.com/connerohnesorge/gohard/v2/internal/parts"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/stdlib"
 	"github.com/connerohnesorge/gohard/v2/internal/target"
+	"github.com/connerohnesorge/gohard/v2/internal/techmap"
 	"github.com/connerohnesorge/gohard/v2/internal/workspace"
 )
 
@@ -279,16 +279,16 @@ func implTarget(inv *Invocation, r *diag.Report, l config.Loaded,
 func implVHDL(inv *Invocation, r *diag.Report, l config.Loaded,
 	cwd string, t *target.Target, o *impl.Options,
 ) {
-	if cfg, res := implAnalyze(inv, r, l, cwd); res != nil {
-		implDesign(inv, r, cfg, res, t, o)
+	if in := implAnalyze(inv, r, l, cwd); in.res != nil {
+		implDesign(inv, r, in, t, o)
 	}
 }
 
-// implAnalyze is what gohard impl and gohard check have in common; the
-// result is nil after an error.
+// implAnalyze is what gohard impl and gohard check have in common; in.res
+// is nil after an error.
 func implAnalyze(inv *Invocation, r *diag.Report, l config.Loaded,
 	cwd string,
-) (cfg config.Config, res *sema.Result) {
+) (in simInput) {
 	add := func(ds ...diag.Diagnostic) {
 		r.Diagnostics = append(r.Diagnostics, ds...)
 	}
@@ -307,23 +307,25 @@ func implAnalyze(inv *Invocation, r *diag.Report, l config.Loaded,
 		add(diag.New(diag.CLINoFiles, searched(inv.Args)))
 	}
 	if hasTool(r.Diagnostics) {
-		return cfg, nil
+		return in
 	}
 	ctx := contextSources(inv, l.Root, cwd, found.Files)
 	cfg, libs := libraryFolders(inv, l.Root, l.Config, found.Files, ctx)
-	res = analyzeSources(inv, r, cfg, srcs, append(ctx, libs...),
-		l.Root)
-	if hasErrors(r) {
-		return cfg, nil
+	in = simInput{root: l.Root, cfg: cfg, files: srcs,
+		context: append(ctx, libs...)}
+	res := analyzeSources(inv, r, cfg, srcs, in.context, l.Root)
+	if !hasErrors(r) {
+		in.res = res
 	}
-	return cfg, res
+	return in
 }
 
 // implDesign selects the files below the top entity and checks the
 // target against its ports; o is complete only without errors.
-func implDesign(inv *Invocation, r *diag.Report, cfg config.Config,
-	res *sema.Result, t *target.Target, o *impl.Options,
+func implDesign(inv *Invocation, r *diag.Report, in simInput,
+	t *target.Target, o *impl.Options,
 ) {
+	res := in.res
 	fromFile := t.Config.Top != "" && !inv.IsSet("top")
 	d, err := impl.Select(res, t.Config.Top)
 	if err != nil && !fromFile {
@@ -345,9 +347,73 @@ func implDesign(inv *Invocation, r *diag.Report, cfg config.Config,
 		return
 	}
 	o.Top, o.Signals, o.Instances = d.Top, d.Signals, d.Instances
-	o.Frontend = impl.VHDL{Files: d.Files, Standard: cfg.Standard,
-		Top: d.Top, Generics: inv.Strings("generic"),
-		Plugin: inv.String("frontend") == "ghdl-plugin"}
+	front := inv.String("frontend")
+	device, native := impl.NativeDevice(o.Part)
+	if front == "auto" {
+		front = "ghdl"
+		if native {
+			front = "gohard"
+		}
+	}
+	if front != "gohard" {
+		o.Frontend = impl.VHDL{Files: d.Files, Standard: in.cfg.Standard,
+			Top: d.Top, Generics: inv.Strings("generic"),
+			Plugin: front == "ghdl-plugin"}
+		return
+	}
+	if !native {
+		r.Diagnostics = append(r.Diagnostics, newUsage(
+			"--frontend gohard builds for the iCE40 UP5K, HX1K and "+
+				"HX8K, not for "+impl.Describe(o.Part).Name+
+				"; use --frontend ghdl"))
+		return
+	}
+	for i := range o.Signals {
+		o.Signals[i].Name = o.Signals[i].Path // GoHard's names
+	}
+	implNative(inv, r, in, t, d, o, techmap.Options{Device: device,
+		DSP: device == techmap.UP5K})
+}
+
+// implNative is --frontend gohard: it synthesizes and maps the design
+// (#75, #99) and sets the front end of o, unless there is an error in r.
+func implNative(inv *Invocation, r *diag.Report, in simInput,
+	t *target.Target, d impl.Design, o *impl.Options, m techmap.Options,
+) {
+	defer func() {
+		if slices.ContainsFunc(r.Diagnostics, func(d diag.Diagnostic) bool {
+			return d.Severity == diag.Error &&
+				strings.HasPrefix(string(d.Code), "synth/")
+		}) {
+			inv.Logf("GoHard cannot synthesize this design; " +
+				"--frontend ghdl builds with GHDL and Yosys instead")
+		}
+	}()
+	s, ok := newSynthesis(inv, r, in)
+	if !ok {
+		return
+	}
+	ir := s.run(r, t.Config.Top)
+	if ir == nil || hasErrors(r) {
+		return
+	}
+	texts := s.texts(ir)
+	ir = s.mapSynth(r, ir, m)
+	if ir == nil || hasErrors(r) {
+		return
+	}
+	text, err := impl.MappedJSON(ir, t.Top.Ports, texts)
+	if err != nil {
+		r.Diagnostics = append(r.Diagnostics, diag.New(
+			diag.SynthUnsupported, err.Error()))
+		return
+	}
+	o.Frontend = impl.GoHard{JSON: text, Files: d.Files,
+		Generics: inv.Strings("generic")}
+	o.Notes = slices.DeleteFunc(slices.Clone(r.Diagnostics),
+		func(d diag.Diagnostic) bool {
+			return !strings.HasPrefix(string(d.Code), "synth/")
+		})
 }
 
 // unwritable reports the one-bit elements of record ports: nextpnr

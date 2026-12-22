@@ -1,7 +1,9 @@
 # Bitstreams with the open FPGA tools
 
-`gohard impl` (#84) builds a bitstream with GHDL, Yosys, nextpnr and the
-family's packer, and writes one deterministic record of the result. It
+`gohard impl` (#84) builds a bitstream and writes one deterministic
+record of the result. For the iCE40 UP5K, HX1K and HX8K GoHard makes the
+netlist itself (#107) and needs only nextpnr and icepack; for other parts
+GHDL and Yosys make it. It
 is opt-in: no other command needs these programs, and GoHard never
 downloads or bundles them.
 
@@ -21,7 +23,7 @@ runs with the warning `impl/tool-version`.
 
 | Family | `--part` examples | Constraints | Programs |
 | --- | --- | --- | --- |
-| iCE40 | `ice40-up5k-sg48`, `ice40-hx1k-tq144` | `.pcf`, `.sdc` | `yosys`, `nextpnr-ice40`, `icepack` |
+| iCE40 | `ice40-up5k-sg48`, `ice40-hx1k-tq144` | `.pcf`, `.sdc` | `nextpnr-ice40`, `icepack`; `yosys` with `--frontend ghdl` and for other parts than UP5K, HX1K and HX8K |
 | ECP5 | `LFE5U-25F-6BG256C` | `.lpf`, `.sdc` | `yosys`, `nextpnr-ecp5`, `ecppack` |
 | Gowin | `GW1NR-LV9QN88PC6/I5` with `--chip GW1N-9C` | `.cst`, `.sdc` | `yosys`, `nextpnr-himbaechel`, `gowin_pack` |
 
@@ -35,8 +37,20 @@ otherwise, and nextpnr always runs with one thread.
 
 ## Front ends
 
-* `--frontend ghdl` (default): `ghdl --synth --out=verilog`, read by
-  Yosys.
+* `--frontend gohard`: GoHard's own synthesis and
+  [mapping](techmap.md), those of `gohard synth --map ice40`, with
+  `SB_MAC16` on the UP5K. Only for the UP5K, HX1K and HX8K; an error
+  for another part. No program runs before nextpnr. `--generic` values are
+  read as VHDL, so a value of a type GoHard cannot read is an error.
+* `--frontend ghdl`: `ghdl --synth --out=verilog`, read by Yosys.
+* `--frontend auto` (default): `gohard` for the UP5K, HX1K and HX8K,
+  `ghdl` for every other part. The record says which it was (`frontend`). A
+  design that GoHard cannot synthesize ends with a `synth/` error at its
+  place in the VHDL. **On these parts such a design now needs
+  `--frontend ghdl`**, which used to be the default; a line after the
+  error says so. It is never given to GHDL without being asked, as the
+  same command would then build with different tools from one edit to the
+  next.
 * `--frontend ghdl-plugin`: `yosys -m ghdl`. The pinned plugin
   (yosys-ghdl 2025-05-23) stops on for-generate statements, on `inout`
   ports and on NEORV32, which is why it is not the default. For a design
@@ -48,8 +62,21 @@ otherwise, and nextpnr always runs with one thread.
 
 GoHard checks the VHDL first and runs no tool when it finds an error.
 
+Both front ends give a port the same netlist name and the same order of
+bits, so a constraint file works with either
+([names](../testdata/fpga/README.md#port-names)). With `gohard` every net
+and cell has the exact place in the VHDL and the path of its object, and
+the `synth/` warnings are in the record. The netlists differ in the rest:
+Yosys gives a state machine one register for each state, GoHard keeps the
+encoding of [the IR](rtl-ir.md).
+
 Limits:
 
+* A component of the design named `SB_...` (`SB_PLL40_CORE`, `SB_HFOSC`,
+  `SB_IO`) is that primitive of the iCE40: both front ends give nextpnr
+  its name, ports and parameters as nextpnr writes them.
+* GoHard's netlist has no global buffers, PLLs or SPRAM of its own, and
+  the operand registers of `SB_MAC16` stay in logic cells.
 * GHDL does not get the `--define` and `defines:` identifiers and
   rejects conditional analysis directives in the source.
 * PSL and assertions are left out.
@@ -113,21 +140,23 @@ through the routed design for a wire that goes through a used LUT or to
 the wrong input of one.
 
 The build is a full one, and `incremental.full` in the record says why,
-when there is no build before or it was for another part or seed, when more than
-30 % of the cells would move, or when nextpnr finds no way to place or
-route the rest. The result depends on the build before, so for equal bytes
-build in full. Do that for a release too.
+when there is no build before or it was for another part, front end or
+seed, when more than 30 % of the cells would move, when nextpnr finds
+no way to place or route the rest, or when a clock ends more than 5 %
+slower than in the last full build (`full_mhz` in the record). In the last
+case both runs of nextpnr take their time. The result depends on the
+build before, so for equal bytes build in full. Do that for a release too.
 
 `tools/implbench` measures it with 21 one-line edits of the designs in
 `testdata/fpga`, on a shared machine with 4 virtual CPUs and a load of 8
 to 34 (nextpnr 0.11.1, one thread, seed 1):
 
-| | iCE40 HX8K, 55 % full, 12 edits | ECP5 25F, 42 % full, 4 edits |
-| --- | --- | --- |
-| built from the build before | 7 | 2 |
-| nextpnr then | 8 to 20 s, 6.6 to 9.9 s of CPU time (full: 36 s, about 18 s of CPU time) | 13 and 21 s, 11 and 12 s of CPU time (full: 108 s) |
-| `gohard impl` then | 19 to 47 s (full: 28 to 54 s) | 40 and 50 s (full: 125 and 195 s) |
-| fmax lost against a full build | -1.2 to 4.4 % | -1.7 and 0.5 % |
+| | iCE40 HX8K, 55 % full, 12 edits, `--frontend ghdl` | the same with `gohard` | ECP5 25F, 42 % full, 4 edits |
+| --- | --- | --- | --- |
+| built from the build before | 7 | 8 | 2 |
+| nextpnr then | 8 to 20 s, 6.6 to 9.9 s of CPU time (full: 36 s, about 18 s of CPU time) | 9 to 23 s, 6.4 to 9.0 s of CPU time | 13 and 21 s, 11 and 12 s of CPU time (full: 108 s) |
+| `gohard impl` then | 19 to 47 s (full: 28 to 54 s) | 12 to 32 s (full: 23 to 89 s) | 40 and 50 s (full: 125 and 195 s) |
+| fmax lost against a full build | -1.2 to 4.4 % | -7.6 to 2.8 % | -1.7 and 0.5 % |
 
 * All 21 iCE40 bitstreams did what the simulator says for at least 5000
   cycles, and nextpnr gave the same bytes when run again.
@@ -135,6 +164,16 @@ to 34 (nextpnr 0.11.1, one thread, seed 1):
   decoder reads it; only the placed netlist, which does not show a wrong
   wire, was compared with that of a full build. `gohard impl` says so in
   its last line.
+* **With `--frontend gohard` three of the 12 edits were built in full as
+  they came out slower**: other seeds of the lanes (57 MHz after 76), one
+  more lane (64) and a wider counter (71). The kept lanes leave only
+  scattered holes, so a new lane is spread over the whole device, and
+  registers of another type end up some eight rows from the carry chains
+  they feed. Such a build takes longer than a full one: 42 to 77 s instead
+  of 23 to 59 s. This column was measured again with that rule, at a load
+  of 14 to 51. The rule compares with the last full build of the design
+  before the edit, so a loss that the edit itself causes also leads to a
+  full build.
 * The other edits changed too much and were built in full. Subtracting in
   each lane, for one, renames 559 of 4737 cells, and with their neighbours
   that is more than 30 %.
@@ -164,11 +203,12 @@ it. The Go type is `impl.Record`.
 | `ports` | `name`, `direction`, `width` as the constraint file names them |
 | `cells` | `type` and `count` of the mapped cells |
 | `utilization` | `bel`, `used`, `available` per device resource |
-| `clocks` | `net`, `signal` (the VHDL name, or empty), `achieved_mhz`, `constraint_mhz` (nextpnr's 12 MHz when nothing sets it), `met` |
+| `clocks` | `net`, `signal` (the VHDL name, or empty), `achieved_mhz`, `constraint_mhz` (nextpnr's 12 MHz when nothing sets it), `met`; `full_mhz`, the rate in the last full build, if this one kept cells |
 | `critical_paths` | `from` and `to` (clock edges), `delay_ns`, `hops`; `clock`, `required_ns` and `slack_ns` when one constrained clock launches and captures the path; `start` and `end`, its registers |
 | `late_registers` | the registers that get their data too late, the worst first: a register, `clock`, `bits` (how many are late), `slack_ns` |
 | `instances` | `path`, `entity` and the `cells` in and below each instance; `partial` when cells of the netlist do not name their instance |
 | `signals` | each signal that is still a net: its path, `span` (the declaration), `fanout` of the widest bit, and `slack_ns` of a register |
+| `diagnostics` | what GoHard's synthesis said about the design: `code`, `severity`, `message` and `span`; only with `gohard`, and only if there is something |
 
 This is the list of critical paths for other programs too: a register has
 `cell`, `net`, `signal` (the hierarchical path of the VHDL signal below
@@ -182,7 +222,9 @@ A hop has `type` (`clk-to-q`, `source`, `routing`, `logic`, `setup`),
 routing hop, `signal` (the VHDL signal that is named after) and `spans`: the VHDL places it comes from (`path`,
 one-based `line` and `column`, and an exclusive end when the tool gives
 one). `approximate` marks spans found by matching a net name to a
-signal, because the tools gave no source location.
+signal, because the tools gave no source location. `object` is the path
+below the top of the signal or process a net or cell was made for
+(`u1.count`); only the `gohard` front end knows it.
 
 Normalized means: the install folder of Yosys, its version banner and
 nextpnr's thread count are taken out. The files on disk are unchanged.
@@ -246,7 +288,13 @@ it in Icarus Verilog with a file of inputs and expected outputs:
 
 A testbench can write that file from GoHard's simulator;
 `testdata/fpga/tally/tally_tb.vhd` does, and package
-`tools/icesim/icebox` documents the format. What the decoder models:
+`tools/icesim/icebox` documents the format. A line `run` in it starts
+again with a chip that was just configured. `-uart PORT:CLOCKS` prints
+the characters the bitstream sends, and `-faults N` inverts one LUT or
+block RAM or clears one bit of a DSP block at a time and lists the faults
+that the vectors do not notice.
+
+What the decoder models:
 
 * Logic, carry, flip-flops and `SB_RAM40_4K` with initial contents:
   right as `icebox_vlog` prints them. All four data widths were checked
@@ -255,6 +303,8 @@ A testbench can write that file from GoHard's simulator;
   driver. icesim adds it from the bitstream's configuration bits. The
   multiply-add, accumulator, two 8x8, pipelined and add/subtract modes
   were checked. Two cascaded blocks are refused.
+* An asynchronous reset that is active from the start: `icebox_vlog`
+  looks only at its edge, so icesim adds the start.
 * SPRAM, PLLs, oscillators and the hard IP are refused, never read as X.
 
 The vectors must name every output of the design and compare each one in
@@ -266,11 +316,12 @@ The model has no delays: timing is nextpnr's answer, in `clocks`.
 
 The tests run no tool. `tools/oracle` records the builds of
 `testdata/fpga` (sections `impl`, `bitstream`, `ports`, `constraints`,
-`icesim`, #88) and the tests replay them. To move a tool version, change
+`icesim`, `fmax`, #88, #107) and the tests replay them. To move a tool version, change
 the `nixpkgs-fpga` pin in `flake.nix` and `impl.Pinned`, then in
 `nix develop .#fpga` run
 
-    go run ./tools/oracle --update impl bitstream ports constraints icesim
+    go run ./tools/oracle --update impl bitstream ports constraints \
+        icesim fmax
 
 and commit the pin and the recordings together, so the diff shows what
 the new versions change.

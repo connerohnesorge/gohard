@@ -1,5 +1,7 @@
 package techmap
 
+import "slices"
+
 // refs counts how often the live nodes and the roots use each node.
 func (g *graph) refs(roots []lit, on []bool) []int32 {
 	r := make([]int32, len(g.n))
@@ -138,6 +140,13 @@ func (c *cut) has(n uint32) bool {
 	return false
 }
 
+// reads reports whether a leaf of the cut is a node of kind k.
+func (g *graph) reads(c *cut, k nodeKind) bool {
+	return slices.ContainsFunc(c.leaves(), func(l uint32) bool {
+		return g.n[l].kind == k
+	})
+}
+
 // try returns how many nodes a form would add to the new graph, or a
 // number above most, also if the result would come after the time last.
 func (r *rewriter) try(f *form, at *[16]lit, most int, last int32) (
@@ -196,7 +205,10 @@ func (r *rewriter) make(f *form, at *[16]lit) lit {
 
 // lateCost is how many nodes more a node on the longest path may cost if
 // it comes earlier. For neorv32_cpu it makes the netlist two levels
-// flatter for 2% more LUTs.
+// flatter for 2% more LUTs. A node that reads a carry is not worth it: as
+// the sum of its inputs it shares a logic cell with the next carry, and
+// in pieces it takes the carry out of its chain, which costs more time
+// than it saves.
 const lateCost = 3
 
 // rewrite returns a smaller graph and the map from old to new literals.
@@ -243,6 +255,7 @@ func rewrite(g *graph, roots []lit, lib *library, d delays, zero bool) (
 					continue
 				}
 			}
+			late := late && !g.reads(c, kCarry)
 			r.stamp++
 			saved := r.release(uint32(i), c)
 			at := [16]lit{lit0, none, none, none, none}

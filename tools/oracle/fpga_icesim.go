@@ -31,10 +31,16 @@ var icesimSection = &section{
 		if d.Vectors == "" {
 			return nil
 		}
+		if d.native() {
+			return []string{"icesim.txt"}
+		}
 		return []string{d.Name + ".vec", "icesim.txt"}
 	}),
 	record: func(x *ctx, _ *toolset, t target) ([]goldenFile, error) {
 		d := x.fpga(t.Ref.Name)
+		if d.native() {
+			return recordSlice(x, d)
+		}
 		vec, err := simVectors(x, d)
 		if err != nil {
 			return nil, err
@@ -93,6 +99,9 @@ var icesimSection = &section{
 	},
 	check: func(x *ctx, t target, golden []goldenFile) []string {
 		d := x.fpga(t.Ref.Name)
+		if d.native() {
+			return checkSlice(x, d, golden[0])
+		}
 		vec, err := simVectors(x, d)
 		if err != nil {
 			return []string{err.Error()}
@@ -152,24 +161,18 @@ func icesimLine(b fpgaBuild, record, vec []byte, cycles int) (string,
 // simVectors runs the design's testbench with gohard check --sim in a
 // simulated environment and returns the file it writes.
 func simVectors(x *ctx, d fpgaDesign) ([]byte, error) {
-	files := map[string][]byte{}
-	names := append([]string{"gohard.yaml", d.Vectors + ".vhd"},
-		d.Files...)
-	for _, b := range d.Builds {
-		names = append(names, b.Constraints) // gohard.yaml names them
+	files, _, err := d.projectFiles(x)
+	if err != nil {
+		return nil, err
 	}
-	for _, f := range names {
-		data, err := readRepo(x.root, path.Join(d.Path, f))
-		if err != nil {
-			return nil, err
-		}
-		files[f] = data
-	}
-	w := simenv.New(simenv.Options{Dir: fpgaRoot, Files: files})
+	w := simenv.New(simenv.Options{Dir: fpgaRoot, Files: rooted(files)})
 	e := w.Env()
+	var log bytes.Buffer
+	e.Transport.Stdout, e.Transport.Stderr = &log, &log
 	if code := cli.Run(context.Background(), e, []string{"check",
 		"--sim", "--tb", d.Vectors}); code != 0 {
-		return nil, fmt.Errorf("gohard check --sim: exit %d", code)
+		return nil, fmt.Errorf("gohard check --sim: exit %d: %s", code,
+			tail(log.String()))
 	}
 	runs := fpgaRoot + "/.gohard/run"
 	dirs, err := e.FS.ReadDir(runs)
