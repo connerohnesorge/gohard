@@ -1,0 +1,57 @@
+// Package model says what an RTL design means to a proof (#85): it
+// turns package rtl's IR into a transition system (package ts) under
+// docs/semantics.md.
+//
+//	m, err := model.Build(d, d.Top, model.Options{})
+//	bits, err := m.Blast(limit)
+//	r, err := mc.Check(bits.Graph, 0, mc.Options{})
+//
+// # Time
+//
+// The reference is package cycle: a sequence of instants, at each of
+// which some inputs change and the design settles. Two encodings of it
+// exist (Q4).
+//
+// In the Instant encoding a step is one instant. Clocks are free inputs
+// like any other. The system remembers the level of each clock and what
+// each register and memory port would load, and a step first applies
+// the edges it finds.
+//
+// In the Cycle encoding a step is one period of the only clock: the
+// inputs change while the clock is idle, then the edge comes. It is
+// used where it loses nothing: one clock input, every derived clock,
+// latch and asynchronous reset depends on that clock and on registers
+// only, no property reads the clock, and registers change at one of the
+// two edges. An asynchronous reset may also be an input itself. It can
+// then be active between two edges without being so at either, so each
+// step starts with a pulse of it, which is one more free input.
+//
+// Within an instant, registers may clock or reset each other. Every
+// such round is a copy of the logic that it reaches. If they do so in a
+// loop, as a counter that clears itself does, the number of rounds is
+// fixed and one more property, Prop.Settles, says that they are enough.
+//
+// # Unknown values
+//
+// Every x is a free input: one for each unknown bit of a constant or
+// undriven net and step, and one for each operator that has no result,
+// such as a division by zero (Q1). A state bit without a power-up value
+// is free in the first step, and so is one whose value is only declared
+// (Q3), unless Options.KeepInit is set. A memory without a write port is
+// a constant whatever Options say. So for every run of the evaluator
+// there is one of the system with the same value wherever the evaluator
+// has a 0 or 1; the tests check it, and that what is x there takes both
+// values here.
+//
+// An inout port is an input: the world outside may drive it to anything
+// (Q2). Two drivers inside the design that differ are a property.
+//
+// # Resets
+//
+// The inputs that reset registers are found and are active in the first
+// step, or, in the Instant encoding, until every clock had an edge.
+// Assertions and covers do not count before that, and the registers of
+// Options.Restart keep their power-up value: monitors begin when the
+// reset ends. Afterwards the resets are free inputs (Reset). A reset
+// that an assumption reads is left to that assumption.
+package model
