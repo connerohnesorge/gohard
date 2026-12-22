@@ -126,6 +126,8 @@ const (
 	SimModelPorts       Code = "sim/model-ports"
 	SimNeedsFormal      Code = "sim/needs-formal"
 	SimRace             Code = "sim/race"
+	SimReplayGap        Code = "sim/replay-gap"
+	SimReplayInvalid    Code = "sim/replay-invalid"
 	SimRuntimeError     Code = "sim/runtime-error"
 	SimStopStatus       Code = "sim/stop-status"
 	SimUnknownTestbench Code = "sim/unknown-testbench"
@@ -607,6 +609,19 @@ var table = []Info{
 		Summary: "traces differ between seeds",
 		Message: "race between {process_a} and {process_b}: traces " +
 			"differ between seed {seed_a} and seed {seed_b}",
+	},
+	{
+		Code: SimReplayGap, Severity: Error, Class: Tool,
+		Owner:   100,
+		Summary: "the replayed trace lacks a value the design needs",
+		Message: "{trace} has {problem} {signal} at {time}; choose " +
+			"what to drive with --replay-gap hold, x or keep",
+	},
+	{
+		Code: SimReplayInvalid, Severity: Error, Class: Tool,
+		Owner:   100,
+		Summary: "the trace cannot drive the design",
+		Message: "cannot replay {trace}: {reason}",
 	},
 	{
 		Code: SimRuntimeError, Severity: Error, Class: Design,
