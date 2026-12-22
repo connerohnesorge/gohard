@@ -18,7 +18,8 @@ import (
 // nextpnr has no option for that, but it runs Python before it places
 // and before it routes. Those programs, lock_place.py and lock_route.py,
 // bind each cell that has the name and type of a cell of the build
-// before to the same place, then the wires between such cells. What is
+// before to the same place, but for the neighbours of new cells, then
+// the wires between such cells. What is
 // bound is legal by nextpnr's own checks, and it places and routes the
 // rest around it. The function of the netlist is not touched: only the
 // place of a cell comes from the old build, never what it does.
@@ -29,8 +30,10 @@ var lockPlace string
 //go:embed lock_route.py
 var lockRoute string
 
-// MaxChanged is the part of the cells that may be new in an incremental
-// run. With more, nothing is bound and the run is a full one.
+// MaxChanged is the part of the cells that an incremental run may place
+// anew: the new ones and those next to them. With more, nothing is bound
+// and the run is a full one: on tools/implbench's HX8K design, freeing
+// 40 % took half the CPU time of a full run but lost 6 to 14 % fmax.
 const MaxChanged = 0.3
 
 // Incremental says how much of the build before a build kept.
@@ -52,8 +55,11 @@ type Incremental struct {
 // a neighbour, with those inputs: nextpnr places such cells together.
 var links = map[parts.Family]map[string][]string{
 	parts.ICE40: {"COUT": {"CIN", "I3"}, "LO": {"I2"}},
-	parts.ECP5: {"FCO": {"FCI"}, "F": {"DI", "FXA", "FXB"},
-		"OFX": {"DI", "FXA", "FXB"}},
+	// F1 joins the two LUTs of a LUT5, WDO and WADO a RAM.
+	parts.ECP5: {"FCO": {"FCI"}, "F": {"DI", "F1", "FXA", "FXB"},
+		"OFX": {"DI", "FXA", "FXB"}, "WDO0": {"WD"}, "WDO1": {"WD"},
+		"WDO2": {"WD"}, "WDO3": {"WD"}, "WADO0": {"WAD0"},
+		"WADO1": {"WAD1"}, "WADO2": {"WAD2"}, "WADO3": {"WAD3"}},
 }
 
 // base reads what an incremental run needs of the build before, prior to

@@ -86,3 +86,27 @@ func TestLockData(t *testing.T) {
 		t.Errorf("%q, %v", data, err)
 	}
 }
+
+// FuzzLockData: whatever the placed netlist, there is an error or lines
+// of the right number of fields.
+func FuzzLockData(f *testing.F) {
+	f.Add([]byte(`{"modules":{"t":{"cells":{"a":{"type":"L",` +
+		`"attributes":{"NEXTPNR_BEL":"X"},"port_directions":` +
+		`{"COUT":"output"},"connections":{"COUT":[2]}},"b":{"type":` +
+		`"L","attributes":{"NEXTPNR_BEL":"Y"},"connections":{"CIN":` +
+		`[2]}}},"netnames":{"n":{"bits":[2],"attributes":{"ROUTING"` +
+		`:"w;;1"}}}}}}`))
+	fields := map[string]int{"c": 4, "l": 5, "n": 6}
+	f.Fuzz(func(t *testing.T, placed []byte) {
+		data, err := lockData(placed, links[parts.ICE40])
+		if err != nil {
+			return
+		}
+		for line := range strings.Lines(string(data)) {
+			x := strings.Split(strings.TrimSuffix(line, "\n"), "\t")
+			if fields[x[0]] != len(x) {
+				t.Fatalf("%q", line)
+			}
+		}
+	})
+}
