@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
@@ -53,16 +54,17 @@ func dirOf(m sema.Mode) trace.Dir {
 
 // ports declares the ports of an entity instance, or of the component
 // that a binding's port map stands between (hier.Instance.Local), the
-// signals of which are not shown. A port whose actual
-// is a signal name (or an indexed, sliced or selected name of one, with
+// signals of which are not shown. With stub, in is a component without
+// an entity, which has only the ports that are sources. A port whose
+// actual is a signal name (or an indexed, sliced or selected name of one, with
 // static indices) is collapsed onto the actual's elements; an open or
 // unassociated port, a port of the top, or a port with an expression
 // actual is a signal of its own, initialized from its default or from
 // the actual's value.
-func (d *Design) ports(in *hier.Instance) {
+func (d *Design) ports(in *hier.Instance, stub bool) {
 	if in.Local != nil {
 		d.parent[in.Local] = d.parent[in]
-		d.ports(in.Local)
+		d.ports(in.Local, false)
 	}
 	parent := d.parent[in]
 	if in.Local != nil {
@@ -71,6 +73,9 @@ func (d *Design) ports(in *hier.Instance) {
 	for _, x := range in.Interface().Decls {
 		if d.stopped {
 			return
+		}
+		if stub && (x.Mode == sema.ModeIn || x.Mode == sema.ModeNone) {
+			continue // nothing reads it
 		}
 		if x.Kind == sema.DeclPort && x.Class == sema.ClassVariable {
 			d.varPort(in, parent, x)
@@ -92,7 +97,7 @@ func (d *Design) ports(in *hier.Instance) {
 		var shape eval.Value
 		collapse := false
 		if actual != nil && parent != nil &&
-			actual.Kind != sema.ExprOpen {
+			actual.Kind != sema.ExprOpen && !inertial(as) {
 			t, sh, err := d.Target(parent, sameValues(actual),
 				charging{d, parent.Evaluator()})
 			if d.stopped {
@@ -134,6 +139,7 @@ func (d *Design) ports(in *hier.Instance) {
 		}
 		if collapse && leaves(init) == tgt.N {
 			sig.Collapsed, sig.Of, sig.Offset = true, tgt.Sig, tgt.First
+			d.sourceOf(&sig, x)
 		} else {
 			if collapse {
 				d.runtime(sig.Src, in.Path, eval.LengthError(
@@ -174,6 +180,16 @@ func (d *Design) ports(in *hier.Instance) {
 	}
 }
 
+// sourceOf completes the signal s of the port x, which is associated with
+// a signal, with what matters if the port is a source of it (LRM
+// 14.7.3.2).
+func (d *Design) sourceOf(s *sim.Signal, x *sema.Decl) {
+	if x.Mode != sema.ModeIn && x.Mode != sema.ModeNone &&
+		x.Mode != sema.ModeLinkage {
+		d.resolution(s, x.Type)
+	}
+}
+
 // portPath is the path of the signal of the port x of in. That of a
 // component has the component's name in it, as the entity may have a port
 // of the same name.
@@ -195,8 +211,40 @@ func (d *Design) drivePort(in, parent *hier.Instance, id sim.SigID,
 	tgt := sim.Target{Sig: id, N: leaves(s.Init)}
 	d.addDriver(in, parent, as.File, sim.Process{Path: s.Path + ".actual",
 		Src:     srcOf(as.File, actual.Node.Span()),
-		Modeled: d.standIn(parent), Drivers: []sim.Target{tgt}},
+		Modeled: d.standIn(parent), Drivers: []sim.Target{tgt},
+		Converts: d.converted(parent, as)},
 		&Proc{Actual: actual, Target: tgt, Type: s.Type})
+}
+
+// inertial reports whether the actual of as is an expression even if it
+// is the name of a signal (LRM 6.5.7.1).
+func inertial(as hier.PortAssoc) bool {
+	el, ok := cst.As[cst.AssociationElement](as.Node)
+	return ok && el.Actual().Kind() == cst.KindInertialActual
+}
+
+// converted returns the signal whose value the actual of as, a name in
+// the instance in, converts: that of a type conversion or a function
+// call with one argument, which is the name of a signal (LRM 6.5.7.1).
+// It is nil if the actual is another expression.
+func (d *Design) converted(in *hier.Instance, as hier.PortAssoc,
+) []sim.SigID {
+	e := as.Actual
+	if inertial(as) || len(e.Args) != 1 || e.Args[0] == nil ||
+		e.Kind != sema.ExprConversion && (e.Kind != sema.ExprCall ||
+			e.Node.Kind() == cst.KindUnaryExpr) {
+		return nil
+	}
+	switch e.Args[0].Kind {
+	case sema.ExprName, sema.ExprIndex, sema.ExprSlice, sema.ExprSelect:
+	default:
+		return nil
+	}
+	t, ok := d.staticTarget(in, e.Args[0], in.Evaluator())
+	if !ok {
+		return nil
+	}
+	return []sim.SigID{t.Sig}
 }
 
 // addDriver adds the process p, which runs pr in the instance parent for
@@ -344,7 +392,7 @@ func (d *Design) partialPort(in, parent *hier.Instance, x *sema.Decl,
 		if d.stopped {
 			return
 		}
-		if err != nil {
+		if err != nil || inertial(a) {
 			if dirOf(x.Mode) != trace.In || sub.T == nil {
 				d.unsupported(src, "port subelement actual that is "+
 					"not a signal name")
@@ -385,6 +433,7 @@ func (d *Design) partialPort(in, parent *hier.Instance, x *sema.Decl,
 	sig := sim.Signal{Path: portPath(in, x), Type: t,
 		Init: init, Dir: dirOf(x.Mode), Src: src, Collapsed: true,
 		Of: pieces[0].Sig, Offset: -1, Pieces: pieces}
+	d.sourceOf(&sig, x)
 	id := d.add(in, x, sig)
 	for _, p := range ps {
 		p.sub.T = sim.LeafType(t, init, p.first)

@@ -1,0 +1,14 @@
+# gohard check --sim --seed 0 --tb unresolved_tb (VHDL-2008)
+exit 0
+== stdout
+unresolved.vhd:8:9: warning[lint/unused-signal]: port a is never assigned
+unresolved.vhd:8:26: warning[lint/unused-signal]: port b is never assigned
+unresolved.vhd:17:5: hint[sim/assert-note]: report note: in -2147483648 6 7 8 4 3
+unresolved.vhd:17:5: hint[sim/assert-note]: report note: in -2147483648 6 7 8 7 6
+unresolved.vhd:17:5: hint[sim/assert-note]: report note: in -2147483648 6 7 8 9 3
+unresolved.vhd:17:5: hint[sim/assert-note]: report note: in -2147483648 6 7 8 9 6
+unresolved.vhd:33:5: hint[sim/assert-note]: report note: out -2147483648 6 7 8 7 6 8
+unresolved.vhd:33:5: hint[sim/assert-note]: report note: out -2147483648 6 7 8 9 6 8
+summary: 0 errors, 2 warnings, 6 hints, 1 file
+== stderr
+gohard: simulated unresolved_tb (seed 0): quiet

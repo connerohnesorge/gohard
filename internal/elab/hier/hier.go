@@ -61,7 +61,8 @@ const (
 	// open binding, or no entity of the component's name).
 	KindUnbound
 	// KindComponent is the component of an instance bound with a port
-	// map (Instance.Local). It is no instance of the hierarchy.
+	// map (Instance.Local), or without an entity (Instance.Stub). It is
+	// no instance of the hierarchy.
 	KindComponent
 )
 
@@ -114,6 +115,9 @@ type Instance struct {
 	// with a port map binds: the component, whose ports the port map of
 	// Stmt associates and the actuals of Ports name (LRM 7.3.2.1).
 	Local *Instance
+	// Stub is set for a KindUnbound component instance: the component,
+	// whose ports are sources of their actuals all the same.
+	Stub *Instance
 
 	ev     *sema.Evaluator
 	parent *Instance
@@ -238,6 +242,9 @@ type Result struct {
 	Incomplete []string
 	// Steps counts the steps of the per-instance evaluations.
 	Steps int64
+	// Drives has the names of the signals that each process and
+	// concurrent statement of the hierarchy drives (LRM 14.7.2).
+	Drives map[*sema.Stmt][]*sema.Expr
 	// BadGenerics says what is wrong with Options.Generics.
 	BadGenerics []string
 }
@@ -282,7 +289,7 @@ func Build(r *sema.Result, o Options) *Result {
 		b.sources(in)
 		b.out.Tops = append(b.out.Tops, in)
 	}
-	b.out.Steps = b.spent
+	b.out.Steps, b.out.Drives = b.spent, b.drives
 	b.out.Diagnostics = diag.Normalize(b.out.Diagnostics)
 	slices.Sort(b.out.Incomplete)
 	b.out.Incomplete = slices.Compact(b.out.Incomplete)
@@ -621,6 +628,8 @@ func (b *builder) stmts(in *Instance, ss []*sema.Stmt, sc scope,
 			c := &Instance{Kind: KindBlock, Path: in.Path + "." +
 				label(s), Stmt: s, Ports: b.stmtPorts(s), ev: in.ev,
 				parent: in}
+			b.blockGenerics(c, s)
+			b.ports(c)
 			b.declarations(c, s.Region)
 			b.stmts(c, s.Body, scope{unit: sc.unit, node: s.Node},
 				bc.nested(label(s)), depth+1)
@@ -672,6 +681,12 @@ func (b *builder) instance(in *Instance, s *sema.Stmt, sc scope,
 	if c.Entity == nil || c.Entity.Unit == nil {
 		c.Kind = KindUnbound
 		c.ev = in.ev
+		if s.Component != nil {
+			_, ev := b.component(c, s, in.ev)
+			c.Stub = &Instance{Kind: KindComponent, Path: c.Path,
+				Component: s.Component, Stmt: s, Ports: c.Ports, ev: ev,
+				parent: in}
+		}
 		in.Children = append(in.Children, c)
 		return
 	}

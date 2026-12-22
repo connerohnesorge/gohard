@@ -34,6 +34,10 @@ type FuncResolver struct {
 // (LRM 4.6) and its warm calls cost the same steps (sema's memo).
 func (f *FuncResolver) Memoizable() {}
 
+// Associative implements sim.Associative. Of a function of the user it
+// is not known.
+func (f *FuncResolver) Associative() bool { return nativeResolved(f.Fn) }
+
 // Resolve implements sim.Resolver.
 func (f *FuncResolver) Resolve(b *eval.Budget, drivers []eval.Value) (
 	eval.Value, error,
@@ -128,11 +132,13 @@ func (d *Design) resolver(fn *sema.Decl) (sim.Resolver, error) {
 	// Warm the evaluator's constant cache (the resolution table) at
 	// elaboration, so every simulation call costs the same steps and a
 	// forked kernel counts like a fresh one.
+	// Two such values need not have a resolution (a sum of integers).
 	init, err := eval.Default(d.Budget, arr.Elem)
-	if err == nil {
-		_, err = fr.Resolve(d.Budget, []eval.Value{init, init})
-	}
 	if err != nil {
+		return nil, err
+	}
+	if _, err = fr.Resolve(d.Budget, []eval.Value{init, init}); err !=
+		nil && eval.CodeOf(err) == eval.ErrCodeBudget {
 		return nil, err
 	}
 	d.res = append(d.res, resolverEntry{fn, fr})
@@ -142,7 +148,8 @@ func (d *Design) resolver(fn *sema.Decl) (sim.Resolver, error) {
 // resolution sets the resolution of signal s of subtype st: one
 // resolver for every scalar subelement when they agree, else one per
 // subelement. A resolution function of a whole composite is not
-// supported yet.
+// supported yet, which is reported unless s shares the nets of another
+// signal.
 func (d *Design) resolution(s *sim.Signal, st *sema.Type) {
 	var fns []*sema.Decl
 	composite := false
@@ -208,6 +215,9 @@ func (d *Design) resolution(s *sim.Signal, st *sema.Type) {
 		}
 	}
 	walk(st, s.Init, nil)
+	if composite && s.Collapsed {
+		return
+	}
 	if composite {
 		d.unsupported(s.Src, "a resolution function of a composite "+
 			"signal")

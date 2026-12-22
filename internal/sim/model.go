@@ -86,8 +86,8 @@ type Signal struct {
 	// Dir is the port mode (0 or trace.Internal for a signal).
 	Dir trace.Dir
 	// Resolve resolves each scalar subelement (std_logic) from the
-	// values of its drivers; nil for an unresolved signal. It is used
-	// only on a signal that owns its net elements (not Collapsed).
+	// values of its sources; nil for an unresolved signal. A Collapsed
+	// port has its own (sources.go).
 	Resolve Resolver
 	// LeafResolve, when non-nil, gives the resolver of each scalar
 	// subelement instead (records whose fields resolve differently;
@@ -151,7 +151,11 @@ type Process struct {
 	// Overrides are the signal parts whose driving value the process
 	// replaces.
 	Overrides []Override
-	Code      Code
+	// Converts, when non-nil, makes the process the conversion of these
+	// signals in a port map. It is run before the initial values are
+	// known to the others, and assigns without a delay.
+	Converts []SigID
+	Code     Code
 }
 
 // Override makes the process it belongs to give Target its driving

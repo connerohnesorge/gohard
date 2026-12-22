@@ -1,0 +1,14 @@
+# GHDL output of testdata/conformance/initial_values/block.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 block.vhd -r block_tb
+# source sha256: 46dcedc946fd0057662d1504ec9ea52344136415bc44b806824e571d57c9f299
+# exit: 0
+block.vhd:21:7:@0ms:(report note): in 100 5 55 11 9
+block.vhd:27:5:@0ms:(report note): out 100 5 55
+block.vhd:27:5:@1ns:(report note): out 100 109 55
+block.vhd:21:7:@1ns:(report note): in 100 109 55 11 9
+block.vhd:27:5:@2ns:(report note): out 3 109 55
+block.vhd:21:7:@2ns:(report note): in 3 109 55 11 9
+block.vhd:27:5:@3ns:(report note): out 3 12 55
+block.vhd:21:7:@3ns:(report note): in 3 12 55 11 9

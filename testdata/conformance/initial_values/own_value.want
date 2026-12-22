@@ -1,0 +1,12 @@
+# gohard check --sim --seed 0 --tb own_value_tb (VHDL-2008)
+exit 0
+== stdout
+own_value.vhd:21:5: hint[sim/assert-note]: report note: in 111
+own_value.vhd:21:5: hint[sim/assert-note]: report note: in 1UU
+own_value.vhd:21:5: hint[sim/assert-note]: report note: in 1X1
+own_value.vhd:39:5: hint[sim/assert-note]: report note: out 111
+own_value.vhd:39:5: hint[sim/assert-note]: report note: out XUU
+own_value.vhd:39:5: hint[sim/assert-note]: report note: out XXX
+summary: 0 errors, 0 warnings, 6 hints, 1 file
+== stderr
+gohard: simulated own_value_tb (seed 0): quiet

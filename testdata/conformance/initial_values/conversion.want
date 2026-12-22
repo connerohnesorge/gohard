@@ -1,0 +1,12 @@
+# gohard check --sim --seed 0 --tb conversion_tb (VHDL-2008)
+exit 0
+== stdout
+conversion.vhd:29:9: warning[lint/unused-signal]: port a is never assigned
+conversion.vhd:29:47: warning[lint/unused-signal]: port b is never assigned
+conversion.vhd:29:69: warning[lint/unused-signal]: port c is never assigned
+conversion.vhd:36:5: hint[sim/assert-note]: report note: in d 15
+conversion.vhd:59:5: hint[sim/assert-note]: report note: out 10 18 7 3
+conversion.vhd:59:5: hint[sim/assert-note]: report note: out 10 18 7 6
+summary: 0 errors, 3 warnings, 3 hints, 1 file
+== stderr
+gohard: simulated conversion_tb (seed 0): quiet

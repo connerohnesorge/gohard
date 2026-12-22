@@ -87,7 +87,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 6 | `internal/rtl/nettrace` | runs the RTL IR or a mapped netlist with the inputs of a recorded simulation and writes a `netlist-sim` trace | #75 |
 | 6 | `internal/synth` | lowers an analyzed design to the RTL IR; see [Synthesis](#synthesis-75) | #75, #77 |
 | 6 | `internal/synth/synthtest` | for tests: random synthesizable designs, a testbench for any of them, the comparison of simulator, IR, mapper and exports, and a minimiser; `tools/synthfuzz` adds Yosys and GHDL | #94 |
-| 6 | `internal/sim` | single-threaded discrete-event kernel ordered by (time, delta, process sequence); a port shares the nets of its actual, and `Model.Ranges` holds the checks of the values that one side of a port map may have and the other may not (`internal/elab/portrange.go` makes them: type conversions and `lenient: true`), except a port that its formal converts, `f(p) => n`, which a process connects | #35 |
+| 6 | `internal/sim` | single-threaded discrete-event kernel ordered by (time, delta, process sequence); a port shares the nets of its actual unless their values can differ (see [Sources and initial values](#sources-and-initial-values)), and `Model.Ranges` holds the checks of the values that one side of a port map may have and the other may not (`internal/elab/portrange.go` makes them: type conversions and `lenient: true`), except a port that its formal converts, `f(p) => n`, which a process connects | #35 |
 | 6 | `internal/trace` | lossless native trace, a `Writer` fed by the kernel (`Recorder` in memory, `FileWriter` in chunks), a chunk-by-chunk `Reader`, canonical text form and storage (`doc.go`), value lookup; exports in `trace/vcd`, `trace/fst` and `trace/ghw` (pure Go, fixed bytes); `trace/waveform` is "Open waveform" | #36, #60, #73 |
 | 6 | `internal/trace/tracemap` | map files, which relate the signals of two traces or of a trace and a design, and the conversion of values between their types | #76, #100 |
 | 6 | `internal/trace/diff` | `gohard trace diff`: a pure, streaming comparison of two traces (`diff.Run`), its text and JSON reports, and the combined trace of both | #76 |
@@ -227,6 +227,32 @@ an entity aspect in an incremental binding, a port that both indications
 associate, maps with the entity aspect `open`, and a generic or port of
 the component that the entity of the default binding does not have
 (LRM 7.3.3; `sema/relaxed` with `lenient: true`).
+
+### Sources and initial values
+
+The sources of a signal are the drivers of processes and the ports of
+mode out, inout and buffer associated with it, of instances, blocks and
+components without an entity (LRM 6.4.2.3). A port without a source has
+its default as driving value. `internal/sim/sources.go` counts them for
+each scalar when it builds the nets. A port that is the only source, and
+an inout port whose resolution function gives the same value however
+its drivers are grouped (`sim.Associative`: that of `std_logic`), share
+the net of the actual, which costs nothing in the run. Any other port
+has a net of its own, whose value is a driver of the actual's net
+(`Kernel.up`): so the entity reads what it drives itself through a port
+of mode out or buffer, and a resolution function that counts its drivers
+sees one per port. `lift` computes such nets in the same cycle, the
+inner ones first. `Model.Nets`, the connectivity that the editor and the
+replay use, does not split them.
+
+At time 0, before the first process runs, `initNets` gives each net the
+value of its sources (LRM 14.7.5.2); a driver starts with the default of
+the signal or port that its process names. It is no event and no
+transaction. A conversion in a port map (`Process.Converts`: a type
+conversion or a function call of one signal) runs in this step, and any
+other expression, or an `inertial` actual, only in the first delta
+cycle. Later in the run a conversion takes a delta cycle that the
+standard does not have.
 
 ### PSL verification units (#66)
 
@@ -423,6 +449,9 @@ is a symbol runs both arms and joins them with multiplexers.
   (and port shapes); instances share it. Encrypted units, components
   without an entity and `synth.blackboxes` are black boxes; the
   stand-ins of `simulation.models` are never synthesized.
+  A block, and the component that a binding's port map stands between,
+  is no module: its port is another name of the actual, or a net of its
+  own if the index ranges or known initial values differ.
 * **The world.** Text between synthesis-off pragmas is blanked before
   analysis, keeping positions (`Strip`). Constants may read files, as
   in simulation.

@@ -1,0 +1,8 @@
+# gohard check --sim --seed 0 --tb attributes_tb (VHDL-2008)
+exit 0
+== stdout
+attributes.vhd:27:5: hint[sim/assert-note]: report note: 51 ev false last 51true1
+attributes.vhd:34:5: hint[sim/assert-note]: report note: woke at 3000000 fs
+summary: 0 errors, 0 warnings, 2 hints, 1 file
+== stderr
+gohard: simulated attributes_tb (seed 0): quiet

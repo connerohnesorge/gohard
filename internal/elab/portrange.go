@@ -65,7 +65,8 @@ func (d *Design) driveActual(in, parent *hier.Instance, x *sema.Decl,
 	d.addDriver(in, parent, f, sim.Process{
 		Path: d.Model.Signals[id].Path + ".formal",
 		Src:  srcOf(f, n.Span()), Modeled: d.standIn(in),
-		Drivers: []sim.Target{tgt}}, &Proc{Actual: e, Target: tgt,
+		Drivers:  []sim.Target{tgt},
+		Converts: []sim.SigID{id}}, &Proc{Actual: e, Target: tgt,
 		Type: t})
 }
 

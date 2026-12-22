@@ -166,33 +166,12 @@ func (m *Model) foreignValues(s SigID, j int, t *eval.Type) bool {
 }
 
 // ownValue is the value of leaf j of signal s, whose type is t, for the
-// trace when its net holds v, which t has not. A port of mode out or
-// buffer has its driving value (LRM 14.7.3.3), which its actual need not
-// have if the actual has other sources or none: what a process inside
-// the port's instance drives, or the port's default value. On any other
-// signal such a value has ended the run, or was there from the start.
+// trace when its net holds a value that t has not: such a value was there
+// from the start, or a resolution function made it.
 func (k *Kernel) ownValue(s SigID, j int, t *eval.Type) eval.Value {
-	sig := &k.m.Signals[s]
-	for _, d := range k.nets[k.sigs[s].nets[j]].drivers {
-		x := &k.drivers[d]
-		if x.proc >= 0 && !x.null && within(x.cur, t) &&
-			inside(k.m.Processes[x.proc].Path, sig.Path) {
-			return x.cur
-		}
-	}
-	v, _ := leafAt(sig.Init, j)
+	v, _ := leafAt(k.m.Signals[s].Init, j)
 	if !within(v, t) {
 		v = eval.Value{T: t, I: t.Range.Low(), F: t.Real.Low()}
 	}
 	return v
-}
-
-// inside reports whether the process is in the instance that the port is
-// a port of.
-func inside(process, port string) bool {
-	n := len(port)
-	for n > 0 && port[n-1] != '.' {
-		n--
-	}
-	return n > 0 && len(process) > n && process[:n] == port[:n]
 }

@@ -31,16 +31,18 @@ process 6 tb_a.u.calc src dut.vhd:17.3-26.20
 0 0 tb_a.u.kind [ '0' '0' ] -
 0 0 tb_a.u.mode 0 -
 0 0 tb_a.u.x 0 -
-0 0 tb_a.u.y 0 -
+0 0 tb_a.u.y -2147483648 -
 0 0 tb_a.w '0' -
 0 0 tb_a.wv [ '0' '0' '0' '0' ] -
 0 0 tb_a.x 0 -
-0 0 tb_a.y 0 -
+0 0 tb_a.y -2147483648 -
 0 1 tb_a.mode 1 p3
 0 1 tb_a.u.mode 1 p3
 0 1 tb_a.u.x 20 p3
+0 1 tb_a.u.y 0 p6
 0 1 tb_a.wv [ '1' '0' '1' '0' ] p2
 0 1 tb_a.x 20 p3
+0 1 tb_a.y 0 p6
 0 2 tb_a.u.y 10 p6
 0 2 tb_a.y 10 p6
 5000000 0 tb_a.w '1' p1

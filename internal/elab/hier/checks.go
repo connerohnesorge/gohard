@@ -71,59 +71,8 @@ func (b *builder) override(in *Instance, gen *Generic, text string) {
 func (b *builder) generics(in *Instance, s *sema.Stmt, bd *binding,
 	parent *sema.Evaluator,
 ) {
-	// partial marks generics associated element by element: their
-	// value is not computed here.
-	partial := map[*sema.Decl]bool{}
-	for _, as := range s.Generics {
-		if as.Formal != nil && !wholeFormal(as) {
-			partial[as.Formal] = true
-		}
-	}
-	actual := func(g *sema.Decl) *sema.Expr {
-		for _, as := range s.Generics {
-			if as.Formal == g && !partial[g] {
-				return as.Actual
-			}
-		}
-		return nil
-	}
-	isPartial := func(g *sema.Decl) bool { return partial[g] }
-	comp := map[sema.Key]Generic{}
-	compEv := b.base.Fresh()
-	// The actuals of a binding indication see the generics of the
-	// component and the names of the block around the instance (#130).
-	bindEv := parent
-	if bindEv == nil {
-		bindEv = compEv
-	}
-	if s.Component != nil {
-		for _, g := range interfaceDecls(s.Component.Region, true) {
-			gen := Generic{Decl: g}
-			a := actual(g)
-			switch {
-			case g.Kind == sema.DeclGenericType:
-				if a != nil && a.Kind == sema.ExprTypeMark {
-					gen.Type = a.Type
-					compEv = compEv.BindType(g, a.Type)
-					bindEv = bindEv.BindType(g, a.Type)
-				}
-			case g.Kind != sema.DeclGeneric:
-			case isPartial(g):
-				gen.Err = eval.NotStatic("generic " + g.Text)
-			case a != nil:
-				b.value(in, &gen, parent, compEv, a, g)
-			case g.Value != nil:
-				b.value(in, &gen, compEv, compEv, g.Value, g)
-			default:
-				gen.Err = eval.NotStatic("generic " + g.Text)
-			}
-			if gen.Known {
-				compEv = compEv.Bind(g, gen.Value)
-				bindEv = bindEv.Bind(g, gen.Value)
-			}
-			comp[g.Name] = gen
-		}
-	}
+	actual, isPartial := genericActuals(s)
+	comp, bindEv := b.component(in, s, parent)
 	child := b.base.Fresh()
 	for _, g := range interfaceDecls(in.Entity.Region, true) {
 		gen := Generic{Decl: g}
@@ -184,6 +133,113 @@ func (b *builder) generics(in *Instance, s *sema.Stmt, bd *binding,
 			parent: in.parent}
 		in.Ports = bd.ports
 	}
+}
+
+// blockGenerics binds the generics of the block in, which s creates: to
+// the actuals of its generic map, else to their defaults (LRM 9.2). The
+// names of the architecture around are visible in both.
+func (b *builder) blockGenerics(in *Instance, s *sema.Stmt) {
+	outer := in.ev
+	for _, g := range interfaceDecls(s.Region, true) {
+		gen := Generic{Decl: g, Err: eval.NotStatic("generic " + g.Text)}
+		e, ev := g.Value, in.ev
+		for _, as := range s.Generics {
+			switch {
+			case as.Formal != g:
+			case !wholeFormal(as):
+				e = nil
+			case as.Actual != nil && as.Actual.Kind != sema.ExprOpen:
+				e, ev = as.Actual, outer
+			}
+		}
+		switch {
+		case e == nil:
+		case g.Kind == sema.DeclGenericType:
+			if e.Kind == sema.ExprTypeMark {
+				gen.Type = e.Type
+				in.ev = in.ev.BindType(g, e.Type)
+			}
+		case g.Kind == sema.DeclGeneric:
+			gen.Err = nil
+			b.value(in, &gen, ev, in.ev, e, g)
+		}
+		if gen.Known {
+			in.ev = in.ev.Bind(g, gen.Value)
+		}
+		in.Generics = append(in.Generics, gen)
+	}
+}
+
+// genericActuals returns the actual of each generic that the generic map
+// of s associates as a whole, and reports whether one is associated
+// element by element: the value of such a one is not computed here.
+func genericActuals(s *sema.Stmt) (actual func(*sema.Decl) *sema.Expr,
+	isPartial func(*sema.Decl) bool,
+) {
+	partial := map[*sema.Decl]bool{}
+	for _, as := range s.Generics {
+		if as.Formal != nil && !wholeFormal(as) {
+			partial[as.Formal] = true
+		}
+	}
+	actual = func(g *sema.Decl) *sema.Expr {
+		for _, as := range s.Generics {
+			if as.Formal == g && !partial[g] {
+				return as.Actual
+			}
+		}
+		return nil
+	}
+	return actual, func(g *sema.Decl) bool { return partial[g] }
+}
+
+// component binds the generics of the component that s instantiates, if
+// it does. The evaluator is for the actuals of a binding indication and
+// the ports of the component. Without an entity only the scalar generics
+// matter, for the widths of the ports, and not the contents of a memory.
+func (b *builder) component(in *Instance, s *sema.Stmt,
+	parent *sema.Evaluator,
+) (map[sema.Key]Generic, *sema.Evaluator) {
+	actual, isPartial := genericActuals(s)
+	comp := map[sema.Key]Generic{}
+	compEv := b.base.Fresh()
+	// The actuals of a binding indication see the generics of the
+	// component and the names of the block around the instance (#130).
+	bindEv := parent
+	if bindEv == nil {
+		bindEv = compEv
+	}
+	if s.Component != nil {
+		for _, g := range interfaceDecls(s.Component.Region, true) {
+			gen := Generic{Decl: g}
+			a := actual(g)
+			switch {
+			case g.Kind == sema.DeclGenericType:
+				if a != nil && a.Kind == sema.ExprTypeMark {
+					gen.Type = a.Type
+					compEv = compEv.BindType(g, a.Type)
+					bindEv = bindEv.BindType(g, a.Type)
+				}
+			case g.Kind != sema.DeclGeneric:
+			case in.Kind == KindUnbound && !g.Type.IsScalar():
+				gen.Err = eval.NotStatic("generic " + g.Text)
+			case isPartial(g):
+				gen.Err = eval.NotStatic("generic " + g.Text)
+			case a != nil:
+				b.value(in, &gen, parent, compEv, a, g)
+			case g.Value != nil:
+				b.value(in, &gen, compEv, compEv, g.Value, g)
+			default:
+				gen.Err = eval.NotStatic("generic " + g.Text)
+			}
+			if gen.Known {
+				compEv = compEv.Bind(g, gen.Value)
+				bindEv = bindEv.Bind(g, gen.Value)
+			}
+			comp[g.Name] = gen
+		}
+	}
+	return comp, bindEv
 }
 
 // value evaluates the actual e of the generic gen with ev and checks
