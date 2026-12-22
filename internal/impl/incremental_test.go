@@ -142,6 +142,8 @@ func TestIncrementalFallsBack(t *testing.T) {
 			"the record of the build before cannot be read", 1},
 		{edit(recordPath, `"device": "up5k"`, `"device": "up3k"`), never,
 			"the build before is for ice40-up5k-sg48", 1},
+		{edit(recordPath, `"frontend": "ghdl"`, `"frontend": "gohard"`),
+			never, "the build before is of the front end gohard", 1},
 	} {
 		rec, runs := incremental(t, c.change, c.hook)
 		if rec.Incremental.Full != c.full || len(runs) != c.runs ||
