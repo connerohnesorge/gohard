@@ -62,9 +62,14 @@ type client struct {
 // newClient launches travelTB, or its finished trace, with args.
 func newClient(t *testing.T, args map[string]any) *client {
 	t.Helper()
+	return newClientOf(t, travelTB, args)
+}
+
+func newClientOf(t *testing.T, src string, args map[string]any) *client {
+	t.Helper()
 	cfg := config.Defaults()
 	res := sema.Analyze(sema.Input{Files: []sema.Source{{Path: "tb.vhd",
-		Text: []byte(travelTB)}}, Config: cfg})
+		Text: []byte(src)}}, Config: cfg})
 	for _, d := range res.Diagnostics {
 		if d.Severity == diag.Error {
 			t.Fatalf("%s:%d:%d: %s", d.Path, d.Line, d.Col, d.Message)
@@ -251,6 +256,77 @@ func TestDataBreakpoints(t *testing.T) {
 		t.Fatalf("after clearing: %v", evs)
 	}
 	c.fails("reverseContinue", obj{}, "the run has ended")
+	for _, x := range []string{"start", "end"} {
+		c.fails("evaluate", obj{"expression": x, "context": "repl"},
+			"the run has ended")
+	}
+}
+
+// TestDataBreakpointScope: a condition keeps meaning the signals of the
+// process it was made in, though the client sends it again when another
+// process is stopped, and the condition of a signal those next to it.
+func TestDataBreakpointScope(t *testing.T) {
+	c := newClientOf(t, `entity leaf is
+  generic (step : time);
+end entity leaf;
+
+architecture sim of leaf is
+  signal q, r : bit;
+begin
+  run : process
+  begin
+    wait for step;
+    q <= not q;
+    r <= q;
+    wait for step;
+    wait;
+  end process run;
+end architecture sim;
+
+entity tb is
+end entity tb;
+
+architecture sim of tb is
+begin
+  a : entity work.leaf generic map (10 ns);
+  b : entity work.leaf generic map (3 ns);
+end architecture sim;
+`, obj{"stopOnEntry": true})
+	c.moves("configurationDone", obj{}, "entry", "at 0 fs")
+	frame := func(name string) (int, any) {
+		th, _ := c.ok("threads", nil)
+		for _, x := range th["threads"].([]any) {
+			if x.(obj)["name"] == name {
+				id := int(x.(obj)["id"].(float64))
+				st, _ := c.ok("stackTrace", obj{"threadId": id})
+				return id, st["stackFrames"].([]any)[0].(obj)["id"]
+			}
+		}
+		t.Fatalf("no thread %s", name)
+		return 0, nil
+	}
+	_, a := frame("tb.a.run")
+	info, _ := c.ok("dataBreakpointInfo", obj{"name": "q = '1'",
+		"frameId": a})
+	when, ok := info["dataId"].(string)
+	if !ok {
+		t.Fatal(info)
+	}
+	c.command("at 3 ns", "goto", "at 3 ns, delta 1")
+	b, _ := frame("tb.b.run")
+	for _, bp := range []obj{{"dataId": when},
+		{"dataId": "signal:tb.a.q", "condition": "= '1' and r = '0'"},
+		{"dataId": "signal:tb.a.q", "condition": "q = '1'"}} {
+		c.moves("gohard/goto", obj{"time": "3 ns"}, "goto", "at 3 ns")
+		if st := c.moves("stepBack", obj{"granularity": "process"},
+			"step", "at 3 ns"); st["threadId"] != float64(b) {
+			t.Fatalf("stopped in %v, want %d", st, b)
+		}
+		c.ok("setDataBreakpoints", obj{"breakpoints": []obj{bp}})
+		c.moves("reverseContinue", obj{}, "entry", "at 0 fs")
+		c.moves("continue", obj{}, "data breakpoint",
+			"at 10 ns, delta 1")
+	}
 }
 
 // TestGranularities: "instruction" steps by delta cycle, "statement"

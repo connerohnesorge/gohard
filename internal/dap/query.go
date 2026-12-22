@@ -5,6 +5,7 @@ import (
 	"errors"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -30,19 +31,43 @@ type watchpoint struct {
 // process of frame id sees, or, without a frame, of the stopped
 // process.
 func (s *Server) scopesAt(id int) []string {
+	return s.scopeOf(s.processAt(id))
+}
+
+// processAt is the path of that process, "" when there is none.
+func (s *Server) processAt(id int) string {
 	if th, _ := s.frame(id); th != nil {
-		return s.scopeOf(th.Path)
+		return th.Path
 	}
 	if s.stop != nil {
 		if th := s.stop.Thread(s.stop.Process); th != nil {
-			return s.scopeOf(th.Path)
+			return th.Path
 		}
 	}
-	return nil
+	return ""
 }
 
-// The dataId of a data breakpoint: the kind, then the signal's path or
-// the condition.
+// around are the scopes the signal at path p is declared in, innermost
+// first.
+func (s *Server) around(p string) []string {
+	for {
+		i := strings.LastIndexByte(p, '.')
+		if i < 0 {
+			return nil
+		}
+		if slices.ContainsFunc(s.l.Session.Scopes(),
+			func(x trace.Scope) bool { return x.Path == p[:i] }) {
+			return s.scopeOf(p)
+		}
+		p = p[:i] // a field of a record
+	}
+}
+
+// The dataId of a data breakpoint: the kind, then the signal's path, or
+// the quoted path of the process whose scopes the condition's names are
+// looked up in, a colon and the condition. The process is in it because
+// the client sends its breakpoints again at any later stop, where
+// another process runs.
 const (
 	onSignal = "signal:"
 	onWhen   = "when:"
@@ -94,7 +119,8 @@ func (s *Server) dataBreakpointInfo(o *out, req request) {
 			none(better(err, err2).Error())
 			return
 		}
-		id, text = onWhen+name, "when "+w.String()
+		id = onWhen + strconv.Quote(s.processAt(a.FrameID)) + ":" + name
+		text = "when " + w.String()
 	}
 	o.reply(req, map[string]any{"dataId": id, "description": text,
 		"accessTypes": []string{"write"}, "canPersist": true})
@@ -149,16 +175,24 @@ func (s *Server) dataWatch(id int, data, cond string) (*simdbg.Watch,
 	error,
 ) {
 	if p, ok := strings.CutPrefix(data, onSignal); ok {
-		return s.l.Session.NewWatch(id, p, cond, s.scopesAt(0))
+		return s.l.Session.NewWatch(id, p, cond, append(s.around(p),
+			s.scopesAt(0)...))
 	}
 	when, ok := strings.CutPrefix(data, onWhen)
 	if !ok {
 		return nil, errors.New("no data " + strconv.Quote(data))
 	}
+	scopes := s.scopesAt(0)
+	if q, err := strconv.QuotedPrefix(when); err == nil {
+		if rest, ok := strings.CutPrefix(when[len(q):], ":"); ok {
+			proc, _ := strconv.Unquote(q)
+			when, scopes = rest, s.scopeOf(proc)
+		}
+	}
 	if strings.TrimSpace(cond) != "" {
 		when = "(" + when + ") and (" + cond + ")"
 	}
-	return s.l.Session.NewWatch(id, "", when, s.scopesAt(0))
+	return s.l.Session.NewWatch(id, "", when, scopes)
 }
 
 // setWatches gives the session the client's data breakpoints and the
@@ -355,6 +389,9 @@ func init() {
 			func(s *Server, o *out, req request, _ int, _ string,
 				answer func(string),
 			) {
+				if !s.movable(o, req) {
+					return
+				}
 				answer("start of the run")
 				s.jumped(o, s.l.Session.Entry())
 			}},
@@ -362,6 +399,9 @@ func init() {
 			func(s *Server, o *out, req request, _ int, _ string,
 				answer func(string),
 			) {
+				if !s.movable(o, req) {
+					return
+				}
 				answer("end of the run")
 				s.jumped(o, s.l.Session.Last())
 			}},
