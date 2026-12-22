@@ -25,8 +25,9 @@ type waveShell struct {
 	wake  <-chan time.Time
 	timed bool
 	// due is when the viewer must have given the answer after the first
-	// answers ones, zero while it owes none. When it has passed, what
-	// has arrived is looked at once more (last).
+	// answers ones, zero while it owes none. last is set once receive
+	// has looked after that time: an answer may have come while the
+	// server was busy.
 	due     time.Time
 	answers uint64
 	last    bool
@@ -207,14 +208,7 @@ func (d *Driver) late() bool {
 		w.due, w.answers, w.last = now.Add(WaveTimeout), n, false
 		return false
 	}
-	if now.Before(w.due) {
-		return false
-	}
-	if !w.last {
-		w.last = true
-		return false
-	}
-	return true
+	return w.last && !now.Before(w.due)
 }
 
 func (d *Driver) timeOut() {
@@ -259,6 +253,10 @@ func (d *Driver) Woke() {
 func (d *Driver) receive() bool {
 	if d.wave.conn == nil {
 		return false
+	}
+	if w := &d.wave; !w.due.IsZero() &&
+		!d.env.Clock.Now().Before(w.due) {
+		w.last = true
 	}
 	b, err := d.wave.conn.Recv()
 	if err != nil {

@@ -818,3 +818,40 @@ func TestShowChatter(t *testing.T) {
 		t.Errorf("it took %v", d)
 	}
 }
+
+// TestShowBusy: an answer that came while the server was busy for longer
+// than the timeout still counts.
+func TestShowBusy(t *testing.T) {
+	c := newEditor(t, clientEnv(project{"tb.vhd": []byte(waveSrc)},
+		simenv.Options{Listeners: surferOn(&wcptest.Surfer{})}))
+	n := len(c.sent)
+	if err := c.d.Deliver([]byte(fmt.Sprintf(`{"jsonrpc":"2.0","id":9,`+
+		`"method":"workspace/executeCommand","params":{"command":%q,`+
+		`"arguments":[{"signal":"tb.b"}]}}`, server.CmdShow))); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; c.d.State.WavePending(); i++ {
+		if i > 100 {
+			t.Fatal("no end")
+		}
+		w := c.d.Wake()
+		c.sim.Clock.Advance(2 * server.WaveTimeout)
+		if i%2 == 0 { // or a wake that is asked for only now
+			w = c.d.Wake()
+		}
+		<-w
+		c.d.Woke()
+		if err := c.d.Run(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, m := range c.sent[n:] {
+		if r, ok := m.(*jsonrpc2.Response); ok {
+			if r.Error != nil {
+				t.Error(r.Error.Message)
+			}
+			return
+		}
+	}
+	t.Error("no answer")
+}
