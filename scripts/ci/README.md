@@ -73,6 +73,7 @@ default `10m`, and `seed_crash`, default false).
 | The system of #107 in the simulator again, against the vectors its bitstream was compared with | `fpga-slice.sh` (`TestSlowVectors` of `tools/oracle`, about 3 minutes); pull requests compare the hashes of the sources and of the mapped netlist | script ready (#107); needs a step in `nightly.yml` |
 | Technology mapping at 16 times the random designs | `techmap-seeds.sh` (`MORE=16`, the default): `internal/techmap` with `-techmap.more`; pull requests run every named design at 1 | script only, not in `nightly.yml` yet (#99) |
 | Full parser-regression list (`pr` and `nightly` submodules) | `regression.sh nightly` | placeholder; later #31 |
+| Incremental place and route on scripted edits | `impl-bench.sh`: `tools/implbench` in `nix develop .#fpga` | script only, not in `nightly.yml` yet (#89) |
 | Replay every LSP session in `testdata/seeds/` | `lsp-seeds.sh` | wired (`TestSeeds`, `TestLSPReplaySeeds`) |
 | Benchmarks (#19, #22, #59), recorded, never failing | `bench.sh` | wired; runs every `Benchmark*` that exists (simulation throughput: `BenchmarkSim` and `BenchmarkSimNEORV32`, with `simfs/s` and NEORV32 `cycles/s`) and the #19 latency benchmark (`tools/bench`), uploads `bench.txt` |
 

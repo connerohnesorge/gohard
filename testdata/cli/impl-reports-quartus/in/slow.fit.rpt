@@ -1,0 +1,32 @@
+Synthetic report for the tests of GoHard: written by hand after the
+public documentation of the format, never by the tool. The numbers are
+made up.
+
++-------------------------------------------------------------+
+; Fitter Summary                                              ;
++-----------------------------------+-------------------------+
+; Fitter Status                     ; Successful              ;
+; Quartus Prime Version             ; 0.0.0 Build 0 Synthetic ;
+; Revision Name                     ; slow                    ;
+; Top-level Entity Name             ; slow                    ;
+; Family                            ; Cyclone IV E            ;
+; Device                            ; EP4CE22F17C6            ;
+; Total logic elements              ; 168 / 22,320 ( < 1 % )  ;
+;     Total combinational functions ; 151 / 22,320 ( < 1 % )  ;
+;     Dedicated logic registers     ; 49 / 22,320 ( < 1 % )   ;
+; Total registers                   ; 49                      ;
+; Total pins                        ; 3 / 154 ( 2 % )         ;
+; Total memory bits                 ; 0 / 608,256 ( 0 % )     ;
++-----------------------------------+-------------------------+
+
+
++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Fitter Resource Utilization by Entity                                                                                                                                                                               ;
++----------------------------+-------------+---------------------------+---------------+-------------+------+--------------+--------------+-------------------+------------------+---------------------+--------------+
+; Compilation Hierarchy Node ; Logic Cells ; Dedicated Logic Registers ; I/O Registers ; Memory Bits ; M9Ks ; DSP Elements ; LUT-Only LCs ; Register-Only LCs ; LUT/Register LCs ; Full Hierarchy Name ; Library Name ;
++----------------------------+-------------+---------------------------+---------------+-------------+------+--------------+--------------+-------------------+------------------+---------------------+--------------+
+; |slow                      ; 168 (40)    ; 49 (33)                   ; 0 (0)         ; 0           ; 0    ; 0            ; 119 (7)      ; 17 (17)           ; 32 (16)          ; |slow               ; work         ;
+;    |mixer:u_mixer|         ; 128 (128)   ; 16 (16)                   ; 0 (0)         ; 0           ; 0    ; 0            ; 112 (112)    ; 0 (0)             ; 16 (16)          ; |slow|mixer:u_mixer ; work         ;
++----------------------------+-------------+---------------------------+---------------+-------------+------+--------------+--------------+-------------------+------------------+---------------------+--------------+
+
+

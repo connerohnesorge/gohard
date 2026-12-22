@@ -31,6 +31,16 @@ type report struct {
 			Sources []string  `json:"sources"`
 		} `json:"path"`
 	} `json:"critical_paths"`
+	NetTimings []struct {
+		Net       string `json:"net"`
+		Event     string `json:"event"`
+		Endpoints []struct {
+			Cell  string    `json:"cell"`
+			Port  string    `json:"port"`
+			Event string    `json:"event"`
+			Delay []float64 `json:"delay"` // least, most
+		} `json:"endpoints"`
+	} `json:"detailed_net_timings"`
 }
 
 type reportPin struct {
@@ -111,6 +121,7 @@ func (r *report) paths(l *locator) []Path {
 			}
 			q.Hops = append(q.Hops, hop)
 		}
+		r.ends(l, &q)
 		q.DelayNS = ps(q.DelayNS)
 		out = append(out, q)
 	}
@@ -123,6 +134,11 @@ func (r *report) paths(l *locator) []Path {
 type Signal struct {
 	Name string
 	Span Span
+	// Path is the name below the top as GoHard spells it in messages
+	// and in its own netlists, such as "lanes_g(1).u_lane.count".
+	Path string
+	// Port reports a port of an entity.
+	Port bool
 }
 
 // locator finds the VHDL place of netlist names.
@@ -130,6 +146,8 @@ type locator struct {
 	netlist *netlist
 	inputs  map[string]bool
 	signals map[string]Signal
+	// names are the net names of each bit, sorted.
+	names map[bit][]string
 }
 
 func newLocator(n *netlist, inputs []Input, signals []Signal) *locator {
@@ -139,9 +157,17 @@ func newLocator(n *netlist, inputs []Input, signals []Signal) *locator {
 		l.inputs[in.Path] = true
 	}
 	for _, s := range signals {
-		key := strings.ToLower(s.Name)
-		if _, ok := l.signals[key]; !ok {
-			l.signals[key] = s
+		for _, name := range []string{s.Name, s.Path} {
+			key := strings.ToLower(name)
+			if _, ok := l.signals[key]; !ok && key != "" {
+				l.signals[key] = s
+			}
+		}
+	}
+	l.names = map[bit][]string{}
+	for _, name := range sortedKeys(n.nets) {
+		if b := n.nets[name]; b != constant {
+			l.names[b] = append(l.names[b], name)
 		}
 	}
 	return l
@@ -150,12 +176,16 @@ func newLocator(n *netlist, inputs []Input, signals []Signal) *locator {
 // locate sets the spans of h from the src attribute, else from the
 // signal name starts with.
 func (l *locator) locate(h *Hop, src, name string) {
+	s, ok := l.signal(name)
+	if ok {
+		h.Signal = s.path()
+	}
 	h.Spans = parseSrc(src, func(p string) bool { return l.inputs[p] })
 	if len(h.Spans) > 0 {
 		return
 	}
 	h.Spans = []Span{}
-	if s, ok := l.signal(name); ok {
+	if ok {
 		h.Spans, h.Approximate = append(h.Spans, s.Span), true
 	}
 }

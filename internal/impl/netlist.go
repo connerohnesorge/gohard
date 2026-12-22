@@ -30,6 +30,7 @@ type jsonPort struct {
 
 type jsonCell struct {
 	Type        string            `json:"type"`
+	Parameters  map[string]any    `json:"parameters"`
 	Attributes  map[string]any    `json:"attributes"`
 	Directions  map[string]string `json:"port_directions"`
 	Connections map[string][]bit  `json:"connections"`

@@ -1,0 +1,1990 @@
+{
+  "schema": 1,
+  "gohard": "oracle",
+  "target": "ecp5",
+  "top": "slow",
+  "generics": [],
+  "part": {
+    "name": "LFE5U-25F-6BG381C",
+    "family": "ecp5",
+    "device": "25k",
+    "package": "CABGA381",
+    "speed": "6"
+  },
+  "frontend": "rtlil",
+  "seed": 1,
+  "threads": 1,
+  "inputs": [
+    {
+      "path": "mixer.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "f60195605387824dd0f2182aa8b65d8dadc56d65c2339a10d08cee4d98a9fbf6"
+    },
+    {
+      "path": "slow.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "0c37be6346344e1685cf3c9c199fa2dc02c03cc867b338330e84bdeef5a27fa7"
+    },
+    {
+      "path": "ecp5.lpf",
+      "role": "constraints",
+      "sha256": "f8125e4b6f84acce19dc5345992537aeebfc3b64930579821a15c3b51ef93e8e"
+    }
+  ],
+  "tools": [
+    {
+      "name": "ecppack",
+      "version": "1.4-12-ge821bcb"
+    },
+    {
+      "name": "nextpnr-ecp5",
+      "version": "0.11.1"
+    },
+    {
+      "name": "yosys",
+      "version": "0.72+post (git sha1 v0.72)"
+    }
+  ],
+  "commands": [
+    [
+      "yosys",
+      "-q",
+      "-T",
+      "-p",
+      "read_rtlil .gohard/impl/ecp5/design.il; synth_ecp5 -top slow -json .gohard/impl/ecp5/netlist.json"
+    ],
+    [
+      "nextpnr-ecp5",
+      "--25k",
+      "--package",
+      "CABGA381",
+      "--speed",
+      "6",
+      "--lpf",
+      "ecp5.lpf",
+      "--textcfg",
+      ".gohard/impl/ecp5/design.config",
+      "--json",
+      ".gohard/impl/ecp5/netlist.json",
+      "--write",
+      ".gohard/impl/ecp5/placed.json",
+      "--report",
+      ".gohard/impl/ecp5/report.json",
+      "--detailed-timing-report",
+      "--seed",
+      "1",
+      "--threads",
+      "1",
+      "--timing-allow-fail"
+    ],
+    [
+      "ecppack",
+      ".gohard/impl/ecp5/design.config",
+      ".gohard/impl/ecp5/design.bit"
+    ]
+  ],
+  "bitstream": {
+    "path": "design.bit",
+    "size": 582369,
+    "sha256": "efb90b85f87e1ae3fdc7178a2756987b650f0017b80499b05447f8cb252d68bf"
+  },
+  "netlist_sha256": "5b579a300852b37c8e9aa789bd083a0b11d2f7d41c2f8c64827273ffa518158f",
+  "report_sha256": "ab37e1dd8052923c41733e141651b42003f90543af6b4dfb734ee9197eea5ee9",
+  "placed_sha256": "71538929ad06c0aab320b61758e9151ec7c0e585cff5a66c13c37483a630287d",
+  "placement_sha256": "faaba8e5484cacb83e19078da518a68e5843b3e908225b39e0491b491930930d",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "d",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "q",
+      "direction": "output",
+      "width": 1
+    }
+  ],
+  "cells": [
+    {
+      "type": "CCU2C",
+      "count": 40
+    },
+    {
+      "type": "LUT4",
+      "count": 65
+    },
+    {
+      "type": "TRELLIS_FF",
+      "count": 49
+    }
+  ],
+  "utilization": [
+    {
+      "bel": "ALU54B",
+      "used": 0,
+      "available": 14
+    },
+    {
+      "bel": "CLKDIVF",
+      "used": 0,
+      "available": 4
+    },
+    {
+      "bel": "DCCA",
+      "used": 1,
+      "available": 56
+    },
+    {
+      "bel": "DCSC",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "DCUA",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "DDRDLL",
+      "used": 0,
+      "available": 4
+    },
+    {
+      "bel": "DLLDELD",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "DP16KD",
+      "used": 0,
+      "available": 56
+    },
+    {
+      "bel": "DQSBUFM",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "DTR",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ECLKBRIDGECS",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "ECLKSYNCB",
+      "used": 0,
+      "available": 10
+    },
+    {
+      "bel": "EHXPLLL",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "EXTREFB",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "GSR",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "IOLOGIC",
+      "used": 0,
+      "available": 128
+    },
+    {
+      "bel": "JTAGG",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "MULT18X18D",
+      "used": 0,
+      "available": 28
+    },
+    {
+      "bel": "OSCG",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "PCSCLKDIV",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SEDGA",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "SIOLOGIC",
+      "used": 0,
+      "available": 69
+    },
+    {
+      "bel": "TRELLIS_COMB",
+      "used": 167,
+      "available": 24288
+    },
+    {
+      "bel": "TRELLIS_ECLKBUF",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "TRELLIS_FF",
+      "used": 49,
+      "available": 24288
+    },
+    {
+      "bel": "TRELLIS_IO",
+      "used": 3,
+      "available": 197
+    },
+    {
+      "bel": "TRELLIS_RAMW",
+      "used": 0,
+      "available": 3036
+    },
+    {
+      "bel": "USRMCLK",
+      "used": 0,
+      "available": 1
+    }
+  ],
+  "clocks": [
+    {
+      "net": "$glbnet$clk$TRELLIS_IO_IN",
+      "signal": "clk",
+      "achieved_mhz": 75.318,
+      "constraint_mhz": 400,
+      "met": false
+    }
+  ],
+  "critical_paths": [
+    {
+      "from": "posedge $glbnet$clk$TRELLIS_IO_IN",
+      "to": "posedge $glbnet$clk$TRELLIS_IO_IN",
+      "delay_ns": 13.277,
+      "clock": "$glbnet$clk$TRELLIS_IO_IN",
+      "required_ns": 2.5,
+      "slack_ns": -10.777,
+      "start": {
+        "cell": "u_mixer.seed_TRELLIS_FF_Q_1",
+        "net": "u_mixer.seed[0]",
+        "signal": "u_mixer.seed",
+        "spans": [
+          {
+            "path": "slow.vhd",
+            "line": 21,
+            "column": 7,
+            "end_line": 21,
+            "end_column": 11
+          }
+        ]
+      },
+      "end": {
+        "cell": "u_mixer.digest_TRELLIS_FF_Q_1",
+        "net": "u_mixer.digest[15]",
+        "signal": "u_mixer.digest",
+        "spans": [
+          {
+            "path": "mixer.vhd",
+            "line": 30,
+            "column": 7,
+            "end_line": 30,
+            "end_column": 12
+          }
+        ]
+      },
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 0.525,
+          "from": {
+            "cell": "u_mixer.seed_TRELLIS_FF_Q_1",
+            "port": "Q",
+            "x": 68,
+            "y": 10
+          },
+          "to": {
+            "cell": "u_mixer.seed_TRELLIS_FF_Q_1",
+            "port": "Q",
+            "x": 68,
+            "y": 10
+          },
+          "object": "shift",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "slow.vhd",
+              "line": 21,
+              "column": 7,
+              "end_line": 21,
+              "end_column": 11
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.231,
+          "from": {
+            "cell": "u_mixer.seed_TRELLIS_FF_Q_1",
+            "port": "Q",
+            "x": 68,
+            "y": 10
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT_B0_LUT4_Z",
+            "port": "D",
+            "x": 67,
+            "y": 7
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT_S0[0]",
+          "object": "shift",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 9,
+              "column": 5,
+              "end_line": 9,
+              "end_column": 9
+            },
+            {
+              "path": "slow.vhd",
+              "line": 21,
+              "column": 7,
+              "end_line": 21,
+              "end_column": 11
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.236,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT_B0_LUT4_Z",
+            "port": "D",
+            "x": 67,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT_B0_LUT4_Z",
+            "port": "F",
+            "x": 67,
+            "y": 7
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.819,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT_B0_LUT4_Z",
+            "port": "F",
+            "x": 67,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT$CCU2_COMB0",
+            "port": "B",
+            "x": 68,
+            "y": 7
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT_B0",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.447,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT$CCU2_COMB0",
+            "port": "B",
+            "x": 68,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT$CCU2_COMB0",
+            "port": "FCO",
+            "x": 68,
+            "y": 7
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT$CCU2_COMB0",
+            "port": "FCO",
+            "x": 68,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT$CCU2_COMB1",
+            "port": "FCI",
+            "x": 68,
+            "y": 7
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT$CCU2_FCI_INT",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT$CCU2_COMB1",
+            "port": "FCI",
+            "x": 68,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 7
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN_CCU2C_COUT$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT$CCU2_COMB0",
+            "port": "FCI",
+            "x": 68,
+            "y": 7
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT_CIN",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT$CCU2_COMB0",
+            "port": "FCI",
+            "x": 68,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT$CCU2_COMB0",
+            "port": "FCO",
+            "x": 68,
+            "y": 7
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT$CCU2_COMB0",
+            "port": "FCO",
+            "x": 68,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT$CCU2_COMB1",
+            "port": "FCI",
+            "x": 68,
+            "y": 7
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT$CCU2_FCI_INT",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT$CCU2_COMB1",
+            "port": "FCI",
+            "x": 68,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 7
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN_CCU2C_COUT$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 68,
+            "y": 7
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_CIN",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 68,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 68,
+            "y": 7
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 68,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 68,
+            "y": 7
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0$CCU2_FCI_INT",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 68,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 7
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB0",
+            "port": "FCI",
+            "x": 69,
+            "y": 7
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_COUT",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB0",
+            "port": "FCI",
+            "x": 69,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB0",
+            "port": "FCO",
+            "x": 69,
+            "y": 7
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB0",
+            "port": "FCO",
+            "x": 69,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB1",
+            "port": "FCI",
+            "x": 69,
+            "y": 7
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_FCI_INT",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.403,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB1",
+            "port": "FCI",
+            "x": 69,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB1",
+            "port": "F",
+            "x": 69,
+            "y": 7
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.688,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB1",
+            "port": "F",
+            "x": 69,
+            "y": 7
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_A1_LUT4_Z",
+            "port": "D",
+            "x": 69,
+            "y": 6
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN_S1[1]",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.236,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_A1_LUT4_Z",
+            "port": "D",
+            "x": 69,
+            "y": 6
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_A1_LUT4_Z",
+            "port": "F",
+            "x": 69,
+            "y": 6
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.088,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_A1_LUT4_Z",
+            "port": "F",
+            "x": 69,
+            "y": 6
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0$CCU2_COMB1",
+            "port": "A",
+            "x": 69,
+            "y": 8
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_A1",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.447,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0$CCU2_COMB1",
+            "port": "A",
+            "x": 69,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 69,
+            "y": 8
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 69,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB0",
+            "port": "FCI",
+            "x": 69,
+            "y": 8
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_COUT",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB0",
+            "port": "FCI",
+            "x": 69,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB0",
+            "port": "FCO",
+            "x": 69,
+            "y": 8
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB0",
+            "port": "FCO",
+            "x": 69,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB1",
+            "port": "FCI",
+            "x": 69,
+            "y": 8
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_FCI_INT",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.403,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB1",
+            "port": "FCI",
+            "x": 69,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB1",
+            "port": "F",
+            "x": 69,
+            "y": 8
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.904,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB1",
+            "port": "F",
+            "x": 69,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_A1_LUT4_Z",
+            "port": "D",
+            "x": 69,
+            "y": 10
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_B1_CCU2C_S0_COUT_CCU2C_CIN_S1[1]",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.236,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_A1_LUT4_Z",
+            "port": "D",
+            "x": 69,
+            "y": 10
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_A1_LUT4_Z",
+            "port": "F",
+            "x": 69,
+            "y": 10
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.025,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_A1_LUT4_Z",
+            "port": "F",
+            "x": 69,
+            "y": 10
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0$CCU2_COMB1",
+            "port": "A",
+            "x": 68,
+            "y": 10
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_A1",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.447,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0$CCU2_COMB1",
+            "port": "A",
+            "x": 68,
+            "y": 10
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 10
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0$CCU2_COMB1",
+            "port": "FCO",
+            "x": 68,
+            "y": 10
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB0",
+            "port": "FCI",
+            "x": 68,
+            "y": 10
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_COUT",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.443,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB0",
+            "port": "FCI",
+            "x": 68,
+            "y": 10
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB0",
+            "port": "F",
+            "x": 68,
+            "y": 10
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.929,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_COUT_CCU2C_CIN$CCU2_COMB0",
+            "port": "F",
+            "x": 68,
+            "y": 10
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_A0_LUT4_Z",
+            "port": "D",
+            "x": 67,
+            "y": 9
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_B1_CCU2C_S0_COUT_CCU2C_CIN_S0[1]",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.236,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_A0_LUT4_Z",
+            "port": "D",
+            "x": 67,
+            "y": 9
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_A0_LUT4_Z",
+            "port": "F",
+            "x": 67,
+            "y": 9
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.128,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_A0_LUT4_Z",
+            "port": "F",
+            "x": 67,
+            "y": 9
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "A",
+            "x": 66,
+            "y": 8
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_A0",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.447,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "A",
+            "x": 66,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCO",
+            "x": 66,
+            "y": 8
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCO",
+            "x": 66,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCI",
+            "x": 66,
+            "y": 8
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1$CCU2_FCI_INT",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCI",
+            "x": 66,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCO",
+            "x": 66,
+            "y": 8
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCO",
+            "x": 66,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_15_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCI",
+            "x": 66,
+            "y": 8
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_13_DI_CCU2C_S1_COUT",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_15_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCI",
+            "x": 66,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_15_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCO",
+            "x": 66,
+            "y": 8
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_15_DI_CCU2C_S1$CCU2_COMB0",
+            "port": "FCO",
+            "x": 66,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_15_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCI",
+            "x": 66,
+            "y": 8
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_15_DI_CCU2C_S1$CCU2_FCI_INT",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_15_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCI",
+            "x": 66,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_15_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCO",
+            "x": 66,
+            "y": 8
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_15_DI_CCU2C_S1$CCU2_COMB1",
+            "port": "FCO",
+            "x": 66,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 67,
+            "y": 8
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_15_DI_CCU2C_S1_COUT",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.071,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCI",
+            "x": 67,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 67,
+            "y": 8
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB0",
+            "port": "FCO",
+            "x": 67,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 67,
+            "y": 8
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_FCI_INT",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 11
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.403,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "FCI",
+            "x": 67,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "F",
+            "x": 67,
+            "y": 8
+          },
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.13,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_DI_CCU2C_S0$CCU2_COMB1",
+            "port": "F",
+            "x": 67,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_1",
+            "port": "DI",
+            "x": 67,
+            "y": 8
+          },
+          "net": "u_mixer.digest_TRELLIS_FF_Q_DI_CCU2C_S0_S1",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_1",
+            "port": "DI",
+            "x": 67,
+            "y": 8
+          },
+          "to": {
+            "cell": "u_mixer.digest_TRELLIS_FF_Q_1",
+            "port": "DI",
+            "x": 67,
+            "y": 8
+          },
+          "object": "hold",
+          "signal": "u_mixer.digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "<async>",
+      "to": "posedge $glbnet$clk$TRELLIS_IO_IN",
+      "delay_ns": 2.96,
+      "clock": "$glbnet$clk$TRELLIS_IO_IN",
+      "end": {
+        "cell": "u_mixer.seed_TRELLIS_FF_Q_1",
+        "net": "u_mixer.seed[0]",
+        "signal": "u_mixer.seed",
+        "spans": [
+          {
+            "path": "slow.vhd",
+            "line": 21,
+            "column": 7,
+            "end_line": 21,
+            "end_column": 11
+          }
+        ]
+      },
+      "hops": [
+        {
+          "type": "source",
+          "delay_ns": 0,
+          "from": {
+            "cell": "d$tr_io",
+            "port": "O",
+            "x": 72,
+            "y": 47
+          },
+          "to": {
+            "cell": "d$tr_io",
+            "port": "O",
+            "x": 72,
+            "y": 47
+          },
+          "signal": "d",
+          "spans": [
+            {
+              "path": "slow.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 6
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 2.96,
+          "from": {
+            "cell": "d$tr_io",
+            "port": "O",
+            "x": 72,
+            "y": 47
+          },
+          "to": {
+            "cell": "u_mixer.seed_TRELLIS_FF_Q_1",
+            "port": "M",
+            "x": 68,
+            "y": 10
+          },
+          "net": "d$TRELLIS_IO_IN",
+          "signal": "d",
+          "spans": [
+            {
+              "path": "slow.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 6
+            }
+          ]
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer.seed_TRELLIS_FF_Q_1",
+            "port": "M",
+            "x": 68,
+            "y": 10
+          },
+          "to": {
+            "cell": "u_mixer.seed_TRELLIS_FF_Q_1",
+            "port": "M",
+            "x": 68,
+            "y": 10
+          },
+          "object": "shift",
+          "signal": "u_mixer.seed",
+          "spans": [
+            {
+              "path": "slow.vhd",
+              "line": 21,
+              "column": 7,
+              "end_line": 21,
+              "end_column": 11
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "posedge $glbnet$clk$TRELLIS_IO_IN",
+      "to": "<async>",
+      "delay_ns": 1.729,
+      "start": {
+        "cell": "q_TRELLIS_FF_Q",
+        "net": "q",
+        "signal": "q",
+        "spans": [
+          {
+            "path": "slow.vhd",
+            "line": 32,
+            "column": 7,
+            "end_line": 32,
+            "end_column": 8
+          }
+        ]
+      },
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 0.525,
+          "from": {
+            "cell": "q_TRELLIS_FF_Q",
+            "port": "Q",
+            "x": 69,
+            "y": 6
+          },
+          "to": {
+            "cell": "q_TRELLIS_FF_Q",
+            "port": "Q",
+            "x": 69,
+            "y": 6
+          },
+          "signal": "q",
+          "spans": [
+            {
+              "path": "slow.vhd",
+              "line": 11,
+              "column": 5,
+              "end_line": 11,
+              "end_column": 6
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.204,
+          "from": {
+            "cell": "q_TRELLIS_FF_Q",
+            "port": "Q",
+            "x": 69,
+            "y": 6
+          },
+          "to": {
+            "cell": "q$tr_io",
+            "port": "I",
+            "x": 72,
+            "y": 2
+          },
+          "net": "q$TRELLIS_IO_OUT",
+          "signal": "q",
+          "spans": [
+            {
+              "path": "slow.vhd",
+              "line": 11,
+              "column": 5,
+              "end_line": 11,
+              "end_column": 6
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "late_registers": [
+    {
+      "cell": "u_mixer.digest_TRELLIS_FF_Q_1",
+      "net": "u_mixer.digest[15]",
+      "signal": "u_mixer.digest",
+      "spans": [
+        {
+          "path": "mixer.vhd",
+          "line": 30,
+          "column": 7,
+          "end_line": 30,
+          "end_column": 12
+        }
+      ],
+      "clock": "$glbnet$clk$TRELLIS_IO_IN",
+      "bits": 16,
+      "slack_ns": -10.777
+    },
+    {
+      "cell": "answer.sum_TRELLIS_FF_Q",
+      "net": "answer.sum[15]",
+      "signal": "",
+      "spans": [
+        {
+          "path": "slow.vhd",
+          "line": 33,
+          "column": 7,
+          "end_line": 33,
+          "end_column": 10
+        }
+      ],
+      "clock": "$glbnet$clk$TRELLIS_IO_IN",
+      "bits": 15,
+      "slack_ns": -0.943
+    }
+  ],
+  "instances": [
+    {
+      "path": "slow",
+      "entity": "work.slow",
+      "cells": [
+        {
+          "type": "CCU2C",
+          "count": 40
+        },
+        {
+          "type": "LUT4",
+          "count": 65
+        },
+        {
+          "type": "TRELLIS_FF",
+          "count": 49
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "signal": "clk",
+      "span": {
+        "path": "slow.vhd",
+        "line": 9,
+        "column": 5,
+        "end_line": 9,
+        "end_column": 8
+      },
+      "fanout": 49
+    },
+    {
+      "signal": "d",
+      "span": {
+        "path": "slow.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 6
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "q",
+      "span": {
+        "path": "slow.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 6
+      },
+      "fanout": 1,
+      "slack_ns": 0.742
+    },
+    {
+      "signal": "u_mixer.clk",
+      "span": {
+        "path": "mixer.vhd",
+        "line": 8,
+        "column": 5,
+        "end_line": 8,
+        "end_column": 8
+      },
+      "fanout": 49
+    },
+    {
+      "signal": "u_mixer.digest",
+      "span": {
+        "path": "mixer.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 11
+      },
+      "fanout": 3,
+      "slack_ns": -10.777
+    },
+    {
+      "signal": "u_mixer.seed",
+      "span": {
+        "path": "mixer.vhd",
+        "line": 9,
+        "column": 5,
+        "end_line": 9,
+        "end_column": 9
+      },
+      "fanout": 5,
+      "slack_ns": 0.683
+    }
+  ]
+}

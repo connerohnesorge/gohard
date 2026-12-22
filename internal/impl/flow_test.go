@@ -60,6 +60,7 @@ func blinky(t testing.TB, e env.Env) impl.Options {
 	return impl.Options{Env: e, Root: "/w", Target: "up5k",
 		Gohard: "oracle", Part: part, Seed: 1, Top: d.Top,
 		Timeout: 10 * time.Minute, Signals: d.Signals,
+		Instances: d.Instances,
 		Frontend: impl.VHDL{Standard: "2008", Top: d.Top,
 			Files: d.Files},
 		Constraints: []impl.File{{Path: "up5k.pcf",

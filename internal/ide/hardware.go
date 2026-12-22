@@ -328,6 +328,7 @@ func (a *Analyzer) Synthesis(snap *server.Snapshot,
 				return server.Done[*server.Synthesis](nil)
 			}
 			return server.Done(&server.Synthesis{
-				Diagnostics: group(h.Analysis, h.Check())})
+				Diagnostics: a.implDiagnostics(h.Analysis,
+					group(h.Analysis, h.Check()))})
 		})
 }

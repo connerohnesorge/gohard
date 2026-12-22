@@ -24,6 +24,11 @@
       "path": "up5k.pcf",
       "role": "constraints",
       "sha256": "e7c3d074e18924132ebee69dae5ed72376df5ff5005049022b3b5d5f45055105"
+    },
+    {
+      "path": "gohard.yaml",
+      "role": "config",
+      "sha256": "213b3b7d7be8cf7e0f4e780fad969947c406ed2a324c1820c2c6eb2eba0d14b0"
     }
   ],
   "tools": [
@@ -211,6 +216,29 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 7.99,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "required_ns": 83.333,
+      "slack_ns": 75.343,
+      "start": {
+        "cell": "$cell$dff$clr",
+        "net": "clr",
+        "signal": "clr",
+        "spans": [
+          {
+            "path": "macc.vhd",
+            "line": 31,
+            "column": 7,
+            "end_line": 31,
+            "end_column": 10
+          }
+        ]
+      },
+      "end": {
+        "cell": "$add$_p0$mac16_DSP",
+        "net": "",
+        "signal": "",
+        "spans": []
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -228,6 +256,7 @@
             "y": 4
           },
           "object": "clr",
+          "signal": "clr",
           "spans": [
             {
               "path": "macc.vhd",
@@ -262,6 +291,7 @@
           },
           "net": "clr",
           "object": "clr",
+          "signal": "clr",
           "spans": [
             {
               "path": "macc.vhd",
@@ -355,6 +385,21 @@
       "from": "<async>",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 9.269,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "end": {
+        "cell": "$cell$dff$y%5B4%5D",
+        "net": "y[4]",
+        "signal": "y",
+        "spans": [
+          {
+            "path": "macc.vhd",
+            "line": 30,
+            "column": 7,
+            "end_line": 30,
+            "end_column": 8
+          }
+        ]
+      },
       "hops": [
         {
           "type": "source",
@@ -371,6 +416,7 @@
             "x": 19,
             "y": 31
           },
+          "signal": "b",
           "spans": [
             {
               "path": "macc.vhd",
@@ -398,6 +444,7 @@
             "y": 5
           },
           "net": "b[4]$SB_IO_IN",
+          "signal": "b",
           "spans": [
             {
               "path": "macc.vhd",
@@ -440,6 +487,20 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "<async>",
       "delay_ns": 9.425,
+      "start": {
+        "cell": "$cell$dff$acc%5B0%5D",
+        "net": "acc[0]",
+        "signal": "acc",
+        "spans": [
+          {
+            "path": "macc.vhd",
+            "line": 38,
+            "column": 7,
+            "end_line": 38,
+            "end_column": 10
+          }
+        ]
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -456,6 +517,7 @@
             "x": 2,
             "y": 5
           },
+          "signal": "acc",
           "spans": [
             {
               "path": "macc.vhd",
@@ -483,6 +545,7 @@
             "y": 31
           },
           "net": "acc[0]$SB_IO_OUT",
+          "signal": "acc",
           "spans": [
             {
               "path": "macc.vhd",
@@ -494,6 +557,151 @@
           ]
         }
       ]
+    }
+  ],
+  "late_registers": [],
+  "instances": [
+    {
+      "path": "macc",
+      "entity": "work.macc",
+      "cells": [
+        {
+          "type": "SB_DFF",
+          "count": 36
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 1
+        },
+        {
+          "type": "SB_MAC16",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "signal": "a",
+      "span": {
+        "path": "macc.vhd",
+        "line": 13,
+        "column": 5,
+        "end_line": 13,
+        "end_column": 6
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "acc",
+      "span": {
+        "path": "macc.vhd",
+        "line": 15,
+        "column": 5,
+        "end_line": 15,
+        "end_column": 8
+      },
+      "fanout": 1,
+      "slack_ns": 80.176
+    },
+    {
+      "signal": "b",
+      "span": {
+        "path": "macc.vhd",
+        "line": 14,
+        "column": 5,
+        "end_line": 14,
+        "end_column": 6
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "clear",
+      "span": {
+        "path": "macc.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 10
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "clk",
+      "span": {
+        "path": "macc.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 8
+      },
+      "fanout": 37
+    },
+    {
+      "signal": "clr",
+      "span": {
+        "path": "macc.vhd",
+        "line": 22,
+        "column": 10,
+        "end_line": 22,
+        "end_column": 13
+      },
+      "fanout": 3
+    },
+    {
+      "signal": "en",
+      "span": {
+        "path": "macc.vhd",
+        "line": 12,
+        "column": 5,
+        "end_line": 12,
+        "end_column": 7
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "sum",
+      "span": {
+        "path": "macc.vhd",
+        "line": 24,
+        "column": 10,
+        "end_line": 24,
+        "end_column": 13
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "valid",
+      "span": {
+        "path": "macc.vhd",
+        "line": 23,
+        "column": 10,
+        "end_line": 23,
+        "end_column": 15
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "x",
+      "span": {
+        "path": "macc.vhd",
+        "line": 20,
+        "column": 10,
+        "end_line": 20,
+        "end_column": 11
+      },
+      "fanout": 9
+    },
+    {
+      "signal": "y",
+      "span": {
+        "path": "macc.vhd",
+        "line": 21,
+        "column": 10,
+        "end_line": 21,
+        "end_column": 11
+      },
+      "fanout": 9
     }
   ]
 }

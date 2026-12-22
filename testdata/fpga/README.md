@@ -11,6 +11,8 @@ said. No test runs a tool.
 | `tally` | corpus style: package, enum, records, for-generate, two entities; `cases/` holds valid and broken constraint files |
 | `rom` | block RAM with initial contents |
 | `mac` | a DSP block of the UP5K, registers included |
+| `slow` | a path that misses its clock on purpose, with the netlists of GoHard, GHDL and the GHDL plugin (#87) |
+| `lanes` | a design that fills half a device, for `tools/implbench`; it has no recordings (#89) |
 | `ports` | one port of each type class, for the `ports` section |
 | `blinky_fsm`, `bram`, `carry`, `macc` | the slice of #107, built by GoHard's own synthesis: a state machine with a counter, a block RAM, a carry chain, a multiply-accumulate |
 | `neorv32` | the system of #107: `neorv32_top` with 8 KiB each of IMEM and DMEM, 4 GPIO and UART0; `boot.S` is its program, `image.sh` makes the image of it |

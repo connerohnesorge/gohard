@@ -24,6 +24,11 @@
       "path": "hx1k.pcf",
       "role": "constraints",
       "sha256": "4ff2c267ebc2874160d82b1f4f35ad4d773a524a90d4153228a28abb96774291"
+    },
+    {
+      "path": "gohard.yaml",
+      "role": "config",
+      "sha256": "0918a0a95808edf2fd658a199a6f7fb49f0804ba3049f333817e8de7b99655d5"
     }
   ],
   "tools": [
@@ -161,6 +166,37 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 5.649,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "required_ns": 83.333,
+      "slack_ns": 77.684,
+      "start": {
+        "cell": "$cell$dff$y%5B0%5D",
+        "net": "y[0]",
+        "signal": "y",
+        "spans": [
+          {
+            "path": "carry.vhd",
+            "line": 25,
+            "column": 7,
+            "end_line": 25,
+            "end_column": 8
+          }
+        ]
+      },
+      "end": {
+        "cell": "$cell$dff$sum%5B11%5D",
+        "net": "sum[11]",
+        "signal": "sum",
+        "spans": [
+          {
+            "path": "carry.vhd",
+            "line": 28,
+            "column": 9,
+            "end_line": 28,
+            "end_column": 12
+          }
+        ]
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -178,6 +214,7 @@
             "y": 4
           },
           "object": "y",
+          "signal": "y",
           "spans": [
             {
               "path": "carry.vhd",
@@ -212,6 +249,7 @@
           },
           "net": "y[0]",
           "object": "y",
+          "signal": "y",
           "spans": [
             {
               "path": "carry.vhd",
@@ -1027,6 +1065,21 @@
       "from": "<async>",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 2.764,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "end": {
+        "cell": "$cell$dff$x%5B0%5D",
+        "net": "x[0]",
+        "signal": "x",
+        "spans": [
+          {
+            "path": "carry.vhd",
+            "line": 24,
+            "column": 7,
+            "end_line": 24,
+            "end_column": 8
+          }
+        ]
+      },
       "hops": [
         {
           "type": "source",
@@ -1043,6 +1096,7 @@
             "x": 0,
             "y": 14
           },
+          "signal": "a",
           "spans": [
             {
               "path": "carry.vhd",
@@ -1070,6 +1124,7 @@
             "y": 2
           },
           "net": "a[0]$SB_IO_IN",
+          "signal": "a",
           "spans": [
             {
               "path": "carry.vhd",
@@ -1112,6 +1167,20 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "<async>",
       "delay_ns": 2.192,
+      "start": {
+        "cell": "$cell$dff$sum%5B9%5D",
+        "net": "sum[9]",
+        "signal": "sum",
+        "spans": [
+          {
+            "path": "carry.vhd",
+            "line": 28,
+            "column": 9,
+            "end_line": 28,
+            "end_column": 12
+          }
+        ]
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -1128,6 +1197,7 @@
             "x": 2,
             "y": 4
           },
+          "signal": "sum",
           "spans": [
             {
               "path": "carry.vhd",
@@ -1155,6 +1225,7 @@
             "y": 0
           },
           "net": "sum[9]$SB_IO_OUT",
+          "signal": "sum",
           "spans": [
             {
               "path": "carry.vhd",
@@ -1166,6 +1237,118 @@
           ]
         }
       ]
+    }
+  ],
+  "late_registers": [],
+  "instances": [
+    {
+      "path": "carry",
+      "entity": "work.carry",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 22
+        },
+        {
+          "type": "SB_DFF",
+          "count": 35
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 44
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "signal": "a",
+      "span": {
+        "path": "carry.vhd",
+        "line": 9,
+        "column": 5,
+        "end_line": 9,
+        "end_column": 6
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "b",
+      "span": {
+        "path": "carry.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 6
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "clk",
+      "span": {
+        "path": "carry.vhd",
+        "line": 8,
+        "column": 5,
+        "end_line": 8,
+        "end_column": 8
+      },
+      "fanout": 35
+    },
+    {
+      "signal": "m",
+      "span": {
+        "path": "carry.vhd",
+        "line": 19,
+        "column": 10,
+        "end_line": 19,
+        "end_column": 11
+      },
+      "fanout": 21
+    },
+    {
+      "signal": "minus",
+      "span": {
+        "path": "carry.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 10
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "sum",
+      "span": {
+        "path": "carry.vhd",
+        "line": 12,
+        "column": 5,
+        "end_line": 12,
+        "end_column": 8
+      },
+      "fanout": 1,
+      "slack_ns": 77.684
+    },
+    {
+      "signal": "x",
+      "span": {
+        "path": "carry.vhd",
+        "line": 17,
+        "column": 10,
+        "end_line": 17,
+        "end_column": 11
+      },
+      "fanout": 4
+    },
+    {
+      "signal": "y",
+      "span": {
+        "path": "carry.vhd",
+        "line": 18,
+        "column": 10,
+        "end_line": 18,
+        "end_column": 11
+      },
+      "fanout": 3
     }
   ]
 }

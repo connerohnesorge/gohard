@@ -79,7 +79,7 @@ func runCLI(e env.Env, args ...string) (int, string) {
 // TestImplTargets builds every target of the gohard.yaml files of
 // testdata/fpga with the recorded tools. The record is the golden one
 // of tools/oracle, made from the flags of corpus.yaml, byte for byte but
-// for the version of GoHard: the target gives the same commands.
+// for the version of GoHard and the hash of gohard.yaml: the target gives the same commands.
 func TestImplTargets(t *testing.T) {
 	builds := 0
 	for _, design := range []string{"blinky", "mac", "rom", "tally",
@@ -115,6 +115,17 @@ func TestImplTargets(t *testing.T) {
 					t.Fatalf("target %q, %v", rec.Target, err)
 				}
 				rec.Gohard = "oracle"
+				// The builds of tools/oracle with GHDL have no
+				// gohard.yaml.
+				last := len(rec.Inputs) - 1
+				if rec.Inputs[last] != impl.NewInput(impl.File{
+					Path: config.FileName, Data: src,
+					Role: impl.RoleConfig}) {
+					t.Errorf("no gohard.yaml: %v", rec.Inputs)
+				}
+				if front != nil {
+					rec.Inputs = rec.Inputs[:last]
+				}
 				if got, err = impl.Marshal(rec); err != nil {
 					t.Fatal(err)
 				}

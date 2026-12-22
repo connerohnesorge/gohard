@@ -85,7 +85,7 @@ func (a *Analyzer) Hover(q server.Query) server.Task[*server.Hover] {
 		if h := an.constraintHover(q); h != nil {
 			return h
 		}
-		return an.portHover(q, an.HoverAt(q))
+		return a.implHover(an, q, an.portHover(q, an.HoverAt(q)))
 	})
 }
 

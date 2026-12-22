@@ -24,6 +24,11 @@
       "path": "hx1k.pcf",
       "role": "constraints",
       "sha256": "0fa8280f6ee261938ea372d61cb4e974ea3a78026d049a9877c50e49f3f3498e"
+    },
+    {
+      "path": "gohard.yaml",
+      "role": "config",
+      "sha256": "2a8dac44c88c86cbca2fa8d830d665a053252d3728d4e4aaee639dca58193ddd"
     }
   ],
   "tools": [
@@ -175,6 +180,65 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 3.332,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "required_ns": 83.333,
+      "slack_ns": 80.001,
+      "start": {
+        "cell": "$cell$dff$mem$hold%5B0%5D",
+        "net": "$q$mem$hold%5B0%5D",
+        "signal": "",
+        "spans": [
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 51
+          },
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 14
+          },
+          {
+            "path": "bram.vhd",
+            "line": 32,
+            "column": 10,
+            "end_line": 32,
+            "end_column": 13
+          }
+        ]
+      },
+      "end": {
+        "cell": "$cell$dff$mem$hold$4",
+        "net": "$q$mem$hold$4",
+        "signal": "",
+        "spans": [
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 51
+          },
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 14
+          },
+          {
+            "path": "bram.vhd",
+            "line": 32,
+            "column": 10,
+            "end_line": 32,
+            "end_column": 13
+          }
+        ]
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -192,6 +256,7 @@
             "y": 3
           },
           "object": "mem$hold",
+          "signal": "mem",
           "spans": [
             {
               "path": "bram.vhd",
@@ -233,6 +298,7 @@
           },
           "net": "mem$hold[0]",
           "object": "mem$hold",
+          "signal": "mem",
           "spans": [
             {
               "path": "bram.vhd",
@@ -460,6 +526,35 @@
       "from": "<async>",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 3.184,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "end": {
+        "cell": "$cell$dff$mem$hold$4",
+        "net": "$q$mem$hold$4",
+        "signal": "",
+        "spans": [
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 51
+          },
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 14
+          },
+          {
+            "path": "bram.vhd",
+            "line": 32,
+            "column": 10,
+            "end_line": 32,
+            "end_column": 13
+          }
+        ]
+      },
       "hops": [
         {
           "type": "source",
@@ -476,6 +571,7 @@
             "x": 2,
             "y": 0
           },
+          "signal": "raddr",
           "spans": [
             {
               "path": "bram.vhd",
@@ -503,6 +599,7 @@
             "y": 2
           },
           "net": "raddr[6]$SB_IO_IN",
+          "signal": "raddr",
           "spans": [
             {
               "path": "bram.vhd",
@@ -716,6 +813,34 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "<async>",
       "delay_ns": 4.694,
+      "start": {
+        "cell": "mem$block",
+        "net": "mem$ram[0]",
+        "signal": "",
+        "spans": [
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 51
+          },
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 14
+          },
+          {
+            "path": "bram.vhd",
+            "line": 32,
+            "column": 10,
+            "end_line": 32,
+            "end_column": 13
+          }
+        ]
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -733,6 +858,7 @@
             "y": 1
           },
           "object": "mem$ram",
+          "signal": "mem",
           "spans": [
             {
               "path": "bram.vhd",
@@ -774,6 +900,7 @@
           },
           "net": "mem$ram[10]",
           "object": "mem$ram",
+          "signal": "mem",
           "spans": [
             {
               "path": "bram.vhd",
@@ -853,6 +980,7 @@
             "y": 0
           },
           "net": "rdata[5]$SB_IO_OUT",
+          "signal": "rdata",
           "spans": [
             {
               "path": "bram.vhd",
@@ -864,6 +992,110 @@
           ]
         }
       ]
+    }
+  ],
+  "late_registers": [],
+  "instances": [
+    {
+      "path": "bram",
+      "entity": "work.bram",
+      "cells": [
+        {
+          "type": "SB_DFF",
+          "count": 18
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 9
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 14
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "signal": "clk",
+      "span": {
+        "path": "bram.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 8
+      },
+      "fanout": 29
+    },
+    {
+      "signal": "raddr",
+      "span": {
+        "path": "bram.vhd",
+        "line": 15,
+        "column": 5,
+        "end_line": 15,
+        "end_column": 10
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "rdata",
+      "span": {
+        "path": "bram.vhd",
+        "line": 16,
+        "column": 5,
+        "end_line": 16,
+        "end_column": 10
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "re",
+      "span": {
+        "path": "bram.vhd",
+        "line": 14,
+        "column": 5,
+        "end_line": 14,
+        "end_column": 7
+      },
+      "fanout": 10
+    },
+    {
+      "signal": "waddr",
+      "span": {
+        "path": "bram.vhd",
+        "line": 12,
+        "column": 5,
+        "end_line": 12,
+        "end_column": 10
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "wdata",
+      "span": {
+        "path": "bram.vhd",
+        "line": 13,
+        "column": 5,
+        "end_line": 13,
+        "end_column": 10
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "we",
+      "span": {
+        "path": "bram.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 7
+      },
+      "fanout": 1
     }
   ]
 }

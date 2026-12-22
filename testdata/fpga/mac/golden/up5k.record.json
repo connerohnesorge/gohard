@@ -215,6 +215,13 @@
       "from": "<async>",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 11.644,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "end": {
+        "cell": "n21_SB_MAC16_O_DSP",
+        "net": "",
+        "signal": "",
+        "spans": []
+      },
       "hops": [
         {
           "type": "source",
@@ -231,6 +238,7 @@
             "x": 19,
             "y": 31
           },
+          "signal": "b",
           "spans": [
             {
               "path": "mac.vhd",
@@ -258,6 +266,7 @@
             "y": 5
           },
           "net": "b[5]$SB_IO_IN",
+          "signal": "b",
           "spans": [
             {
               "path": "mac.vhd",
@@ -324,6 +333,18 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "<async>",
       "delay_ns": 12.437,
+      "start": {
+        "cell": "n21_SB_MAC16_O",
+        "net": "n21_SB_MAC16_O_ACCUMCO",
+        "signal": "",
+        "spans": [
+          {
+            "path": "mac.vhd",
+            "line": 28,
+            "column": 20
+          }
+        ]
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -402,6 +423,7 @@
             "x": 2,
             "y": 5
           },
+          "signal": "q",
           "spans": [
             {
               "path": "mac.vhd",
@@ -429,6 +451,7 @@
             "y": 31
           },
           "net": "q[1]$SB_IO_OUT",
+          "signal": "q",
           "spans": [
             {
               "path": "mac.vhd",
@@ -441,6 +464,69 @@
           "approximate": true
         }
       ]
+    }
+  ],
+  "late_registers": [],
+  "instances": [
+    {
+      "path": "mac",
+      "entity": "work.mac",
+      "cells": [
+        {
+          "type": "SB_LUT4",
+          "count": 24
+        },
+        {
+          "type": "SB_MAC16",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "signal": "a",
+      "span": {
+        "path": "mac.vhd",
+        "line": 12,
+        "column": 5,
+        "end_line": 12,
+        "end_column": 6
+      },
+      "fanout": 28
+    },
+    {
+      "signal": "b",
+      "span": {
+        "path": "mac.vhd",
+        "line": 13,
+        "column": 5,
+        "end_line": 13,
+        "end_column": 6
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "clk",
+      "span": {
+        "path": "mac.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 8
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "q",
+      "span": {
+        "path": "mac.vhd",
+        "line": 14,
+        "column": 5,
+        "end_line": 14,
+        "end_column": 6
+      },
+      "fanout": 1
     }
   ]
 }

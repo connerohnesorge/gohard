@@ -1,0 +1,2 @@
+# A report that is not there (#90).
+gohard impl --reports gone.rpt

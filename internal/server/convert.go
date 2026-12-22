@@ -55,13 +55,17 @@ func (c conv) hover(uri string, h *Hover) any {
 func (c conv) locations(ls []Location) any {
 	out := make([]lspLocation, 0, len(ls))
 	for _, l := range ls {
-		r := c.rng(l.URI, l.Span)
-		if l.Lines != nil {
-			r = toRange(l.Lines, l.Span, c.enc)
-		}
-		out = append(out, lspLocation{l.URI, r})
+		out = append(out, c.location(l))
 	}
 	return out
+}
+
+func (c conv) location(l Location) lspLocation {
+	r := c.rng(l.URI, l.Span)
+	if l.Lines != nil {
+		r = toRange(l.Lines, l.Span, c.enc)
+	}
+	return lspLocation{l.URI, r}
 }
 
 func (c conv) edits(uri string, es []Edit) any {
@@ -206,35 +210,43 @@ func (c conv) highlights(uri string, hs []Highlight) any {
 	return out
 }
 
+type editorCommand struct {
+	Title     string            `json:"title"`
+	Command   string            `json:"command"`
+	Arguments []json.RawMessage `json:"arguments,omitempty"`
+}
+
 func (c conv) lenses(uri string, ls []Lens) any {
-	type command struct {
-		Title     string            `json:"title"`
-		Command   string            `json:"command"`
-		Arguments []json.RawMessage `json:"arguments,omitempty"`
-	}
 	type lens struct {
-		Range   Range   `json:"range"`
-		Command command `json:"command"`
+		Range   Range         `json:"range"`
+		Command editorCommand `json:"command"`
 	}
 	out := make([]lens, 0, len(ls))
 	for _, l := range ls {
 		out = append(out, lens{c.rng(uri, l.Span),
-			command{l.Title, l.Command, l.Args}})
+			editorCommand{l.Title, l.Command, l.Args}})
 	}
 	return out
 }
 
 func (c conv) codeActions(as []CodeAction) any {
 	type action struct {
-		Title       string `json:"title"`
-		Kind        string `json:"kind,omitempty"`
-		IsPreferred bool   `json:"isPreferred,omitempty"`
-		Edit        any    `json:"edit"`
+		Title       string         `json:"title"`
+		Kind        string         `json:"kind,omitempty"`
+		IsPreferred bool           `json:"isPreferred,omitempty"`
+		Edit        any            `json:"edit,omitempty"`
+		Command     *editorCommand `json:"command,omitempty"`
 	}
 	out := make([]action, 0, len(as))
 	for _, a := range as {
-		out = append(out, action{a.Title, a.Kind, a.Preferred,
-			c.workspaceEdit(a.Edits)})
+		v := action{Title: a.Title, Kind: a.Kind,
+			IsPreferred: a.Preferred}
+		if a.Command != "" {
+			v.Command = &editorCommand{a.Title, a.Command, a.Args}
+		} else {
+			v.Edit = c.workspaceEdit(a.Edits)
+		}
+		out = append(out, v)
 	}
 	return out
 }

@@ -348,6 +348,11 @@
       "path": "up5k.pcf",
       "role": "constraints",
       "sha256": "8839216e8b627a995f0ecfcf30c30e1e5c8c49baa8982671ee35f68136ad103c"
+    },
+    {
+      "path": "gohard.yaml",
+      "role": "config",
+      "sha256": "6e20096ad66956af0d5c38cf838df7b2354e1ac87f0a851b5eebe2b9db05ff66"
     }
   ],
   "tools": [
@@ -563,6 +568,58 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 37.205,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "required_ns": 83.333,
+      "slack_ns": 46.128,
+      "start": {
+        "cell": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.regfile$block$3",
+        "net": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.regfile$ram$3[0]",
+        "signal": "",
+        "spans": [
+          {
+            "path": "core/neorv32_cpu_regfile.vhd",
+            "line": 83,
+            "column": 9,
+            "end_line": 83,
+            "end_column": 84
+          },
+          {
+            "path": "core/neorv32_cpu_regfile.vhd",
+            "line": 83,
+            "column": 9,
+            "end_line": 83,
+            "end_column": 19
+          },
+          {
+            "path": "core/neorv32_cpu_regfile.vhd",
+            "line": 82,
+            "column": 9,
+            "end_line": 82,
+            "end_column": 78
+          },
+          {
+            "path": "core/neorv32_cpu_regfile.vhd",
+            "line": 82,
+            "column": 9,
+            "end_line": 82,
+            "end_column": 19
+          }
+        ]
+      },
+      "end": {
+        "cell": "$cell$dff$core.core_complex_gen(0).core_complex_inst.cpu_inst.ctrl%5B203%5D",
+        "net": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.exec[7]",
+        "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.exec",
+        "spans": [
+          {
+            "path": "core/neorv32_cpu_control.vhd",
+            "line": 200,
+            "column": 7,
+            "end_line": 200,
+            "end_column": 17
+          }
+        ]
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -580,6 +637,7 @@
             "y": 13
           },
           "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.regfile$ram$3",
+          "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.regfile",
           "spans": [
             {
               "path": "core/neorv32_cpu_regfile.vhd",
@@ -628,6 +686,7 @@
           },
           "net": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.regfile$ram$3[0]",
           "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.regfile$ram$3",
+          "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.regfile",
           "spans": [
             {
               "path": "core/neorv32_cpu_regfile.vhd",
@@ -2507,6 +2566,7 @@
           },
           "net": "core.core_complex_gen(0).core_complex_inst.cpu_inst.alu_cmp[1]",
           "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.alu_cmp",
+          "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.alu_cmp",
           "spans": [
             {
               "path": "core/neorv32_cpu_control.vhd",
@@ -2718,6 +2778,21 @@
       "from": "<async>",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
       "delay_ns": 6.944,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "end": {
+        "cell": "$cell$dff$core.soc_generators.sys_reset_inst.sreg_sys%5B1%5D",
+        "net": "core.soc_generators.sys_reset_inst.sreg_sys[1]",
+        "signal": "core.soc_generators.sys_reset_inst.sreg_sys",
+        "spans": [
+          {
+            "path": "core/neorv32_sys.vhd",
+            "line": 46,
+            "column": 7,
+            "end_line": 46,
+            "end_column": 15
+          }
+        ]
+      },
       "hops": [
         {
           "type": "source",
@@ -2734,6 +2809,7 @@
             "x": 16,
             "y": 0
           },
+          "signal": "rstn",
           "spans": [
             {
               "path": "soc.vhd",
@@ -2761,6 +2837,7 @@
             "y": 1
           },
           "net": "rstn$SB_IO_IN",
+          "signal": "rstn",
           "spans": [
             {
               "path": "soc.vhd",
@@ -2854,6 +2931,20 @@
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "<async>",
       "delay_ns": 8.404,
+      "start": {
+        "cell": "$cell$dff$outputs%5B1%5D",
+        "net": "core.io_system.gpio_enabled.gpio_inst.port_out[1]",
+        "signal": "core.io_system.gpio_enabled.gpio_inst.port_out",
+        "spans": [
+          {
+            "path": "core/neorv32_gpio.vhd",
+            "line": 75,
+            "column": 7,
+            "end_line": 75,
+            "end_column": 15
+          }
+        ]
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -2870,6 +2961,7 @@
             "x": 18,
             "y": 4
           },
+          "signal": "gpio_out",
           "spans": [
             {
               "path": "soc.vhd",
@@ -2897,6 +2989,7 @@
             "y": 31
           },
           "net": "gpio_out[1]$SB_IO_OUT",
+          "signal": "gpio_out",
           "spans": [
             {
               "path": "soc.vhd",
@@ -2908,6 +3001,5952 @@
           ]
         }
       ]
+    }
+  ],
+  "late_registers": [],
+  "instances": [
+    {
+      "path": "soc",
+      "entity": "work.soc",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 196
+        },
+        {
+          "type": "SB_DFF",
+          "count": 164
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 155
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 540
+        },
+        {
+          "type": "SB_DFFES",
+          "count": 10
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 150
+        },
+        {
+          "type": "SB_DFFS",
+          "count": 2
+        },
+        {
+          "type": "SB_DFFSR",
+          "count": 64
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 2057
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 22
+        }
+      ]
+    },
+    {
+      "path": "soc.core",
+      "entity": "neorv32.neorv32_top",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 196
+        },
+        {
+          "type": "SB_DFF",
+          "count": 164
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 155
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 540
+        },
+        {
+          "type": "SB_DFFES",
+          "count": 10
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 150
+        },
+        {
+          "type": "SB_DFFS",
+          "count": 2
+        },
+        {
+          "type": "SB_DFFSR",
+          "count": 64
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 2056
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 22
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.soc_generators.sys_reset_inst",
+      "entity": "neorv32.neorv32_sys_reset",
+      "cells": [
+        {
+          "type": "SB_DFFR",
+          "count": 5
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 2
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.soc_generators.sys_clock_inst",
+      "entity": "neorv32.neorv32_sys_clock",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 10
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 20
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 12
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.core_complex_gen(0).core_complex_inst",
+      "entity": "neorv32.neorv32_core_complex",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 163
+        },
+        {
+          "type": "SB_DFF",
+          "count": 72
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 103
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 380
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 102
+        },
+        {
+          "type": "SB_DFFS",
+          "count": 1
+        },
+        {
+          "type": "SB_DFFSR",
+          "count": 64
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 1679
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 4
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.core_complex_gen(0).core_complex_inst.cpu_inst",
+      "entity": "neorv32.neorv32_cpu",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 163
+        },
+        {
+          "type": "SB_DFF",
+          "count": 72
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 103
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 376
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 101
+        },
+        {
+          "type": "SB_DFFS",
+          "count": 1
+        },
+        {
+          "type": "SB_DFFSR",
+          "count": 64
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 1628
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 4
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst",
+      "entity": "neorv32.neorv32_cpu_frontend",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 28
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 66
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 40
+        },
+        {
+          "type": "SB_DFFS",
+          "count": 1
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 133
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(0).ipb_inst",
+      "entity": "neorv32.neorv32_prim_fifo",
+      "cells": [
+        {
+          "type": "SB_DFFE",
+          "count": 34
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 4
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 29
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(1).ipb_inst",
+      "entity": "neorv32.neorv32_prim_fifo",
+      "cells": [
+        {
+          "type": "SB_DFFE",
+          "count": 32
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 4
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 33
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst",
+      "entity": "neorv32.neorv32_cpu_control",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 8
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 265
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 100
+        },
+        {
+          "type": "SB_DFFSR",
+          "count": 32
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 781
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst",
+      "entity": "neorv32.neorv32_cpu_regfile",
+      "cells": [
+        {
+          "type": "SB_DFF",
+          "count": 72
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 86
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 4
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst",
+      "entity": "neorv32.neorv32_cpu_alu",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 127
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 37
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 1
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 1
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 318
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst",
+      "entity": "neorv32.neorv32_cpu_alu_shifter",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 3
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 37
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 1
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 1
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 84
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_lsu_inst",
+      "entity": "neorv32.neorv32_cpu_lsu",
+      "cells": [
+        {
+          "type": "SB_DFFER",
+          "count": 70
+        },
+        {
+          "type": "SB_DFFSR",
+          "count": 32
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 124
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.core_complex_gen(0).core_complex_inst.bus_switch_inst",
+      "entity": "neorv32.neorv32_bus_switch",
+      "cells": [
+        {
+          "type": "SB_DFFER",
+          "count": 4
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 1
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 51
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.bus_gateway_inst",
+      "entity": "neorv32.neorv32_bus_gateway",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 3
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 10
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 65
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.memory_system.imem_enabled.imem_inst",
+      "entity": "neorv32.neorv32_imem",
+      "cells": [
+        {
+          "type": "SB_DFFR",
+          "count": 1
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 1
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 2
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.memory_system.imem_enabled.imem_inst.imem_rom.imem_rom_inst",
+      "entity": "neorv32.neorv32_imem_rom",
+      "cells": [
+        {
+          "type": "SB_RAM40_4K",
+          "count": 2
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.memory_system.dmem_enabled.dmem_inst",
+      "entity": "neorv32.neorv32_dmem",
+      "cells": [
+        {
+          "type": "SB_DFF",
+          "count": 47
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 36
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 2
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 58
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 16
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(0).dmem_ram",
+      "entity": "neorv32.neorv32_prim_spram",
+      "cells": [
+        {
+          "type": "SB_DFF",
+          "count": 20
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 9
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 10
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 4
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(1).dmem_ram",
+      "entity": "neorv32.neorv32_prim_spram",
+      "cells": [
+        {
+          "type": "SB_DFF",
+          "count": 9
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 9
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 2
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 4
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(2).dmem_ram",
+      "entity": "neorv32.neorv32_prim_spram",
+      "cells": [
+        {
+          "type": "SB_DFF",
+          "count": 9
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 9
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 2
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 4
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(3).dmem_ram",
+      "entity": "neorv32.neorv32_prim_spram",
+      "cells": [
+        {
+          "type": "SB_DFF",
+          "count": 9
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 9
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 2
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 4
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.io_system.bus_io_switch_inst",
+      "entity": "neorv32.neorv32_bus_io_switch",
+      "cells": [
+        {
+          "type": "SB_DFF",
+          "count": 32
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 41
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 3
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 35
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.io_system.bus_io_switch_inst.neorv32_bus_reg_inst",
+      "entity": "neorv32.neorv32_bus_reg",
+      "cells": [
+        {
+          "type": "SB_DFF",
+          "count": 32
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 41
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 3
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.io_system.gpio_enabled.gpio_inst",
+      "entity": "neorv32.neorv32_gpio",
+      "cells": [
+        {
+          "type": "SB_DFF",
+          "count": 12
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 16
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 6
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 49
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.io_system.uart0_enabled.uart0_inst",
+      "entity": "neorv32.neorv32_uart",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 20
+        },
+        {
+          "type": "SB_DFF",
+          "count": 1
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 16
+        },
+        {
+          "type": "SB_DFFER",
+          "count": 71
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 9
+        },
+        {
+          "type": "SB_DFFS",
+          "count": 1
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 129
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst",
+      "entity": "neorv32.neorv32_prim_fifo",
+      "cells": [
+        {
+          "type": "SB_DFFE",
+          "count": 8
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 2
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 4
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.io_system.uart0_enabled.uart0_inst.rx_fifo_inst",
+      "entity": "neorv32.neorv32_prim_fifo",
+      "cells": [
+        {
+          "type": "SB_DFFE",
+          "count": 8
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 2
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 3
+        }
+      ],
+      "partial": true
+    },
+    {
+      "path": "soc.core.io_system.sysinfo_inst",
+      "entity": "neorv32.neorv32_sysinfo",
+      "cells": [
+        {
+          "type": "SB_DFFER",
+          "count": 22
+        },
+        {
+          "type": "SB_DFFES",
+          "count": 10
+        },
+        {
+          "type": "SB_DFFR",
+          "count": 2
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 26
+        }
+      ],
+      "partial": true
+    }
+  ],
+  "signals": [
+    {
+      "signal": "clk",
+      "span": {
+        "path": "soc.vhd",
+        "line": 9,
+        "column": 5,
+        "end_line": 9,
+        "end_column": 8
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.bus_gateway_inst.c_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 293,
+        "column": 5,
+        "end_line": 293,
+        "end_column": 12
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.bus_gateway_inst.c_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 294,
+        "column": 5,
+        "end_line": 294,
+        "end_column": 12
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.bus_gateway_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 282,
+        "column": 5,
+        "end_line": 282,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.bus_gateway_inst.d_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 296,
+        "column": 5,
+        "end_line": 296,
+        "end_column": 12
+      },
+      "fanout": 2,
+      "slack_ns": 68.202
+    },
+    {
+      "signal": "core.bus_gateway_inst.int_rsp",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 364,
+        "column": 10,
+        "end_line": 364,
+        "end_column": 17
+      },
+      "fanout": 6,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.bus_gateway_inst.port_sel",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 309,
+        "column": 10,
+        "end_line": 309,
+        "end_column": 18
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "core.bus_gateway_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 283,
+        "column": 5,
+        "end_line": 283,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.bus_gateway_inst.tmo_fire",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 341,
+        "column": 10,
+        "end_line": 341,
+        "end_column": 18
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "core.bus_gateway_inst.x_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 297,
+        "column": 5,
+        "end_line": 297,
+        "end_column": 12
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.bus_gateway_inst.x_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 298,
+        "column": 5,
+        "end_line": 298,
+        "end_column": 12
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.cfs_in_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 282,
+        "column": 5,
+        "end_line": 282,
+        "end_column": 13
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.cfs_out_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 283,
+        "column": 5,
+        "end_line": 283,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.clk_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 187,
+        "column": 5,
+        "end_line": 187,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.bus_switch_inst.a_req",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 39,
+        "column": 10,
+        "end_line": 39,
+        "end_column": 15
+      },
+      "fanout": 1,
+      "slack_ns": 73.351
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.bus_switch_inst.b_req",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 39,
+        "column": 17,
+        "end_line": 39,
+        "end_column": 22
+      },
+      "fanout": 2,
+      "slack_ns": 70.637
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.bus_switch_inst.b_req_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 28,
+        "column": 5,
+        "end_line": 28,
+        "end_column": 12
+      },
+      "fanout": 4,
+      "slack_ns": 63.596
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.bus_switch_inst.b_rsp_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 29,
+        "column": 5,
+        "end_line": 29,
+        "end_column": 12
+      },
+      "fanout": 7
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.bus_switch_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 24,
+        "column": 5,
+        "end_line": 24,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.bus_switch_inst.lock",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 40,
+        "column": 10,
+        "end_line": 40,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.bus_switch_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 25,
+        "column": 5,
+        "end_line": 25,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.bus_switch_inst.sel",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 39,
+        "column": 24,
+        "end_line": 39,
+        "end_column": 27
+      },
+      "fanout": 40
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.bus_switch_inst.sel_q",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 39,
+        "column": 29,
+        "end_line": 39,
+        "end_column": 34
+      },
+      "fanout": 4,
+      "slack_ns": 61.105
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.bus_switch_inst.state",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 38,
+        "column": 10,
+        "end_line": 38,
+        "end_column": 15
+      },
+      "fanout": 8,
+      "slack_ns": 65.647
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.bus_switch_inst.stb",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 39,
+        "column": 36,
+        "end_line": 39,
+        "end_column": 39
+      },
+      "fanout": 5
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 88,
+        "column": 5,
+        "end_line": 88,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_i_req",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 109,
+        "column": 10,
+        "end_line": 109,
+        "end_column": 19
+      },
+      "fanout": 4,
+      "slack_ns": 63.596
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_i_rsp",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 110,
+        "column": 10,
+        "end_line": 110,
+        "end_column": 19
+      },
+      "fanout": 7
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.alu_add",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 135,
+        "column": 10,
+        "end_line": 135,
+        "end_column": 17
+      },
+      "fanout": 9
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.alu_cmp",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 136,
+        "column": 10,
+        "end_line": 136,
+        "end_column": 17
+      },
+      "fanout": 4
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.alu_cp_done",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 137,
+        "column": 10,
+        "end_line": 137,
+        "end_column": 21
+      },
+      "fanout": 3
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 82,
+        "column": 5,
+        "end_line": 82,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.add_o",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 55,
+        "column": 5,
+        "end_line": 55,
+        "end_column": 10
+      },
+      "fanout": 9
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.addsub",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 81,
+        "column": 47,
+        "end_line": 81,
+        "end_column": 53
+      },
+      "fanout": 9
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cfu_busy",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 89,
+        "column": 44,
+        "end_line": 89,
+        "end_column": 52
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cfu_done",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 89,
+        "column": 34,
+        "end_line": 89,
+        "end_column": 42
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cfu_inst",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 88,
+        "column": 10,
+        "end_line": 88,
+        "end_column": 18
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cfu_res",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 90,
+        "column": 22,
+        "end_line": 90,
+        "end_column": 29
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 46,
+        "column": 5,
+        "end_line": 46,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cmp_eq",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 82,
+        "column": 10,
+        "end_line": 82,
+        "end_column": 16
+      },
+      "fanout": 3
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cmp_lt",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 82,
+        "column": 18,
+        "end_line": 82,
+        "end_column": 24
+      },
+      "fanout": 4
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cmp_o",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 53,
+        "column": 5,
+        "end_line": 53,
+        "end_column": 10
+      },
+      "fanout": 4
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cmp_rs1",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 81,
+        "column": 10,
+        "end_line": 81,
+        "end_column": 17
+      },
+      "fanout": 8
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cp_valid",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 87,
+        "column": 10,
+        "end_line": 87,
+        "end_column": 18
+      },
+      "fanout": 3
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst.busy",
+      "span": {
+        "path": "core/neorv32_cpu_alu_shifter.vhd",
+        "line": 45,
+        "column": 10,
+        "end_line": 45,
+        "end_column": 14
+      },
+      "fanout": 3,
+      "slack_ns": 64.825
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_cpu_alu_shifter.vhd",
+        "line": 27,
+        "column": 5,
+        "end_line": 27,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst.cnt",
+      "span": {
+        "path": "core/neorv32_cpu_alu_shifter.vhd",
+        "line": 46,
+        "column": 10,
+        "end_line": 46,
+        "end_column": 13
+      },
+      "fanout": 5,
+      "slack_ns": 63.739
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst.done",
+      "span": {
+        "path": "core/neorv32_cpu_alu_shifter.vhd",
+        "line": 45,
+        "column": 21,
+        "end_line": 45,
+        "end_column": 25
+      },
+      "fanout": 4
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst.lvl",
+      "span": {
+        "path": "core/neorv32_cpu_alu_shifter.vhd",
+        "line": 51,
+        "column": 10,
+        "end_line": 51,
+        "end_column": 13
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst.oe",
+      "span": {
+        "path": "core/neorv32_cpu_alu_shifter.vhd",
+        "line": 45,
+        "column": 27,
+        "end_line": 45,
+        "end_column": 29
+      },
+      "fanout": 32,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst.rs1_i",
+      "span": {
+        "path": "core/neorv32_cpu_alu_shifter.vhd",
+        "line": 31,
+        "column": 5,
+        "end_line": 31,
+        "end_column": 10
+      },
+      "fanout": 8
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_cpu_alu_shifter.vhd",
+        "line": 28,
+        "column": 5,
+        "end_line": 28,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst.sgn",
+      "span": {
+        "path": "core/neorv32_cpu_alu_shifter.vhd",
+        "line": 45,
+        "column": 16,
+        "end_line": 45,
+        "end_column": 19
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst.shamt_i",
+      "span": {
+        "path": "core/neorv32_cpu_alu_shifter.vhd",
+        "line": 32,
+        "column": 5,
+        "end_line": 32,
+        "end_column": 12
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst.sreg",
+      "span": {
+        "path": "core/neorv32_cpu_alu_shifter.vhd",
+        "line": 47,
+        "column": 10,
+        "end_line": 47,
+        "end_column": 14
+      },
+      "fanout": 3,
+      "slack_ns": 60.973
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst.valid_cmd",
+      "span": {
+        "path": "core/neorv32_cpu_alu_shifter.vhd",
+        "line": 42,
+        "column": 10,
+        "end_line": 42,
+        "end_column": 19
+      },
+      "fanout": 41
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst.valid_o",
+      "span": {
+        "path": "core/neorv32_cpu_alu_shifter.vhd",
+        "line": 35,
+        "column": 5,
+        "end_line": 35,
+        "end_column": 12
+      },
+      "fanout": 3
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.csr_o",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 56,
+        "column": 5,
+        "end_line": 56,
+        "end_column": 10
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.done_o",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 58,
+        "column": 5,
+        "end_line": 58,
+        "end_column": 11
+      },
+      "fanout": 3
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.fpu_csr_en",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 89,
+        "column": 10,
+        "end_line": 89,
+        "end_column": 20
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.fpu_csr_rd",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 90,
+        "column": 10,
+        "end_line": 90,
+        "end_column": 20
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.fpu_csr_we",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 89,
+        "column": 22,
+        "end_line": 89,
+        "end_column": 32
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.opa",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 81,
+        "column": 28,
+        "end_line": 81,
+        "end_column": 31
+      },
+      "fanout": 4
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.opb",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 81,
+        "column": 33,
+        "end_line": 81,
+        "end_column": 36
+      },
+      "fanout": 4
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.rs1_i",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 50,
+        "column": 5,
+        "end_line": 50,
+        "end_column": 10
+      },
+      "fanout": 8
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 47,
+        "column": 5,
+        "end_line": 47,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.slt_opb",
+      "span": {
+        "path": "core/neorv32_cpu_alu.vhd",
+        "line": 81,
+        "column": 38,
+        "end_line": 81,
+        "end_column": 45
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.alu_add_i",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 78,
+        "column": 5,
+        "end_line": 78,
+        "end_column": 14
+      },
+      "fanout": 9
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.alu_cmp_i",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 77,
+        "column": 5,
+        "end_line": 77,
+        "end_column": 14
+      },
+      "fanout": 4
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.alu_cp_done_i",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 76,
+        "column": 5,
+        "end_line": 76,
+        "end_column": 18
+      },
+      "fanout": 3
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 69,
+        "column": 5,
+        "end_line": 69,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.csr",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 152,
+        "column": 10,
+        "end_line": 152,
+        "end_column": 13
+      },
+      "fanout": 4,
+      "slack_ns": 59.067
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.csr_rdata",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 153,
+        "column": 21,
+        "end_line": 153,
+        "end_column": 30
+      },
+      "fanout": 2,
+      "slack_ns": 64.575
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.csr_rdata_o",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 80,
+        "column": 5,
+        "end_line": 80,
+        "end_column": 16
+      },
+      "fanout": 2,
+      "slack_ns": 64.575
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.csr_wdata",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 153,
+        "column": 10,
+        "end_line": 153,
+        "end_column": 19
+      },
+      "fanout": 7
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.dcsr_rdata",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 153,
+        "column": 32,
+        "end_line": 153,
+        "end_column": 42
+      },
+      "fanout": 2,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.debug_ctrl",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 159,
+        "column": 10,
+        "end_line": 159,
+        "end_column": 20
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.env_exit",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 117,
+        "column": 10,
+        "end_line": 117,
+        "end_column": 18
+      },
+      "fanout": 30
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.env_pend",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 115,
+        "column": 10,
+        "end_line": 115,
+        "end_column": 18
+      },
+      "fanout": 7,
+      "slack_ns": 68.798
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.exc_buf",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 110,
+        "column": 10,
+        "end_line": 110,
+        "end_column": 17
+      },
+      "fanout": 14,
+      "slack_ns": 52.685
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.exc_fire",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 111,
+        "column": 10,
+        "end_line": 111,
+        "end_column": 18
+      },
+      "fanout": 75
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.exec",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 106,
+        "column": 10,
+        "end_line": 106,
+        "end_column": 14
+      },
+      "fanout": 113,
+      "slack_ns": 46.128
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.hwtrig_i",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 74,
+        "column": 5,
+        "end_line": 74,
+        "end_column": 13
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.instr_be",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 118,
+        "column": 10,
+        "end_line": 118,
+        "end_column": 18
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.irq_buf",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 113,
+        "column": 10,
+        "end_line": 113,
+        "end_column": 17
+      },
+      "fanout": 6,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.irq_dbg_i",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 83,
+        "column": 5,
+        "end_line": 83,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.irq_fast_i",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 85,
+        "column": 5,
+        "end_line": 85,
+        "end_column": 15
+      },
+      "fanout": 1,
+      "slack_ns": 76.025
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.irq_fire",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 114,
+        "column": 10,
+        "end_line": 114,
+        "end_column": 18
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.irq_machine_i",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 84,
+        "column": 5,
+        "end_line": 84,
+        "end_column": 18
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.irq_pnd",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 112,
+        "column": 10,
+        "end_line": 112,
+        "end_column": 17
+      },
+      "fanout": 2,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.lsu_mar_i",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 88,
+        "column": 5,
+        "end_line": 88,
+        "end_column": 14
+      },
+      "fanout": 35,
+      "slack_ns": 51.469
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.monitor_cnt",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 163,
+        "column": 10,
+        "end_line": 163,
+        "end_column": 21
+      },
+      "fanout": 3,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.rf_rs1_i",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 79,
+        "column": 5,
+        "end_line": 79,
+        "end_column": 13
+      },
+      "fanout": 8
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 70,
+        "column": 5,
+        "end_line": 70,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.trap_env",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 168,
+        "column": 10,
+        "end_line": 168,
+        "end_column": 18
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.xcsr_rdata_i",
+      "span": {
+        "path": "core/neorv32_cpu_control.vhd",
+        "line": 81,
+        "column": 5,
+        "end_line": 81,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.align_clr",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 70,
+        "column": 30,
+        "end_line": 70,
+        "end_column": 39
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.align_q",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 70,
+        "column": 10,
+        "end_line": 70,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.align_set",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 70,
+        "column": 19,
+        "end_line": 70,
+        "end_column": 28
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 31,
+        "column": 5,
+        "end_line": 31,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.cmd16",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 72,
+        "column": 10,
+        "end_line": 72,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.cmd32",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 73,
+        "column": 10,
+        "end_line": 73,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.ibus_req_o",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 35,
+        "column": 5,
+        "end_line": 35,
+        "end_column": 15
+      },
+      "fanout": 4,
+      "slack_ns": 63.596
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.ibus_rsp_i",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 36,
+        "column": 5,
+        "end_line": 36,
+        "end_column": 15
+      },
+      "fanout": 7
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.ipb_avail",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 67,
+        "column": 21,
+        "end_line": 67,
+        "end_column": 30
+      },
+      "fanout": 5
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.ipb_free",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 67,
+        "column": 10,
+        "end_line": 67,
+        "end_column": 18
+      },
+      "fanout": 5
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.ipb_re",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 66,
+        "column": 21,
+        "end_line": 66,
+        "end_column": 27
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.ipb_wdata",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 65,
+        "column": 10,
+        "end_line": 65,
+        "end_column": 19
+      },
+      "fanout": 6
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.issue_valid",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 71,
+        "column": 10,
+        "end_line": 71,
+        "end_column": 21
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.pmp_addr_o",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 38,
+        "column": 5,
+        "end_line": 38,
+        "end_column": 15
+      },
+      "fanout": 4,
+      "slack_ns": 63.596
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.pmp_err_i",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 40,
+        "column": 5,
+        "end_line": 40,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.pmp_priv_o",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 39,
+        "column": 5,
+        "end_line": 39,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(0).ipb_inst.avail",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 50,
+        "column": 38,
+        "end_line": 50,
+        "end_column": 43
+      },
+      "fanout": 5
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(0).ipb_inst.avail_o",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 38,
+        "column": 5,
+        "end_line": 38,
+        "end_column": 12
+      },
+      "fanout": 5
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(0).ipb_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 28,
+        "column": 5,
+        "end_line": 28,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(0).ipb_inst.free_o",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 34,
+        "column": 5,
+        "end_line": 34,
+        "end_column": 11
+      },
+      "fanout": 5
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(0).ipb_inst.r_pnt",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 51,
+        "column": 24,
+        "end_line": 51,
+        "end_column": 29
+      },
+      "fanout": 21,
+      "slack_ns": 48.82
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(0).ipb_inst.re",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 50,
+        "column": 14,
+        "end_line": 50,
+        "end_column": 16
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(0).ipb_inst.re_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 36,
+        "column": 5,
+        "end_line": 36,
+        "end_column": 9
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(0).ipb_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 29,
+        "column": 5,
+        "end_line": 29,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(0).ipb_inst.w_pnt",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 51,
+        "column": 10,
+        "end_line": 51,
+        "end_column": 15
+      },
+      "fanout": 6,
+      "slack_ns": 48.78
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(0).ipb_inst.wdata_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 32,
+        "column": 5,
+        "end_line": 32,
+        "end_column": 12
+      },
+      "fanout": 5
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(0).ipb_inst.we",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 50,
+        "column": 10,
+        "end_line": 50,
+        "end_column": 12
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(1).ipb_inst.avail",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 50,
+        "column": 38,
+        "end_line": 50,
+        "end_column": 43
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(1).ipb_inst.avail_o",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 38,
+        "column": 5,
+        "end_line": 38,
+        "end_column": 12
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(1).ipb_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 28,
+        "column": 5,
+        "end_line": 28,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(1).ipb_inst.free_o",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 34,
+        "column": 5,
+        "end_line": 34,
+        "end_column": 11
+      },
+      "fanout": 5
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(1).ipb_inst.r_pnt",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 51,
+        "column": 24,
+        "end_line": 51,
+        "end_column": 29
+      },
+      "fanout": 20,
+      "slack_ns": 48.382
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(1).ipb_inst.re",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 50,
+        "column": 14,
+        "end_line": 50,
+        "end_column": 16
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(1).ipb_inst.re_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 36,
+        "column": 5,
+        "end_line": 36,
+        "end_column": 9
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(1).ipb_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 29,
+        "column": 5,
+        "end_line": 29,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(1).ipb_inst.w_pnt",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 51,
+        "column": 10,
+        "end_line": 51,
+        "end_column": 15
+      },
+      "fanout": 6,
+      "slack_ns": 48.82
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(1).ipb_inst.wdata_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 32,
+        "column": 5,
+        "end_line": 32,
+        "end_column": 12
+      },
+      "fanout": 6
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.prefetch_buffer(1).ipb_inst.we",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 50,
+        "column": 10,
+        "end_line": 50,
+        "end_column": 12
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_frontend_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_cpu_frontend.vhd",
+        "line": 32,
+        "column": 5,
+        "end_line": 32,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_lsu_inst.addr_i",
+      "span": {
+        "path": "core/neorv32_cpu_lsu.vhd",
+        "line": 29,
+        "column": 5,
+        "end_line": 29,
+        "end_column": 11
+      },
+      "fanout": 9
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_lsu_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_cpu_lsu.vhd",
+        "line": 25,
+        "column": 5,
+        "end_line": 25,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_lsu_inst.mar_o",
+      "span": {
+        "path": "core/neorv32_cpu_lsu.vhd",
+        "line": 32,
+        "column": 5,
+        "end_line": 32,
+        "end_column": 10
+      },
+      "fanout": 35,
+      "slack_ns": 51.469
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_lsu_inst.misalign",
+      "span": {
+        "path": "core/neorv32_cpu_lsu.vhd",
+        "line": 45,
+        "column": 10,
+        "end_line": 45,
+        "end_column": 18
+      },
+      "fanout": 5,
+      "slack_ns": 61.661
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_lsu_inst.pmp_fault_i",
+      "span": {
+        "path": "core/neorv32_cpu_lsu.vhd",
+        "line": 35,
+        "column": 5,
+        "end_line": 35,
+        "end_column": 16
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_lsu_inst.rdata_o",
+      "span": {
+        "path": "core/neorv32_cpu_lsu.vhd",
+        "line": 31,
+        "column": 5,
+        "end_line": 31,
+        "end_column": 12
+      },
+      "fanout": 1,
+      "slack_ns": 60.14
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_lsu_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_cpu_lsu.vhd",
+        "line": 26,
+        "column": 5,
+        "end_line": 26,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_cpu_regfile.vhd",
+        "line": 34,
+        "column": 5,
+        "end_line": 34,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.onehot",
+      "span": {
+        "path": "core/neorv32_cpu_regfile.vhd",
+        "line": 56,
+        "column": 10,
+        "end_line": 56,
+        "end_column": 16
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.rd_addr_i",
+      "span": {
+        "path": "core/neorv32_cpu_regfile.vhd",
+        "line": 39,
+        "column": 5,
+        "end_line": 39,
+        "end_column": 14
+      },
+      "fanout": 5,
+      "slack_ns": 67.91
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.rd_data_i",
+      "span": {
+        "path": "core/neorv32_cpu_regfile.vhd",
+        "line": 40,
+        "column": 5,
+        "end_line": 40,
+        "end_column": 14
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.rd_we_i",
+      "span": {
+        "path": "core/neorv32_cpu_regfile.vhd",
+        "line": 38,
+        "column": 5,
+        "end_line": 38,
+        "end_column": 12
+      },
+      "fanout": 5
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.rf_we",
+      "span": {
+        "path": "core/neorv32_cpu_regfile.vhd",
+        "line": 53,
+        "column": 10,
+        "end_line": 53,
+        "end_column": 15
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.rs1_addr_i",
+      "span": {
+        "path": "core/neorv32_cpu_regfile.vhd",
+        "line": 42,
+        "column": 5,
+        "end_line": 42,
+        "end_column": 15
+      },
+      "fanout": 5,
+      "slack_ns": 67.91
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.rs1_data_o",
+      "span": {
+        "path": "core/neorv32_cpu_regfile.vhd",
+        "line": 43,
+        "column": 5,
+        "end_line": 43,
+        "end_column": 15
+      },
+      "fanout": 8
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.rs2_addr_i",
+      "span": {
+        "path": "core/neorv32_cpu_regfile.vhd",
+        "line": 45,
+        "column": 5,
+        "end_line": 45,
+        "end_column": 15
+      },
+      "fanout": 13,
+      "slack_ns": 67.91
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_cpu_regfile.vhd",
+        "line": 35,
+        "column": 5,
+        "end_line": 35,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.wdata",
+      "span": {
+        "path": "core/neorv32_cpu_regfile.vhd",
+        "line": 55,
+        "column": 10,
+        "end_line": 55,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.zero_i",
+      "span": {
+        "path": "core/neorv32_cpu_regfile.vhd",
+        "line": 36,
+        "column": 5,
+        "end_line": 36,
+        "end_column": 11
+      },
+      "fanout": 6,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.csr_rdata",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 142,
+        "column": 10,
+        "end_line": 142,
+        "end_column": 19
+      },
+      "fanout": 2,
+      "slack_ns": 64.575
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.dbi_i",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 93,
+        "column": 5,
+        "end_line": 93,
+        "end_column": 10
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.firq_i",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 92,
+        "column": 5,
+        "end_line": 92,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 76.025
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.hwtrig",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 130,
+        "column": 10,
+        "end_line": 130,
+        "end_column": 16
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.ibus_req_o",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 96,
+        "column": 5,
+        "end_line": 96,
+        "end_column": 15
+      },
+      "fanout": 4,
+      "slack_ns": 63.596
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.ibus_rsp_i",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 97,
+        "column": 5,
+        "end_line": 97,
+        "end_column": 15
+      },
+      "fanout": 7
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.if_pmp_addr",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 126,
+        "column": 10,
+        "end_line": 126,
+        "end_column": 21
+      },
+      "fanout": 4,
+      "slack_ns": 63.596
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.if_pmp_err",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 128,
+        "column": 10,
+        "end_line": 128,
+        "end_column": 20
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.if_pmp_priv",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 127,
+        "column": 10,
+        "end_line": 127,
+        "end_column": 21
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.irq_machine",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 143,
+        "column": 10,
+        "end_line": 143,
+        "end_column": 21
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.lsu_mar",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 139,
+        "column": 10,
+        "end_line": 139,
+        "end_column": 17
+      },
+      "fanout": 35,
+      "slack_ns": 51.469
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.lsu_rdata",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 138,
+        "column": 10,
+        "end_line": 138,
+        "end_column": 19
+      },
+      "fanout": 1,
+      "slack_ns": 60.14
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.mei_i",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 90,
+        "column": 5,
+        "end_line": 90,
+        "end_column": 10
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.msi_i",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 89,
+        "column": 5,
+        "end_line": 89,
+        "end_column": 10
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.mti_i",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 91,
+        "column": 5,
+        "end_line": 91,
+        "end_column": 10
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.mtime_i",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 85,
+        "column": 5,
+        "end_line": 85,
+        "end_column": 12
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.rf_wdata",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 131,
+        "column": 10,
+        "end_line": 131,
+        "end_column": 18
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.rs1",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 132,
+        "column": 10,
+        "end_line": 132,
+        "end_column": 13
+      },
+      "fanout": 8
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 83,
+        "column": 5,
+        "end_line": 83,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.rw_pmp_err",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 129,
+        "column": 10,
+        "end_line": 129,
+        "end_column": 20
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.trace_o",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 86,
+        "column": 5,
+        "end_line": 86,
+        "end_column": 12
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.xcsr_alu",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 146,
+        "column": 39,
+        "end_line": 146,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.xcsr_cnt",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 146,
+        "column": 19,
+        "end_line": 146,
+        "end_column": 27
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.xcsr_pmp",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 146,
+        "column": 29,
+        "end_line": 146,
+        "end_column": 37
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.xcsr_res",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 146,
+        "column": 49,
+        "end_line": 146,
+        "end_column": 57
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.cpu_inst.xcsr_tm",
+      "span": {
+        "path": "core/neorv32_cpu.vhd",
+        "line": 146,
+        "column": 10,
+        "end_line": 146,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.dbi_i",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 99,
+        "column": 5,
+        "end_line": 99,
+        "end_column": 10
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.dcache_sync",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 108,
+        "column": 49,
+        "end_line": 108,
+        "end_column": 60
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.firq_i",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 98,
+        "column": 5,
+        "end_line": 98,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 76.025
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.icache_req",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 109,
+        "column": 32,
+        "end_line": 109,
+        "end_column": 42
+      },
+      "fanout": 4,
+      "slack_ns": 63.596
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.icache_rsp",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 110,
+        "column": 32,
+        "end_line": 110,
+        "end_column": 42
+      },
+      "fanout": 7
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.icache_sync",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 108,
+        "column": 36,
+        "end_line": 108,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.mei_i",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 96,
+        "column": 5,
+        "end_line": 96,
+        "end_column": 10
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.msi_i",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 95,
+        "column": 5,
+        "end_line": 95,
+        "end_column": 10
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.mti_i",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 97,
+        "column": 5,
+        "end_line": 97,
+        "end_column": 10
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.mtime_i",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 91,
+        "column": 5,
+        "end_line": 91,
+        "end_column": 12
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 89,
+        "column": 5,
+        "end_line": 89,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.core_complex_gen(0).core_complex_inst.trace_o",
+      "span": {
+        "path": "core/neorv32_core_complex.vhd",
+        "line": 92,
+        "column": 5,
+        "end_line": 92,
+        "end_column": 12
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.cpu_firq",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 380,
+        "column": 10,
+        "end_line": 380,
+        "end_column": 18
+      },
+      "fanout": 1,
+      "slack_ns": 76.025
+    },
+    {
+      "signal": "core.cpu_trace",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 349,
+        "column": 10,
+        "end_line": 349,
+        "end_column": 19
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.dci_haltreq",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 345,
+        "column": 10,
+        "end_line": 345,
+        "end_column": 21
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.dci_ndmrstn",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 344,
+        "column": 10,
+        "end_line": 344,
+        "end_column": 21
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.dma_req",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 358,
+        "column": 30,
+        "end_line": 358,
+        "end_column": 37
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.dma_rsp",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 359,
+        "column": 30,
+        "end_line": 359,
+        "end_column": 37
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.dmi_req",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 340,
+        "column": 10,
+        "end_line": 340,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.dmi_rsp",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 341,
+        "column": 10,
+        "end_line": 341,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.firq",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 379,
+        "column": 10,
+        "end_line": 379,
+        "end_column": 14
+      },
+      "fanout": 1,
+      "slack_ns": 76.025
+    },
+    {
+      "signal": "core.gpio_dir_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 235,
+        "column": 5,
+        "end_line": 235,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.gpio_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 237,
+        "column": 5,
+        "end_line": 237,
+        "end_column": 11
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.gpio_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 236,
+        "column": 5,
+        "end_line": 236,
+        "end_column": 11
+      },
+      "fanout": 2,
+      "slack_ns": 66.178
+    },
+    {
+      "signal": "core.io_rsp",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 359,
+        "column": 87,
+        "end_line": 359,
+        "end_column": 93
+      },
+      "fanout": 2,
+      "slack_ns": 68.202
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 554,
+        "column": 5,
+        "end_line": 554,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_00_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 560,
+        "column": 5,
+        "end_line": 560,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_00_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 560,
+        "column": 35,
+        "end_line": 560,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_01_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 561,
+        "column": 5,
+        "end_line": 561,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_01_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 561,
+        "column": 35,
+        "end_line": 561,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_02_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 562,
+        "column": 5,
+        "end_line": 562,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_02_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 562,
+        "column": 35,
+        "end_line": 562,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_03_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 563,
+        "column": 5,
+        "end_line": 563,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_03_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 563,
+        "column": 35,
+        "end_line": 563,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_04_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 564,
+        "column": 5,
+        "end_line": 564,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_04_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 564,
+        "column": 35,
+        "end_line": 564,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_05_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 565,
+        "column": 5,
+        "end_line": 565,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_05_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 565,
+        "column": 35,
+        "end_line": 565,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_06_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 566,
+        "column": 5,
+        "end_line": 566,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_06_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 566,
+        "column": 35,
+        "end_line": 566,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_07_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 567,
+        "column": 5,
+        "end_line": 567,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_07_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 567,
+        "column": 35,
+        "end_line": 567,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_08_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 568,
+        "column": 5,
+        "end_line": 568,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_08_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 568,
+        "column": 35,
+        "end_line": 568,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_09_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 569,
+        "column": 5,
+        "end_line": 569,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_09_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 569,
+        "column": 35,
+        "end_line": 569,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_10_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 570,
+        "column": 5,
+        "end_line": 570,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_10_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 570,
+        "column": 35,
+        "end_line": 570,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_11_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 571,
+        "column": 5,
+        "end_line": 571,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_11_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 571,
+        "column": 35,
+        "end_line": 571,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_12_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 572,
+        "column": 5,
+        "end_line": 572,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_12_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 572,
+        "column": 35,
+        "end_line": 572,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_13_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 573,
+        "column": 5,
+        "end_line": 573,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_13_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 573,
+        "column": 35,
+        "end_line": 573,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_14_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 574,
+        "column": 5,
+        "end_line": 574,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_14_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 574,
+        "column": 35,
+        "end_line": 574,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_15_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 575,
+        "column": 5,
+        "end_line": 575,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_15_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 575,
+        "column": 35,
+        "end_line": 575,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_16_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 576,
+        "column": 5,
+        "end_line": 576,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_16_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 576,
+        "column": 35,
+        "end_line": 576,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_17_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 577,
+        "column": 5,
+        "end_line": 577,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_17_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 577,
+        "column": 35,
+        "end_line": 577,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_18_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 578,
+        "column": 5,
+        "end_line": 578,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_18_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 578,
+        "column": 35,
+        "end_line": 578,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_19_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 579,
+        "column": 5,
+        "end_line": 579,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_19_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 579,
+        "column": 35,
+        "end_line": 579,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_20_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 580,
+        "column": 5,
+        "end_line": 580,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_20_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 580,
+        "column": 35,
+        "end_line": 580,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_22_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 582,
+        "column": 5,
+        "end_line": 582,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_22_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 582,
+        "column": 35,
+        "end_line": 582,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_23_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 583,
+        "column": 5,
+        "end_line": 583,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_23_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 583,
+        "column": 35,
+        "end_line": 583,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_24_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 584,
+        "column": 5,
+        "end_line": 584,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_24_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 584,
+        "column": 35,
+        "end_line": 584,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_25_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 585,
+        "column": 5,
+        "end_line": 585,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_25_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 585,
+        "column": 35,
+        "end_line": 585,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_26_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 586,
+        "column": 5,
+        "end_line": 586,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_26_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 586,
+        "column": 35,
+        "end_line": 586,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_27_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 587,
+        "column": 5,
+        "end_line": 587,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_27_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 587,
+        "column": 35,
+        "end_line": 587,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_29_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 589,
+        "column": 5,
+        "end_line": 589,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_29_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 589,
+        "column": 35,
+        "end_line": 589,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_31_req_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 591,
+        "column": 5,
+        "end_line": 591,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.dev_31_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 591,
+        "column": 35,
+        "end_line": 591,
+        "end_column": 47
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.main_rsp",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 638,
+        "column": 10,
+        "end_line": 638,
+        "end_column": 18
+      },
+      "fanout": 1,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.main_rsp_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 558,
+        "column": 5,
+        "end_line": 558,
+        "end_column": 15
+      },
+      "fanout": 2,
+      "slack_ns": 68.202
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.neorv32_bus_reg_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 175,
+        "column": 5,
+        "end_line": 175,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.neorv32_bus_reg_inst.device_rsp_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 181,
+        "column": 5,
+        "end_line": 181,
+        "end_column": 17
+      },
+      "fanout": 1,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.neorv32_bus_reg_inst.host_rsp_o",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 179,
+        "column": 5,
+        "end_line": 179,
+        "end_column": 15
+      },
+      "fanout": 2,
+      "slack_ns": 68.202
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.neorv32_bus_reg_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 176,
+        "column": 5,
+        "end_line": 176,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.io_system.bus_io_switch_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_bus.vhd",
+        "line": 555,
+        "column": 5,
+        "end_line": 555,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.bus_ack",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 47,
+        "column": 10,
+        "end_line": 47,
+        "end_column": 17
+      },
+      "fanout": 1,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.bus_rden",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 47,
+        "column": 19,
+        "end_line": 47,
+        "end_column": 27
+      },
+      "fanout": 4,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 23,
+        "column": 5,
+        "end_line": 23,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.irq_clrn",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 51,
+        "column": 65,
+        "end_line": 51,
+        "end_column": 73
+      },
+      "fanout": 1,
+      "slack_ns": 69.5
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.irq_en",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 51,
+        "column": 57,
+        "end_line": 51,
+        "end_column": 63
+      },
+      "fanout": 2,
+      "slack_ns": 66.138
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.irq_o",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 30,
+        "column": 5,
+        "end_line": 30,
+        "end_column": 10
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.irq_pend",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 54,
+        "column": 30,
+        "end_line": 54,
+        "end_column": 38
+      },
+      "fanout": 3,
+      "slack_ns": 75.375
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.irq_pol",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 51,
+        "column": 48,
+        "end_line": 51,
+        "end_column": 55
+      },
+      "fanout": 3,
+      "slack_ns": 66.826
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.irq_typ",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 51,
+        "column": 39,
+        "end_line": 51,
+        "end_column": 46
+      },
+      "fanout": 3,
+      "slack_ns": 66.203
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.port_dir",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 51,
+        "column": 29,
+        "end_line": 51,
+        "end_column": 37
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.port_dir_o",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 27,
+        "column": 5,
+        "end_line": 27,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.port_in",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 51,
+        "column": 10,
+        "end_line": 51,
+        "end_column": 17
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.port_in2",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 54,
+        "column": 10,
+        "end_line": 54,
+        "end_column": 18
+      },
+      "fanout": 3,
+      "slack_ns": 78.553
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.port_in_i",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 29,
+        "column": 5,
+        "end_line": 29,
+        "end_column": 14
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.port_out",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 51,
+        "column": 19,
+        "end_line": 51,
+        "end_column": 27
+      },
+      "fanout": 2,
+      "slack_ns": 66.178
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.port_out_o",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 28,
+        "column": 5,
+        "end_line": 28,
+        "end_column": 15
+      },
+      "fanout": 2,
+      "slack_ns": 66.178
+    },
+    {
+      "signal": "core.io_system.gpio_enabled.gpio_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_gpio.vhd",
+        "line": 24,
+        "column": 5,
+        "end_line": 24,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.io_system.sysinfo_inst.ack",
+      "span": {
+        "path": "core/neorv32_sysinfo.vhd",
+        "line": 88,
+        "column": 10,
+        "end_line": 88,
+        "end_column": 13
+      },
+      "fanout": 25,
+      "slack_ns": 72.635
+    },
+    {
+      "signal": "core.io_system.sysinfo_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_sysinfo.vhd",
+        "line": 62,
+        "column": 5,
+        "end_line": 62,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.io_system.sysinfo_inst.err",
+      "span": {
+        "path": "core/neorv32_sysinfo.vhd",
+        "line": 88,
+        "column": 15,
+        "end_line": 88,
+        "end_column": 18
+      },
+      "fanout": 1,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.io_system.sysinfo_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_sysinfo.vhd",
+        "line": 63,
+        "column": 5,
+        "end_line": 63,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.io_system.sysinfo_inst.sysinfo",
+      "span": {
+        "path": "core/neorv32_sysinfo.vhd",
+        "line": 85,
+        "column": 10,
+        "end_line": 85,
+        "end_column": 17
+      },
+      "fanout": 1,
+      "slack_ns": 67.912
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.bus_ack",
+      "span": {
+        "path": "core/neorv32_uart.vhd",
+        "line": 78,
+        "column": 10,
+        "end_line": 78,
+        "end_column": 17
+      },
+      "fanout": 1,
+      "slack_ns": 72.225
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.bus_rden",
+      "span": {
+        "path": "core/neorv32_uart.vhd",
+        "line": 78,
+        "column": 19,
+        "end_line": 78,
+        "end_column": 27
+      },
+      "fanout": 26,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_uart.vhd",
+        "line": 30,
+        "column": 5,
+        "end_line": 30,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.ctrl",
+      "span": {
+        "path": "core/neorv32_uart.vhd",
+        "line": 96,
+        "column": 10,
+        "end_line": 96,
+        "end_column": 14
+      },
+      "fanout": 9,
+      "slack_ns": 66.959
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.irq_o",
+      "span": {
+        "path": "core/neorv32_uart.vhd",
+        "line": 39,
+        "column": 5,
+        "end_line": 39,
+        "end_column": 10
+      },
+      "fanout": 1,
+      "slack_ns": 76.025
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_uart.vhd",
+        "line": 31,
+        "column": 5,
+        "end_line": 31,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rx",
+      "span": {
+        "path": "core/neorv32_uart.vhd",
+        "line": 107,
+        "column": 14,
+        "end_line": 107,
+        "end_column": 16
+      },
+      "fanout": 39,
+      "slack_ns": 60.074
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rx_fifo_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 28,
+        "column": 5,
+        "end_line": 28,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rx_fifo_inst.memory_small.fifo",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 161,
+        "column": 12,
+        "end_line": 161,
+        "end_column": 16
+      },
+      "fanout": 1,
+      "slack_ns": 74.081
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rx_fifo_inst.r_nxt",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 51,
+        "column": 31,
+        "end_line": 51,
+        "end_column": 36
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rx_fifo_inst.r_pnt",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 51,
+        "column": 24,
+        "end_line": 51,
+        "end_column": 29
+      },
+      "fanout": 8,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rx_fifo_inst.rdata",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 49,
+        "column": 10,
+        "end_line": 49,
+        "end_column": 15
+      },
+      "fanout": 1,
+      "slack_ns": 74.081
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rx_fifo_inst.rdata_o",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 37,
+        "column": 5,
+        "end_line": 37,
+        "end_column": 12
+      },
+      "fanout": 1,
+      "slack_ns": 74.081
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rx_fifo_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 29,
+        "column": 5,
+        "end_line": 29,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rx_fifo_inst.w_nxt",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 51,
+        "column": 17,
+        "end_line": 51,
+        "end_column": 22
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rx_fifo_inst.w_pnt",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 51,
+        "column": 10,
+        "end_line": 51,
+        "end_column": 15
+      },
+      "fanout": 8,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rx_fifo_inst.wdata_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 32,
+        "column": 5,
+        "end_line": 32,
+        "end_column": 12
+      },
+      "fanout": 2,
+      "slack_ns": 64.005
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rx_fifo_inst.we",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 50,
+        "column": 10,
+        "end_line": 50,
+        "end_column": 12
+      },
+      "fanout": 8
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rx_fifo_inst.we_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 33,
+        "column": 5,
+        "end_line": 33,
+        "end_column": 9
+      },
+      "fanout": 4,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.rx_overrun",
+      "span": {
+        "path": "core/neorv32_uart.vhd",
+        "line": 108,
+        "column": 10,
+        "end_line": 108,
+        "end_column": 20
+      },
+      "fanout": 1,
+      "slack_ns": 72.703
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.avail",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 50,
+        "column": 38,
+        "end_line": 50,
+        "end_column": 43
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.avail_o",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 38,
+        "column": 5,
+        "end_line": 38,
+        "end_column": 12
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 28,
+        "column": 5,
+        "end_line": 28,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.full",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 50,
+        "column": 25,
+        "end_line": 50,
+        "end_column": 29
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.memory_small.fifo",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 161,
+        "column": 12,
+        "end_line": 161,
+        "end_column": 16
+      },
+      "fanout": 1,
+      "slack_ns": 67.064
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.r_nxt",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 51,
+        "column": 31,
+        "end_line": 51,
+        "end_column": 36
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.r_pnt",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 51,
+        "column": 24,
+        "end_line": 51,
+        "end_column": 29
+      },
+      "fanout": 5,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.rdata",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 49,
+        "column": 10,
+        "end_line": 49,
+        "end_column": 15
+      },
+      "fanout": 1,
+      "slack_ns": 67.064
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.rdata_o",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 37,
+        "column": 5,
+        "end_line": 37,
+        "end_column": 12
+      },
+      "fanout": 1,
+      "slack_ns": 67.064
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.re_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 36,
+        "column": 5,
+        "end_line": 36,
+        "end_column": 9
+      },
+      "fanout": 2,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 29,
+        "column": 5,
+        "end_line": 29,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.w_nxt",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 51,
+        "column": 17,
+        "end_line": 51,
+        "end_column": 22
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.w_pnt",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 51,
+        "column": 10,
+        "end_line": 51,
+        "end_column": 15
+      },
+      "fanout": 6,
+      "slack_ns": 68.837
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.wdata_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 32,
+        "column": 5,
+        "end_line": 32,
+        "end_column": 12
+      },
+      "fanout": 8,
+      "slack_ns": 48.634
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.tx_fifo_inst.we",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 50,
+        "column": 10,
+        "end_line": 50,
+        "end_column": 12
+      },
+      "fanout": 9
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.uart_clk",
+      "span": {
+        "path": "core/neorv32_uart.vhd",
+        "line": 82,
+        "column": 10,
+        "end_line": 82,
+        "end_column": 18
+      },
+      "fanout": 9
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.uart_ctsn_i",
+      "span": {
+        "path": "core/neorv32_uart.vhd",
+        "line": 38,
+        "column": 5,
+        "end_line": 38,
+        "end_column": 16
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.uart_rxd_i",
+      "span": {
+        "path": "core/neorv32_uart.vhd",
+        "line": 36,
+        "column": 5,
+        "end_line": 36,
+        "end_column": 15
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.io_system.uart0_enabled.uart0_inst.uart_txd_o",
+      "span": {
+        "path": "core/neorv32_uart.vhd",
+        "line": 35,
+        "column": 5,
+        "end_line": 35,
+        "end_column": 15
+      },
+      "fanout": 1,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.irq_mei_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 294,
+        "column": 5,
+        "end_line": 294,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.irq_msi_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 292,
+        "column": 5,
+        "end_line": 292,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.irq_mti_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 293,
+        "column": 5,
+        "end_line": 293,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.jtag_tck_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 197,
+        "column": 5,
+        "end_line": 197,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.jtag_tdi_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 198,
+        "column": 5,
+        "end_line": 198,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.jtag_tdo_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 199,
+        "column": 5,
+        "end_line": 199,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.jtag_tms_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 200,
+        "column": 5,
+        "end_line": 200,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_dmem.vhd",
+        "line": 26,
+        "column": 5,
+        "end_line": 26,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(0).dmem_ram.clk_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 205,
+        "column": 5,
+        "end_line": 205,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(0).dmem_ram.data_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 210,
+        "column": 5,
+        "end_line": 210,
+        "end_column": 11
+      },
+      "fanout": 2,
+      "slack_ns": 70.798
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(0).dmem_ram.en_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 207,
+        "column": 5,
+        "end_line": 207,
+        "end_column": 9
+      },
+      "fanout": 13
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(0).dmem_ram.rw_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 208,
+        "column": 5,
+        "end_line": 208,
+        "end_column": 9
+      },
+      "fanout": 8
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(1).dmem_ram.clk_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 205,
+        "column": 5,
+        "end_line": 205,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(1).dmem_ram.data_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 210,
+        "column": 5,
+        "end_line": 210,
+        "end_column": 11
+      },
+      "fanout": 2,
+      "slack_ns": 70.798
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(1).dmem_ram.en_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 207,
+        "column": 5,
+        "end_line": 207,
+        "end_column": 9
+      },
+      "fanout": 13
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(1).dmem_ram.rw_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 208,
+        "column": 5,
+        "end_line": 208,
+        "end_column": 9
+      },
+      "fanout": 8
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(2).dmem_ram.clk_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 205,
+        "column": 5,
+        "end_line": 205,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(2).dmem_ram.data_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 210,
+        "column": 5,
+        "end_line": 210,
+        "end_column": 11
+      },
+      "fanout": 2,
+      "slack_ns": 70.798
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(2).dmem_ram.en_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 207,
+        "column": 5,
+        "end_line": 207,
+        "end_column": 9
+      },
+      "fanout": 13
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(2).dmem_ram.rw_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 208,
+        "column": 5,
+        "end_line": 208,
+        "end_column": 9
+      },
+      "fanout": 8
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(3).dmem_ram.clk_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 205,
+        "column": 5,
+        "end_line": 205,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(3).dmem_ram.data_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 210,
+        "column": 5,
+        "end_line": 210,
+        "end_column": 11
+      },
+      "fanout": 2,
+      "slack_ns": 70.029
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(3).dmem_ram.en_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 207,
+        "column": 5,
+        "end_line": 207,
+        "end_column": 9
+      },
+      "fanout": 13
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(3).dmem_ram.rw_i",
+      "span": {
+        "path": "core/neorv32_prim.vhd",
+        "line": 208,
+        "column": 5,
+        "end_line": 208,
+        "end_column": 9
+      },
+      "fanout": 8
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.en",
+      "span": {
+        "path": "core/neorv32_dmem.vhd",
+        "line": 45,
+        "column": 10,
+        "end_line": 45,
+        "end_column": 12
+      },
+      "fanout": 13
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.req_data_i",
+      "span": {
+        "path": "core/neorv32_dmem.vhd",
+        "line": 30,
+        "column": 5,
+        "end_line": 30,
+        "end_column": 15
+      },
+      "fanout": 2,
+      "slack_ns": 70.029
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.req_rw_i",
+      "span": {
+        "path": "core/neorv32_dmem.vhd",
+        "line": 33,
+        "column": 5,
+        "end_line": 33,
+        "end_column": 13
+      },
+      "fanout": 8
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.rsp_data_o",
+      "span": {
+        "path": "core/neorv32_dmem.vhd",
+        "line": 35,
+        "column": 5,
+        "end_line": 35,
+        "end_column": 15
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.rsp_err_o",
+      "span": {
+        "path": "core/neorv32_dmem.vhd",
+        "line": 37,
+        "column": 5,
+        "end_line": 37,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_dmem.vhd",
+        "line": 27,
+        "column": 5,
+        "end_line": 27,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.memory_system.dmem_enabled.dmem_inst.wrack",
+      "span": {
+        "path": "core/neorv32_dmem.vhd",
+        "line": 47,
+        "column": 10,
+        "end_line": 47,
+        "end_column": 15
+      },
+      "fanout": 1,
+      "slack_ns": 55.689
+    },
+    {
+      "signal": "core.memory_system.imem_enabled.imem_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_imem.vhd",
+        "line": 27,
+        "column": 5,
+        "end_line": 27,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.memory_system.imem_enabled.imem_inst.imem_rom.imem_rom_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_imem.vhd",
+        "line": 148,
+        "column": 5,
+        "end_line": 148,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.memory_system.imem_enabled.imem_inst.imem_rom.imem_rom_inst.data_o",
+      "span": {
+        "path": "core/neorv32_imem.vhd",
+        "line": 151,
+        "column": 5,
+        "end_line": 151,
+        "end_column": 11
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.memory_system.imem_enabled.imem_inst.imem_rom.imem_rom_inst.en_i",
+      "span": {
+        "path": "core/neorv32_imem.vhd",
+        "line": 149,
+        "column": 5,
+        "end_line": 149,
+        "end_column": 9
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "core.memory_system.imem_enabled.imem_inst.imem_rom.imem_rom_inst.rdata",
+      "span": {
+        "path": "core/neorv32_imem.vhd",
+        "line": 158,
+        "column": 10,
+        "end_line": 158,
+        "end_column": 15
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.memory_system.imem_enabled.imem_inst.rdata",
+      "span": {
+        "path": "core/neorv32_imem.vhd",
+        "line": 60,
+        "column": 10,
+        "end_line": 60,
+        "end_column": 15
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.memory_system.imem_enabled.imem_inst.req_data_i",
+      "span": {
+        "path": "core/neorv32_imem.vhd",
+        "line": 31,
+        "column": 5,
+        "end_line": 31,
+        "end_column": 15
+      },
+      "fanout": 2,
+      "slack_ns": 70.029
+    },
+    {
+      "signal": "core.memory_system.imem_enabled.imem_inst.req_rw_i",
+      "span": {
+        "path": "core/neorv32_imem.vhd",
+        "line": 34,
+        "column": 5,
+        "end_line": 34,
+        "end_column": 13
+      },
+      "fanout": 8
+    },
+    {
+      "signal": "core.memory_system.imem_enabled.imem_inst.req_stb_i",
+      "span": {
+        "path": "core/neorv32_imem.vhd",
+        "line": 33,
+        "column": 5,
+        "end_line": 33,
+        "end_column": 14
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "core.memory_system.imem_enabled.imem_inst.rsp_ack_o",
+      "span": {
+        "path": "core/neorv32_imem.vhd",
+        "line": 37,
+        "column": 5,
+        "end_line": 37,
+        "end_column": 14
+      },
+      "fanout": 33,
+      "slack_ns": 55.689
+    },
+    {
+      "signal": "core.memory_system.imem_enabled.imem_inst.rsp_err_o",
+      "span": {
+        "path": "core/neorv32_imem.vhd",
+        "line": 38,
+        "column": 5,
+        "end_line": 38,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.memory_system.imem_enabled.imem_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_imem.vhd",
+        "line": 28,
+        "column": 5,
+        "end_line": 28,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.msi",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 381,
+        "column": 15,
+        "end_line": 381,
+        "end_column": 18
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.mti",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 381,
+        "column": 10,
+        "end_line": 381,
+        "end_column": 13
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.mtime",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 384,
+        "column": 10,
+        "end_line": 384,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.mtime_lo",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 385,
+        "column": 10,
+        "end_line": 385,
+        "end_column": 18
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.mtime_time_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 289,
+        "column": 5,
+        "end_line": 289,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.neoled_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 286,
+        "column": 5,
+        "end_line": 286,
+        "end_column": 13
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.onewire_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 275,
+        "column": 5,
+        "end_line": 275,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.onewire_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 276,
+        "column": 5,
+        "end_line": 276,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.pwm_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 279,
+        "column": 5,
+        "end_line": 279,
+        "end_column": 10
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.rstn_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 188,
+        "column": 5,
+        "end_line": 188,
+        "end_column": 11
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.rstn_ocd_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 189,
+        "column": 5,
+        "end_line": 189,
+        "end_column": 15
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "core.rstn_sys",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 334,
+        "column": 20,
+        "end_line": 334,
+        "end_column": 28
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.rstn_wdt",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 334,
+        "column": 10,
+        "end_line": 334,
+        "end_column": 18
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.rstn_wdt_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 190,
+        "column": 5,
+        "end_line": 190,
+        "end_column": 15
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "core.sdi_clk_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 258,
+        "column": 5,
+        "end_line": 258,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.sdi_csn_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 261,
+        "column": 5,
+        "end_line": 261,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.sdi_dat_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 260,
+        "column": 5,
+        "end_line": 260,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.sdi_dat_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 259,
+        "column": 5,
+        "end_line": 259,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.slink_rx_dat_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 223,
+        "column": 5,
+        "end_line": 223,
+        "end_column": 19
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.slink_rx_lst_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 226,
+        "column": 5,
+        "end_line": 226,
+        "end_column": 19
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.slink_rx_rdy_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 227,
+        "column": 5,
+        "end_line": 227,
+        "end_column": 19
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.slink_rx_src_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 224,
+        "column": 5,
+        "end_line": 224,
+        "end_column": 19
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.slink_rx_val_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 225,
+        "column": 5,
+        "end_line": 225,
+        "end_column": 19
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.slink_tx_dat_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 228,
+        "column": 5,
+        "end_line": 228,
+        "end_column": 19
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.slink_tx_dst_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 229,
+        "column": 5,
+        "end_line": 229,
+        "end_column": 19
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.slink_tx_lst_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 231,
+        "column": 5,
+        "end_line": 231,
+        "end_column": 19
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.slink_tx_rdy_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 232,
+        "column": 5,
+        "end_line": 232,
+        "end_column": 19
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.slink_tx_val_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 230,
+        "column": 5,
+        "end_line": 230,
+        "end_column": 19
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.smc_csn_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 205,
+        "column": 5,
+        "end_line": 205,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.smc_ioen_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 203,
+        "column": 5,
+        "end_line": 203,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.smc_req",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 358,
+        "column": 78,
+        "end_line": 358,
+        "end_column": 85
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.smc_rsp",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 359,
+        "column": 78,
+        "end_line": 359,
+        "end_column": 85
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.smc_sck_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 204,
+        "column": 5,
+        "end_line": 204,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.smc_sdi_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 207,
+        "column": 5,
+        "end_line": 207,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.smc_sdo_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 206,
+        "column": 5,
+        "end_line": 206,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.soc_generators.sys_clock_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_sys.vhd",
+        "line": 99,
+        "column": 5,
+        "end_line": 99,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.soc_generators.sys_clock_inst.cnt",
+      "span": {
+        "path": "core/neorv32_sys.vhd",
+        "line": 107,
+        "column": 10,
+        "end_line": 107,
+        "end_column": 13
+      },
+      "fanout": 5,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.soc_generators.sys_clock_inst.rstn_i",
+      "span": {
+        "path": "core/neorv32_sys.vhd",
+        "line": 100,
+        "column": 5,
+        "end_line": 100,
+        "end_column": 11
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.soc_generators.sys_reset_inst.clk_i",
+      "span": {
+        "path": "core/neorv32_sys.vhd",
+        "line": 20,
+        "column": 5,
+        "end_line": 20,
+        "end_column": 10
+      },
+      "fanout": 1127
+    },
+    {
+      "signal": "core.soc_generators.sys_reset_inst.rstn_dbg_i",
+      "span": {
+        "path": "core/neorv32_sys.vhd",
+        "line": 24,
+        "column": 5,
+        "end_line": 24,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.soc_generators.sys_reset_inst.rstn_ext_i",
+      "span": {
+        "path": "core/neorv32_sys.vhd",
+        "line": 22,
+        "column": 5,
+        "end_line": 22,
+        "end_column": 15
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.soc_generators.sys_reset_inst.rstn_sys_o",
+      "span": {
+        "path": "core/neorv32_sys.vhd",
+        "line": 27,
+        "column": 5,
+        "end_line": 27,
+        "end_column": 15
+      },
+      "fanout": 1,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.soc_generators.sys_reset_inst.rstn_wdt_i",
+      "span": {
+        "path": "core/neorv32_sys.vhd",
+        "line": 23,
+        "column": 5,
+        "end_line": 23,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.soc_generators.sys_reset_inst.sreg_sys",
+      "span": {
+        "path": "core/neorv32_sys.vhd",
+        "line": 36,
+        "column": 20,
+        "end_line": 36,
+        "end_column": 28
+      },
+      "fanout": 2,
+      "slack_ns": 80.182
+    },
+    {
+      "signal": "core.soc_generators.sys_reset_inst.xrstn_ocd_o",
+      "span": {
+        "path": "core/neorv32_sys.vhd",
+        "line": 30,
+        "column": 5,
+        "end_line": 30,
+        "end_column": 16
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "core.soc_generators.sys_reset_inst.xrstn_wdt_o",
+      "span": {
+        "path": "core/neorv32_sys.vhd",
+        "line": 29,
+        "column": 5,
+        "end_line": 29,
+        "end_column": 16
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "core.spi_clk_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 252,
+        "column": 5,
+        "end_line": 252,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.spi_csn_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 255,
+        "column": 5,
+        "end_line": 255,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.spi_dat_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 254,
+        "column": 5,
+        "end_line": 254,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.spi_dat_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 253,
+        "column": 5,
+        "end_line": 253,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.trace_cpu0_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 193,
+        "column": 5,
+        "end_line": 193,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.trace_cpu1_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 194,
+        "column": 5,
+        "end_line": 194,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.twd_scl_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 272,
+        "column": 5,
+        "end_line": 272,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.twd_sda_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 270,
+        "column": 5,
+        "end_line": 270,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.twd_sda_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 271,
+        "column": 5,
+        "end_line": 271,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.twi_scl_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 266,
+        "column": 5,
+        "end_line": 266,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.twi_scl_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 267,
+        "column": 5,
+        "end_line": 267,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.twi_sda_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 264,
+        "column": 5,
+        "end_line": 264,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.twi_sda_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 265,
+        "column": 5,
+        "end_line": 265,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.uart0_ctsn_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 243,
+        "column": 5,
+        "end_line": 243,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.uart0_rxd_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 241,
+        "column": 5,
+        "end_line": 241,
+        "end_column": 16
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "core.uart0_txd_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 240,
+        "column": 5,
+        "end_line": 240,
+        "end_column": 16
+      },
+      "fanout": 1,
+      "slack_ns": 73.603
+    },
+    {
+      "signal": "core.uart1_ctsn_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 249,
+        "column": 5,
+        "end_line": 249,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.uart1_rtsn_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 248,
+        "column": 5,
+        "end_line": 248,
+        "end_column": 17
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.uart1_rxd_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 247,
+        "column": 5,
+        "end_line": 247,
+        "end_column": 16
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.uart1_txd_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 246,
+        "column": 5,
+        "end_line": 246,
+        "end_column": 16
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.xbus_ack_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 219,
+        "column": 5,
+        "end_line": 219,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.xbus_adr_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 210,
+        "column": 5,
+        "end_line": 210,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.xbus_cti_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 212,
+        "column": 5,
+        "end_line": 212,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.xbus_cyc_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 217,
+        "column": 5,
+        "end_line": 217,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.xbus_dat_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 218,
+        "column": 5,
+        "end_line": 218,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.xbus_dat_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 211,
+        "column": 5,
+        "end_line": 211,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.xbus_err_i",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 220,
+        "column": 5,
+        "end_line": 220,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.xbus_req",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 358,
+        "column": 95,
+        "end_line": 358,
+        "end_column": 103
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.xbus_rsp",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 359,
+        "column": 95,
+        "end_line": 359,
+        "end_column": 103
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.xbus_sel_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 215,
+        "column": 5,
+        "end_line": 215,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.xbus_stb_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 216,
+        "column": 5,
+        "end_line": 216,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.xbus_tag_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 213,
+        "column": 5,
+        "end_line": 213,
+        "end_column": 15
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "core.xbus_we_o",
+      "span": {
+        "path": "core/neorv32_top.vhd",
+        "line": 214,
+        "column": 5,
+        "end_line": 214,
+        "end_column": 14
+      },
+      "fanout": 0
+    },
+    {
+      "signal": "gpio_in",
+      "span": {
+        "path": "soc.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 12
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "gpio_out",
+      "span": {
+        "path": "soc.vhd",
+        "line": 12,
+        "column": 5,
+        "end_line": 12,
+        "end_column": 13
+      },
+      "fanout": 2,
+      "slack_ns": 66.178
+    },
+    {
+      "signal": "inputs",
+      "span": {
+        "path": "soc.vhd",
+        "line": 19,
+        "column": 10,
+        "end_line": 19,
+        "end_column": 16
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "outputs",
+      "span": {
+        "path": "soc.vhd",
+        "line": 20,
+        "column": 10,
+        "end_line": 20,
+        "end_column": 17
+      },
+      "fanout": 2,
+      "slack_ns": 66.178
+    },
+    {
+      "signal": "rstn",
+      "span": {
+        "path": "soc.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 9
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "uart_rx",
+      "span": {
+        "path": "soc.vhd",
+        "line": 13,
+        "column": 5,
+        "end_line": 13,
+        "end_column": 12
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "uart_tx",
+      "span": {
+        "path": "soc.vhd",
+        "line": 14,
+        "column": 5,
+        "end_line": 14,
+        "end_column": 12
+      },
+      "fanout": 1,
+      "slack_ns": 73.603
     }
   ]
 }
