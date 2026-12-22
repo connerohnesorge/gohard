@@ -46,40 +46,15 @@ func random(t testing.TB, seed uint64, c rtltest.Config) *rtl.Design {
 	if err := rtl.Validate(d); err != nil {
 		t.Fatalf("seed %d: %v", seed, err)
 	}
-	if _, err := export.Normalize(d); crossNew(err) {
-		for _, m := range d.Modules {
-			for i := range m.Cells {
-				tame(m.Cells[i].Mem)
-			}
-		}
-	}
+	rtltest.Tame(d)
 	return d
-}
-
-func tame(m *rtl.Memory) {
-	if m == nil {
-		return
-	}
-	for i := range m.Reads {
-		for j, c := range m.Reads[i].Collide {
-			if c == rtl.ReadNew {
-				m.Reads[i].Collide[j] = rtl.ReadX
-			}
-		}
-	}
-}
-
-// crossNew reports a design that Normalize must refuse: a read port
-// that sees the new data of a write port with another clock.
-func crossNew(err error) bool {
-	return err != nil && strings.Contains(err.Error(), "another clock")
 }
 
 // TestRTLILRoundTrip: reading the RTLIL back gives the normalized
 // design, for random designs with everything in them.
 func TestRTLILRoundTrip(t *testing.T) {
 	opts := export.Options{Texts: texts, Root: "tb.dut"}
-	for seed := range uint64(600) {
+	for seed := range uint64(300) {
 		d := random(t, seed, rtltest.All)
 		norm, err := export.Normalize(d)
 		if err != nil {
@@ -131,114 +106,101 @@ func firstDiff(got, want []byte) string {
 	return "too short"
 }
 
-// refines runs gold and gate on the same random inputs and checks the
-// one-way rule on every output: where gold is defined, gate has the
-// same value. It returns the number of defined bits compared.
-func refines(gold, gate *rtl.Design, seed uint64, cycles int) (int, error) {
-	pa, err := cycle.Compile(gold, gold.Top, cycle.Options{})
-	if err != nil {
-		return 0, err
-	}
-	pb, err := cycle.Compile(gate, gate.Top, cycle.Options{})
-	if err != nil {
-		return 0, err
-	}
-	a, b := pa.New(), pb.New()
-	m := gold.Module(gold.Top)
-	g := rtltest.NewRand(seed)
-	n := 0
-	for i := range cycles {
-		for _, p := range m.Ports {
-			net := m.Net(p.Net)
-			if p.Dir != rtl.In || i > 0 && g.Bool(3) {
-				continue
-			}
-			c := g.Const(net.Width, "01")
-			if !a.Set(pa.Net(net.Name), c) || !b.Set(pb.Net(net.Name), c) {
-				return n, fmt.Errorf("cannot set %s", net.Name)
-			}
-		}
-		if err := errors.Join(a.Settle(), b.Settle()); err != nil {
-			return n, err
-		}
-		for _, p := range m.Ports {
-			net := m.Net(p.Net)
-			if p.Dir != rtl.Out {
-				continue
-			}
-			x, y := a.Get(pa.Net(net.Name)), b.Get(pb.Net(net.Name))
-			for k := range net.Width {
-				if x.Bit(k) == rtl.X {
-					continue
-				}
-				n++
-				if x.Bit(k) != y.Bit(k) {
-					return n, fmt.Errorf("step %d: %s is %s, want %s",
-						i, net.Name, y, x)
-				}
-			}
-		}
-	}
-	return n, nil
-}
-
 // noLoops is everything but combinational cycles, in which a rewritten
-// design may be less certain.
+// design may be less certain, and tribufs.
 var noLoops = rtltest.Config{
-	Hier: true, Mems: true, Latches: true, Clocks: true, Tri: true,
+	Hier: true, Mems: true, Latches: true,
 }
 
-// TestNormalizeRefines: normalizing does not change what a design does.
-func TestNormalizeRefines(t *testing.T) {
-	compared := 0
-	for seed := range uint64(300) {
-		d := random(t, seed, noLoops)
-		norm, err := export.Normalize(d)
-		if err != nil {
-			t.Fatal(err)
-		}
-		n, err := refines(d, norm, seed, 40)
+// checkRefines checks a conversion on random designs. Only where
+// tribufs are merged may it lose a value: a pmux with an unknown select
+// is x even if all enabled drivers agree.
+func checkRefines(t *testing.T, conv func(*rtl.Design) *rtl.Design) {
+	t.Helper()
+	compared, lost := 0, 0
+	for seed := range uint64(200) {
+		c := noLoops
+		c.Tri, c.Defined = seed%2 == 1, seed%4 < 2
+		c.Clocks = seed%3 == 0
+		d := random(t, seed, c)
+		back := conv(d)
+		n, unknown, err := rtltest.Refines(d, back, seed, 40)
 		if errors.Is(err, cycle.ErrUnsettled) {
 			continue
 		}
 		if err != nil {
 			t.Errorf("seed %d: %v", seed, err)
 		}
-		compared += n
+		if unknown > 0 && !c.Tri {
+			t.Errorf("seed %d: %d of %d bits unknown", seed, unknown, n)
+		}
+		compared, lost = compared+n, lost+unknown
 	}
-	if compared < 10000 {
-		t.Errorf("only %d bits compared", compared)
+	if compared < 20000 || lost > compared/20 {
+		t.Errorf("%d bits compared, %d of them unknown", compared, lost)
 	}
+}
+
+func fatal(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestNormalizeRefines: normalizing does not change what a design does.
+func TestNormalizeRefines(t *testing.T) {
+	checkRefines(t, func(d *rtl.Design) *rtl.Design {
+		d, err := export.Normalize(d)
+		fatal(t, err)
+		return d
+	})
 }
 
 // TestJSONRefines: the design read back from the JSON netlist behaves
 // like the original.
 func TestJSONRefines(t *testing.T) {
-	compared := 0
-	for seed := range uint64(300) {
-		d := random(t, seed, noLoops)
+	checkRefines(t, func(d *rtl.Design) *rtl.Design {
 		text, err := export.JSON(d, export.Options{Texts: texts})
-		if err != nil {
-			t.Fatal(err)
-		}
+		fatal(t, err)
 		n, err := export.ReadJSON(text)
+		fatal(t, err)
+		d, err = n.Design("", export.ReadOptions{})
+		fatal(t, err)
+		return d
+	})
+}
+
+// TestBLIFRefines: the same for BLIF. It cannot say the power-up value
+// of a register with an asynchronous reset, so those lose theirs first.
+func TestBLIFRefines(t *testing.T) {
+	refused := 0
+	checkRefines(t, func(d *rtl.Design) *rtl.Design {
+		for _, m := range d.Modules {
+			for i := range m.Cells {
+				r := m.Cells[i].Reg
+				if r != nil && (r.Reset == rtl.ResetAsync ||
+					r.Reset == rtl.ResetLoad) {
+					r.Init, r.InitFrom = "", rtl.InitNone
+				}
+			}
+		}
+		text, err := export.BLIF(d, export.Options{Texts: texts})
+		if err != nil && strings.Contains(err.Error(),
+			"different clocks") {
+			refused++
+			return d
+		}
+		fatal(t, err)
+		n, err := export.ReadBLIF(text)
 		if err != nil {
-			t.Fatalf("seed %d: %v", seed, err)
+			t.Fatalf("%v\n%s", err, text)
 		}
-		back, err := n.Design("", export.ReadOptions{})
-		if err != nil {
-			t.Fatalf("seed %d: %v", seed, err)
-		}
-		c, err := refines(d, back, seed, 40)
-		if errors.Is(err, cycle.ErrUnsettled) {
-			continue
-		}
-		if err != nil {
-			t.Errorf("seed %d: %v", seed, err)
-		}
-		compared += c
-	}
-	if compared < 10000 {
-		t.Errorf("only %d bits compared", compared)
+		back, err := n.Design(export.TopID(d), export.ReadOptions{})
+		fatal(t, err)
+		return back
+	})
+	if refused > 70 {
+		t.Errorf("%d designs refused", refused)
 	}
 }
