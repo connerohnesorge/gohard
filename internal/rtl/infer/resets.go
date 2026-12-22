@@ -88,13 +88,15 @@ func (x *index) named() []rtl.SigBit {
 	return out
 }
 
-// Resets returns those of the bits that reset a register of m at its
-// clock edge, and none at the other level, with that level. The
-// registers that watch a property do not count.
-func Resets(m *rtl.Module, bits []rtl.SigBit) map[rtl.SigBit]bool {
-	out := map[rtl.SigBit]bool{}
+// Resets returns those of the bits that give a register of m a constant
+// at its clock edge at one level and not at the other, with that level.
+// both has those that do it at either level, each for another register:
+// they reset nothing. The registers that watch a property do not count.
+func Resets(m *rtl.Module, bits []rtl.SigBit) (level, both map[rtl.SigBit]bool,
+) {
+	level, both = map[rtl.SigBit]bool{}, map[rtl.SigBit]bool{}
 	if len(bits) == 0 {
-		return out
+		return level, both
 	}
 	x, steps := newIndex(m), foldedSteps
 	for _, b := range bits {
@@ -114,13 +116,16 @@ func Resets(m *rtl.Module, bits []rtl.SigBit) map[rtl.SigBit]bool {
 			}
 			_, low := on[0].next(rtl.CellID(i))
 			_, high := on[1].next(rtl.CellID(i))
-			if low != high {
+			if low != high && steps > 0 {
 				found[0], found[1] = found[0] || low, found[1] || high
 			}
 		}
-		if steps > 0 && found[0] != found[1] {
-			out[b] = found[1]
+		switch {
+		case found[0] && found[1]:
+			both[b] = true
+		case steps > 0 && found[0] != found[1]:
+			level[b] = found[1]
 		}
 	}
-	return out
+	return level, both
 }

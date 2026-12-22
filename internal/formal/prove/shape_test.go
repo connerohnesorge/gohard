@@ -1,6 +1,7 @@
 package prove_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -311,6 +312,70 @@ func TestResetSteps(t *testing.T) {
 			if n := r.Model.ResetSteps; n != want ||
 				r.Props[0].Status != prove.Proved {
 				t.Errorf("%d steps, want %d: %s", n, want, statuses(r))
+			}
+		}
+	}
+}
+
+// TestResetLevels: an input that resets one register at one level and
+// another at the other is no reset, whether the hardware shows either or
+// it went into other gates. A proof that starts with one of the levels
+// would leave out the runs that never have it.
+func TestResetLevels(t *testing.T) {
+	const (
+		state = `
+  process (clk) begin
+    if rising_edge(clk) then
+      if rst = '%s' then v1 <= "00";
+      else
+        case v1 is
+          when "00" => if a = '1' then v1 <= "01"; end if;
+          when "01" => if b = '1' then v1 <= "00"; end if;
+          when others => null;
+        end case;
+      end if;
+    end if;
+  end process;
+  p : assert always v1 /= "11";`
+		clear = `
+  process (clk) begin
+    if rising_edge(clk) then
+      if rst = '%s' then w <= '0'; else w <= %s; end if;
+    end if;
+  end process;`
+		// The hardware shows this one.
+		plain = `
+  process (clk) begin
+    if rising_edge(clk) then
+      if rst = '%s' then v1 <= "00";
+      else v1 <= v1(0) & v1(1); end if;
+    end if;
+  end process;
+  p : assert always v1 /= "11";`
+	)
+	at := func(s string, a ...any) string { return fmt.Sprintf(s, a...) }
+	for _, c := range []struct {
+		body string
+		want prove.Status
+	}{
+		{at(state, "1"), prove.Proved},
+		{at(state, "0"), prove.Proved},
+		{at(state, "0") + at(clear, "0", "w or a"), prove.Proved},
+		{at(state, "0") + at(clear, "1", "w or a"), prove.Refuted},
+		{at(state, "0") + at(clear, "1", "w"), prove.Refuted},
+		{at(state, "1") + at(clear, "0", "w or a"), prove.Refuted},
+		{at(state, "1") + "g <= rst and a when rising_edge(clk);",
+			prove.Refuted},
+		{at(plain, "0"), prove.Proved},
+		{at(plain, "0") + at(clear, "0", "w or a"), prove.Proved},
+		{at(plain, "0") + at(clear, "1", "w or a"), prove.Refuted},
+		{at(plain, "1") + at(clear, "0", "w"), prove.Refuted},
+	} {
+		for _, k := range []model.Clocking{model.Auto, model.Instant} {
+			r := read(t, "top", text(shapeHead+c.body+"\nend;\n")).run(t,
+				prove.Options{Model: model.Options{Clocking: k}})
+			if got := r.Props[0].Status; got != c.want {
+				t.Errorf("%v, want %v: %s", got, c.want, c.body)
 			}
 		}
 	}

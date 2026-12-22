@@ -66,11 +66,34 @@ func TestResets(t *testing.T) {
 		x.q = m.Sig(q)
 		data, en := c.reg(b, x)
 		b.Dff(q, rtl.Reg{Clock: clk, D: data, En: en})
-		got := infer.Resets(m, x.rst.Bits())
+		got, _ := infer.Resets(m, x.rst.Bits())
 		level, ok := got[x.rst.Bits()[0]]
 		want, has := c.want["rst"]
 		if ok != has || level != want {
 			t.Errorf("%s: %v, want %v", c.name, got, c.want)
 		}
+	}
+}
+
+// TestResetsBoth: an input that resets each of two registers at another
+// level resets nothing.
+func TestResetsBoth(t *testing.T) {
+	m := rtl.NewModule("top")
+	b := rtl.NewBuilder(&rtl.Design{Top: "top",
+		Modules: []*rtl.Module{m}}, m)
+	port := func(name string) rtl.Sig {
+		return m.Sig(b.Port(name, rtl.In, 1))
+	}
+	clk, rst, d := port("clk"), port("rst"), port("d")
+	for i, s := range []rtl.Sig{rst, b.Not(rst)} {
+		level, both := infer.Resets(m, rst.Bits())
+		if len(level) != i || len(both) != 0 {
+			t.Errorf("%d registers: %v, both %v", i, level, both)
+		}
+		b.Dff(b.Net("q", 1), rtl.Reg{Clock: clk, D: b.And(d, s)})
+	}
+	level, both := infer.Resets(m, rst.Bits())
+	if len(level) != 0 || !both[rst.Bits()[0]] {
+		t.Errorf("%v, both %v", level, both)
 	}
 }

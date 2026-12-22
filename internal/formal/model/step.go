@@ -541,8 +541,19 @@ func (b *builder) resets(f *frame, clock int) (out, clears []reset) {
 			}
 		}
 	}
-	for _, r := range b.folded(clock, out) {
-		out, sure[r.bit] = append(out, r), true
+	folded, both := b.folded(clock)
+	for _, r := range folded {
+		i := slices.IndexFunc(out, func(o reset) bool {
+			return o.bit == r.bit
+		})
+		if i < 0 {
+			out, sure[r.bit] = append(out, r), true
+		} else if out[i].low != r.low {
+			bad[r.bit] = true
+		}
+	}
+	for _, x := range both {
+		bad[x] = true
 	}
 	assumed := b.support(f)
 	all := out
@@ -562,10 +573,10 @@ func (b *builder) resets(f *frame, clock int) (out, clears []reset) {
 // NamesReset reports whether a name says that a signal is a reset.
 func NamesReset(name string) bool { return rtl.NamesReset(name) }
 
-// folded returns the inputs called a reset, other than the clock and
-// those in known, that reset registers although no register says so: see
-// infer.Resets.
-func (b *builder) folded(clock int, known []reset) []reset {
+// folded returns the inputs called a reset, other than the clock, that
+// reset registers although no register may say so, and those that do it
+// at both levels: see infer.Resets.
+func (b *builder) folded(clock int) (out []reset, both []bit) {
 	var bits []rtl.SigBit
 	at := map[rtl.SigBit]bit{}
 	for id, n := range b.in {
@@ -577,23 +588,20 @@ func (b *builder) folded(clock int, known []reset) []reset {
 			continue
 		}
 		for k := range b.s.Width(n) {
-			in := bit{input: i, bit: k}
-			if !slices.ContainsFunc(known, func(r reset) bool {
-				return r.bit == in
-			}) {
-				x := rtl.SigBit{Net: rtl.NetID(id), Bit: k}
-				bits, at[x] = append(bits, x), in
-			}
+			x := rtl.SigBit{Net: rtl.NetID(id), Bit: k}
+			bits, at[x] = append(bits, x), bit{input: i, bit: k}
 		}
 	}
-	level := infer.Resets(b.m, bits)
-	var out []reset
+	level, twice := infer.Resets(b.m, bits)
 	for _, x := range bits {
 		if high, ok := level[x]; ok {
 			out = append(out, reset{at[x], !high, 0})
 		}
+		if twice[x] {
+			both = append(both, at[x])
+		}
 	}
-	return out
+	return out, both
 }
 
 // support returns the inputs that the assumptions depend on, now or in
