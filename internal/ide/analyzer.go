@@ -78,6 +78,10 @@ type Analyzer struct {
 	// and the configuration).
 	cache    sema.Cache
 	cacheKey string
+	// hardware is the latest synthesis, and stripped the analysis it
+	// is made from.
+	hardware *Hardware
+	stripped strippedWorld
 }
 
 var _ server.Analyzer = (*Analyzer)(nil)
