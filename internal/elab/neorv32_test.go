@@ -111,6 +111,53 @@ end architecture;
 	r.wantOut(t, "hi")
 }
 
+// The direction of an aggregate with named choices is that of its
+// context's index constraint (LRM 9.3.3.3); GHDL and NVC print the same.
+func TestNamedAggregateDirection(t *testing.T) {
+	src := `
+entity sub is
+  generic (w : positive);
+  port (p : in bit_vector(w - 1 downto 0));
+end entity;
+architecture a of sub is
+begin
+  process
+    variable l : std.textio.line;
+  begin
+    wait for 1 ns;
+    std.textio.write(l, to_string(p) & " ");
+    std.textio.writeline(std.textio.output, l);
+    wait;
+  end process;
+end architecture;
+
+entity tb is end entity;
+architecture a of tb is
+  signal v : bit_vector(1 downto 0) := (0 => '1', 1 => '0');
+  signal o : bit := '1';
+  signal z : bit;
+begin
+  u : entity work.sub generic map (2) port map (
+    p => (0 => o, 1 => z));
+  process
+    variable l : std.textio.line;
+    variable w : bit_vector(1 downto 0);
+    variable x : bit_vector(0 to 1);
+  begin
+    w := (0 => '1', 1 => '0');
+    x := (0 => '1', 1 => '0');
+    std.textio.write(l, to_string(v) & to_string(w) & to_string(x) &
+      " ");
+    std.textio.writeline(std.textio.output, l);
+    wait;
+  end process;
+end architecture;
+`
+	r := simulate(t, src, "tb", runOpts{})
+	r.clean(t)
+	r.wantOut(t, "010110 \n01 ")
+}
+
 // An aggregate with others takes its range from the port, whose subtype
 // names a generic of the instance (LRM 9.3.3.3).
 func TestOthersActual(t *testing.T) {

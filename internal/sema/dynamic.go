@@ -54,15 +54,14 @@ func (ev *Evaluator) Eval(e *Expr, b *eval.Budget) (eval.Value, error) {
 	return ev.value(e, b)
 }
 
-// EvalAs evaluates e for an object of subtype t: an array aggregate with
-// the choice others takes its index range from t (LRM 9.3.3.3). The type
-// of such an actual of a port map names generics of the instance, which
-// the evaluator of the port map does not know.
+// EvalAs evaluates e for an object of subtype t, which gives an array
+// aggregate its index constraint (LRM 9.3.3.3). The type of such an
+// actual of a port map names generics of the instance, which the
+// evaluator of the port map does not know.
 func (ev *Evaluator) EvalAs(e *Expr, t *eval.Type, b *eval.Budget,
 ) (eval.Value, error) {
 	if e.Kind != ExprAggregate || t == nil ||
-		t.Kind != eval.KindArray || !t.Constrained() ||
-		!hasOthers(e) {
+		t.Kind != eval.KindArray || !t.Constrained() {
 		return ev.Eval(e, b)
 	}
 	x, err := ev.aggregateOf(e, t, b)
@@ -71,17 +70,6 @@ func (ev *Evaluator) EvalAs(e *Expr, t *eval.Type, b *eval.Budget,
 	}
 	v, err := ev.Machine(b).Eval(x)
 	return v, ev.simErr(err)
-}
-
-func hasOthers(e *Expr) bool {
-	for _, a := range e.Assocs {
-		for _, c := range a.Choices {
-			if c.Kind == ExprOthers {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // Lower lowers e to evaluator IR charging b; the caller evaluates it

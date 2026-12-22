@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -180,11 +181,15 @@ func (s *stimulus) controls(t testing.TB, flat *rtl.Design) {
 			s.clocks[n] = true
 		}
 	}
-	for _, n := range input {
+	for id, n := range input {
 		// A synchronous reset is an input like others but for its name.
-		if l := strings.ToLower(n); strings.Contains(l, "rst") {
-			s.resets[n] = map[bool]string{false: "1",
-				true: "0"}[strings.Contains(l, "rstn")]
+		k := s.d.Type(m.Net(id).Type).Kind
+		if x := resetName.FindStringSubmatch(n); x != nil &&
+			(k == rtl.LogicType || k == rtl.BitType) {
+			s.resets[n] = "1"
+			if x[1] != "" {
+				s.resets[n] = "0"
+			}
 		}
 	}
 	for i := range m.Cells {
@@ -230,6 +235,9 @@ func (s *stimulus) decl(t *rtl.Type) string {
 	}
 	return base(t.Name)
 }
+
+var resetName = regexp.MustCompile("(?i)^(?:a|s|i|.*_)?rst(_?n)?" +
+	"(?:_.*)?$")
 
 // value returns a random value of t.
 func (s *stimulus) value(t *rtl.Type) string {

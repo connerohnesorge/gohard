@@ -677,7 +677,12 @@ func (m *Machine) arrayAggregate(a *Aggregate) (Value, error) {
 				lo, hi = min(lo, it.lo), max(hi, it.hi)
 			}
 		}
-		if idx.Dir == Downto {
+		// The direction is that of the context's constraint, if any.
+		dir := idx.Dir
+		if t.Bounds != nil {
+			dir = t.Bounds[0].Dir
+		}
+		if dir == Downto {
 			r = Range{Left: hi, Right: lo, Dir: Downto}
 		} else {
 			r = Range{Left: lo, Right: hi, Dir: To}
