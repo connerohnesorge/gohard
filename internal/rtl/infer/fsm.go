@@ -118,9 +118,14 @@ func (x *index) extract(s state, enum map[rtl.SigBit]rtl.SigBit,
 			first = append(first, i)
 		}
 	}
+	// A constant next value under a condition on the state is a reset for
+	// the register, and a transition for the reader.
+	own := x.ownReset(s.reg)
 	switch r.Reset {
 	case rtl.ResetAsync, rtl.ResetSync:
-		start(r.Value)
+		if !own {
+			start(r.Value)
+		}
 	case rtl.ResetLoad:
 		return f, false
 	}
@@ -132,7 +137,7 @@ func (x *index) extract(s state, enum map[rtl.SigBit]rtl.SigBit,
 	}
 	c := &cofactor{x: x, fixed: map[rtl.SigBit]tri{},
 		memo: map[rtl.SigBit]value{}, steps: steps}
-	if r.Reset != rtl.ResetNone {
+	if r.Reset != rtl.ResetNone && !own {
 		off := tri0
 		if r.RstLow {
 			off = tri1
@@ -143,6 +148,9 @@ func (x *index) extract(s state, enum map[rtl.SigBit]rtl.SigBit,
 		enum: enum}
 	if len(r.En) > 0 {
 		g.en = r.En.Bits()
+	}
+	if own {
+		g.rst, g.gated = r, r.EnGatesReset
 	}
 	moves := 0
 	for i := range f.States {
@@ -219,6 +227,8 @@ type walk struct {
 	s     state
 	next  []rtl.SigBit
 	en    []rtl.SigBit
+	rst   *rtl.Reg // its reset is a transition, gated by en or not
+	gated bool
 	enum  map[rtl.SigBit]rtl.SigBit
 	from  int
 	left  int
@@ -241,6 +251,11 @@ func (g *walk) paths() []path {
 	if g.loads || g.partial {
 		return nil
 	}
+	if !g.gated {
+		if ps, done := g.reset(); done {
+			return ps
+		}
+	}
 	if len(g.en) > 0 {
 		switch v := g.bit(g.en[0]); v.v {
 		case tri0:
@@ -250,6 +265,11 @@ func (g *walk) paths() []path {
 		case triX:
 			g.partial = true
 			return nil
+		}
+	}
+	if g.gated {
+		if ps, done := g.reset(); done {
+			return ps
 		}
 	}
 	code := make([]byte, len(g.next))
@@ -288,6 +308,31 @@ func (g *walk) paths() []path {
 		return nil
 	}
 	return []path{{to: to}}
+}
+
+// reset returns the next states if the reset decides them, or if more
+// must be known to say so.
+func (g *walk) reset() ([]path, bool) {
+	if g.rst == nil {
+		return nil, false
+	}
+	v := g.bit(g.rst.Rst.Bits()[0])
+	switch v.v {
+	case triOpen:
+		return g.split(v.atom), true
+	case triX:
+		g.partial = true
+		return nil, true
+	}
+	if (v.v == tri1) == g.rst.RstLow {
+		return nil, false
+	}
+	to := codeIndex(g.s.typ, g.rst.Value.Slice(g.s.at, g.s.w))
+	if to < 0 {
+		g.partial = true
+		return nil, true
+	}
+	return []path{{to: to}}, true
 }
 
 // plain reports whether b is no logic.

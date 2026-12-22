@@ -85,7 +85,7 @@ func Collect(d *rtl.Design, text func(rtl.Span) string) (*Report,
 				head = append(head, z.clock(c.Reg.Clock, c.Reg.ClockNeg))
 			}
 			add(kind, f.path, strings.Join(append(head,
-				z.control(c.Reg, f, 0)...), ", "), bits, c.Srcs)
+				z.control(rtl.CellID(i), f, 0)...), ", "), bits, c.Srcs)
 		case rtl.Mem:
 			if len(c.Mem.Reads) > 0 {
 				add("memory", c.Name, memoryText(c.Mem), 0, c.Srcs)

@@ -150,6 +150,9 @@ func (g *shaper) machine() {
 		}
 	}
 	r := g.control(d, val)
+	if r.Reset == rtl.ResetSync && g.Bool(2) {
+		r.Rst, r.EnGatesReset = cond(), len(r.En) > 0 && g.Bool(2)
+	}
 	if r.Init == r.Value {
 		r.InitFrom = rtl.InitReset
 	}
@@ -636,8 +639,10 @@ func TestEdges(t *testing.T) {
 				if f.Partial {
 					continue
 				}
-				reg := register(mod, f)
-				if reg.Rst != nil && (probe(reg.Rst) == "1") != reg.RstLow {
+				id := register(mod, f)
+				if reg := mod.Cell(id).Reg; reg.Rst != nil &&
+					!infer.OwnReset(mod, id) &&
+					(probe(reg.Rst) == "1") != reg.RstLow {
 					continue
 				}
 				for _, e := range f.Edges {
@@ -681,12 +686,12 @@ func holds(when [][]infer.Cond, probe func(rtl.Sig) rtl.Const) bool {
 }
 
 // register returns the register of a state machine.
-func register(m *rtl.Module, f *infer.FSM) *rtl.Reg {
+func register(m *rtl.Module, f *infer.FSM) rtl.CellID {
 	n := rtl.NewResolver(m).Sig(f.Sig)[0].Net
 	for i := range m.Cells {
 		if m.Cells[i].Kind == rtl.Dff && m.Cells[i].Y == n {
-			return m.Cells[i].Reg
+			return rtl.CellID(i)
 		}
 	}
-	return nil
+	return 0
 }

@@ -177,6 +177,9 @@ func (d *design) resetMismatch(m *lowering) {
 		for k := range c.Reg.Value.Width() {
 			a, b := c.Reg.Value.Bit(k), c.Reg.Init.Bit(k)
 			if a.Defined() && b.Defined() && a != b {
+				if infer.OwnReset(m.g.M, rtl.CellID(i)) {
+					break
+				}
 				d.reportSrcs(diag.New(diag.SynthResetMismatch, o.name),
 					m.declSpan(o))
 				break

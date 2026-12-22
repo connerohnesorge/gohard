@@ -207,3 +207,38 @@ func (f *registers) forwards(x *rtl.Cell, m *rtl.Memory, n rtl.NetID,
 	}
 	return false
 }
+
+// OwnReset reports whether the synchronous reset of the register id
+// depends on the register: "if cnt = 9 then cnt <= 0" is one for the
+// hardware, but the VHDL has no reset there.
+func OwnReset(m *rtl.Module, id rtl.CellID) bool {
+	return newIndex(m).ownReset(id)
+}
+
+func (x *index) ownReset(id rtl.CellID) bool {
+	c := x.m.Cell(id)
+	if c.Kind != rtl.Dff || c.Reg.Reset != rtl.ResetSync {
+		return false
+	}
+	seen := map[rtl.NetID]bool{}
+	var work []rtl.NetID
+	add := func(s rtl.Sig) {
+		for _, k := range x.r.Sig(s) {
+			if k.Net != 0 && !seen[k.Net] {
+				seen[k.Net] = true
+				work = append(work, k.Net)
+			}
+		}
+	}
+	for add(c.Reg.Rst); len(work) > 0; {
+		n := work[len(work)-1]
+		work = work[:len(work)-1]
+		if n == c.Y {
+			return true
+		}
+		if d := x.driver[n]; d != 0 && x.m.Cell(d).Kind.Comb() {
+			x.m.Cell(d).Inputs(func(_ string, s *rtl.Sig) { add(*s) })
+		}
+	}
+	return false
+}

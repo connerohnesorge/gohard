@@ -156,8 +156,9 @@ func (z *Describer) clock(s rtl.Sig, neg bool) string {
 
 // control describes the reset and the enable of the bits at to at+f.w-1
 // of a register.
-func (z *Describer) control(r *rtl.Reg, f field, at int) []string {
+func (z *Describer) control(id rtl.CellID, f field, at int) []string {
 	var out []string
+	r := z.x.m.Cell(id).Reg
 	level := func(s rtl.Sig, low bool) string {
 		n := z.Bit(s.Bits()[0])
 		if low {
@@ -170,6 +171,9 @@ func (z *Describer) control(r *rtl.Reg, f field, at int) []string {
 		out = append(out, "asynchronous reset "+level(r.Rst, r.RstLow)+
 			" to "+of(f, r.Value.Slice(at, f.w)))
 	case rtl.ResetSync:
+		if z.x.ownReset(id) {
+			break // a transition of the register
+		}
 		out = append(out, "synchronous reset "+level(r.Rst, r.RstLow)+
 			" to "+of(f, r.Value.Slice(at, f.w)))
 	case rtl.ResetLoad:
@@ -335,10 +339,10 @@ func (z *Describer) field(f field) []string {
 		head := []string{"register", bits,
 			z.clock(c.Reg.Clock, c.Reg.ClockNeg)}
 		return append([]string{strings.Join(append(head,
-			z.control(c.Reg, f, p.lo)...), ", ")}, z.notes(f)...)
+			z.control(p.id, f, p.lo)...), ", ")}, z.notes(f)...)
 	case rtl.Latch:
 		return []string{strings.Join(append([]string{"latch", bits},
-			z.control(c.Reg, f, p.lo)...), ", ")}
+			z.control(p.id, f, p.lo)...), ", ")}
 	case rtl.Mem:
 		for i := range c.Mem.Reads {
 			r := &c.Mem.Reads[i]

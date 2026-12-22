@@ -109,3 +109,58 @@ func TestInferBudget(t *testing.T) {
 		t.Error("one step is enough")
 	}
 }
+
+// TestOwnReset: a constant next value under a condition on the state
+// itself is a transition, not a reset with another value than the
+// declaration.
+func TestOwnReset(t *testing.T) {
+	p := file(`library ieee;
+use ieee.std_logic_1164.all;
+entity top is
+  port (clk, go : in std_ulogic; q : out std_ulogic);
+end entity;
+architecture rtl of top is
+  type state_t is (a, b, c);
+  signal s : state_t := a;
+  signal n : natural range 0 to 9 := 3;
+begin
+  process (clk)
+  begin
+    if rising_edge(clk) then
+      if s = a and go = '1' then
+        s <= b;
+      elsif s = b then
+        s <= c;
+      elsif s = c and n = 9 then
+        s <= a;
+      end if;
+      if n = 9 then
+        n <= 0;
+      else
+        n <= n + 1;
+      end if;
+    end if;
+  end process;
+  q <= '1' when s = c else '0';
+end architecture;
+`)
+	d, ds := synth.Elaborate(analyze(t, p), p.options("top"))
+	if d == nil || len(ds) > 0 {
+		t.Fatal(show(ds))
+	}
+	z := infer.NewDescriber(d, d.Module(d.Top))
+	for name, want := range map[string]string{
+		"s": "register, 2 bits, rising_edge(clk), enable, starts at a\n" +
+			"state machine, 3 states, binary, starts in a",
+		"n": "register, 4 bits, rising_edge(clk), starts at 3\n" +
+			"counter, 4 bits, steps +1",
+	} {
+		if got := strings.Join(z.Object(name), "\n"); got != want {
+			t.Errorf("%s: got %q, want %q", name, got, want)
+		}
+	}
+	fs := infer.Extract(d, d.Module(d.Top), 0)
+	if len(fs) != 1 || len(fs[0].Edges) != 5 {
+		t.Fatalf("got %+v", fs)
+	}
+}

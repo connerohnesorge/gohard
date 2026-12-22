@@ -37,6 +37,11 @@ loads another enumeration (`state <= next_state` from a port, a delayed
 copy) is no state machine, nor is one that never changes. If a state has
 more than 1,024 ways out, the note says `partial` and has no edges.
 
+A synchronous reset is no transition, unless its condition depends on
+the state: `if state = done then state <= idle` is a reset of the
+register for mapping, and an edge here. Such a reset does not count for
+the first state, for `synth/reset-mismatch` or in a hover either.
+
 A state is unreachable if no edges lead to it from the reset value and
 the initial value, and a dead end if it is reachable and no edge leaves
 it. `synth/unreachable-state` and `synth/dead-end-state` are hints. They
