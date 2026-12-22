@@ -16,7 +16,7 @@ every pull request on Linux, macOS and Windows under plain `go test`.
 | --- | --- | --- |
 | `client.jsonl` | yes | The client messages, one JSON-RPC body per line, in arrival order. Blank lines and lines starting with `#` are skipped; each line is compacted before it is sent. |
 | `in/` | no | The project tree, placed at `/work` of a simulated Env (`internal/env/simenv`); the session's workspace folder is `file:///work`. |
-| `analyzer` | no | `nop` (the default), `format` (`server.WithFormatting` over `nop`, the formatting of `gohard lsp`, #32), `words` (the semantic tokens test analyzer, see the `semantic-tokens` case) or `echo`, a test analyzer that makes the server's view visible: it publishes one hint per open document holding its version and text, hovers name the word and byte offset under the cursor, and definition finds `entity <word>` in any document of the snapshot (a cross-file query). |
+| `analyzer` | no | `nop` (the default), `format` (`server.WithFormatting` over `nop`, the formatting of `gohard lsp`, #32), `words` (the semantic tokens test analyzer, see the `semantic-tokens` case), `gohard` (the analyzer of `gohard lsp`, with synthesis on save, #97) or `echo`, a test analyzer that makes the server's view visible: it publishes one hint per open document holding its version and text, hovers name the word and byte offset under the cursor, and definition finds `entity <word>` in any document of the snapshot (a cross-file query). |
 | `want.jsonl` | yes | Every message the server sent, one body per line, byte for byte as written to the client (without the `Content-Length` framing). |
 | `want.exit` | yes | The session's exit code and a newline: 0 after shutdown and exit, else 1. |
 
@@ -63,6 +63,7 @@ that both runs agree and keep the invariants; the nightly
 | `format-document` | whole-file formatting (#32) in a utf-16 session; formatted text gets no edits; a project file that is not open is formatted from disk; a file that does not parse and a document that is not VHDL get no edits |
 | `format-range` | range formatting with the `format.*` keys of `gohard.yaml`: edits only inside whole-line and part-line ranges, none for an empty range, the new text after an edit |
 | `semantic-tokens` | semantic tokens (#55) with the `words` test analyzer (every word a variable token, readonly when upper case; every `--` and `/* */` comment a comment token) in a utf-16 session: full with a result ID, a block comment split per line, a range (the overlapping tokens, whole), a delta after an edit, a delta with no edits, a delta against an old result ID (the full result), a range without a range (InvalidParams), and the base dropped on close |
+| `hardware-on-save` | synthesis on save (#97) with the `gohard` analyzer: `synth/latch` after the first load with its related place, lenses and hovers from the last save after an edit, and the latch gone after the save |
 
 ## `<action>/<case>/`
 
@@ -108,6 +109,8 @@ result; positions are zero-based UTF-8.
 | `codeaction/create-testbench` | in an entity with a clock port: Create testbench, a `CreateFile` operation and the testbench's text (clock process, stimulus ending in `std.env.finish`) |
 | `codeaction/create-testbench-vhdl93` | under `standard: "1993"`: the stimulus stops the clock through `done` and every process ends with `wait;` |
 | `codeaction/create-testbench-no-resource-operations` | `--no-resource-operations`, a client without the `create` resource operation: no Create testbench |
+| `codeaction/latch-default` | `synth/latch` (#97): assign a default at the top of the process |
+| `codeaction/state-diagram` | at a state register (#97): create its diagram as a Mermaid or Graphviz file |
 | `hover/doc-comment` | a signal: its declaration and doc comment |
 | `hover/constrained` | a signal declared `unsigned(7 downto 0)` (#117): the type mark and the index constraint, plus its doc comment |
 | `hover/cross-library-call` | a call of a function of another library: the chosen overload, its package and doc comment |
@@ -170,6 +173,12 @@ result; positions are zero-based UTF-8.
 | `waveform/surfer` | Surfer wins when both viewers are on `PATH` |
 | `waveform/gtkwave` | only GTKWave on `PATH` |
 | `repro/default` | `gohard lsp repro`: Copy repro, the `gohard check --repro FILE` command |
+| `hover/hardware-register` | a record element that is the state register (#97): clock, reset, power-up value and state machine |
+| `hover/hardware-memory` | a memory (#97): size, ports and what a read sees of a write |
+| `fsm/register` | `gohard lsp fsm` (#97) at a state register: that state machine |
+| `fsm/architecture` | elsewhere: every state machine of the file, with an unreachable state and a dead end |
+| `fsm/none` | a design without a state machine: `[]` |
+| `codelens/hardware` | what the architecture and each process with state became (#97) |
 | `codelens/testbench` | the "▶ Run sev_tb" lens on a portless entity |
 | `semantic-tokens/full` | `gohard lsp semantic-tokens --at PATH:1:1`: the semantic tokens of the whole file (#55): names typed by what they denote, with declaration, readonly, static and defaultLibrary modifiers, keywords, literals and comments |
 | `semantic-tokens/range` | `range 24:1-27:1`: the slice of the full result that overlaps the range |
@@ -187,6 +196,7 @@ result; positions are zero-based UTF-8.
 | `inlay-hints/parameter-names` | `gohard lsp inlay-hints --at PATH:1:1` (#56) with `inlay_hints.parameter_names`: the formal before each positional actual of a call, generic map and port map; none for an actual named like its formal or a named association |
 | `inlay-hints/types` | `inlay_hints.types`: the type of an alias without a subtype indication and of a loop parameter |
 | `inlay-hints/values` | `inlay_hints.values`: the static value of constants and generic defaults, a user function call included; none for a literal or a value that is not static |
+| `inlay-hints/widths` | `inlay_hints.widths` (#97): the bits of signals and ports of integer types, none if the range depends on a generic |
 | `inlay-hints/kind-off` | `inlay_hints.parameter_names: false` with the other kinds on: the type and value hints, no parameter name |
 | `inlay-hints/all-off` | no `inlay_hints` key: every kind is off, no hint |
 | `inlay-hints/range` | `--at PATH:44:1 47:1`: only the hints in the range (the instance) |

@@ -360,8 +360,10 @@ from there upward, so in a multi-root workspace only the first
 folder's project is checked. A file opened with no folder gets the
 folder of the first file opened (#48).
 
-Two commands: "GoHard: Restart Server" and "GoHard: Show Output" (the
-server's log, and the LSP messages when `gohard.trace.server` is on).
+Three commands: "GoHard: Restart Server", "GoHard: Show Output" (the
+server's log, and the LSP messages when `gohard.trace.server` is on) and
+"GoHard: Show State Machine", which draws the state machine of the
+register at the cursor, or those of the file ([Synthesis](#synthesis)).
 Restarts, by the command or by a change of `gohard.path`, run one at a
 time, and each waits until the server before it has answered
 `initialize`; a server that never answers holds them until the window
@@ -531,6 +533,49 @@ set `gohard.inlay_hints.parameter_names` and the other kinds
 help at a position, and `gohard lsp inlay-hints --at PATH:LINE:COL
 [END_LINE:END_COL]` the hints from the position to the end (the end
 of the file without one).
+
+## Synthesis
+
+After it has loaded the project, and after each save, the server
+synthesizes the design tops in the background and then publishes what
+`gohard check --synth` reports: the `synth/` diagnostics
+([synth-subset.md](synth-subset.md)), each in the place of the `lint/`
+one for the same bug. An edit stops the run and takes the `synth/`
+diagnostics away until the next save. `synth.check_on_save: false` in
+`gohard.yaml` turns this off; then only the requests below synthesize.
+
+From the same result:
+
+* **Hovers** on a signal, port, variable or record element add a line:
+  `**Hardware**: register, 16 bits, rising_edge(clk), enable en`; also
+  latches, memories with their ports and what a read sees of a write,
+  state machines, counters and shift registers. Generic values or
+  generate iterations that differ get a line each, at most four.
+* **Lenses** above an architecture (its instances included) and above
+  each process with state: `36 registers (922 bits) · 3 memories (1092
+  bits) · 2 state machines`. Different generic values give a range.
+* **Code actions**: "Assign NAME a default at the top of the process"
+  on a latch (`quickfix`), and "Create state diagram NAME.mmd
+  (Mermaid)" and ".dot (Graphviz)" with the cursor on a state register
+  (`source`).
+* **State machines**: the request `gohard/fsm` with
+  `TextDocumentPositionParams` answers the state machine of the register
+  at the position, or without one there (or without `position`) those of
+  the file: `name`, `module`, `encoding`, `reset`, `states` (`name`,
+  `code`, `location`, `unreachable`, `deadEnd`), `transitions` (`from`,
+  `to`, `when`: a list of alternatives, each a list of conditions that
+  hold together) and the diagram as `mermaid`. "GoHard: Show State
+  Machine" in VS Code draws it.
+
+Between an edit and the next save, hovers and lenses show the hardware
+of the last save and say `(when last saved)`; an architecture edited
+since has no hardware hovers. `gohard lsp hover|codelens|codeaction|fsm
+--at PATH:LINE:COL` prints each.
+
+On NEORV32, saving any `neorv32_cpu*.vhd` synthesizes the changed tops
+in 230 ms (median; 95th percentile 390 ms) after the diagnostics of the
+edit, on a 2.3 GHz machine that was running five times more work than it
+has cores (`go test ./internal/server -run xxx -bench OnSave`).
 
 ## Code actions
 

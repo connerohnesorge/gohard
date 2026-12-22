@@ -341,6 +341,17 @@ no power of two), `latches` and `shared-ram`.
   `internal/lint/testdata/survey.golden`, and GHDL synthesizes that
   configuration (`neorv32/serial-shift.txt`, exit 0), so a `synth/`
   rule for it would break the NEORV32 verdict.
+- **A clock through a signal assignment.** After `c2 <= clk` a register
+  on `c2` sees its data one delta cycle later than one on `clk`, so a
+  value that passes from `clk` to `c2` can skip a cycle in simulation
+  and not in hardware. Not reported: synthesis merges the two nets.
+- **A variable read outside the clock edge.** In `q <= v and a` after
+  the `end if` of the edge, `v` is a register and the rest is
+  combinational. The simulation runs the process only when `clk`
+  changes, so it shows a change of `a` up to half a cycle later than the
+  hardware. Not reported.
+- **What needs a proof** (an overlap of choices, an index out of range,
+  a state that no input sequence reaches): #103.
 - **Assertions and `report`.** Synthesis ignores them, or turns them
   into formal properties (GHDL's `--no-formal` and `--assume-asserts`).
 - **Multiple drivers.** Tracked as #108 for every unit; resolved nets
@@ -352,7 +363,8 @@ no power of two), `latches` and `shared-ram`.
   an error (`shared-ram`, `shared-variable`).
 
 Every rule of the table has a verdict above; only `sensitivity` and
-`synth/init-ignored` report nothing.
+`synth/init-ignored` report nothing. The language server publishes the
+same diagnostics on save ([editors.md](editors.md#synthesis)).
 
 ## NEORV32 verdicts
 

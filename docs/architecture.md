@@ -379,6 +379,22 @@ is a symbol runs both arms and joins them with multiplexers.
   statement or name to blame; a combinational loop is found on the
   flattened IR and is an error, like two drivers of a net.
 
+In the language server (#97) `server.Synthesizer`, implemented by
+`internal/ide`, does this for a snapshot: `Synthesis` returns the
+diagnostics of `gohard check --synth`, and the other methods the
+hardware hovers, lenses and state machines. The State starts it after
+the first load and each save, as background work of one top per slice
+that every request goes before and every edit drops; reopening the same
+text starts it again, from the kept result. `ide.Hardware` keeps a top
+while the units it reaches are the same objects in the new analysis
+(sema reuses unchanged units) and the configuration is equal; a design
+that read a file is made again. `TestIncrementalHardware` compares it
+with a fresh analyzer after each of a run of edits, and the server's
+quiescence fuzzer its diagnostics with `gohard check --synth`. Later
+work plugs in here: the estimates of #99 and coverage marks of #87 as
+parts of `amounts` in `hwview.go`, the proofs of #103 as one more source
+in `Hardware.Check` (on the command line only, not on save).
+
 The gate is agreement with the simulator ([semantics.md](semantics.md)):
 the tests simulate each `testdata/synth` design, random processes,
 `neorv32_cpu` running random programs and a NEORV32 system with random

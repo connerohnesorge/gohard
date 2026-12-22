@@ -101,6 +101,9 @@ go go1.27.2
   report` lists its registers, memories, state machines and multipliers
   ([docs/inference.md](docs/inference.md)). The `synth/`
   diagnostics follow [docs/synth-subset.md](docs/synth-subset.md).
+  The language server reports them on save and shows the registers,
+  memories and state machines in hovers and lenses
+  ([docs/editors.md](docs/editors.md#synthesis)).
 * `gohard trace export --format vcd|fst|ghw TRACE` converts a run's
   trace from `.gohard/traces/` for a waveform viewer.
 * `gohard lsp` is the language server over stdio.
