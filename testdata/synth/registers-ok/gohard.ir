@@ -8,11 +8,8 @@ top work.top(rtl)
 module work.top(rtl) logic work top rtl @1:104-107
 net $add$_p2_y 4 @1:1370-1381
 net $eq$_p2_y 1 @1:1318-1323
-net $mux$_p1_y 8 @1:943-953
 net $mux$_p2_y 4 @1:1318-1323
-net $mux$_p5_y 8 @1:1774-1784
 net $not$_p6_y 8 @1:1987-2002
-net $or$_p1_y 1 @1:943-953
 net $xor$_p2_y 1 @1:1459-1487
 net $xor$_p7_y 7 @1:2289-2302
 net $xor$g(0)._p0_y 1 @1:2577-2603
@@ -81,21 +78,18 @@ cell dff $dff$b$part$2 clk=clk d=$xor$g(1)._p0_y y=b$part$2 scope=g(1)._p0 @1:25
 cell dff $dff$b$part$3 clk=clk d=$xor$g(2)._p0_y y=b$part$3 scope=g(2)._p0 @1:2577-2581
 cell dff $dff$b$part$4 clk=clk d=$xor$g(3)._p0_y y=b$part$4 scope=g(3)._p0 @1:2577-2581
 cell dff $dff$c clk=clk d=$mux$_p2_y en=en arst=arst value=4'0000 init=4'0011 from=declaration y=c scope=_p2 @1:1181-1182
-cell dff $dff$enrst clk=clk d=$mux$_p5_y en=en y=enrst scope=_p5 @1:1800-1805
+cell dff $dff$enrst clk=clk d=d en=en srst=srst value=8'00000000 gated y=enrst scope=_p5 @1:1800-1805
 cell dff $dff$falling clkn=clk d=d en=en y=falling scope=_p4 @1:1601-1608
 cell dff $dff$part$part clk=clk d=d[3:0] en=en arst=arst value=4'0000 y=part$part scope=_p2 @1:1150-1154
 cell dff $dff$part$part$2 clk=clk d={$xor$_p2_y,d[6:4]} arst=arst value=4'0000 y=part$part$2 scope=_p2 @1:1150-1154
 cell dff $dff$plain clk=clk d=d y=plain scope=_p0 @1:846-851
-cell dff $dff$sync clk=clk d=$mux$_p1_y en=$or$_p1_y y=sync scope=_p1 @1:967-971
+cell dff $dff$sync clk=clk d=d en=en srst=srst value=8'00001111 y=sync scope=_p1 @1:967-971
 cell dff $dff$vard clk=clk d={$xor$_p7_y,1'0} y=vard scope=_p7 @1:2324-2328
 cell dff $dff$vars clk=clk d=_p7.v y=vars scope=_p7 @1:2202-2206
 cell dff $dff$x clk=clkb d=d init=8'01011010 from=declaration y=x scope=_p8 @1:2432-2433
 cell eq $eq$_p2 a=c b=4'1001 y=$eq$_p2_y scope=_p2 @1:1318-1323
-cell mux $mux$_p1 a=d b=8'00001111 s=srst y=$mux$_p1_y scope=_p1 @1:943-953
 cell mux $mux$_p2 a=$add$_p2_y b=4'0000 s=$eq$_p2_y y=$mux$_p2_y scope=_p2 @1:1318-1323
-cell mux $mux$_p5 a=d b=8'00000000 s=srst y=$mux$_p5_y scope=_p5 @1:1774-1784
 cell not $not$_p6 a=d y=$not$_p6_y scope=_p6 @1:1987-2002
-cell or $or$_p1 a=srst b=en y=$or$_p1_y scope=_p1 @1:943-953
 cell xor $xor$_p2 a=d[7] b=part[7] y=$xor$_p2_y scope=_p2 @1:1459-1487
 cell xor $xor$_p7 a=d[7:1] b=_p7.v[6:0] y=$xor$_p7_y scope=_p7 @1:2289-2302
 cell xor $xor$g(0)._p0 a=d[0] b=d[4] y=$xor$g(0)._p0_y scope=g(0)._p0 @1:2577-2603

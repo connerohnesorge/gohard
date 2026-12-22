@@ -526,6 +526,7 @@ func (d *design) module(in *hier.Instance) *unit {
 			for _, id := range m.order {
 				keep = append(keep, m.objs[id].net)
 			}
+			inferRegs(mod)
 			sweep(mod, keep)
 			d.latchWarnings(m)
 			d.out.Modules = append(d.out.Modules, mod)

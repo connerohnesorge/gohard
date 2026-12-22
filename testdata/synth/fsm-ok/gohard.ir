@@ -24,8 +24,6 @@ net $mux$_p1$3_y 5 @1:1559-1576
 net $mux$_p1_y 2 @1:1259-1267
 net $mux$_p5$2_y 1 @1:2046-2048
 net $mux$_p5$3_y 2 @1:2046-2048
-net $mux$_p5$4_y 2 @1:1961-1971
-net $mux$_p5$5_y 2 @1:1961-1971
 net $mux$_p5_y 2 @1:2046-2048
 net $not$_p0_y 1 @1:972-982
 net $not$_p1$4_y 1 @1:1180-1190
@@ -58,9 +56,9 @@ assign ctrl_nxt $pmux$_p1_y
 assign data ctrl[8:1]
 assign valid ctrl[0]
 cell add $add$_p1 a={1'0,ctrl[11:9]} b=4'0001 y=$add$_p1_y scope=_p1 @1:1639-1678
-cell dff $dff$code clk=clk d=$mux$_p5$5_y y=code scope=_p5 @1:2008-2012
+cell dff $dff$code clk=clk d=$mux$_p5_y srstn=rstn value=2'00 y=code scope=_p5 @1:2008-2012
 cell dff $dff$ctrl clk=clk d=ctrl_nxt arstn=rstn value=16'0000000000000000 init=16'00xx000xxxxxxxxx from=declaration y=ctrl scope=_p0 @1:994-998
-cell dff $dff$hs clk=clk d=$mux$_p5$4_y en=$or$_p5$2_y init=2'00 from=declaration y=hs scope=_p5 @1:1985-1987
+cell dff $dff$hs clk=clk d=$mux$_p5$3_y en=$or$_p5$2_y srstn=rstn value=2'00 gated init=2'00 from=reset y=hs scope=_p5 @1:1985-1987
 cell eq $eq$_p1 a=ctrl[15:14] b=2'00 y=$eq$_p1_y scope=_p1 @1:1180-1190
 cell eq $eq$_p1$2 a=ctrl[15:14] b=2'01 y=$eq$_p1$2_y scope=_p1 @1:1180-1190
 cell eq $eq$_p1$3 a=ctrl[15:14] b=2'10 y=$eq$_p1$3_y scope=_p1 @1:1180-1190
@@ -74,8 +72,6 @@ cell mux $mux$_p1$3 a={ctrl[15:14],$add$_p1_y[2:0]} b={2'11,ctrl[11:9]} s=$eq$_p
 cell mux $mux$_p5 a={1'1,$not$_p5$3_y} b=2'01 s=$eq$_p5_y y=$mux$_p5_y scope=_p5 @1:2046-2048
 cell mux $mux$_p5$2 a=$or$_p5_y b=ctrl[0] s=$eq$_p5_y y=$mux$_p5$2_y scope=_p5 @1:2046-2048
 cell mux $mux$_p5$3 a={$eq$_p5$2_y,1'0} b=2'01 s=$eq$_p5_y y=$mux$_p5$3_y scope=_p5 @1:2046-2048
-cell mux $mux$_p5$4 a=2'00 b=$mux$_p5$3_y s=rstn y=$mux$_p5$4_y scope=_p5 @1:1961-1971
-cell mux $mux$_p5$5 a=2'00 b=$mux$_p5_y s=rstn y=$mux$_p5$5_y scope=_p5 @1:1961-1971
 cell not $not$_p0 a=rstn y=$not$_p0_y scope=_p0 @1:972-982
 cell not $not$_p1$4 a=$eq$_p1_y y=$not$_p1$4_y scope=_p1 @1:1180-1190
 cell not $not$_p5$3 a=$eq$_p5$2_y y=$not$_p5$3_y scope=_p5 @1:2046-2048

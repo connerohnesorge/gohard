@@ -64,7 +64,6 @@ net $mux$_p1$5_y 3 @1:689-699
 net $mux$_p1$6_y 3 @1:689-699
 net $mux$_p1$7_y 4 @1:689-699
 net $mux$_p1_y 2 @1:689-699
-net $mux$_p2$2_y 24 @1:2936-2945
 net $mux$_p2$3_y 8 @1:2936-2945
 net $mux$_p2$4_y 8 @1:3260-3269
 net $mux$_p2_y 8 @1:3078-3084
@@ -159,9 +158,9 @@ cell and $and$search$3 a=req[0] b=d[2] y=$and$search$3_y scope=search
 cell and $and$search$4 a=req[0] b=d[3] y=$and$search$4_y scope=search
 cell and $and$search$5 a=req[0] b=d[4] y=$and$search$5_y scope=search
 cell and $and$search$6 a=req[0] b=d[5] y=$and$search$6_y scope=search
-cell dff $dff$_p2.a clk=clk d=$mux$_p2$3_y en=$or$_p2$3_y init=8'00000000 from=declaration y=_p2.a scope=_p2 @1:3007-3008
+cell dff $dff$_p2.a clk=clk d=$mux$_p2_y en=$or$_p2$2_y srst=rst value=8'00000000 init=8'00000000 from=reset y=_p2.a scope=_p2 @1:3007-3008
 cell dff $dff$acc clk=clk d=$mux$_p2$4_y y=acc scope=_p2 @1:3260-3263
-cell dff $dff$pipe clk=clk d=$mux$_p2$2_y init=24'000xxxxx000xxxxx000xxxxx from=declaration y=pipe scope=_p2 @1:2959-2963
+cell dff $dff$pipe clk=clk d={req,pipe[23:8]} srst=rst value=24'000000000000000000000000 init=24'000xxxxx000xxxxx000xxxxx from=declaration y=pipe scope=_p2 @1:2959-2963
 cell eq $eq$_p2 a=req[7:5] b=3'001 y=$eq$_p2_y scope=_p2 @1:3078-3084
 cell eq $eq$_p2$2 a=req[7:5] b=3'010 y=$eq$_p2$2_y scope=_p2 @1:3078-3084
 cell eq $eq$_p2$3 a=req[7:5] b=3'011 y=$eq$_p2$3_y scope=_p2 @1:3078-3084
@@ -196,7 +195,6 @@ cell mux $mux$_p1$5 a=$mux$_p1$4_y b=$add$_p1$5_y s=d[2] y=$mux$_p1$5_y scope=_p
 cell mux $mux$_p1$6 a=$mux$_p1$5_y b=$add$_p1$6_y s=d[1] y=$mux$_p1$6_y scope=_p1 @1:689-699
 cell mux $mux$_p1$7 a={1'0,$mux$_p1$6_y} b=$add$_p1$7_y s=d[0] y=$mux$_p1$7_y scope=_p1 @1:689-699
 cell mux $mux$_p2 a=$add$_p2_y b={_p2.a[6:0],_p2.a[7]} s=$eq$_p2$3_y y=$mux$_p2_y scope=_p2 @1:3078-3084
-cell mux $mux$_p2$2 a={req,pipe[23:8]} b=24'000000000000000000000000 s=rst y=$mux$_p2$2_y scope=_p2 @1:2936-2945
 cell mux $mux$_p2$3 a=$mux$_p2_y b=8'00000000 s=rst y=$mux$_p2$3_y scope=_p2 @1:2936-2945
 cell mux $mux$_p2$4 a=_p2.a b=$mux$_p2$3_y s=$or$_p2$3_y y=$mux$_p2$4_y scope=_p2 @1:3260-3269
 cell mux $mux$_p5 a=$shiftx$_p5_y[3] b=req[0] s=$eq$_p5_y y=$mux$_p5_y scope=_p5 @1:3756-3774

@@ -225,6 +225,13 @@ func ofReg(name string, f func(r *rtl.Reg) bool) mutant {
 	}}
 }
 
+func ofRead(name string, f func(r *rtl.ReadPort) bool) mutant {
+	return mutant{name, func(_ *rtl.Module, c *rtl.Cell) bool {
+		return c.Mem != nil && len(c.Mem.Reads) > 0 &&
+			len(c.Mem.Reads[0].Clock) > 0 && f(&c.Mem.Reads[0])
+	}}
+}
+
 func flip(c rtl.Const) rtl.Const {
 	return rtl.Const(strings.Map(func(r rune) rune {
 		switch r {
@@ -273,7 +280,7 @@ var mutants = []mutant{
 		return ok
 	}),
 	ofReg("reset value", func(r *rtl.Reg) bool {
-		if r.Reset != rtl.ResetAsync {
+		if r.Reset == rtl.ResetNone || r.Value == "" {
 			return false
 		}
 		r.Value = flip(r.Value)
@@ -284,7 +291,18 @@ var mutants = []mutant{
 	}),
 	ofReg("reset level", func(r *rtl.Reg) bool {
 		r.RstLow = !r.RstLow
-		return r.Reset == rtl.ResetAsync
+		return r.Reset != rtl.ResetNone
+	}),
+	ofRead("read during write", func(r *rtl.ReadPort) bool {
+		for i, c := range r.Collide {
+			r.Collide[i] = map[rtl.Collision]rtl.Collision{
+				rtl.ReadOld: rtl.ReadNew, rtl.ReadNew: rtl.ReadOld}[c]
+		}
+		return len(r.Collide) > 0
+	}),
+	ofRead("read clock", func(r *rtl.ReadPort) bool {
+		r.ClockNeg = !r.ClockNeg
+		return true
 	}),
 	{"write enable", func(_ *rtl.Module, c *rtl.Cell) bool {
 		if c.Mem == nil || len(c.Mem.Writes) == 0 {

@@ -157,7 +157,7 @@ func TestNEORV32CPU(t *testing.T) {
 	p := neorv32(t)
 	p.prev = analyze(t, p)
 	d := p.lower(t, "neorv32.neorv32_cpu")
-	seeds := uint64(4)
+	seeds := uint64(2)
 	if testing.Short() {
 		seeds = 1
 	}

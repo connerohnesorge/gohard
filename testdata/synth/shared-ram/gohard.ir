@@ -12,7 +12,6 @@ net clka 1 type=std_ulogic @1:167-171
 net clkb 1 type=std_ulogic @1:173-177
 net da 8 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:333-335
 net db 8 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:337-339
-net mem$rd 8 @1:659-698
 net mem$rd$2 8 @1:960-999
 net qa 8 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:384-386
 net qb 8 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:388-390
@@ -28,11 +27,10 @@ port in da
 port in db
 port out qa
 port out qb
-cell dff $dff$qa clk=clka d=mem$rd y=qa scope=_p0 @1:659-661
 cell dff $dff$qb clk=clkb d=$mux$_p1_y y=qb scope=_p1 @1:960-962
 cell mux $mux$_p1 a=mem$rd$2 b=db s=web y=$mux$_p1_y scope=_p1 @1:960-999
 cell mem mem depth=16 width=8 from=declaration @1:558-561
-  read addr=addra data=mem$rd @1:659-698
+  read addr=addra data=qa clk=clka rdw=old,old @1:659-698|1:659-661
   read addr=addrb data=mem$rd$2 @1:960-999
   write addr=addra data=da en={wea,wea,wea,wea,wea,wea,wea,wea} clk=clka @1:731-770
   write addr=addrb data=db en={web,web,web,web,web,web,web,web} clk=clkb @1:900-939

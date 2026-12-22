@@ -1,0 +1,62 @@
+command: ghdl --synth --std=08 top.vhd -e top
+version: GHDL 6.1.0 (tarball) [Dunoon edition]
+exit: 0
+--- stderr
+--- stdout
+library ieee;
+use ieee.std_logic_1164.all;
+entity top is
+  port (
+    s, r: in std_ulogic;
+    q: out std_ulogic
+  );
+end entity;
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity gate_Brtl is
+  port (
+    a : in std_logic;
+    b : in std_logic;
+    y : out std_logic);
+end entity gate_Brtl;
+
+architecture rtl of gate_Brtl is
+  signal n4 : std_logic;
+begin
+  y <= n4;
+  -- top.vhd:11:10
+  n4 <= a nor b;
+end rtl;
+
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+architecture rtl of top is
+  signal wrap_s: std_logic;
+  signal wrap_r: std_logic;
+  signal wrap_q: std_logic;
+  signal x : std_logic;
+  signal y : std_logic;
+  signal \one.y\ : std_logic;
+  signal n2 : std_logic;
+begin
+  wrap_s <= s;
+  wrap_r <= r;
+  q <= wrap_q;
+  wrap_q <= x;
+  -- top.vhd:22:10
+  x <= n2; -- (signal)
+  -- top.vhd:22:13
+  y <= \one.y\; -- (signal)
+  -- top.vhd:24:3
+  one : entity work.gate_Brtl port map (
+    a => wrap_s,
+    b => x,
+    y => \one.y\);
+  -- top.vhd:25:10
+  n2 <= y nor wrap_r;
+end rtl;
