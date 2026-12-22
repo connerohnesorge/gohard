@@ -1,9 +1,9 @@
 # Technology mapping
 
 `internal/techmap` maps the [RTL IR](rtl-ir.md) to iCE40 primitives, for
-the UP5K-SG48 and the HX1K-TQ144 (#99). Nothing but Go is needed; Yosys
-is only what the results are compared with. `Map` is a pure function: the
-same design gives the same bytes, whatever the order of its cells.
+the UP5K, HX1K and HX8K (#99). Nothing but Go is needed; Yosys is only what
+the results are compared with. `Map` is a pure function: the same design
+gives the same bytes, whatever the order of its cells.
 
 Wherever the design gives 0, 1 or z, the netlist gives the same
 ([semantics.md](semantics.md), Q6), but for the cases named below.
@@ -13,9 +13,9 @@ gohard synth --top soc --map ice40 --format json -o soc.json
 nextpnr-ice40 --up5k --package sg48 --json soc.json --asc soc.asc
 ```
 
-`--device hx1k` chooses the other part and `--dsp` allows `SB_MAC16`. The
-counts, the estimate and the memories that got no block are on standard
-error.
+`--device hx1k` or `hx8k` chooses another part and `--dsp` allows
+`SB_MAC16`. The counts, the estimate and the memories that got no block
+are on standard error.
 
 The language server shows the counts as estimates in its lenses
 ([editors.md](editors.md#synthesis)); it maps in steps (`Start`, `Step`).
@@ -54,7 +54,8 @@ The language server shows the counts as estimates in its lenses
    `synth/init-ignored`.
 6. **Rewriting** replaces cones of four inputs by smaller ones, five
    rounds. A node on the longest path may cost up to three nodes more if
-   it comes earlier.
+   it comes earlier, but not one that reads a carry: that is mostly a sum,
+   which shares the logic cell of the next carry only in one piece.
 7. **Covering** chooses four-input cuts for the shortest delay, then for
    area wherever there is time left. The LUT of a sum shares the logic
    cell of its `SB_CARRY`.
@@ -120,14 +121,15 @@ change the order; they stay because they make the period right:
 Yosys 0.72 `synth_ice40` and GoHard on the same RTLIL. The CPU is
 `neorv32_cpu` with its defaults, between shift registers for nextpnr, as
 its ports have 814 bits; the system is `neorv32_top` with 8 KiB each of IMEM and
-DMEM, 4 GPIO and UART0 (#107).
+DMEM, 4 GPIO and UART0 (#107). The clock rate of the CPU was measured
+before pass 6 left the sums alone; the counts are the same.
 
 | Design | | LUT4 | Registers | Carries | RAMs | Depth | MHz (median) | Time |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | CPU | Yosys | 1718 | 753 | 165 | 4 | 9 | 27.7 | 4.8 s |
 | | GoHard | 1671 | 753 | 163 | 4 | 9 | 28.4 | 0.5 s |
 | system | Yosys | 1999 | 1085 | 198 | 22 | 10 | 26.7 | 6.4 s |
-| | GoHard | 2057 | 1085 | 196 | 22 | 8 | 28.2 | 1.9 s |
+| | GoHard | 2048 | 1085 | 196 | 22 | 8 | 28.0 | 1.9 s |
 
 Netlists of other tools do less well (measured before pass 8). GHDL's
 Verilog of the same designs, after `proc; opt -full; memory`, and Yosys on the same input:
@@ -155,13 +157,32 @@ of `testdata/fpga` has the numbers.
 | `carry` | UP5K | 44 / 42 | 35 / 35 | 70.5 / 70.5 | 1.00 |
 | | HX1K | 44 / 42 | 35 / 35 | 185.3 / 189.5 | 0.98 |
 | `macc` | UP5K | 1 / 19 | 36 / 38 | 117.2 / 92.5 | 1.27 |
-| system | UP5K | 2057 / 1950 | 1085 / 1086 | 28.2 / 27.3 | 1.03 |
+| system | UP5K | 2048 / 1950 | 1085 / 1086 | 28.0 / 27.3 | 1.03 |
 
-The registers of `blinky_fsm` differ as Yosys changes its encoding to
-one register for each state, which GoHard does not. The `bram` of
+`testdata/fpga/lanes`, 27 multipliers written as conditional additions,
+on the HX8K: 4285 logic cells and 73.8 MHz with GoHard's front end, 4282
+and 74.3 MHz with `synth_ice40` on the same IR (median of 5 seeds).
+Paying for earlier sums (pass 6) had cost it 25 % more cells and a fifth
+of the clock rate.
+
+The registers of `blinky_fsm` and the system differ as Yosys changes the
+encoding of a state machine to one register for each state, which GoHard
+does not: in the system that of `bus_switch_inst`, three registers for
+two. The `bram` of
 `internal/techmap/testdata` is a placement case: it has the same cells and
 as many LUTs in its longest path as with Yosys, and on the HX1K 274 against
 294 MHz (median of 15 seeds; 0.93).
+
+The gates differ from the text of #107 in three points, which **wait for
+the owner's acceptance**:
+
+* It asks for as many registers as with GHDL and Yosys. The oracle asks
+  for no more, as Yosys adds some (above).
+* It asks for proofs with EQY, which is not among the tools here. They
+  are made with SymbiYosys, Yosys's equivalence passes, abc and z3
+  ([export.md](export.md#equivalence)).
+* It names one clock rate. One placement says little, so the medians
+  over the seeds are compared.
 
 `testdata/rtl/oracle/techmap.txt` has the small designs, each placed three
 times with equal bitstreams, with SymbiYosys proofs against

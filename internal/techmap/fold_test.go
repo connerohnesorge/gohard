@@ -87,3 +87,20 @@ func TestFoldLimit(t *testing.T) {
 		t.Errorf("%d of 22 limits are enough", fit)
 	}
 }
+
+// TestCarrySums: every sum of a chain of conditional additions stays in
+// the LUT beside its carry. Paying for earlier inputs once broke them
+// up, and the carries had to leave their chains: 152 LUTs in 176 cells.
+func TestCarrySums(t *testing.T) {
+	_, rep, err := techmap.Map(design(t, "lane"),
+		techmap.Options{Device: techmap.HX8K})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Yosys 0.72 needs 124 LUTs.
+	if rep.LUTs > 124 || rep.LogicCells > 146 || rep.Device.String() !=
+		"hx8k" {
+		t.Errorf("%s: %d LUTs, %d logic cells", rep.Device, rep.LUTs,
+			rep.LogicCells)
+	}
+}

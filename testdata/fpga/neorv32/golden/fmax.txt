@@ -1,2 +1,2 @@
-up5k gohard netlist 197c7ea050bce3e0e6dbb8f193b7f7f5b8ea95c65f844b2cc6af60a37e3b152d cells 2057/1085/196/22/0 seeds 1-5 MHz median 28.17 min 26.88 max 28.51 nets 195 with source 195
+up5k gohard netlist b2508bf1a1ea9a882be7a584e9edce642e09e65e9a0dc2e3499e82999889c5e8 cells 2048/1085/196/22/0 seeds 1-5 MHz median 28.02 min 26.49 max 28.56 nets 167 with source 166
 up5k ghdl netlist bcd6a25c59904ff61051c9977f5466a24bec8f946a934ee8ce3d1a780014fdbe cells 1950/1086/198/22/0 seeds 1-5 MHz median 27.32 min 26.88 max 28.47 nets 173 with source 127

@@ -45,6 +45,7 @@ var techmapDesigns = []techmapDesign{
 	{techmapExamples, "adder", techmap.HX1K, true},
 	{techmapExamples, "bram", techmap.HX1K, false},
 	{techmapExamples, "mac", techmap.UP5K, false},
+	{techmapExamples, "lane", techmap.HX8K, false},
 }
 
 // techmapRun is one mapped design; every file is a function of the
