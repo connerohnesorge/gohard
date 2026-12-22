@@ -94,9 +94,11 @@ func (d *kind) run(steps int64) sat.Status {
 	switch {
 	case st == sat.Sat:
 		return sat.Sat
-	case d.base.k >= d.k || d.base.over:
+	case d.base.k >= d.k || d.base.ended:
 		return sat.Unsat
 	}
+	// The base case may be too large to finish: then there is no proof.
+	d.over = d.base.over
 	return sat.Unknown
 }
 
