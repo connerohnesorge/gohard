@@ -99,7 +99,7 @@ func TestMultipliers(t *testing.T) {
 	o := techmap.Options{DSP: true}
 	for _, acc := range []bool{false, true} {
 		used, inside, caught, faults := 0, 0, 0, 0
-		for seed := range uint64(80) {
+		for seed := range 80 * *more {
 			d := randomMac(seed, acc)
 			if err := rtl.Validate(d); err != nil {
 				t.Fatalf("%d: %v", seed, err)

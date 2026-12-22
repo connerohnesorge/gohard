@@ -229,11 +229,8 @@ func TestNEORV32(t *testing.T) {
 			t.Errorf("%s on the longest path has no source", s.Cell)
 		}
 	}
-	seeds, cycles := uint64(3), 2500
-	if testing.Short() {
-		seeds = 1
-	}
-	for seed := range seeds {
+	cycles := 2500
+	for seed := range *more {
 		defined, unknown, err := runCores(d, out, seed, cycles)
 		if err != nil || unknown > 0 {
 			t.Errorf("seed %d: %d unknown, %v", seed, unknown, err)

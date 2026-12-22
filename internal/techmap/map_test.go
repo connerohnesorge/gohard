@@ -2,6 +2,7 @@ package techmap_test
 
 import (
 	"errors"
+	"flag"
 	"fmt"
 	"strings"
 	"testing"
@@ -11,6 +12,12 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/techmap"
 	"github.com/connerohnesorge/gohard/v2/internal/techmap/ice40"
 )
+
+// more multiplies the number of random designs and programs. Nightly
+// runs have more (scripts/ci/techmap-seeds.sh); the named designs are in
+// every run.
+var more = flag.Uint64("techmap.more", 1,
+	"times the usual number of random designs")
 
 // inlined replaces the primitives of a mapped design by their models, so
 // that rtltest.Refines can run it.
@@ -83,7 +90,7 @@ func TestSingle(t *testing.T) {
 		if !k.Comb() {
 			continue
 		}
-		for seed := range uint64(12) {
+		for seed := range 6 * *more {
 			d := rtltest.Single(seed, k)
 			out, _, err := techmap.Map(d, techmap.Options{})
 			if err != nil {
@@ -182,8 +189,8 @@ func TestRandom(t *testing.T) {
 		{"loops", 30, rtltest.Config{Loops: true}},
 		{"all", 35, rtltest.All},
 	} {
-		random(t, x.name, x.n, x.c, techmap.Options{})
-		random(t, x.name+" eager", x.n, x.c,
+		random(t, x.name, x.n**more, x.c, techmap.Options{})
+		random(t, x.name+" eager", x.n**more, x.c,
 			techmap.Eager(techmap.Options{}))
 	}
 }
