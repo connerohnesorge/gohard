@@ -154,6 +154,19 @@ func TestRunFailures(t *testing.T) {
 		{"yosys rejects", "yosys", func() (env.Result, error, bool) {
 			return exit(1, "ERROR: Multiple drivers.\n")
 		}, diag.ImplRejected, "yosys: Multiple drivers", 1},
+		{"ghdl error without a place", "ghdl",
+			func() (env.Result, error, bool) {
+				return exit(1, "/opt/bin/ghdl:error: no generic "+
+					"\"nope\" for -g\n")
+			}, diag.ImplRejected, "ghdl: no generic \"nope\" for -g", 1},
+		{"ghdl.exe error without a place", "ghdl",
+			func() (env.Result, error, bool) {
+				return exit(1, "C:\\g h\\ghdl.exe:error: no top\r\n")
+			}, diag.ImplRejected, "ghdl: no top", 1},
+		{"abc fails", "yosys", func() (env.Result, error, bool) {
+			return exit(1, "ERROR: ABC: execution of command \"x\" "+
+				"failed: return code 139.\n")
+		}, diag.ImplToolFailed, "return code 139", 2},
 		{"nextpnr rejects", "nextpnr-ice40",
 			func() (env.Result, error, bool) {
 				return exit(125, "ERROR: package does not have a pin "+
@@ -216,6 +229,61 @@ func TestRunFailures(t *testing.T) {
 				t.Error("a failed run left a record")
 			}
 		})
+	}
+}
+
+// TestRunRemovesOldResults: nothing of an earlier build, also one for
+// another family, is left beside the new record.
+func TestRunRemovesOldResults(t *testing.T) {
+	e := world()
+	e.Executor = recording(t, "blinky/golden/up5k.replay.gz").
+		Executor(e.FS)
+	const dir = "/w/.gohard/impl/up5k"
+	if err := e.FS.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"design.bit", "design.config",
+		"design.fs", "design.il"} {
+		err := e.FS.WriteFile(dir+"/"+n, []byte("old"), 0o644)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if rec, ds := impl.Run(context.Background(),
+		blinky(t, e)); rec == nil {
+		t.Fatal(ds)
+	}
+	entries, err := e.FS.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, x := range entries {
+		got = append(got, x.Name())
+	}
+	if want := "design.asc design.bin design.v ghdl.log netlist.json " +
+		"nextpnr.log pack.log placed.json record.json report.json " +
+		"yosys.log"; strings.Join(got, " ") != want {
+		t.Errorf("got %v", got)
+	}
+}
+
+// TestMappedTop: a mapped netlist has its own top, so another name would
+// only make the record wrong.
+func TestMappedTop(t *testing.T) {
+	e := world()
+	e.Executor = simenv.NewExecutor(nil, nil)
+	o := blinky(t, e)
+	o.Frontend = impl.Mapped{JSON: []byte(`{"modules":{"blinky":` +
+		`{"ports":{"clk":{"direction":"input","bits":[2]}}}}}`)}
+	for top, want := range map[string]string{
+		"blinky": "impl/tool-missing", "": "impl/tool-missing",
+		"other": "cli/usage"} {
+		o.Top = top
+		if _, ds := impl.Run(context.Background(),
+			o); codes(ds) != want {
+			t.Errorf("top %q: %v", top, ds)
+		}
 	}
 }
 
@@ -383,6 +451,11 @@ func TestFrontendRefuses(t *testing.T) {
 		if err == nil {
 			t.Errorf("path %q was accepted", p)
 		}
+	}
+	if _, err := (impl.VHDL{Standard: "2008", Top: "t",
+		Files: []impl.File{{Path: "--out=raw.vhd",
+			Library: "work"}}}).Plan("d"); err == nil {
+		t.Error("a file name that is an option was accepted")
 	}
 	if _, err := (impl.VHDL{Standard: "2008"}).Plan("d"); err == nil {
 		t.Error("no files was accepted")

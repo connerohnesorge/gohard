@@ -111,8 +111,8 @@ func implOptions(inv *Invocation) (o impl.Options, problem string) {
 	}
 	o.Target = inv.String("target")
 	if o.Target == "" {
-		o.Target = strings.ReplaceAll(strings.ToLower(o.Part.Name),
-			"/", "-")
+		o.Target = strings.NewReplacer("/", "-", ":", "-").Replace(
+			strings.ToLower(o.Part.Name))
 	}
 	if !impl.ValidTarget(o.Target) {
 		return o, "--target " + strconv.Quote(o.Target) + " must be " +

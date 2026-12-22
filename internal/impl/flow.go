@@ -159,6 +159,9 @@ func (f *flow) run(ctx context.Context) (*Record, []diag.Diagnostic,
 		rec.Inputs = append(rec.Inputs, Input{Path: in.Path,
 			Role: in.Role, Library: in.Library, SHA256: hash(in.Data)})
 	}
+	if err := f.mappedTop(plan); err != nil {
+		return nil, nil, err
+	}
 	var ds []diag.Diagnostic
 	rec.Tools, ds, err = f.findTools(ctx, plan)
 	if err != nil {
@@ -222,6 +225,21 @@ func (f *flow) constraints() (string, error) {
 	return seen[f.fam.pins], nil
 }
 
+// mappedTop checks that a mapped netlist is of the top the record will
+// name: nextpnr takes the netlist's own top and is not told another. A
+// netlist that cannot be read is nextpnr's to reject.
+func (f *flow) mappedTop(plan Plan) error {
+	if plan.Mapped == nil || f.Top == "" {
+		return nil
+	}
+	n, err := parseNetlist(plan.Mapped)
+	if err != nil || n.name == f.Top {
+		return nil
+	}
+	return fail(diag.CLIUsage, fmt.Sprintf(
+		"the top module of the netlist is %q, not %q", n.name, f.Top))
+}
+
 // findTools looks every program up before anything runs, and records
 // their versions.
 func (f *flow) findTools(ctx context.Context, plan Plan) ([]Tool,
@@ -280,6 +298,14 @@ func (f *flow) findTools(ctx context.Context, plan Plan) ([]Tool,
 	return tools, ds, nil
 }
 
+// results are the files a run can leave in the target folder, of any
+// family, since a target may be built for another part. The record goes
+// first: what is left when a removal fails has none.
+var results = []string{RecordFile, "design.v", "design.il",
+	"netlist.json", "placed.json", "report.json", "design.asc",
+	"design.config", "design.bin", "design.bit", "design.fs",
+	"ghdl.log", "yosys.log", "nextpnr.log", "pack.log"}
+
 // prepare makes the target folder, removes the old results and writes
 // the files the plan brings.
 func (f *flow) prepare(plan Plan) error {
@@ -287,8 +313,7 @@ func (f *flow) prepare(plan Plan) error {
 	if err := fsys.MkdirAll(f.abs(f.dir), 0o755); err != nil {
 		return err
 	}
-	for _, n := range []string{RecordFile, "netlist.json",
-		"report.json", "placed.json", f.fam.routed, f.fam.bits} {
+	for _, n := range results {
 		err := fsys.Remove(f.abs(f.dir + "/" + n))
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
@@ -450,15 +475,16 @@ var (
 	// crash marks the output of a program that failed by itself, not
 	// because of the design: an abort or assertion in Yosys or nextpnr,
 	// an uncaught C++ exception, an Ada exception in GHDL, a Python
-	// traceback.
+	// traceback, ABC failing below Yosys.
 	crash = regexp.MustCompile(`(?m)^(?:ERROR: Abort in |` +
-		`ERROR: Assert |.*Assertion failure: |terminate called |` +
+		`ERROR: Assert |ERROR: ABC: execution of |.*Assertion failure: |terminate called |` +
 		`raised [A-Z_.]+ : |.*GHDL Bug occurred|` +
 		`Traceback \(most recent call last\)|.*[Ii]nternal error)`)
 	ghdlError = regexp.MustCompile(
 		`(?m)^(.+?):([0-9]+):([0-9]+):error: (.+)$`)
-	toolError = regexp.MustCompile(
-		`(?m)^(?:ERROR: |ghdl:error: |[Ee]rror: )(.+)$`)
+	// GHDL starts an error without a position with its own path.
+	toolError = regexp.MustCompile(`(?m)^(?:ERROR: |` +
+		`(?:.*[/\\])?ghdl(?:\.exe)?:error: |[Ee]rror: )(.+)$`)
 )
 
 // classify turns a failed run into a diagnostic: impl/rejected when the

@@ -104,6 +104,10 @@ func (v VHDL) Plan(dir string) (Plan, error) {
 			lib = f.Library
 			args = append(args, "--work="+lib)
 		}
+		if strings.HasPrefix(f.Path, "-") {
+			return Plan{}, fmt.Errorf("GHDL would read the file name "+
+				"%q as an option", f.Path)
+		}
 		args = append(args, f.Path)
 	}
 	args = append(args, "-e", v.Top)
