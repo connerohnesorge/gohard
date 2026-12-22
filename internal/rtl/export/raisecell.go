@@ -411,7 +411,8 @@ func (r *raiser) reg(c *Cell, name string, attrs []rtl.Attr) error {
 		}
 	}
 	if known {
-		x.Init, x.InitFrom = rtl.Const(init), r.initFrom(c)
+		x.Init = rtl.Const(init)
+		x.InitFrom = initFrom(c, &x)
 	}
 	kind := rtl.Dff
 	if s.latch {
@@ -427,9 +428,11 @@ func (r *raiser) reg(c *Cell, name string, attrs []rtl.Attr) error {
 	return nil
 }
 
-func (r *raiser) initFrom(c *Cell) rtl.InitFrom {
+// initFrom returns the origin the export noted, if it is still true.
+func initFrom(c *Cell, x *rtl.Reg) rtl.InitFrom {
 	v, _ := prop(c.Attrs, `\gohard.init_from`)
-	if v.Text == rtl.InitReset.String() {
+	if v.Text == rtl.InitReset.String() && (x.Reset == rtl.ResetLoad ||
+		x.Reset != rtl.ResetNone && x.Init == x.Value) {
 		return rtl.InitReset
 	}
 	return rtl.InitDecl
@@ -537,7 +540,7 @@ func (r *raiser) memory(c *Cell, name string, attrs []rtl.Attr) error {
 		}
 	}
 	if len(m.Init) > 0 {
-		m.InitFrom = r.initFrom(c)
+		m.InitFrom = rtl.InitDecl
 	}
 	r.b.Cell(rtl.Cell{
 		Name: name, Kind: rtl.Mem, Mem: &m, Meta: rtl.Meta{Attrs: attrs},

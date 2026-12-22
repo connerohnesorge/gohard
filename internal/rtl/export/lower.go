@@ -320,9 +320,6 @@ func (l *lowerer) cell(c *rtl.Cell) (Cell, error) {
 			return b.c, err
 		}
 		x := c.Mem
-		if x.InitFrom != rtl.InitNone {
-			attr("gohard.init_from", text(x.InitFrom.String()))
-		}
 		for i := range x.Reads {
 			b.c.Attrs = l.src(b.c.Attrs,
 				`\gohard.read`+itoa(i), x.Reads[i].Srcs)

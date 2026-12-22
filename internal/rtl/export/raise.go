@@ -149,14 +149,12 @@ type rmod struct {
 	in *Module
 	m  *rtl.Module
 	b  *rtl.Builder
-	// net is the net of each wire. drive holds what drives the bits of
-	// the wires that no single cell drives.
-	net    []rtl.NetID
+	// drive holds what drives the bits of the wires that no single cell
+	// drives. Net i stands for wire i.
 	drive  map[rtl.NetID][]rtl.SigBit
 	driven map[rtl.NetID][]bool
 	whole  map[rtl.NetID]bool // driven by one cell
 	init   map[rtl.SigBit]rtl.Bit
-	by     map[rtl.SigBit]rtl.SigBit // the connects, L to R
 }
 
 // head makes the nets and ports, which other modules may refer to.
@@ -186,14 +184,10 @@ func (r *raiser) head(in *Module) error {
 	}
 	b := rtl.NewBuilder(r.d, m)
 	ports := map[int]rtl.Port{}
-	for i := range in.Wires {
+	for i := 1; i < len(in.Wires); i++ {
 		w := &in.Wires[i]
-		if w.ID == "" || w.Width == 0 {
-			m.Nets = append(m.Nets, rtl.Net{})[:max(i+1, 1)]
-			continue
-		}
-		if m.Kind != rtl.Logic && w.Port == 0 {
-			m.Nets = append(m.Nets, rtl.Net{})
+		if w.Width == 0 || m.Kind != rtl.Logic && w.Port == 0 {
+			m.AddNet(rtl.Net{}) // net i stands for wire i
 			continue
 		}
 		n := rtl.Net{
@@ -293,17 +287,6 @@ func (r *raiser) body(in *Module) error {
 		driven: map[rtl.NetID][]bool{},
 		whole:  map[rtl.NetID]bool{},
 		init:   map[rtl.SigBit]rtl.Bit{},
-		by:     map[rtl.SigBit]rtl.SigBit{},
-	}
-	for i := range in.Wires {
-		w := &in.Wires[i]
-		if w.Width == 0 {
-			continue
-		}
-		if v, ok := prop(w.Attrs, `\gohard.type`); ok {
-			// The type table is not in the netlist.
-			_ = v
-		}
 	}
 	for _, c := range in.Conns {
 		if err := r.connect(c.L, c.R); err != nil {
