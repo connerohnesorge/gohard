@@ -824,7 +824,10 @@ func (s *State) simDiagnostics() map[string][]lspDiagnostic {
 		add(s.runs[tb].uri, "gohard-sim", s.runs[tb].diags)
 	}
 	for _, top := range sortedKeys(s.proofs) {
-		add(s.proofs[top].uri, "gohard-formal", s.proofs[top].diags)
+		// "proved" must not stay at a text that was not proved.
+		if r := s.proofs[top]; sameInput(r.snap, s.snap) {
+			add(r.uri, "gohard-formal", r.diags)
+		}
 	}
 	return out
 }

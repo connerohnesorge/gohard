@@ -1,9 +1,11 @@
 package server
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -152,6 +154,7 @@ type DebugLaunch struct {
 // proofRun is the last proof of a top.
 type proofRun struct {
 	deps  string
+	snap  *Snapshot // what was proved
 	uri   string
 	diags []diag.Diagnostic
 	props []ProvedProperty
@@ -160,6 +163,7 @@ type proofRun struct {
 
 type (
 	proofDone struct {
+		snap  *Snapshot
 		top   Testbench
 		res   ProofResult
 		open  *proofOpen // CmdCounterexample and CmdDebug
@@ -225,7 +229,7 @@ func proveTask(p Prover, snap *Snapshot, top Testbench, open *proofOpen,
 	quick bool,
 ) Task[any] {
 	return mapTask(p.Prove(snap, top.Name, quick),
-		func(r ProofResult) any { return proofDone{top, r, open, quick} })
+		func(r ProofResult) any { return proofDone{snap, top, r, open, quick} })
 }
 
 // proofFinished handles the result of finished proof work.
@@ -247,8 +251,8 @@ func (s *State) proofDone(o *out, w work, d proofDone) {
 	if d.res.Ran {
 		s.runCount++
 		s.proofs = cloneSet(s.proofs, d.top.Name, proofRun{
-			deps: d.top.Deps, uri: d.top.URI, diags: d.res.Run,
-			props: d.res.Properties, n: s.runCount})
+			deps: d.top.Deps, snap: d.snap, uri: d.top.URI,
+			diags: d.res.Run, props: d.res.Properties, n: s.runCount})
 		if s.root != "" && len(d.res.Files) > 0 {
 			o.do(WriteProof{Root: s.root, Files: s.proofFiles(d.res.Files)})
 		}
@@ -272,6 +276,18 @@ func (s *State) proofDone(o *out, w work, d proofDone) {
 	default:
 		s.openCounterexample(o, w, *d.open)
 	}
+}
+
+// sameInput reports whether a and b have the same configuration and
+// text, so that what was proved of one holds for the other.
+func sameInput(a, b *Snapshot) bool {
+	if a == b {
+		return true
+	}
+	return slices.EqualFunc(a.docs, b.docs, func(x, y *Document) bool {
+		return x == y || x.key == y.key && x.Rel == y.Rel &&
+			bytes.Equal(x.text, y.text)
+	}) && reflect.DeepEqual(a.Config, b.Config)
 }
 
 func countStatuses(ps []ProofState) string {

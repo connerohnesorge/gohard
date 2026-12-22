@@ -115,9 +115,10 @@ Then each property has one: "proved", "refuted: open counterexample",
 known to be safe. Opening shows the simulation of the counterexample in
 the waveform viewer, in Surfer with the cursor at the violation, and
 "Debug this run" opens it in the debugger, to step back from there
-([editors.md](editors.md#proofs)). The outcomes are diagnostics
-with the source `gohard-formal`, a proof as a hint. The editor allows a
-twentieth of the default step budget for each property.
+([editors.md](editors.md#proofs)). The outcomes are diagnostics with the
+source `gohard-formal`, a proof as a hint, until a file or the
+configuration changes. The editor allows a twentieth of the default step
+budget for each property.
 
 `formal.on_save: true` proves the changed tops on every save,
 `formal.on_save_depth` steps deep; what is left undecided then is only in

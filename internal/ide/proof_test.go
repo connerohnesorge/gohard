@@ -188,6 +188,7 @@ func TestProofLenses(t *testing.T) {
 		string(mustJSON(strings.ReplaceAll(proofText, "n < 12",
 			"n < 11"))) + `}]}}`)
 	same(t, "after an edit", c.lenses(topURI), before)
+	same(t, "diagnostics after an edit", c.formal(), nil)
 	c.deliver(`{"jsonrpc":"2.0","method":"textDocument/didChange",` +
 		`"params":{"textDocument":{"uri":"` + topURI + `","version":3},` +
 		`"contentChanges":[{"text":"entity top is"}]}}`)
