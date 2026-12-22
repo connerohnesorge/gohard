@@ -48,6 +48,9 @@ func randomMemory(seed uint64) *rtl.Design {
 			en = rtl.Cat(rtl.Repeat(bit(fmt.Sprintf("wf%d", i)), w-1),
 				en.Slice(0, 1))
 		}
+		if r.Bool(4) { // some bits are always written, or never
+			en = rtl.Cat(rtl.C(r.Const(1, "01")), en.Slice(0, w-1))
+		}
 		x.Writes = append(x.Writes, rtl.WritePort{
 			Addr: wa, Data: m.Sig(b.Port(fmt.Sprintf("wd%d", i), rtl.In, w)),
 			En: en, Clock: clk,

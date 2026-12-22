@@ -144,6 +144,9 @@ func (r *rewriter) try(f *form, at *[16]lit, most int, last int32) (
 	int, int32,
 ) {
 	add := 0
+	if len(f.step)+5 > len(at) {
+		return most + 1, 0
+	}
 	var t [16]int32
 	for i := range 5 {
 		if at[i] != none {

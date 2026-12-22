@@ -17,6 +17,11 @@ func tristate(d *rtl.Design, m *rtl.Module, lib *library40) error {
 	for i := range m.Nets {
 		tris = tris || m.Nets[i].Tri
 	}
+	res := rtl.NewResolver(m)
+	for _, p := range m.Ports {
+		tris = tris || p.Dir == rtl.Out &&
+			slices.ContainsFunc(res.Sig(m.Sig(p.Net)).Bits(), isZ)
+	}
 	if !tris {
 		return nil
 	}
@@ -56,6 +61,9 @@ func tristate(d *rtl.Design, m *rtl.Module, lib *library40) error {
 		}
 	}
 	openPorts(b, foreign, func(at, from rtl.SigBit) {
+		if isZ(from) {
+			return
+		}
 		if ds := by[from]; m.Nets[from.Net].Tri && !port[from.Net] {
 			by[at] = ds
 			return
@@ -176,6 +184,8 @@ func tristate(d *rtl.Design, m *rtl.Module, lib *library40) error {
 	return nil
 }
 
+func isZ(b rtl.SigBit) bool { return b.Net == 0 && b.Const == rtl.Z }
+
 // complete connects the inputs that the design's own declaration of a
 // primitive has beyond those the mapper uses.
 func complete(conns []rtl.Conn, of *rtl.Module) []rtl.Conn {
@@ -210,7 +220,8 @@ func openPorts(b *rtl.Builder, foreign []bool,
 		bits := res.Sig(m.Sig(p.Net)).Bits()
 		if p.Dir != rtl.Out || !slices.ContainsFunc(bits,
 			func(x rtl.SigBit) bool {
-				return x.Net != 0 && m.Nets[x.Net].Tri && !foreign[x.Net]
+				return isZ(x) || x.Net != 0 && m.Nets[x.Net].Tri &&
+					!foreign[x.Net]
 			}) {
 			continue
 		}

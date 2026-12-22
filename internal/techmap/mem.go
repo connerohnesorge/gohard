@@ -553,12 +553,13 @@ func (x *memMapper) port(mem *rtl.Memory, i int) int {
 	return n
 }
 
-// perGroup applies f once to every different bit of the enable en.
+// perGroup applies f once to every different bit of the enable en that is
+// not constantly 0.
 func (x *memMapper) perGroup(en rtl.Sig, f func(rtl.Sig) rtl.Sig) rtl.Sig {
 	bits := x.res.Sig(en).Bits()
 	done := map[rtl.SigBit]rtl.SigBit{}
 	for i, b := range bits {
-		if _, ok := done[b]; !ok && b.Net == 0 {
+		if _, ok := done[b]; !ok && b == (rtl.SigBit{Const: rtl.Zero}) {
 			done[b] = b
 		} else if !ok {
 			done[b] = f(rtl.FromBits(bits[i : i+1])).Bits()[0]

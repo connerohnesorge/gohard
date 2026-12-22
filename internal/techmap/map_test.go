@@ -98,11 +98,11 @@ func TestSingle(t *testing.T) {
 	}
 }
 
-// calm turns every asynchronous load into a reset if there are latches.
+// calm turns every asynchronous load into a reset if there are latches,
+// or latch is true.
 // The load becomes a latch too, so that if the inputs of both change at
 // one instant the order of the changes can differ.
-func calm(d *rtl.Design) {
-	latch := false
+func calm(d *rtl.Design, latch bool) {
 	for _, m := range d.Modules {
 		for i := range m.Cells {
 			latch = latch || m.Cells[i].Kind == rtl.Latch
@@ -129,7 +129,7 @@ func random(t *testing.T, name string, n uint64, c rtltest.Config,
 	for seed := range n {
 		d := rtltest.Random(seed, c)
 		rtltest.OneWriteClock(d)
-		calm(d)
+		calm(d, false)
 		if err := rtl.Validate(d); err != nil {
 			t.Fatal(err)
 		}
