@@ -370,7 +370,7 @@ func (s *Slice) eval(m *Machine) (Value, error) {
 	if err != nil {
 		return Value{}, err
 	}
-	if m.Sym != nil && (l.F != 0 || h.F != 0) {
+	if m.Sym != nil && (l.F != 0 || h.F != 0 || a.F != 0) {
 		return m.Sym.Slice(m.Budget, a, l, h, r.Dir)
 	}
 	ar := dim(a, 0)

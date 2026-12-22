@@ -110,3 +110,92 @@ end architecture;
 	r.clean(t)
 	r.wantOut(t, "hi")
 }
+
+// An actual that is an expression of signals (VHDL-2008, LRM 6.5.6.3)
+// is an implicit process: open-logic's error correction is wired so.
+func TestExpressionActual(t *testing.T) {
+	src := prelude + `
+entity sub is
+  port (a, b : in std_logic; v : in std_logic_vector(1 downto 0);
+        y : out std_logic_vector(3 downto 0));
+end entity;
+architecture r of sub is
+begin
+  y <= a & b & v;
+end architecture;
+
+library ieee;
+use ieee.std_logic_1164.all;
+use std.textio.all;
+entity tb is end entity;
+architecture a of tb is
+  signal p, q : std_logic := '0';
+  signal y : std_logic_vector(3 downto 0);
+begin
+  u : entity work.sub port map (a => not p, b => p and q,
+    v => q & '1', y => y);
+  process
+    variable l : line;
+  begin
+    for i in 0 to 2 loop
+      wait for 1 ns;
+      write(l, to_string(y) & " ");
+      if i = 0 then p <= '1'; else q <= '1'; end if;
+    end loop;
+    writeline(output, l);
+    wait;
+  end process;
+end architecture;
+`
+	r := simulate(t, src, "tb", runOpts{})
+	r.clean(t)
+	r.wantOut(t, "1001 0001 0111 ")
+}
+
+// An alias is a view of its object: a process waits on the object, and
+// the alias's own index ranges select its elements (LRM 6.6.2).
+func TestAliasView(t *testing.T) {
+	src := `
+entity sub is
+  port (p : in bit_vector(3 downto 0); o : out bit_vector(3 downto 0));
+end entity;
+architecture a of sub is begin o <= p; end architecture;
+
+use std.textio.all;
+entity tb is end entity;
+architecture a of tb is
+  signal v, u, z, k : bit_vector(0 to 7);
+  alias w  : bit_vector(7 downto 0) is v;
+  alias hi : bit_vector(3 downto 0) is u(0 to 3);
+  alias zl : bit_vector(3 downto 0) is z(4 to 7);
+  signal r, s : bit_vector(7 downto 0);
+begin
+  r <= w;
+  process (w) begin s <= w; end process;
+  i : entity work.sub port map (p => hi, o => zl);
+  process
+    variable x : bit_vector(0 to 7);
+    alias y  : bit_vector(7 downto 0) is x;
+    alias kk : bit_vector(7 downto 0) is k;
+    variable l : line;
+  begin
+    wait for 1 ns;
+    w(0) <= '1';
+    hi(1 downto 0) <= "10";
+    y(1) := '1';
+    y(7 downto 6) := "01";
+    kk(3 downto 2) <= "11";
+    wait for 1 ns;
+    write(l, to_string(v) & " " & to_string(u) & " " & to_string(r)
+      & " " & to_string(s) & " " & to_string(x) & " " & to_string(z)
+      & " " & to_string(k) & " " & to_string(y));
+    writeline(output, l);
+    wait;
+  end process;
+end architecture;
+`
+	r := simulate(t, src, "tb", runOpts{})
+	r.clean(t)
+	r.wantOut(t, "00000001 00100000 00000001 00000001 01000010 "+
+		"00000010 00001100 01000010")
+}

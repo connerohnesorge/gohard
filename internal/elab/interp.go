@@ -375,7 +375,7 @@ func (m *machine) resume() (sim.Wait, error) {
 		}
 	}
 	m.wait = nil
-	wt, susp, err := m.run(0)
+	wt, susp, err := m.step()
 	if err != nil {
 		m.dead = true
 		return sim.Wait{}, err
@@ -385,6 +385,26 @@ func (m *machine) resume() (sim.Wait, error) {
 		return sim.Wait{}, nil
 	}
 	return wt, nil
+}
+
+// step runs the process to its next wait.
+func (m *machine) step() (sim.Wait, bool, error) {
+	if m.prog.actual == nil {
+		return m.run(0)
+	}
+	v, err := m.ev.Eval(m.prog.actual, m.b)
+	if err != nil {
+		return sim.Wait{}, false, err
+	}
+	s := m.w.d.Model.Signals[m.prog.port.Sig]
+	if v, err = eval.Check(v, s.Type); err != nil {
+		return sim.Wait{}, false, err
+	}
+	if err := m.ctx.Assign(m.prog.port, []sim.WaveElem{{Value: v}},
+		sim.Mechanism{}); err != nil {
+		return sim.Wait{}, false, err
+	}
+	return m.waitOn(m.prog.sens, nil, nil, m.ev)
 }
 
 func (m *machine) until() (bool, error) {

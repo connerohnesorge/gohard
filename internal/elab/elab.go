@@ -91,6 +91,11 @@ type Proc struct {
 	// bound.
 	Ev   *sema.Evaluator
 	File *sema.File
+	// Actual, if set, makes the process the implicit one that drives
+	// the port Port of an instance with an expression that is not
+	// static (VHDL-2008, LRM 6.5.6.3). Stmt is the instance.
+	Actual *sema.Expr
+	Port   sim.SigID
 }
 
 // Design is an elaborated testbench.
@@ -246,10 +251,11 @@ func Elaborate(r *sema.Result, o Options) (*Design, []diag.Diagnostic) {
 }
 
 // unboundGeneric returns a generic constant of the top instance top
-// that has no default, nil if there is none.
+// that has neither a default nor an override, nil if there is none.
 func unboundGeneric(top *hier.Instance) *sema.Decl {
 	for _, g := range top.Generics {
-		if x := g.Decl; x.Kind == sema.DeclGeneric && x.Value == nil {
+		if x := g.Decl; x.Kind == sema.DeclGeneric && x.Value == nil &&
+			!g.Known {
 			return x
 		}
 	}

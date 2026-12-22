@@ -1,5 +1,7 @@
 package eval
 
+import "slices"
+
 // symbolic.go lets synthesis (internal/synth) evaluate expressions over
 // values that are only known in hardware. A symbolic scalar is an
 // ordinary leaf of a Value whose number is a handle: everything that
@@ -12,12 +14,14 @@ package eval
 // Symbolic evaluates the operations that depend on a symbolic value.
 // At least one operand or index is, or holds, a symbolic scalar.
 type Symbolic interface {
-	// Operation is a predefined operation other than concatenation.
+	// Operation is a predefined operation; a concatenation only if an
+	// operand is an opaque array.
 	Operation(b *Budget, o Op, rt *Type, args ...Value) (Value, error)
 	// Index is a[idx...] where a is an opaque array or an index is
 	// symbolic; a may hold no symbolic scalar.
 	Index(b *Budget, a Value, idx []Value) (Value, error)
-	// Slice is a(left dir right) with a symbolic bound.
+	// Slice is a(left dir right) where a is opaque or a bound is
+	// symbolic.
 	Slice(b *Budget, a Value, left, right Value, dir Dir) (Value, error)
 	// Attr is 'POS, 'VAL, 'SUCC, 'PRED, 'LEFTOF or 'RIGHTOF of type t
 	// with result type rt.
@@ -56,6 +60,10 @@ func (v Value) HasSymbolic() bool {
 	return false
 }
 
+func opaque(v Value) bool {
+	return v.F != 0 && v.E == nil && v.Kind() == KindArray
+}
+
 func anySymbolic(vs []Value) bool {
 	for i := range vs {
 		if vs[i].HasSymbolic() {
@@ -66,9 +74,11 @@ func anySymbolic(vs []Value) bool {
 }
 
 // apply is Apply for operands that may be symbolic. A concatenation
-// moves its operands' elements only.
+// moves its operands' elements only,
+// unless one of them is opaque and has none.
 func (m *Machine) apply(o Op, rt *Type, args ...Value) (Value, error) {
-	if m.Sym != nil && o != OpConcat && anySymbolic(args) {
+	if m.Sym != nil && (o != OpConcat && anySymbolic(args) ||
+		o == OpConcat && slices.ContainsFunc(args, opaque)) {
 		if err := m.Budget.Step(1); err != nil {
 			return Value{}, err
 		}

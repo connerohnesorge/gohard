@@ -127,6 +127,11 @@ func (d *Design) ports(in *hier.Instance) {
 						sig.Init = v
 					}
 				}
+				if err != nil && dirOf(x.Mode) == trace.In {
+					d.resolution(&sig, x.Type)
+					d.drivePort(in, parent, d.add(in, x, sig), actual)
+					continue
+				}
 				if err != nil {
 					d.unsupported(sig.Src, "port actual "+
 						"that is not a signal name or a static value")
@@ -136,6 +141,23 @@ func (d *Design) ports(in *hier.Instance) {
 		}
 		d.add(in, x, sig)
 	}
+}
+
+// drivePort adds the process that assigns the expression actual of the
+// instance in's association to its port id (LRM 6.5.6.3).
+func (d *Design) drivePort(in, parent *hier.Instance, id sim.SigID,
+	actual *sema.Expr,
+) {
+	f := d.fileOf(parent)
+	s := d.Model.Signals[id]
+	p := sim.Process{Path: s.Path + ".actual",
+		Src: srcOf(f, actual.Node.Span()), Modeled: d.standIn(parent),
+		Drivers: []sim.Target{{Sig: id, N: leaves(s.Init)}}}
+	idx := len(d.Model.Processes)
+	d.Model.Processes = append(d.Model.Processes, p)
+	d.Procs = append(d.Procs, &Proc{Index: idx, Path: p.Path,
+		Inst: parent, Stmt: in.Stmt, Ev: parent.Evaluator(), File: f,
+		Actual: actual, Port: id})
 }
 
 // varPort binds the variable port x of entity instance in (VHDL-2019,
