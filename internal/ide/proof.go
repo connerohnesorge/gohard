@@ -139,7 +139,7 @@ func (an *Analysis) decide(co check.Options, quick bool,
 	at := server.Report{Message: co.Top + ": the assumptions"}
 	gone := false
 	co.Stop = func() bool {
-		gone = !pause(at)
+		gone = gone || !pause(at)
 		return gone
 	}
 	co.Sim.Cancelled = co.Stop

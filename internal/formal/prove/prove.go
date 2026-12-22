@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
@@ -56,7 +57,9 @@ type Options struct {
 	// Jobs works on several properties at once, at most Limit.
 	Jobs  env.Jobs
 	Limit int
-	Stop  func() bool
+	// Stop ends the work, for good, once it returns true. What is not
+	// decided by then stays Unknown.
+	Stop func() bool
 	// Known returns an earlier certificate of a property, nil if there
 	// is none. It is checked and not trusted.
 	Known func(name string) []byte
@@ -147,6 +150,15 @@ type Running struct {
 // the design. But what is proved has to hold in such runs too.
 func Start(d *rtl.Design, o Options) (*Running, error) {
 	o.Model.Still = true
+	if stop := o.Stop; stop != nil {
+		var stopped atomic.Bool // for good
+		o.Stop = func() bool {
+			if !stopped.Load() && stop() {
+				stopped.Store(true)
+			}
+			return stopped.Load()
+		}
+	}
 	r, err := start(d, o)
 	if err == nil && r.c != nil && len(r.c.m.Still) > 0 {
 		o.Model.Still, o.Known = false, nil
@@ -194,6 +206,8 @@ func start(d *rtl.Design, o Options) (*Running, error) {
 			r.ends = "the assumptions contradict each other some time " +
 				"after the reset, so every run comes to an end and a " +
 				"proof would mean nothing"
+		} else if v == mc.Unknown && o.Stop != nil && o.Stop() {
+			r.ends = "the check of the assumptions was stopped"
 		}
 	}
 	if r.settles >= 0 && r.doubt == "" {
@@ -368,7 +382,8 @@ func (c *checker) alive() (string, error) {
 }
 
 // endlessBudget does not follow the options: a small budget must not
-// hide a contradiction. The editor answers nothing meanwhile.
+// hide a contradiction. In the editor other work goes on meanwhile, and
+// it may stop the check: then nothing was decided.
 const endlessBudget = 4_000_000
 
 // endless decides whether some run goes on for ever under the
