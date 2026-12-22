@@ -52,8 +52,10 @@ run shows is repeated in the simulator before it is an error.
   trace is given only if the simulation shows an old value in it. Not
   every wrong list has one: one that a signal in the list hides at every
   clock edge has none, and keeps the warning. The check looks at the
-  processes of this elaboration: `lint/sensitivity-list` is replaced in
-  the units it covers, also in a `generate` that this top does not have.
+  processes of this elaboration and replaces `lint/sensitivity-list` in
+  them; a process in a `generate` that this top does not have, or one
+  with nothing but assertions, keeps the lint rule. In a process that it
+  does have, a branch that a generic switches off reads nothing.
 - **Loops.** Loops through a memory, a three-state bus, a unit without a
   body or a vendor primitive are not decided, and a loop inside such a
   unit is not seen. A stand-in model has the loops of the model. *Never
@@ -67,8 +69,11 @@ run shows is repeated in the simulator before it is an error.
   written as a number is taken as intended. Assignments
   between vectors of different lengths are errors of the analysis.
 - **Runtime checks.** Those of integers, enumerations, array indexes,
-  slices, divisors and conversions to them, in processes and concurrent
-  statements. They are checked for the settled values of each cycle and
+  slices, divisors (also of vectors) and conversions to them, in
+  processes, concurrent statements, port maps and the arguments of
+  `ieee.numeric_std`. A signal that a port of a narrower subtype is
+  connected to is only checked by the proof: the simulator does not stop
+  there, so the finding stays a hint. They are checked for the settled values of each cycle and
   not between two delta cycles, where a simulation can stop too. A run
   that violates two checks stops at the first, so the second one is `not
   proved` until that is repaired. Not covered: the exponent of `**`, the

@@ -36,6 +36,17 @@ signal m : m_t; begin process (clk) begin if rising_edge(clk) then
 m(to_integer(d)) <= not d; end if; end process;
 `
 
+// part is a unit below with a port of a narrow subtype.
+const part = `library ieee; use ieee.numeric_std.all;
+entity part is port (n : in natural range 0 to 7;
+	q : out unsigned(3 downto 0)); end entity;
+architecture rtl of part is begin q <= to_unsigned(n, 4);
+end architecture;
+` + below
+
+// below ends the units before the top in a body.
+const below = "-- top\n"
+
 // stored has a register s without a reset that goes to bit 0 of the
 // words of a memory.
 func stored(rest string) string {
@@ -59,7 +70,11 @@ func clocked(reset, rest string) string {
 func decided(t *testing.T, body string, budget int64) string {
 	t.Helper()
 	cfg := config.Defaults()
-	text := []byte(head + body + "\nend architecture;\n")
+	units, top, ok := strings.Cut(body, below)
+	if !ok {
+		units, top = "", body
+	}
+	text := []byte(units + head + top + "\nend architecture;\n")
 	res := sema.Analyze(sema.Input{Config: cfg, Jobs: env.Sequential{},
 		Files: []sema.Source{{Path: "top.vhd", Text: text}}})
 	for _, x := range res.Diagnostics {
@@ -176,6 +191,32 @@ func TestDecided(t *testing.T) {
 		{"division", `begin process (d) begin q <= "0000";
 			if d /= 0 then q <= to_unsigned(12 / to_integer(d), 4);
 			end if; end process;`, ""},
+		{"number that a function of ieee takes", `begin
+			q <= shift_left(d, to_integer(d) - 1);`,
+			"error range-check … outside 0 to 2147483647 … stops with"},
+		{"number that it takes only if it fits", `begin
+			q <= shift_left(d, to_integer(d) - 1) when d > 0 else d;`, ""},
+		{"negative number of an unsigned", `begin
+			q <= to_unsigned(to_integer(d) - 3, 4);`,
+			"error range-check … value -"},
+		{"number of a wide vector", `signal f : unsigned(69 downto 0);
+			begin f <= (others => a); process (all) begin
+			q <= d; if to_integer(f) = 5 then q <= not d; end if;
+			end process;`, "error range-check … outside 0 to 2147483647"},
+		{"number of a wide vector that fits",
+			`signal f : signed(69 downto 0); begin
+			f <= (69 downto 9 => a, others => b); process (all) begin
+			q <= d; if to_integer(f) = -5 then q <= not d; end if;
+			end process;`, ""},
+		{"division of vectors", `begin q <= d / (d and "0111");`,
+			"error range-check … a divisor may be 0 … by zero"},
+		{"division of vectors by what is not 0",
+			`begin q <= d mod (d or "0001");`, ""},
+		{"value of a port", part + `begin u : entity work.part
+			port map (to_integer(d), q);`,
+			"error range-check … outside 0 to 7 … in top.u.n.actual"},
+		{"value of a port that fits", part + `begin u : entity work.part
+			port map (to_integer(d) mod 8, q);`, ""},
 		// Conversions.
 		{"resize that keeps the number", `begin
 			q <= resize(resize(d(3 downto 1), 5), w);`, ""},
@@ -264,6 +305,31 @@ func TestDecided(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestPorts: the signal of a port of a narrower subtype is not checked
+// by the simulator, so the finding stays a hint.
+func TestPorts(t *testing.T) {
+	for body, want := range map[string]string{
+		part + `signal n : natural range 0 to 15; begin
+			n <= to_integer(d);
+			u : entity work.part port map (n, q);`: "0 to 7",
+		`library ieee; use ieee.numeric_std.all;
+			entity part is port (d : in unsigned(3 downto 0);
+			n : out natural range 0 to 7); end entity;
+			architecture rtl of part is begin
+			n <= to_integer(d(2 downto 0)); end architecture;
+			` + below + `signal n : natural range 0 to 5; begin
+			q <= to_unsigned(n, 4);
+			u : entity work.part port map (d, n);`: "0 to 5",
+	} {
+		got := decided(t, body, 5_000_000)
+		if !strings.HasPrefix(got, "hint range-check a value may be "+
+			"outside "+want+"; not proved: a simulation does not show") ||
+			strings.Contains(got, "\n") {
+			t.Errorf("got\n%s\nwant %s", got, want)
+		}
 	}
 }
 

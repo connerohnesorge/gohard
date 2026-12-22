@@ -173,12 +173,14 @@ func onlyNull(ss []*sema.SeqStmt) bool {
 
 // finishChecks makes the properties of the assertions that the process
 // executed. A statement that ran several times, in a loop or in a
-// procedure, is one property.
+// procedure, is one property. ep is nil for a port map.
 func (m *lowering) finishChecks(ep *elab.Proc, p *proc) {
 	if len(p.st.checks) == 0 {
 		return
 	}
-	p.sensitivity(ep)
+	if ep != nil {
+		p.sensitivity(ep)
+	}
 	type key struct {
 		s    site
 		dom  int

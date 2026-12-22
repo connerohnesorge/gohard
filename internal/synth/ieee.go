@@ -254,6 +254,25 @@ func vecWord(bs []bit, signed bool, t *eval.Type) word {
 	return w
 }
 
+// wide says that the number of the vector bs is in the integer type t
+// if vecWord cannot tell: a word has 64 bits.
+func (vs *values) wide(bs []bit, signed bool, t *eval.Type) {
+	n := rtl.IntWidth(t.Range.Low(), t.Range.High())
+	if vs.oblige == nil || n > 32 || len(bs) < 63 {
+		return
+	}
+	at := n // of the first bit that must be like the sign
+	sign := b0
+	if t.Range.Low() < 0 {
+		at--
+	}
+	if signed {
+		sign = bs[len(bs)-1]
+	}
+	vs.oblige(vs.g.eq(bs[at:], fill(sign, len(bs)-at)),
+		"a value may be outside "+rangeName(t.Range))
+}
+
 // truncated tells of a conversion from x to fewer bits r that may
 // change the number. from and to say which of them is signed.
 func (vs *values) truncated(name string, x, r []bit, from, to bool) {
@@ -306,6 +325,7 @@ func (c *ieeeCall) numeric() (eval.Value, bool, error) {
 	}
 	switch c.name {
 	case "to_integer":
+		vs.wide(xs[0], signed, c.rt)
 		return vs.word(c.rt,
 			vs.within(vecWord(xs[0], signed, c.rt), c.rt)), true, nil
 	case "to_unsigned", "to_signed":
@@ -445,6 +465,10 @@ func (c *ieeeCall) numeric() (eval.Value, bool, error) {
 		}
 		return c.vec(g.mul(w, x, y, signed), downto(w))
 	case "/", "rem", "mod":
+		if vs.oblige != nil {
+			vs.oblige(g.reduce(rtl.ReduceOr, ns[1].bits),
+				"a divisor may be 0")
+		}
 		k, w := rtl.Div, len(xs[0])
 		switch c.name {
 		case "rem":

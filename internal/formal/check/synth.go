@@ -237,12 +237,18 @@ func (r *Running) simulate(d *decided, out *Report) error {
 			a.why = "a simulation does not show the run found"
 			in, _, _ := strings.Cut(a.Name, "$")
 			in = " in " + w.Trace.Header.Testbench + "." +
-				strings.ToLower(in) + " at "
+				strings.ToLower(in)
 			for _, x := range ds {
+				if byZero(&x) && problem(a.Check.Args) == "by zero" {
+					a.found, a.why = true, ""
+					a.note = "a simulation reports: " + x.Message +
+						" (trace " + save(w) + ")"
+					break
+				}
 				if x.Code != diag.SimRuntimeError {
 					continue
 				}
-				if !strings.Contains(x.Message, in) ||
+				if !within(x.Message, in) ||
 					!strings.Contains(x.Message, problem(a.Check.Args)) {
 					a.why = "a run violates it, but a simulation of it " +
 						"stops before that with: " + x.Message
@@ -267,6 +273,23 @@ func (r *Running) simulate(d *decided, out *Report) error {
 		}
 	}
 	return nil
+}
+
+// within reports whether the simulator says in message that a check
+// failed in the process or, for the actual of a port, the instance in.
+func within(message, in string) bool {
+	_, rest, ok := strings.Cut(message, in)
+	port, _, _ := strings.Cut(rest, " at ")
+	formal, ok2 := strings.CutSuffix(port, ".actual")
+	return ok && (port == "" ||
+		ok2 && strings.LastIndex(formal, ".") == 0)
+}
+
+// byZero reports whether x is what the packages of ieee say of a vector
+// that is divided by 0. It does not say in which process.
+func byZero(x *diag.Diagnostic) bool {
+	return x.Code == diag.SimAssertError &&
+		strings.Contains(x.Message, "DIV, MOD, or REM by zero")
 }
 
 // problem is what the simulator says of a check of values that fails.
