@@ -76,7 +76,8 @@ and the input multiplexer plus half a span of general routing for every
 doubling of the loads, and `Timing.Routed` is always false.
 
 Is that better than counting LUTs? Compared with the arrival times of all
-nets behind a LUT in `nextpnr-ice40 --detailed-timing-report` (UP5K):
+nets behind a LUT in `nextpnr-ice40 --detailed-timing-report` (UP5K, one
+seed; the netlists of the CPU were of an earlier build of `gohard synth`):
 
 | Netlist | Nets | Rank correlation: LUTs | cells only | cells and wires | Worst 100 nets found: LUTs | cells only | cells and wires |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -90,24 +91,40 @@ change the order; they stay because they make the period right:
 
 | Netlist | Estimate | nextpnr, seeds 1 to 3 |
 | --- | --- | --- |
-| CPU, Yosys | 29.9 MHz | 29.6, 28.4, 30.1 |
-| CPU, GoHard | 28.0 MHz | 28.2, 29.5, 29.9 |
-| system, GoHard | 27.3 MHz | @F1@ |
+| CPU, Yosys | 29.3 MHz | 29.8, 29.6, 29.4 |
+| CPU, GoHard | 28.0 MHz | 28.7, 29.7, 28.7 |
+| system, GoHard | 27.3 MHz | 29.8, 28.5, 27.1 |
 | system, Yosys | 25.6 MHz | 27.2, 26.7, 26.7 |
 
 ## Results
 
 Yosys 0.72 `synth_ice40` and GoHard on the same RTLIL. The CPU is
 `neorv32_cpu` with its defaults, between shift registers for nextpnr, as
-it has 814 ports; the system is `neorv32_top` with 8 KiB each of IMEM and
+its ports have 814 bits; the system is `neorv32_top` with 8 KiB each of IMEM and
 DMEM, 4 GPIO and UART0 (#107).
 
 | Design | | LUT4 | Registers | Carries | RAMs | Depth | MHz (median) | Time |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| CPU | Yosys | 1718 | 753 | 165 | 4 | 10 | 29.6 | 4.8 s |
-| | GoHard | 1692 | 753 | 163 | 4 | 9 | 29.5 | 0.5 s |
-| system | Yosys | 1999 | 1085 | 198 | 22 | @D@ | 26.7 | 6.4 s |
-| | GoHard | 2093 | 1085 | 196 | 22 | 8 | @F2@ | 0.7 s |
+| CPU | Yosys | 1718 | 753 | 165 | 4 | 9 | 29.6 | 4.8 s |
+| | GoHard | 1692 | 753 | 163 | 4 | 9 | 28.7 | 0.5 s |
+| system | Yosys | 1999 | 1085 | 198 | 22 | 10 | 26.7 | 6.4 s |
+| | GoHard | 2093 | 1085 | 196 | 22 | 8 | 28.5 | 0.7 s |
+
+Netlists of other tools do less well. GHDL's Verilog of the same designs,
+after `proc; opt -full; memory`, and Yosys on the same input:
+
+| Design | Yosys LUT4 | GoHard LUT4 | |
+| --- | --- | --- | --- |
+| CPU | 1585 | 1844 | +16 % |
+| system, 44 RAMs | 2316 | 2689 | +16 % |
+
+Registers and RAMs are equal. Without `opt -full` it is 1633 against 1939
+for the CPU, and the system takes 76 RAMs instead of 44: memories are
+mapped before equal logic is merged.
+
+A small design can end slower than with Yosys: `blinky_fsm` has three LUTs
+in front of an enable where Yosys has two, which gives 78 instead of 96 MHz
+on the UP5K (median of five seeds).
 
 `testdata/rtl/oracle/techmap.txt` has the small designs, each placed three
 times with equal bitstreams, with SymbiYosys proofs against
