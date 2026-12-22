@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"io/fs"
@@ -521,8 +520,13 @@ func diffTraces(inv *Invocation, name, abs string,
 	for n := 1; ; n++ {
 		a, errA, okA := nextA()
 		b, errB, okB := nextB()
-		if err := cmp.Or(errA, errB); err != nil {
-			return err
+		if errB != nil {
+			return errB
+		}
+		if errA != nil { // no reason not to store the new one
+			inv.Logf("%s: the recorded trace is damaged: %s", name,
+				errReason(errA))
+			return nil
 		}
 		if !okA && !okB {
 			inv.Logf("%s: trace matches the recorded run", name)

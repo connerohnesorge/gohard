@@ -262,7 +262,8 @@ func (w *StreamWriter) add(r *raw) {
 func (w *StreamWriter) hash(r *raw) {
 	// Only a signal with a value takes memory: a trace file may declare
 	// one of any length.
-	if !r.event && w.shapes[r.sig].n > cap(w.elems) {
+	if !r.event && !r.unobserved &&
+		w.shapes[r.sig].n > cap(w.elems) {
 		w.elems = make([]Value, w.shapes[r.sig].n)
 	}
 	w.sum.add(r, w.shapes, w.elems)

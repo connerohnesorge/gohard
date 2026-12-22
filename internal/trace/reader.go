@@ -19,8 +19,15 @@ import (
 const MagicChunked = "gohard-trace 2 chunked"
 
 func appendManifest(root string, chunks []Chunk, head []byte) []byte {
-	b := line(nil, MagicChunked)
-	b = line(b, "root", root)
+	b := appendIndex(nil, chunks)
+	index := hexSum(b)
+	b = append(line(line(nil, MagicChunked), "root", root, index), b...)
+	return append(b, head...)
+}
+
+// appendIndex appends the chunk lines of a manifest. The root covers the
+// hashes in them, and their own hash the positions a lookup goes by.
+func appendIndex(b []byte, chunks []Chunk) []byte {
 	for i := range chunks {
 		c := &chunks[i]
 		b = line(b, "chunk", c.Hash, itoa(int64(c.Changes)),
@@ -28,7 +35,7 @@ func appendManifest(root string, chunks []Chunk, head []byte) []byte {
 			utoa(uint64(c.FirstDelta)), utoa(uint64(c.Last)),
 			utoa(uint64(c.LastDelta)))
 	}
-	return append(b, head...)
+	return b
 }
 
 // IsManifest reports whether the trace file data is a manifest.
@@ -39,7 +46,7 @@ func IsManifest(data []byte) bool {
 // parseManifest is the inverse of appendManifest: the root, the chunks
 // and the text of the declarations.
 func parseManifest(data []byte) (string, []Chunk, []byte, error) {
-	root := ""
+	root, index := "", ""
 	var chunks []Chunk
 	rest := data[len(MagicChunked)+1:]
 	for n := 2; ; n++ {
@@ -57,10 +64,10 @@ func parseManifest(data []byte) (string, []Chunk, []byte, error) {
 			return "", nil, nil, err
 		}
 		if n == 2 {
-			if len(p.f) != 2 || p.f[0] != "root" {
-				return "", nil, nil, p.errf("want root")
+			if len(p.f) != 3 || p.f[0] != "root" {
+				return "", nil, nil, p.errf("want root HASH INDEX")
 			}
-			root = p.f[1]
+			root, index = p.f[1], p.f[2]
 			continue
 		}
 		c, err := p.chunk()
@@ -73,6 +80,10 @@ func parseManifest(data []byte) (string, []Chunk, []byte, error) {
 			return "", nil, nil, p.errf("chunks not in time order")
 		}
 		chunks = append(chunks, c)
+	}
+	if hexSum(appendIndex(nil, chunks)) != index {
+		return "", nil, nil, errors.New("the list of chunks does not " +
+			"have its hash")
 	}
 	return root, chunks, rest, nil
 }
@@ -307,7 +318,7 @@ func (r *Reader) verify(c *Chunk) error {
 			return r.t.checkEvent(&x.ev)
 		}
 		s := &r.shapes[x.sig]
-		if s.n > cap(r.elems) {
+		if !x.unobserved && s.n > cap(r.elems) {
 			r.elems = make([]Value, s.n)
 		}
 		ch := x.change(s, r.elems)
@@ -384,7 +395,7 @@ func (r *Reader) Entries() iter.Seq2[Entry, error] {
 func (r *Reader) from(i int, keep func(*raw) bool,
 ) iter.Seq2[Entry, error] {
 	return func(yield func(Entry, error) bool) {
-		for ; i < len(r.chunks); i++ {
+		for i := i; i < len(r.chunks); i++ { // may run again
 			if err := r.load(i); err != nil {
 				yield(Entry{}, err)
 				return

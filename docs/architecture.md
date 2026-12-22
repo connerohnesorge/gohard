@@ -443,17 +443,6 @@ folder.
   Upper-case letters in `<tb>` are escaped like other unsafe bytes
   (`\Foo\` is `%5C%46oo%5C`), so names never collide on a
   case-insensitive file system.
-* `.gohard/traces/objects/<sha256>`: the chunks of the traces (#73). A
-  run is stored as it goes: every 65,536 changes and events become one
-  chunk, named by the sha256 of its canonical text and stored once
-  however many traces hold it, so the seeds of a race-free design share
-  all of them. The `.trace` file then lists its chunks and their root
-  hash; a trace of at most 4,096 entries is its canonical text alone.
-  Copy `objects/` along with a trace. Writing a trace again removes
-  the chunks only its old file named. While a run is storing chunks a
-  `<name>.trace.part` marks it and nothing is removed; one left by a
-  killed run goes when that testbench and seed run again. Trace files
-  of older versions (`gohard-trace 1` text) are read as before.
   Since v1.1 a repro header also has `env` (the std.env epoch, the
   names of the variables in `hidden`, and `real`) and, when the design read project files,
   `inputs`: the sha256 of every file it read, or `""` for one it looked
@@ -467,6 +456,19 @@ folder.
   because one may be a secret (#138). A `--real-env` trace has the header line
   `reproducible no` after `end` (it needs no `gohard-trace 2`), and
   `corpus`/`tools/oracle` refuse it as an answer key.
+* `.gohard/traces/objects/<sha256>`: the chunks of the traces (#73). A
+  run is stored as it goes: every 65,536 changes and events become one
+  chunk, named by the sha256 of its canonical text and stored once
+  however many traces hold it, so the seeds of a race-free design share
+  all of them. The `.trace` file then lists its chunks and their root
+  hash; a trace of at most 4,096 entries is its canonical text alone.
+  Copy `objects/` along with a trace. Writing a trace again removes
+  the chunks only its old file named. While a run is storing chunks a
+  `<name>.trace.part` marks it and nothing is removed; one left by a
+  killed run goes when that testbench and seed run again. Nor is
+  anything removed while a trace file in the folder is damaged or of a
+  later version, since its chunks are not known. Trace files
+  of older versions (`gohard-trace 1` text) are read as before.
 * `.gohard/run/<hash>/` holds the files a design wrote during a
   `gohard check --sim` run (#18), at their project-relative paths.
   `<hash>` is the first 16 hex digits of the sha256 of the run's
