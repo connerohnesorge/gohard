@@ -145,8 +145,8 @@
 //     It needs yosys (with ghdl), iverilog, sby, nextpnr-ice40 and
 //     icepack. No corpus.yaml hash.
 //
-// These sections run the tools of the .#fpga shell and refuse other
-// versions than impl.Pinned:
+// The sections impl to icesim run the tools of the .#fpga shell and
+// refuse other versions than impl.Pinned:
 //
 //	nix develop .#fpga -c go run ./tools/oracle --update impl \
 //	    bitstream ports constraints icesim
