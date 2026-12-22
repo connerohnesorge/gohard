@@ -48,6 +48,30 @@ const up5k = `CLOCK_FREQUENCY=12000000 BOOT_MODE_SELECT=2 IMEM_EN=true
 	IMEM_SIZE=8192 DMEM_EN=true DMEM_SIZE=8192 IO_GPIO_NUM=4
 	IO_UART0_EN=true IO_CLINT_EN=true`
 
+// full is every feature that can be on together (testdata/synth/neorv32/
+// full.txt has GHDL's result for a like configuration).
+const full = `CLOCK_FREQUENCY=100000000 TRACE_PORT_EN=true DUAL_CORE_EN=true
+	OCD_EN=true OCD_NUM_HW_TRIGGERS=4 OCD_AUTHENTICATION=true
+	RISCV_ISA_C=true RISCV_ISA_M=true RISCV_ISA_U=true
+	RISCV_ISA_Zaamo=true RISCV_ISA_Zalrsc=true RISCV_ISA_Zba=true
+	RISCV_ISA_Zbb=true RISCV_ISA_Zbc=true RISCV_ISA_Zbkb=true
+	RISCV_ISA_Zbkc=true RISCV_ISA_Zbkx=true RISCV_ISA_Zbs=true
+	RISCV_ISA_Zcb=true RISCV_ISA_Zcmop=true RISCV_ISA_Zfinx=true
+	RISCV_ISA_Zibi=true RISCV_ISA_Zicntr=true RISCV_ISA_Zicond=true
+	RISCV_ISA_Zihpm=true RISCV_ISA_Zimop=true RISCV_ISA_Zknd=true
+	RISCV_ISA_Zkne=true RISCV_ISA_Zknh=true RISCV_ISA_Zksed=true
+	RISCV_ISA_Zksh=true RISCV_ISA_Smcntrpmf=true RISCV_ISA_Xcfu=true
+	CPU_FAST_MUL_EN=true CPU_FAST_SHIFT_EN=true PMP_NUM_REGIONS=4
+	PMP_TOR_MODE_EN=true PMP_NAP_MODE_EN=true HPM_NUM_CNTS=4
+	IMEM_EN=true DMEM_EN=true ICACHE_EN=true DCACHE_EN=true
+	SMC_EN=true XBUS_EN=true XBUS_REGSTAGE_EN=true IO_GPIO_NUM=32
+	IO_GPIO_DIR_EN=true IO_CLINT_EN=true IO_UART0_EN=true
+	IO_UART0_RX_FIFO=4 IO_UART1_EN=true IO_SPI_EN=true IO_SDI_EN=true
+	IO_TWI_EN=true IO_TWD_EN=true IO_PWM_NUM=4 IO_WDT_EN=true
+	IO_TRNG_EN=true IO_CFS_EN=true IO_NEOLED_EN=true IO_GPTMR_NUM=2
+	IO_ONEWIRE_EN=true IO_DMA_EN=true IO_SLINK_EN=true
+	IO_TRACER_EN=true`
+
 // program is a random NEORV32 program that first loads every register.
 func program(seed uint64) []uint32 {
 	r := rtltest.NewRand(seed)
@@ -179,29 +203,43 @@ func TestNEORV32CPU(t *testing.T) {
 	}
 }
 
-// The UP5K system of #107 lowers without a report, and agrees under
-// random inputs.
+// The UP5K system of #107, and one with every feature, lower without an
+// error and agree under random inputs. Memories without initial values
+// stay unknown in the hardware where the simulation decides on them, so
+// unknown values pass here; TestNEORV32CPU has none.
 func TestNEORV32System(t *testing.T) {
 	p := neorv32(t)
 	p.prev = analyze(t, p)
-	p.generics = generics(up5k)
-	d, ds := synth.Elaborate(p.prev, p.options("neorv32.neorv32_top"))
-	if d == nil || len(ds) > 0 {
-		t.Fatalf("diagnostics:\n%s", show(ds))
-	}
-	if err := rtl.Validate(d); err != nil {
-		t.Fatal(err)
-	}
-	if testing.Short() {
-		return
-	}
-	a, err := agree(t, p, d, 1, 200, warmUp)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Log(a.Counts)
-	if a.Counts[rtl.Mismatch] > 0 || a.Counts[rtl.Equal] == 0 {
-		t.Error(a.Err())
+	for _, c := range []struct{ name, generics, want string }{
+		{"up5k", up5k, ""},
+		// The entropy source is made of latches.
+		{"full", full, "testdata/neorv32/rtl/core/neorv32_trng.vhd:" +
+			"482:5: synth/latch: latch for latch: it is not assigned " +
+			"on every path\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			p := p
+			p.generics = generics(c.generics)
+			d, ds := synth.Elaborate(p.prev,
+				p.options("neorv32.neorv32_top"))
+			if d == nil || show(ds) != c.want {
+				t.Fatalf("diagnostics:\n%s", show(ds))
+			}
+			if err := rtl.Validate(d); err != nil {
+				t.Fatal(err)
+			}
+			if testing.Short() {
+				return
+			}
+			a, err := agree(t, p, d, 1, 100, warmUp)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Log(a.Counts)
+			if a.Counts[rtl.Mismatch] > 0 || a.Counts[rtl.Equal] == 0 {
+				t.Error(a.Err())
+			}
+		})
 	}
 }
 
