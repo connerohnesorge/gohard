@@ -148,7 +148,7 @@ func (m *lowering) portMap(in *hier.Instance, path string, by int) {
 // own with drivers on both sides.
 var errPortNet = errors.New("an inout port of a block, or of a " +
 	"component that a configuration binds with a port map, whose actual " +
-	"is not a whole signal with the same index range")
+	"is not a whole signal with the same index range and initial value")
 
 // sharesNet returns the signal that is the actual of the port x, of the
 // shape v, of a block or a component if the port is no more than another
@@ -169,7 +169,35 @@ func (m *lowering) sharesNet(in *hier.Instance, x *sema.Decl,
 	if !ok || m.objs[id].mem != nil || !sameShape(v, m.objs[id].shape) {
 		return 0, false
 	}
+	// A register in a block starts with the default of the port that it
+	// drives, and a port that nothing drives keeps its default. That of
+	// an inout port of a component is not used: its entity drives it.
+	input := x.Mode == sema.ModeIn || x.Mode == sema.ModeNone
+	if !input && (in.Kind == hier.KindBlock || x.Mode != sema.ModeInout) &&
+		!m.sameInit(v, m.objs[id].shape) {
+		return 0, false
+	}
 	return id, true
+}
+
+// sameInit reports whether a register that starts with a powers up like
+// one that starts with b. Metavalues are all unknown.
+func (m *lowering) sameInit(a, b eval.Value) bool {
+	x, err := m.vs.flat(a, a)
+	y, err2 := m.vs.flat(b, b)
+	return err != nil || err2 != nil ||
+		slices.Equal(known(x), known(y))
+}
+
+// known returns the bits with x for each that is no 0 or 1.
+func known(bits []bit) []bit {
+	out := slices.Clone(bits)
+	for i, b := range out {
+		if !b.known() {
+			out[i] = bX
+		}
+	}
+	return out
 }
 
 // sameShape reports whether two values have the same bits and index

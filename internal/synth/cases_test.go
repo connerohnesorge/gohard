@@ -115,6 +115,82 @@ end architecture;
 }
 
 func init() {
+	// A net starts with the value of its source: of the port that a
+	// register drives, also in a block and in a component, and of a port
+	// that nothing drives.
+	agreeing["initial values of ports"] = `
+  port (clk, a : in std_logic; b, c, d, e, f, g : out std_logic;
+        n, m : out integer range 0 to 15);
+end entity;
+library ieee;
+use ieee.std_logic_1164.all;
+entity sub is
+  port (ck, en : in std_logic; q : out std_logic := '1';
+        r : out std_logic := '1'; n : out integer range 0 to 15 := 7;
+        k : out integer range 0 to 15 := 5);
+end entity;
+architecture rtl of sub is
+begin
+  process (ck) begin
+    if rising_edge(ck) then
+      if en = '1' then q <= not q; n <= (n + 1) mod 16; end if;
+    end if;
+  end process;
+end architecture;
+architecture rtl of top is
+  signal s, t : std_logic := '0';
+  signal u, v : std_logic;
+begin
+  i : entity work.sub port map (clk, a, s, t, n, m);
+  b <= s; c <= t;
+  k : block is
+    port (ck : in std_logic; q : out std_logic := '1';
+          r : out std_logic := '1');
+    port map (ck => clk, q => u, r => v);
+  begin
+    process (ck) begin
+      if rising_edge(ck) and a = '1' then q <= not q; end if;
+    end process;
+  end block;
+  d <= u; e <= v;
+  f <= u xor s; g <= v and t;
+end architecture;
+`
+
+	// The ports and generics of a block: another name of the actual, a
+	// slice, a conversion, an expression and a partial association.
+	agreeing["ports of blocks"] = `
+  port (clk : in std_logic; a, b : in std_logic_vector(3 downto 0);
+        c, d, e : out std_logic_vector(3 downto 0);
+        n : out integer range 0 to 15);
+end entity;
+architecture rtl of top is
+  signal s : std_logic_vector(3 downto 0);
+begin
+  k : block is
+    generic (w : positive; step : integer := 3);
+    generic map (w => 4);
+    port (ck : in std_logic; x : in unsigned(w - 1 downto 0);
+          y : in std_logic_vector(w - 1 downto 0);
+          z : in std_logic; q : out unsigned(w - 1 downto 0);
+          r, t : out std_logic_vector(0 to w - 1);
+          v : out integer range 0 to 15);
+    port map (ck => clk, x => unsigned(a), y => a and b, z => b(2),
+              std_logic_vector(q) => s, r(0) => c(3),
+              r(1 to 3) => c(2 downto 0), t => d, v => n);
+  begin
+    process (ck) begin
+      if rising_edge(ck) then
+        if z = '1' then q <= x + step; end if;
+        r <= y;
+      end if;
+    end process;
+    t <= y xor b;
+    v <= to_integer(x);
+  end block;
+  e <= s;
+end architecture;
+`
 	// The port map of a binding indication renames, converts, reorders
 	// and splits the ports of the component, also differently for two
 	// instances of one entity.

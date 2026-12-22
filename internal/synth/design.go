@@ -601,7 +601,12 @@ func (m *lowering) run() {
 				return
 			}
 			switch c.Kind {
-			case hier.KindBlock, hier.KindGenerate:
+			case hier.KindBlock:
+				by++
+				m.portMap(c, strings.TrimPrefix(c.Path,
+					m.in.Path+"."), by)
+				walk(c)
+			case hier.KindGenerate:
 				walk(c)
 			default:
 				by++
