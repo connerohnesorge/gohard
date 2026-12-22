@@ -363,8 +363,8 @@ func implDesign(inv *Invocation, r *diag.Report, in simInput,
 	}
 	if !native {
 		r.Diagnostics = append(r.Diagnostics, newUsage(
-			"--frontend gohard builds for the iCE40 UP5K and HX1K, not "+
-				"for "+impl.Describe(o.Part).Name+
+			"--frontend gohard builds for the iCE40 UP5K, HX1K and "+
+				"HX8K, not for "+impl.Describe(o.Part).Name+
 				"; use --frontend ghdl"))
 		return
 	}

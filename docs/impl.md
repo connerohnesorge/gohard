@@ -1,7 +1,7 @@
 # Bitstreams with the open FPGA tools
 
 `gohard impl` (#84) builds a bitstream and writes one deterministic
-record of the result. For the iCE40 UP5K and HX1K GoHard makes the
+record of the result. For the iCE40 UP5K, HX1K and HX8K GoHard makes the
 netlist itself (#107) and needs only nextpnr and icepack; for other parts
 GHDL and Yosys make it. It
 is opt-in: no other command needs these programs, and GoHard never
@@ -23,7 +23,7 @@ runs with the warning `impl/tool-version`.
 
 | Family | `--part` examples | Constraints | Programs |
 | --- | --- | --- | --- |
-| iCE40 | `ice40-up5k-sg48`, `ice40-hx1k-tq144` | `.pcf`, `.sdc` | `nextpnr-ice40`, `icepack`; `yosys` with `--frontend ghdl` and for other parts than UP5K and HX1K |
+| iCE40 | `ice40-up5k-sg48`, `ice40-hx1k-tq144` | `.pcf`, `.sdc` | `nextpnr-ice40`, `icepack`; `yosys` with `--frontend ghdl` and for other parts than UP5K, HX1K and HX8K |
 | ECP5 | `LFE5U-25F-6BG256C` | `.lpf`, `.sdc` | `yosys`, `nextpnr-ecp5`, `ecppack` |
 | Gowin | `GW1NR-LV9QN88PC6/I5` with `--chip GW1N-9C` | `.cst`, `.sdc` | `yosys`, `nextpnr-himbaechel`, `gowin_pack` |
 
@@ -39,16 +39,17 @@ otherwise, and nextpnr always runs with one thread.
 
 * `--frontend gohard`: GoHard's own synthesis and
   [mapping](techmap.md), those of `gohard synth --map ice40`, with
-  `SB_MAC16` on the UP5K. Only for the UP5K and the HX1K; an error for
-  another part. No program runs before nextpnr. `--generic` values are
+  `SB_MAC16` on the UP5K. Only for the UP5K, HX1K and HX8K; an error
+  for another part. No program runs before nextpnr. `--generic` values are
   read as VHDL, so a value of a type GoHard cannot read is an error.
 * `--frontend ghdl`: `ghdl --synth --out=verilog`, read by Yosys.
-* `--frontend auto` (default): `gohard` for the UP5K and the HX1K, `ghdl`
-  for every other part. The record says which it was (`frontend`). A
+* `--frontend auto` (default): `gohard` for the UP5K, HX1K and HX8K,
+  `ghdl` for every other part. The record says which it was (`frontend`). A
   design that GoHard cannot synthesize ends with a `synth/` error at its
-  place in the VHDL; it is never given to GHDL without being asked, as
-  the same command would then build with different tools from one edit to
-  the next.
+  place in the VHDL. **On these parts such a design now needs
+  `--frontend ghdl`**, which used to be the default. It is never given to
+  GHDL without being asked, as the same command would then build with
+  different tools from one edit to the next.
 * `--frontend ghdl-plugin`: `yosys -m ghdl`. The pinned plugin
   (yosys-ghdl 2025-05-23) stops on for-generate statements, on `inout`
   ports and on NEORV32, which is why it is not the default. For a design
@@ -147,12 +148,12 @@ build in full. Do that for a release too.
 `testdata/fpga`, on a shared machine with 4 virtual CPUs and a load of 8
 to 34 (nextpnr 0.11.1, one thread, seed 1):
 
-| | iCE40 HX8K, 55 % full, 12 edits | ECP5 25F, 42 % full, 4 edits |
-| --- | --- | --- |
-| built from the build before | 7 | 2 |
-| nextpnr then | 8 to 20 s, 6.6 to 9.9 s of CPU time (full: 36 s, about 18 s of CPU time) | 13 and 21 s, 11 and 12 s of CPU time (full: 108 s) |
-| `gohard impl` then | 19 to 47 s (full: 28 to 54 s) | 40 and 50 s (full: 125 and 195 s) |
-| fmax lost against a full build | -1.2 to 4.4 % | -1.7 and 0.5 % |
+| | iCE40 HX8K, 55 % full, 12 edits, `--frontend ghdl` | the same with `gohard` | ECP5 25F, 42 % full, 4 edits |
+| --- | --- | --- | --- |
+| built from the build before | 7 | 11 | 2 |
+| nextpnr then | 8 to 20 s, 6.6 to 9.9 s of CPU time (full: 36 s, about 18 s of CPU time) | 7 to 23 s, 6.0 to 13 s of CPU time | 13 and 21 s, 11 and 12 s of CPU time (full: 108 s) |
+| `gohard impl` then | 19 to 47 s (full: 28 to 54 s) | 11 to 27 s (full: 25 to 56 s) | 40 and 50 s (full: 125 and 195 s) |
+| fmax lost against a full build | -1.2 to 4.4 % | -7.6 to 2.8 %, but 13 and 25 % for two edits | -1.7 and 0.5 % |
 
 * All 21 iCE40 bitstreams did what the simulator says for at least 5000
   cycles, and nextpnr gave the same bytes when run again.
@@ -160,6 +161,10 @@ to 34 (nextpnr 0.11.1, one thread, seed 1):
   decoder reads it; only the placed netlist, which does not show a wrong
   wire, was compared with that of a full build. `gohard impl` says so in
   its last line.
+* **With `--frontend gohard` two edits lost more than 5 % fmax**: other
+  seeds of the lanes, 76 to 57 MHz, and one more lane, 74 to 64 MHz. The
+  reason was not looked into; probably the kept cells leave no good place
+  for the new ones. Build in full when the clock rate matters.
 * The other edits changed too much and were built in full. Subtracting in
   each lane, for one, renames 559 of 4737 cells, and with their neighbours
   that is more than 30 %.

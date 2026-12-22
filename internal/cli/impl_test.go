@@ -330,10 +330,11 @@ func TestImplFrontend(t *testing.T) {
 		{"ice40-up5k-sg48", "auto", "needs icepack, nextpnr-ice40 for"},
 		{"ice40-hx1k-tq144", "", "needs icepack, nextpnr-ice40 for"},
 		{"ice40-hx1k-tq144", "ghdl", "needs ghdl, icepack"},
-		{"ice40-hx8k-ct256", "", "needs ghdl, icepack"},
-		{"ice40-hx8k-ct256", "gohard", "error[cli/usage]: --frontend " +
-			"gohard builds for the iCE40 UP5K and HX1K, not for " +
-			"ice40-hx8k-ct256; use --frontend ghdl"},
+		{"ice40-hx8k-ct256", "", "needs icepack, nextpnr-ice40 for"},
+		{"ice40-lp8k-ct256", "", "needs ghdl, icepack"},
+		{"ice40-lp8k-ct256", "gohard", "error[cli/usage]: --frontend " +
+			"gohard builds for the iCE40 UP5K, HX1K and HX8K, not " +
+			"for ice40-lp8k-ct256; use --frontend ghdl"},
 		{"LFE5U-25F-6BG256C", "auto", "needs ecppack, ghdl"},
 		{"ice40-up5k-sg48", "yosys", "--frontend must be one of"},
 	} {

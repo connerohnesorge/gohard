@@ -206,8 +206,8 @@ var commands = []Command{
 				Default: "auto",
 				Enum: []string{"auto", "gohard", "ghdl",
 					"ghdl-plugin"},
-				Usage: "synthesize the VHDL with GoHard (iCE40 UP5K " +
-					"and HX1K), or with Yosys and ghdl or its GHDL " +
+				Usage: "synthesize the VHDL with GoHard (iCE40 UP5K, " +
+					"HX1K and HX8K), or with Yosys and ghdl or its GHDL " +
 					"plugin; auto is gohard for the parts it can " +
 					"build, else ghdl",
 			},

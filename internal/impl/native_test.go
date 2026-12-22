@@ -166,7 +166,7 @@ func TestMappedJSONRefuses(t *testing.T) {
 func TestNativeDevice(t *testing.T) {
 	for name, want := range map[string]string{
 		"ice40-up5k-sg48": "up5k", "ice40-hx1k-tq144": "hx1k",
-		"ice40-hx8k-ct256": "", "ice40-lp1k-tq144": "",
+		"ice40-hx8k-ct256": "hx8k", "ice40-lp1k-tq144": "",
 		"LFE5U-25F-6BG256C": "",
 	} {
 		p, err := ParsePart(name, "")

@@ -39,6 +39,8 @@ func NativeDevice(p parts.Part) (d techmap.Device, ok bool) {
 			return techmap.UP5K, true
 		case "hx1k":
 			return techmap.HX1K, true
+		case "hx8k":
+			return techmap.HX8K, true
 		}
 	}
 	return 0, false
