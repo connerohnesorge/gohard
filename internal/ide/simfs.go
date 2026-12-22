@@ -47,6 +47,13 @@ func newReadOnce(base env.FS) *readOnce {
 		dirs: map[string]dirResult{}}
 }
 
+// used reports whether anything was read.
+func (r *readOnce) used() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return len(r.files)+len(r.stats)+len(r.links)+len(r.dirs) > 0
+}
+
 func denied(op, name string) error {
 	return &fs.PathError{Op: op, Path: name, Err: fs.ErrPermission}
 }

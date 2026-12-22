@@ -363,7 +363,8 @@ func (an *Analysis) instances(top string) map[string]*hier.Instance {
 }
 
 // CodeLens implements server.Analyzer: what the last build used, above
-// each entity and each instantiation.
+// each architecture, where the counts and estimates of the same hardware
+// are (HardwareLenses), and above each instantiation.
 func (a *Analyzer) CodeLens(snap *server.Snapshot, uri string,
 ) server.Task[[]server.Lens] {
 	return Query(a, snap, func(an *Analysis) []server.Lens {
@@ -406,7 +407,9 @@ func (b build) lenses(an *Analysis, path string) []server.Lens {
 		if in == nil {
 			continue
 		}
-		add(in.Entity, u)
+		if in.Arch != nil {
+			add(in.Arch.Decl, u)
+		}
 		if in.Stmt != nil {
 			add(in.Stmt.Label, u)
 		}

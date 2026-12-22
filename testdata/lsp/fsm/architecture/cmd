@@ -1,0 +1,2 @@
+# gohard/fsm elsewhere: the machines of the file, with an unreachable state and a dead end (#97).
+gohard lsp fsm --at top.vhd:1:1

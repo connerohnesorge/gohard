@@ -1,0 +1,29 @@
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"codeActionProvider":{"codeActionKinds":["quickfix","refactor.rewrite","source"]},"codeLensProvider":{"resolveProvider":false},"completionProvider":{"triggerCharacters":["."]},"definitionProvider":true,"documentHighlightProvider":true,"documentSymbolProvider":true,"executeCommandProvider":{"commands":["gohard.criticalPath"]},"foldingRangeProvider":true,"hoverProvider":true,"inlayHintProvider":{"resolveProvider":false},"positionEncoding":"utf-8","referencesProvider":true,"renameProvider":{"prepareProvider":true},"semanticTokensProvider":{"full":{"delta":true},"legend":{"tokenModifiers":["declaration","readonly","static","defaultLibrary","inactive"],"tokenTypes":["namespace","type","class","function","parameter","variable","property","enumMember","keyword","string","number","comment","signal","port"]},"range":true},"signatureHelpProvider":{"triggerCharacters":["(",","]},"textDocumentSync":{"change":2,"openClose":true,"save":{"includeText":false}},"workspace":{"workspaceFolders":{"supported":true}},"workspaceSymbolProvider":true},"serverInfo":{"name":"gohard","version":"0.0.0-test"}}}
+{"jsonrpc":"2.0","method":"$/gohard/snapshot","params":{"snapshot":0,"id":1}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///work/top.vhd","diagnostics":[{"range":{"start":{"line":14,"character":6},"end":{"line":14,"character":7}},"severity":2,"code":"lint/latch","source":"gohard","message":"q is not assigned on every path through the process, so it infers a latch"}]}}
+{"jsonrpc":"2.0","method":"$/gohard/snapshot","params":{"snapshot":1,"uri":"file:///work/top.vhd"}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///work/top.vhd","diagnostics":[{"range":{"start":{"line":14,"character":6},"end":{"line":14,"character":7}},"severity":2,"code":"synth/latch","source":"gohard","message":"latch for q: it is not assigned on every path","relatedInformation":[{"location":{"uri":"file:///work/top.vhd","range":{"start":{"line":13,"character":7},"end":{"line":13,"character":15}}},"message":"not assigned if no condition holds"}]}]}}
+{"jsonrpc":"2.0","method":"$/gohard/snapshot","params":{"snapshot":1,"uri":"file:///work/top.vhd"}}
+{"jsonrpc":"2.0","id":1,"method":"workspace/codeLens/refresh"}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///work/top.vhd","version":1,"diagnostics":[{"range":{"start":{"line":14,"character":6},"end":{"line":14,"character":7}},"severity":2,"code":"lint/latch","source":"gohard","message":"q is not assigned on every path through the process, so it infers a latch"}]}}
+{"jsonrpc":"2.0","method":"$/gohard/snapshot","params":{"snapshot":2,"uri":"file:///work/top.vhd"}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///work/top.vhd","version":1,"diagnostics":[{"range":{"start":{"line":14,"character":6},"end":{"line":14,"character":7}},"severity":2,"code":"synth/latch","source":"gohard","message":"latch for q: it is not assigned on every path","relatedInformation":[{"location":{"uri":"file:///work/top.vhd","range":{"start":{"line":13,"character":7},"end":{"line":13,"character":15}}},"message":"not assigned if no condition holds"}]}]}}
+{"jsonrpc":"2.0","method":"$/gohard/snapshot","params":{"snapshot":2,"uri":"file:///work/top.vhd"}}
+{"jsonrpc":"2.0","id":2,"method":"workspace/codeLens/refresh"}
+{"jsonrpc":"2.0","id":2,"result":{"contents":{"kind":"markdown","value":"```vhdl\nport r : STD_ULOGIC\n```\n\n---\n\n**Hardware**: register, 1 bit, rising_edge(clk)"},"range":{"start":{"line":17,"character":2},"end":{"line":17,"character":3}}}}
+{"jsonrpc":"2.0","method":"$/gohard/snapshot","params":{"snapshot":2,"id":2}}
+{"jsonrpc":"2.0","id":3,"result":[{"range":{"start":{"line":10,"character":13},"end":{"line":10,"character":16}},"command":{"title":"1 register (1 bit) · 1 latch (1 bit)","command":""}},{"range":{"start":{"line":12,"character":2},"end":{"line":16,"character":14}},"command":{"title":"1 latch (1 bit)","command":""}}]}
+{"jsonrpc":"2.0","method":"$/gohard/snapshot","params":{"snapshot":2,"id":3}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///work/top.vhd","diagnostics":[]}}
+{"jsonrpc":"2.0","method":"$/gohard/snapshot","params":{"snapshot":3,"uri":"file:///work/top.vhd"}}
+{"jsonrpc":"2.0","id":4,"result":[{"range":{"start":{"line":10,"character":13},"end":{"line":10,"character":16}},"command":{"title":"1 register (1 bit) · 1 latch (1 bit) (when last saved)","command":""}},{"range":{"start":{"line":12,"character":2},"end":{"line":17,"character":14}},"command":{"title":"1 latch (1 bit) (when last saved)","command":""}}]}
+{"jsonrpc":"2.0","method":"$/gohard/snapshot","params":{"snapshot":3,"id":4}}
+{"jsonrpc":"2.0","id":5,"result":{"contents":{"kind":"markdown","value":"```vhdl\nport r : STD_ULOGIC\n```\n\n---\n\n**Hardware** (when last saved): register, 1 bit, rising_edge(clk)"},"range":{"start":{"line":18,"character":2},"end":{"line":18,"character":3}}}}
+{"jsonrpc":"2.0","method":"$/gohard/snapshot","params":{"snapshot":3,"id":5}}
+{"jsonrpc":"2.0","id":3,"method":"workspace/codeLens/refresh"}
+{"jsonrpc":"2.0","id":6,"result":[{"range":{"start":{"line":10,"character":13},"end":{"line":10,"character":16}},"command":{"title":"1 register (1 bit)","command":""}}]}
+{"jsonrpc":"2.0","method":"$/gohard/snapshot","params":{"snapshot":4,"id":6}}
+{"jsonrpc":"2.0","id":7,"result":{"contents":{"kind":"markdown","value":"```vhdl\nport en : STD_ULOGIC\n```\n\n---\n\n**Hardware**: input, 1 bit"},"range":{"start":{"line":12,"character":15},"end":{"line":12,"character":17}}}}
+{"jsonrpc":"2.0","method":"$/gohard/snapshot","params":{"snapshot":4,"id":7}}
+{"jsonrpc":"2.0","id":8,"result":null}
+{"jsonrpc":"2.0","method":"$/gohard/snapshot","params":{"snapshot":4,"id":8}}

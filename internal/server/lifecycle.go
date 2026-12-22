@@ -205,6 +205,9 @@ func (s *State) workspaceLoaded(o *out, w WorkspaceLoaded) {
 	built := !sameRecords(s.disk, docs)
 	s.disk = docs
 	s.discovery = w.Diagnostics
+	if !s.loaded { // the first load counts as a save
+		s.synthDue = s.opts.Synthesizer != nil
+	}
 	s.loaded = true
 	s.rereading = false
 	// Open documents were made before the root was known.

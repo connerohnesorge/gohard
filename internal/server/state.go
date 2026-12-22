@@ -41,6 +41,13 @@ type Options struct {
 	// lenses, the Open waveform code action and the gohard.* commands
 	// (sim.go, #25, #35, #36).
 	Simulator Simulator
+	// Synthesizer, when set, infers hardware: synth/ diagnostics on
+	// save, hovers, lenses and gohard/fsm (synth.go, #97).
+	Synthesizer Synthesizer
+	// SynthesizeNow answers hovers and lenses with the hardware of the
+	// text they are for, however long that takes, and publishes no
+	// synth/ diagnostics: for the one request of RunAction.
+	SynthesizeNow bool
 }
 
 type phase uint8
@@ -121,6 +128,11 @@ type State struct {
 	hintRefresh bool
 	// relatedOK: the client takes the related places of a diagnostic.
 	relatedOK bool
+
+	// synthDue asks for a synthesis once the diagnostics are published;
+	// hardware is the last snapshot that was synthesized (synth.go).
+	synthDue bool
+	hardware *Snapshot
 
 	// tokens is the last full or delta semantic tokens result of each
 	// document (by docKey; copy on write), the base of the next delta

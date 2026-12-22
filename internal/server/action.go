@@ -255,6 +255,7 @@ func RunAction(e env.Env, o Options, jobs int, folder string, a Action,
 	}
 	var got *jsonrpc2.Response
 	var published json.RawMessage
+	o.SynthesizeNow = true
 	d := NewDriver(o, e, jobs, func(s Send) error {
 		if r, ok := s.Msg.(*jsonrpc2.Response); ok {
 			if n, ok := r.ID.Int(); ok && n == 2 {

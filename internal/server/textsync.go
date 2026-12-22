@@ -179,6 +179,7 @@ func (s *State) didSave(o *out, params json.RawMessage) {
 		o.do(s.loadWorkspace())
 	}
 	if ok {
+		s.wantSynthesis(path)
 		s.didSaveSim(path)
 	}
 }

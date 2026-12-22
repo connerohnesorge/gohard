@@ -2,7 +2,7 @@
 // and `gohard dap` to debug a testbench (#74).
 // Every language feature, the code lenses, code actions and semantic
 // tokens included, comes from the server; the extension adds only the
-// VHDL language, its settings and two commands.
+// VHDL language, its settings and three commands.
 import * as vscode from 'vscode';
 import {
   DidChangeConfigurationNotification,
@@ -22,6 +22,10 @@ import {
   serverCommand,
   serverSettings,
   showOutputCommand,
+  showStateMachineCommand,
+  StateMachine,
+  stateMachinePage,
+  stateMachinesRequest,
   WaveformCursor,
   WaveformFollower,
 } from './gohard';
@@ -93,6 +97,38 @@ async function showPath(command: string, result: unknown): Promise<void> {
   );
 }
 
+/** showStateMachines draws the state machine at the cursor, or those of
+ * the file, beside the editor. */
+async function showStateMachines(client?: LanguageClient): Promise<void> {
+  const ed = vscode.window.activeTextEditor;
+  if (!ed || ed.document.languageId !== 'vhdl' || !client?.isRunning()) {
+    void vscode.window.showInformationMessage(
+      'GoHard: open a VHDL file with the server running first.',
+    );
+    return;
+  }
+  const machines = await client.sendRequest<StateMachine[]>(
+    stateMachinesRequest,
+    {
+      textDocument: { uri: client.code2ProtocolConverter.asUri(ed.document.uri) },
+      position: client.code2ProtocolConverter.asPosition(ed.selection.active),
+    },
+  );
+  if (machines.length === 0) {
+    void vscode.window.showInformationMessage(
+      'GoHard: no state machine in this file.',
+    );
+    return;
+  }
+  const panel = vscode.window.createWebviewPanel(
+    'gohard.stateMachine',
+    machines.length === 1 ? machines[0].name : 'State machines',
+    { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
+    { enableScripts: false },
+  );
+  panel.webview.html = stateMachinePage(machines);
+}
+
 /** registerDebugger starts `gohard dap` in the folder of the session,
  * whose project it debugs, and lets its stops move the cursor of the
  * waveforms. */
@@ -155,6 +191,9 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     registerDebugger(),
     vscode.commands.registerCommand(restartServerCommand, () => lc.restart()),
     vscode.commands.registerCommand(showOutputCommand, () => output.show(true)),
+    vscode.commands.registerCommand(showStateMachineCommand, () =>
+      showStateMachines(lc.client()),
+    ),
     vscode.workspace.onDidChangeConfiguration(async (e) => {
       const client = lc.client();
       if (e.affectsConfiguration('gohard.path')) {

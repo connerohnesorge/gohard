@@ -80,6 +80,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 6 | `internal/rtl` | the RTL IR of the synthesis and formal tools: types, builder, validator, canonical text, flattening, topological order and loops, Yosys `src` conversion; the std_ulogic table and the agreement law. Specs: [rtl-ir.md](rtl-ir.md), [semantics.md](semantics.md) | #72, #78 |
 | 6 | `internal/rtl/cycle` | the cycle-level evaluator of the IR over 0, 1, x and z: registers, resets, latches, memories, several clocks | #72, #78 |
 | 6 | `internal/rtl/rtltest` | for tests: random valid designs, `Refines` to compare two, and `Replay` of a simulator trace on the IR under the agreement law | #72, #78 |
+| 6 | `internal/rtl/infer` | passes that find registers, memories, state machines, multipliers, counters and shift registers in the IR, and the inference report; see [inference.md](inference.md) | #77, #97 |
 | 6 | `internal/rtl/gates` | memories to registers and operators to single-bit gates, IR to IR | #92 |
 | 6 | `internal/rtl/export` | RTLIL, Yosys JSON and BLIF: writers, readers, name table, `CheckJSON` and `CheckBLIF`, and the `SBY` and `EQY` equivalence harnesses. See [export.md](export.md) | #92, #94 |
 | 6 | `internal/techmap` | the RTL IR to iCE40 primitives (and-inverter graph with carries, rewriting, cut covering, memories, multipliers, pads) and a timing estimate; `techmap/ice40` has the primitives, their models and delays (`tools/icetiming`), `techmap/ice40/icetest` compares the models with a recording. See [techmap.md](techmap.md) | #99 |
@@ -160,7 +161,7 @@ wording is locked when v1.0 ships. Codes are `area/kebab-name`:
 | `unsupported/` | #20 | `unsupported/construct` ("please report") |
 | `format/` | #32 | `format/would-change` |
 | `sim/` | #35, #29 | `sim/budget-exceeded`, `sim/assert-error`, `sim/race` |
-| `synth/` | #75, #97 | `synth/unsupported`, `synth/latch`, `synth/comb-loop`, `synth/multi-driver`, `synth/delay-ignored`, `synth/budget-exceeded`; with `--map` also `synth/init-ignored`, `synth/memory-as-logic` (#99) |
+| `synth/` | #75, #77, #97, #99 | `synth/unsupported`, `synth/latch`, `synth/comb-loop`, `synth/multi-driver`, `synth/delay-ignored`, `synth/budget-exceeded`, and the hints `synth/unreachable-state`, `synth/dead-end-state`, `synth/bad-encoding` and `synth/reset-mismatch`; with `--map` also `synth/init-ignored`, `synth/memory-as-logic` |
 | `import/` | #2, #64 | `import/ignored`, `import/missing-file`, `import/standard`, `import/unresolved-dependency` |
 | `constraint/` | #82, #83 | `constraint/unknown-port`, `constraint/duplicate-pin`, `constraint/unconstrained-port`, `constraint/unknown-part` |
 | `coverage/` | #62 | `coverage/invalid` |
@@ -253,7 +254,7 @@ literal ones), and a directive whose instances expand to more than
 | `gohard config check\|schema` | config diagnostics; JSON schema | #28 |
 | `gohard lsp` | stdio LSP 3.17 server; `--record DIR` | #25 |
 | `gohard lsp <action> --at PATH:LINE:COL` | one LSP action on the server's code path; `lsp sim` (with `--env`, `--real-env`), `lsp replay FILE` | #26, #18 |
-| `gohard synth [PATH...]` | write the netlist of a design top: `--top`, `--generic NAME=VALUE`, `--format ir\|rtlil\|json\|blif`, `-o OUT`; `--map ice40 [--device up5k\|hx1k] [--dsp]` maps it first ([techmap.md](techmap.md)); see [Synthesis](#synthesis-75) | #75, #92, #99 |
+| `gohard synth [PATH...]` | write the netlist of a design top: `--top`, `--generic NAME=VALUE`, `--format ir\|report\|rtlil\|json\|blif`, `-o OUT`; `--map ice40 [--device up5k\|hx1k] [--dsp]` maps it first ([techmap.md](techmap.md)); see [Synthesis](#synthesis-75) | #75, #77, #92, #99 |
 | `gohard trace export --format vcd\|fst\|ghw` | export a native trace; see [Trace exports](#trace-exports) | #36, #60 |
 | `gohard trace diff A B` | compare two traces; see [traces.md](traces.md) | #76 |
 | `gohard coverage merge FILE... [-o OUT]` | sum lcov coverage files; see [Coverage](#coverage) | #62 |
@@ -390,11 +391,9 @@ is a symbol runs both arms and joins them with multiplexers.
   clock domains and never used as a whole is one memory cell. A signal
   is read as before the edge, a variable or shared variable as after
   the writes that ran.
-* **Inference.** Passes over the IR of a module name shapes (`infer.go`):
-  a constant arm at the data input of a register is a synchronous
-  reset, and a register that alone reads a memory is the output of a
-  synchronous read port. FSMs, DSPs and shift registers are not
-  inferred yet (#77).
+* **Inference.** `internal/rtl/infer` finds synchronous resets, clocked
+  memory reads, state machines, multipliers with their adders, counters
+  and shift registers ([inference.md](inference.md)).
 * **Modules.** One module per entity, architecture and generic values
   (and port shapes); instances share it. Encrypted units, components
   without an entity and `synth.blackboxes` are black boxes; the
@@ -407,6 +406,24 @@ is a symbol runs both arms and joins them with multiplexers.
 * **Diagnostics.** What is no hardware is `synth/unsupported` at the
   statement or name to blame; a combinational loop is found on the
   flattened IR and is an error, like two drivers of a net.
+
+In the language server (#97) `server.Synthesizer`, implemented by
+`internal/ide`, does this for a snapshot: `Synthesis` returns the
+diagnostics of `gohard check --synth`, and the other methods the
+hardware hovers, lenses and state machines. The State starts it after
+the first load and each save, as background work of one top per slice
+that every request goes before and every edit drops; reopening the same
+text starts it again, from the kept result. `ide.Hardware` keeps a top
+while the units it reaches are the same objects in the new analysis
+(sema reuses unchanged units) and the configuration is equal; a design
+that read a file is made again. `TestIncrementalHardware` compares it
+with a fresh analyzer after each of a run of edits, and the server's
+quiescence fuzzer its diagnostics with `gohard check --synth`. After the diagnostics are out, `Estimate` maps the tops of iCE40
+targets as more background work, one `techmap.Mapping` step per slice
+(`estimate.go`); each cell counts for the instances its scope names.
+Later work plugs in here: implementation results (#87) as parts of the
+lens in `hwview.go`, the proofs of #103 as one more source
+in `Hardware.Check` (on the command line only, not on save).
 
 The gate is agreement with the simulator ([semantics.md](semantics.md)):
 the tests simulate each `testdata/synth` design, random processes,

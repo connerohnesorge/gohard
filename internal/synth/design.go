@@ -13,6 +13,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl/infer"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/span"
 )
@@ -59,6 +60,11 @@ type design struct {
 	typeIDs map[*sema.Type]int
 	// latchName is the object of each latch cell.
 	latchName map[string]string
+	// attrs are the attribute specifications of the units in attrRead.
+	attrs    map[*sema.Decl][]attrSpec
+	attrRead map[*sema.Unit]bool
+	// codes are the enum_encoding attributes, by IR type.
+	codes map[string]string
 }
 
 func (d *design) fileID(f *sema.File) span.FileID {
@@ -118,6 +124,13 @@ func place2(g diag.Diagnostic, f *sema.File, r span2) diag.Diagnostic {
 	return g.At(f.Path, l, c).To(el, ec)
 }
 
+func related(f *sema.File, r span2, msg string) diag.Related {
+	l, c := f.Lines.LineCol(r.Start)
+	el, ec := f.Lines.LineCol(r.End)
+	return diag.Related{Path: f.Path, Line: l, Col: c, EndLine: el,
+		EndCol: ec, Message: msg}
+}
+
 func (s site) nodeSpan() span2 {
 	if s.node.IsZero() {
 		return span2{}
@@ -152,9 +165,7 @@ func (d *design) exceeded(what string, at site) {
 func (d *design) multiDriver(o *object, a, b site) {
 	g := diag.New(diag.SynthMultiDriver, o.name)
 	if a.file != nil {
-		l, c := a.file.Lines.LineCol(a.nodeSpan().Start)
-		g = g.WithRelated(diag.Related{Path: a.file.Path, Line: l,
-			Col: c, Message: "another driver"})
+		g = g.WithRelated(related(a.file, a.nodeSpan(), "another driver"))
 	}
 	d.report(g, b)
 }
@@ -520,7 +531,8 @@ func (d *design) module(in *hier.Instance) *unit {
 		g := newGates(rtl.NewBuilder(d.out, mod))
 		m := &lowering{d: d, in: in, g: g, vs: newValues(g),
 			sigs: map[sigKey]int{}, claims: map[int][]claim{},
-			latches: map[string]site{}, registers: registers}
+			latches: map[string]claim{}, regs: map[string]*object{},
+			registers: registers}
 		m.run()
 		if m.wanted && !d.stop {
 			for _, x := range d.diags[mark:] {
@@ -545,9 +557,10 @@ func (d *design) module(in *hier.Instance) *unit {
 			for _, id := range m.order {
 				keep = append(keep, m.objs[id].net)
 			}
-			inferRegs(mod)
+			infer.Registers(mod)
 			sweep(mod, keep)
 			d.latchWarnings(m)
+			d.resetMismatch(m)
 			d.out.Modules = append(d.out.Modules, mod)
 		}
 		return u
@@ -598,9 +611,17 @@ func (d *design) latchWarnings(m *lowering) {
 	for i := 1; i < len(m.g.M.Cells); i++ {
 		c := &m.g.M.Cells[i]
 		if c.Kind == rtl.Latch {
-			if at, ok := m.latches[c.Name]; ok {
-				d.report(diag.New(diag.SynthLatch,
-					d.latchName[m.latchKey(rtl.CellID(i))]), at)
+			if x, ok := m.latches[c.Name]; ok {
+				g := diag.New(diag.SynthLatch,
+					d.latchName[m.latchKey(rtl.CellID(i))])
+				slices.SortStableFunc(x.open, func(a, b arm) int {
+					return a.at.node.Offset() - b.at.node.Offset()
+				})
+				for _, a := range x.open {
+					g = g.WithRelated(related(a.at.file, a.at.nodeSpan(),
+						a.what))
+				}
+				d.report(g, x.src)
 			}
 		}
 	}

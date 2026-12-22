@@ -32,6 +32,7 @@ TARGETS=(
 	"FuzzMap ./internal/techmap local"
 	"FuzzModelCheck ./internal/formal/mc local"
 	"FuzzParse ./internal/parser root"
+	"FuzzPreserve ./internal/rtl/infer local"
 	"FuzzProof ./internal/formal/proof local"
 	"FuzzRandom ./internal/synth local"
 	"FuzzReadBLIF ./internal/rtl/export local"

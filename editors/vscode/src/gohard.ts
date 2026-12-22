@@ -6,6 +6,11 @@
 /** The commands the extension contributes. */
 export const restartServerCommand = 'gohard.restartServer';
 export const showOutputCommand = 'gohard.showOutput';
+export const showStateMachineCommand = 'gohard.showStateMachine';
+
+/** The server request for the state machines at a position: the one of
+ * the register there, else those of the file (#97). */
+export const stateMachinesRequest = 'gohard/fsm';
 
 /** The server command whose string result is copied to the clipboard,
  * so the "Copy repro" lens copies (internal/server/sim.go CmdRepro). */
@@ -22,6 +27,7 @@ export const forwardedKeys = [
   'inlay_hints.parameter_names',
   'inlay_hints.types',
   'inlay_hints.values',
+  'inlay_hints.widths',
 ] as const;
 
 /** The values WorkspaceConfiguration.inspect reports that count here:
@@ -299,4 +305,168 @@ export class Lifecycle<C extends Client> {
       // enough.
     }
   }
+}
+
+/** A state machine as gohard/fsm answers it (internal/server/synth.go
+ * StateMachine), the parts the view shows. */
+export interface StateMachine {
+  name: string;
+  module: string;
+  encoding: string;
+  /** The index of the reset state, or -1. */
+  reset: number;
+  states: {
+    name: string;
+    code: string;
+    unreachable?: boolean;
+    deadEnd?: boolean;
+  }[];
+  /** when is a disjunction of conjunctions; [[]] is always. */
+  transitions: { from: number; to: number; when: string[][] }[];
+}
+
+function escape(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function condition(when: string[][]): string {
+  if (when.some((c) => c.length === 0)) {
+    return 'always';
+  }
+  return when.map((c) => c.join(' and ')).join(' or ');
+}
+
+/** stateDiagram draws the states of m on a circle, the reset state on
+ * top, as an SVG. An edge carries its condition as its tooltip. */
+export function stateDiagram(m: StateMachine): string {
+  const n = m.states.length;
+  const w = Math.max(80, ...m.states.map((s) => 9 * s.name.length + 24));
+  const h = 32;
+  const r = n < 2 ? 0 : Math.max(90, ((w + 50) * n) / (2 * Math.PI));
+  const cx = r + w / 2 + 50;
+  const cy = r + h / 2 + 50;
+  const num = (x: number) => String(Math.round(x * 10) / 10);
+  const first = Math.max(m.reset, 0);
+  const at = m.states.map((_, i) => {
+    const a = (2 * Math.PI * (i - first)) / n - Math.PI / 2;
+    return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+  });
+  // border is where the line from the middle of a box towards (dx, dy)
+  // leaves it.
+  const border = (p: { x: number; y: number }, dx: number, dy: number) => {
+    const k = Math.min(
+      dx === 0 ? Infinity : w / 2 / Math.abs(dx),
+      dy === 0 ? Infinity : h / 2 / Math.abs(dy),
+    );
+    return { x: p.x + dx * k, y: p.y + dy * k };
+  };
+  const out: string[] = [];
+  for (const t of m.transitions) {
+    const a = at[t.from];
+    const b = at[t.to];
+    let d: string;
+    if (t.from === t.to) {
+      const x = a.x + w / 2;
+      d =
+        `M${num(x)} ${num(a.y - 8)} C${num(x + 34)} ${num(a.y - 24)} ` +
+        `${num(x + 34)} ${num(a.y + 24)} ${num(x)} ${num(a.y + 8)}`;
+    } else {
+      // Bent to one side, so that the two directions are apart.
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const qx = (a.x + b.x) / 2 - dy * 0.15;
+      const qy = (a.y + b.y) / 2 + dx * 0.15;
+      const s = border(a, qx - a.x, qy - a.y);
+      const e = border(b, qx - b.x, qy - b.y);
+      d = `M${num(s.x)} ${num(s.y)} Q${num(qx)} ${num(qy)} ${num(e.x)} ${num(e.y)}`;
+    }
+    const title =
+      `${m.states[t.from].name} \u2192 ${m.states[t.to].name}: ` +
+      condition(t.when);
+    out.push(
+      `<path class="edge" d="${d}" marker-end="url(#arrow)">` +
+        `<title>${escape(title)}</title></path>`,
+    );
+  }
+  m.states.forEach((s, i) => {
+    const kind =
+      (i === m.reset ? ' reset' : '') +
+      (s.unreachable ? ' unreachable' : '') +
+      (s.deadEnd ? ' dead-end' : '');
+    const p = at[i];
+    out.push(
+      `<rect class="state${kind}" x="${num(p.x - w / 2)}" ` +
+        `y="${num(p.y - h / 2)}" width="${num(w)}" height="${h}" rx="8"/>`,
+      `<text x="${num(p.x)}" y="${num(p.y + 4)}">${escape(s.name)}</text>`,
+    );
+  });
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${num(2 * cx)}" ` +
+    `height="${num(2 * cy)}"><defs><marker id="arrow" viewBox="0 0 8 8" ` +
+    'refX="8" refY="4" markerWidth="8" markerHeight="8" orient="auto">' +
+    '<path class="tip" d="M0 0 L8 4 L0 8 z"/></marker></defs>' +
+    out.join('') +
+    '</svg>'
+  );
+}
+
+/** stateMachinePage is the page of the state machine view: per machine
+ * the diagram and its transitions as a table. It runs no script and
+ * loads nothing. */
+export function stateMachinePage(machines: StateMachine[]): string {
+  const body = machines.map((m) => {
+    const states = m.states.map((s, i) => {
+      const notes = [
+        i === m.reset ? 'reset' : '',
+        s.unreachable ? 'unreachable' : '',
+        s.deadEnd ? 'dead end' : '',
+      ].filter((x) => x !== '');
+      return (
+        `<tr><td>${escape(s.name)}</td><td><code>${escape(s.code)}</code>` +
+        `</td><td>${notes.join(', ')}</td></tr>`
+      );
+    });
+    const rows = m.transitions.map(
+      (t) =>
+        `<tr><td>${escape(m.states[t.from].name)}</td>` +
+        `<td>${escape(m.states[t.to].name)}</td>` +
+        `<td><code>${escape(condition(t.when))}</code></td></tr>`,
+    );
+    return (
+      `<h2>${escape(m.name)}</h2><p>${escape(m.module)}, ` +
+      `${m.states.length} states, ${escape(m.encoding)}</p>` +
+      stateDiagram(m) +
+      '<table><tr><th>State</th><th>Code</th><th></th></tr>' +
+      states.join('') +
+      '</table><table><tr><th>From</th><th>To</th><th>When</th></tr>' +
+      rows.join('') +
+      '</table>'
+    );
+  });
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'none'; style-src 'unsafe-inline'">
+<title>State machines</title>
+<style>
+svg { max-width: 100%; height: auto; }
+table { border-collapse: collapse; margin: 1em 0; }
+th, td { text-align: left; padding: 2px 12px 2px 0; }
+.state { fill: var(--vscode-editorWidget-background);
+  stroke: var(--vscode-editor-foreground); }
+.reset { stroke-width: 3; }
+.unreachable { stroke-dasharray: 4 3;
+  stroke: var(--vscode-editorWarning-foreground); }
+.dead-end { stroke: var(--vscode-editorError-foreground); }
+text { fill: var(--vscode-editor-foreground); text-anchor: middle;
+  font-family: var(--vscode-editor-font-family); font-size: 13px; }
+.edge { fill: none; stroke: var(--vscode-editor-foreground);
+  stroke-opacity: 0.7; }
+.tip { fill: var(--vscode-editor-foreground); }
+</style></head><body>${body.join('')}</body></html>
+`;
 }

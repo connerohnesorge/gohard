@@ -60,6 +60,7 @@ that loads an invalid configuration exits 2.
 | [`inlay_hints.parameter_names`](#inlay_hintsparameter_names) | bool | `false` |
 | [`inlay_hints.types`](#inlay_hintstypes) | bool | `false` |
 | [`inlay_hints.values`](#inlay_hintsvalues) | bool | `false` |
+| [`inlay_hints.widths`](#inlay_hintswidths) | bool | `false` |
 | [`simulation.auto_run_on_save`](#simulationauto_run_on_save) | bool | `false` |
 | [`simulation.testbenches`](#simulationtestbenches) | list of entity names | `[]` |
 | [`simulation.seed`](#simulationseed) | uint64 | `0` |
@@ -73,6 +74,7 @@ that loads an invalid configuration exits 2.
 | [`simulation.env.vars`](#simulationenvvars) | map: name to string | `{}` |
 | [`debug.checkpoint_bytes`](#debugcheckpoint_bytes) | int >= 1 | `1073741824` |
 | [`synth.blackboxes`](#synthblackboxes) | list of `lib.unit` | `[]` |
+| [`synth.check_on_save`](#synthcheck_on_save) | bool | `true` |
 | [`synth.step_budget`](#synthstep_budget) | int >= 1 | `20000000` |
 
 ### `standard`
@@ -217,6 +219,13 @@ Show the static value of a constant or a generic default when static evaluation 
 * Type: bool
 * Default: `false`
 
+### `inlay_hints.widths`
+
+Show how many bits synthesis stores a signal or port of an integer type in.
+
+* Type: bool
+* Default: `false`
+
 ### `simulation.auto_run_on_save`
 
 When on, testbench candidates whose dependencies changed run after a short debounce on save. The code lens and the CLI always run.
@@ -307,6 +316,13 @@ Entities that synthesis keeps as instances without contents. A component without
 
 * Type: list of `lib.unit`
 * Default: `[]`
+
+### `synth.check_on_save`
+
+When on, the language server synthesizes the design tops on save, as gohard check --synth does, and reports their synth/ diagnostics.
+
+* Type: bool
+* Default: `true`
 
 ### `synth.step_budget`
 

@@ -176,13 +176,13 @@ func TestImplRelated(t *testing.T) {
 func TestImplLenses(t *testing.T) {
 	snap := snapshotOf(t, built(t, "slow", "up5k", "ecp5"), nil)
 	same(t, lensTitles(snap, "slow.vhd"), []string{
-		"slow: impl ecp5: 65 LUT4 · 40 CCU2C · 49 FF · fmax 75.32 MHz " +
+		"rtl: impl ecp5: 65 LUT4 · 40 CCU2C · 49 FF · fmax 75.32 MHz " +
 			"(target 400.00)",
-		"slow: impl up5k: 141 LUT4 · 49 FF · fmax 26.10 MHz (target " +
+		"rtl: impl up5k: 141 LUT4 · 49 FF · fmax 26.10 MHz (target " +
 			"100.00)",
 		"u_mixer: impl up5k: 124 LUT4 · 16 FF"})
 	same(t, lensTitles(snap, "mixer.vhd"), []string{
-		"mixer: impl up5k: 124 LUT4 · 16 FF"})
+		"rtl: impl up5k: 124 LUT4 · 16 FF"})
 	for _, design := range []string{"blinky", "tally", "rom", "mac",
 		"slow"} {
 		p := built(t, design, "up5k")
@@ -480,4 +480,34 @@ func FuzzImplRecord(f *testing.F) {
 			t.Error(err)
 		}
 	})
+}
+
+// TestImplAfterSynthesis: what a save publishes in place of the
+// diagnostics still has those of the records, each once, and the lenses
+// of the build are above the same names as those of the hardware.
+func TestImplAfterSynthesis(t *testing.T) {
+	a := New(Options{ToolVersion: "test"})
+	snap := snapshotOf(t, built(t, "slow", "up5k"), nil)
+	codes := func(fds []server.FileDiagnostics) []string {
+		var out []string
+		for _, fd := range fds {
+			for _, d := range fd.Diagnostics {
+				if strings.HasPrefix(string(d.Code), "impl/") {
+					out = append(out, fd.URI+" "+d.Message)
+				}
+			}
+		}
+		return out
+	}
+	before, _ := run(a.Diagnostics(snap))
+	after, _ := run(a.Synthesis(snap))
+	if after == nil || len(codes(before)) == 0 {
+		t.Fatal("nothing to compare")
+	}
+	same(t, codes(after.Diagnostics), codes(before))
+	ls, _ := run(a.CodeLens(snap, uri("slow.vhd")))
+	hs, _ := run(a.HardwareLenses(snap, snap, uri("slow.vhd")))
+	if len(ls) == 0 || len(hs) == 0 || ls[0].Span != hs[0].Span {
+		t.Errorf("the build has %v, the hardware %v", ls, hs)
+	}
 }
