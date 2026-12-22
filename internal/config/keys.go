@@ -456,6 +456,13 @@ var keys = []Key{
 		acc: bind(func(c *Config) *[]Var { return &c.Simulation.Env.Vars },
 			empty[Var], (*parser).vars),
 	},
+	intKey("debug.checkpoint_bytes", 1, "1073741824",
+		"Memory `gohard dap` may use for the checkpoints it steps back "+
+			"from, one every 64 kernel cycles. When they need more, "+
+			"older ones are dropped, so a long step back replays more. "+
+			"The start of the run and the newest checkpoint always "+
+			"stay.",
+		func(c *Config) *int64 { return &c.Debug.CheckpointBytes }),
 }
 
 func (p *parser) timestamp(key string, n *yaml.Node) (time.Time, bool) {
@@ -553,6 +560,7 @@ var groupDocs = map[string]string{
 	"inlay_hints":    inlayHintsDoc,
 	"simulation":     "Elaboration and simulation (#35).",
 	"simulation.env": "The deterministic `std.env` environment (v1.1).",
+	"debug":          "The simulation debugger (`gohard dap`, #74).",
 }
 
 // GroupDoc returns the description of a key group.

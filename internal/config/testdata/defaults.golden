@@ -226,3 +226,11 @@ exit 0
 gohard.yaml:3:11: warning[config/redundant-default]: simulation.env.vars is set to its default value {}
 summary: 0 errors, 1 warning, 0 hints, 1 file
 set simulation.env.vars = {}
+
+== debug.checkpoint_bytes
+| debug:
+|   checkpoint_bytes: 1073741824
+exit 0
+gohard.yaml:2:21: warning[config/redundant-default]: debug.checkpoint_bytes is set to its default value 1073741824
+summary: 0 errors, 1 warning, 0 hints, 1 file
+set debug.checkpoint_bytes = 1073741824

@@ -51,6 +51,7 @@ type Config struct {
 	Lint       Lint
 	InlayHints InlayHints
 	Simulation Simulation
+	Debug      Debug
 
 	// set records the position of every key the file set validly.
 	set map[string]Pos
@@ -100,6 +101,11 @@ type Simulation struct {
 	// Models maps lib.unit names to stand-in files, sorted by unit.
 	Models []Model
 	Env    SimEnv
+}
+
+// Debug holds the debug.* keys (#74).
+type Debug struct {
+	CheckpointBytes int64
 }
 
 // SimEnv holds the simulation.env.* keys (validated since v1.0, in
@@ -170,6 +176,7 @@ func Defaults() Config {
 				Epoch: time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC),
 			},
 		},
+		Debug: Debug{CheckpointBytes: 1 << 30},
 	}
 }
 
