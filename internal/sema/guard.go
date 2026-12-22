@@ -43,9 +43,6 @@ func targetChecks(u *Unit) []diag.Diagnostic {
 			diag.New(diag.SemaError, msg)))
 	}
 	for n := range u.Node.Descendants() {
-		if n.Inactive() {
-			continue
-		}
 		conc := false
 		switch n.Kind() {
 		case cst.KindConcurrentSimpleSignalAssign,
@@ -55,6 +52,11 @@ func targetChecks(u *Unit) []diag.Diagnostic {
 		case cst.KindSignalAssignStmt, cst.KindConditionalSignalAssignStmt,
 			cst.KindSelectedSignalAssignStmt, cst.KindVariableAssignStmt:
 		default:
+			continue
+		}
+		// Asked last: it walks the ancestors, too slow for every node of a
+		// long operator chain (TestLongChains).
+		if n.Inactive() {
 			continue
 		}
 		tn := n.Child[cst.Target](0).Target().Node
