@@ -37,7 +37,12 @@ type wholeMem struct{ obj int }
 
 func (wholeMem) Error() string { return "a use of a whole memory" }
 
-func errWholeMem(v eval.Value) error { return wholeMem{int(v.I)} }
+func errWholeMem(v eval.Value) error {
+	if v.F != symMem || v.Kind() != eval.KindArray {
+		return errOperands
+	}
+	return wholeMem{int(v.I)}
+}
 
 // maxPorts bounds the write ports of a memory.
 const maxPorts = 2

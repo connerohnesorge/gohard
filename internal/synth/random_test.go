@@ -270,9 +270,9 @@ func checkRandom(t *testing.T, seed uint64) {
 
 // Random processes agree with the simulator.
 func TestRandom(t *testing.T) {
-	n := uint64(150)
+	n := 25 * *seeds
 	if testing.Short() {
-		n = 20
+		n = min(n, 20)
 	}
 	for seed := range n {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
