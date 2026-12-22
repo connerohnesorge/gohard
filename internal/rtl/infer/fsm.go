@@ -118,9 +118,12 @@ func (x *index) extract(s state, enum map[rtl.SigBit]rtl.SigBit,
 			first = append(first, i)
 		}
 	}
-	// A constant next value under a condition on the state is a reset for
-	// the register, and a transition for the reader.
+	// A constant next value under a condition is a reset for the
+	// register, and a transition for the reader unless the signal says
+	// reset: "if done = '1' then u <= idle" leaves a state.
 	own := x.ownReset(s.reg)
+	plain := !own && r.Reset == rtl.ResetSync && !NamedReset(x.m, r.Rst)
+	own = own || plain
 	switch r.Reset {
 	case rtl.ResetAsync, rtl.ResetSync:
 		if !own {
@@ -131,6 +134,9 @@ func (x *index) extract(s state, enum map[rtl.SigBit]rtl.SigBit,
 	}
 	if r.InitFrom != rtl.InitNone {
 		start(r.Init)
+	}
+	if plain && len(first) == 0 {
+		start(r.Value) // nothing else says where it starts
 	}
 	if len(first) > 0 {
 		f.Reset = first[0]

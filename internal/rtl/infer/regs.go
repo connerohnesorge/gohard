@@ -242,3 +242,20 @@ func (x *index) ownReset(id rtl.CellID) bool {
 	}
 	return false
 }
+
+// NamedReset reports whether the net s is called a reset. A register has
+// a synchronous reset for any condition that gives it a constant, such
+// as "if start = '1' then cnt <= last".
+func NamedReset(m *rtl.Module, s rtl.Sig) bool {
+	for _, b := range []rtl.SigBit{s.Bits()[0],
+		rtl.NewResolver(m).Bit(s.Bits()[0])} {
+		if b.Net == 0 {
+			continue
+		}
+		n := strings.ToLower(m.Net(b.Net).Name)
+		if strings.Contains(n, "rst") || strings.Contains(n, "reset") {
+			return true
+		}
+	}
+	return false
+}

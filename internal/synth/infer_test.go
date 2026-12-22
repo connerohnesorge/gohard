@@ -165,6 +165,64 @@ end architecture;
 	}
 }
 
+// TestPlainCondition: a state that an ordinary synchronous condition
+// leaves is no dead end, though that is a reset for the register. A
+// signal that is called a reset is none for the machine.
+func TestPlainCondition(t *testing.T) {
+	const design = `library ieee;
+use ieee.std_logic_1164.all;
+entity top is
+  port (clk, NAME, go : in std_ulogic; q : out std_ulogic);
+end entity;
+architecture rtl of top is
+  type state_t is (a, b, c);
+  signal u : state_t INIT;
+begin
+  process (clk)
+  begin
+    if rising_edge(clk) then
+      if NAME = '1' then
+        u <= a;
+      elsif u = a and go = '1' then
+        u <= b;
+      elsif u = b and go = '1' then
+        u <= c;
+      end if;
+    end if;
+  end process;
+  q <= '1' when u = c else '0';
+end architecture;
+`
+	for _, x := range []struct {
+		name, init, want string
+		edges            int
+	}{
+		{"done", ":= a", "", 7},
+		{"done", "", "", 7},
+		{"rst", "", "synth/dead-end-state", 5},
+		{"soft_reset", ":= a", "synth/dead-end-state", 5},
+	} {
+		p := file(strings.NewReplacer("NAME", x.name, "INIT",
+			x.init).Replace(design))
+		d, ds := synth.Elaborate(analyze(t, p), p.options("top"))
+		if d == nil {
+			t.Fatal(show(ds))
+		}
+		got := ""
+		for _, g := range ds {
+			got += string(g.Code)
+		}
+		if got != x.want {
+			t.Errorf("%s %s: got %q, want %q", x.name, x.init, got, x.want)
+		}
+		fs := infer.Extract(d, d.Module(d.Top), 0)
+		if len(fs) != 1 || len(fs[0].Edges) != x.edges ||
+			fs[0].Reset != 0 {
+			t.Errorf("%s: got %+v", x.name, fs)
+		}
+	}
+}
+
 // TestResetMismatch: only a reset that is called one is compared with
 // the declaration, not each condition that loads a constant.
 func TestResetMismatch(t *testing.T) {
