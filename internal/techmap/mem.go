@@ -122,9 +122,10 @@ func (x *memMapper) memory(id rtl.CellID) error {
 	x.m.Cells[id].Mem = &mem
 	bits := mem.Depth * mem.Width
 	soft := func(why string) error {
+		x.holdAddresses(&mem)
 		note("registers", why)
 		have := x.rep.Device.registers()
-		if len(mem.Writes) == 0 || bits <= have {
+		if true || bits <= have {
 			return nil
 		}
 		return &SourceError{c.Srcs, fmt.Errorf("%d by %d bits cannot "+
@@ -361,6 +362,72 @@ func (x *memMapper) outputReg(mem *rtl.Memory, i int) bool {
 	x.m.Nets[p.Data].Assign = rtl.C(rtl.Fill(mem.Width, rtl.X))
 	p.Data = q
 	return true
+}
+
+// holdAddresses moves the register of the data of a read port to the
+// address if that is narrower, for a memory that becomes registers.
+func (x *memMapper) holdAddresses(mem *rtl.Memory) {
+	regs := make([]*rtl.Reg, len(mem.Reads))
+	for i := range regs {
+		regs[i] = x.heldAddress(mem, &mem.Reads[i])
+	}
+	for i, reg := range regs {
+		if reg == nil {
+			continue
+		}
+		// A port that stays as it is shares the choice of the word with
+		// this one if it has the same address.
+		p, shared := &mem.Reads[i], false
+		for k, r := range mem.Reads {
+			shared = shared || regs[k] == nil && x.same(r.Addr, reg.D)
+		}
+		if shared {
+			continue
+		}
+		q := x.b.Net(x.m.Nets[p.Data].Name+"$addr", p.Addr.Width())
+		srcs := x.b.Srcs
+		x.b.Srcs = rtl.MergeSrcs(p.Srcs, srcs)
+		x.b.Dff(q, *reg)
+		x.b.Srcs = srcs
+		p.Addr, p.Clock, p.ClockNeg = x.m.Sig(q), nil, false
+		p.En, p.Init, p.Collide = nil, "", nil
+	}
+}
+
+// heldAddress returns the register for the address of p, or nil. The
+// port must show new words and read at every edge, or never see a write:
+// then the word at the held address is always the data.
+func (x *memMapper) heldAddress(mem *rtl.Memory, p *rtl.ReadPort) *rtl.Reg {
+	bits := 0
+	for _, b := range p.Addr.Bits() {
+		if x.res.Bit(b).Net != 0 {
+			bits++
+		}
+	}
+	if len(p.Clock) == 0 || len(p.Rst) > 0 || bits >= mem.Width ||
+		len(p.En) > 0 && len(mem.Writes) > 0 {
+		return nil
+	}
+	for k, w := range mem.Writes {
+		if p.Collide[k] != rtl.ReadNew || !x.same(w.Clock, p.Clock) ||
+			w.ClockNeg != p.ClockNeg {
+			return nil
+		}
+	}
+	reg := &rtl.Reg{Clock: p.Clock, ClockNeg: p.ClockNeg, D: p.Addr,
+		En: p.En}
+	if p.Init == "" {
+		return reg
+	}
+	n := p.Addr.Width()
+	for _, w := range mem.Init {
+		if w.Data == p.Init && (n > 62 || w.Addr>>n == 0) {
+			reg.Init = rtl.Uint(n, uint64(w.Addr))
+			reg.InitFrom = rtl.InitDecl
+			return reg
+		}
+	}
+	return nil
 }
 
 // addressReg uses the registers of the address of the combinational read

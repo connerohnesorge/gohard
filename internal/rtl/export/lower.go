@@ -187,12 +187,7 @@ func (l *lowerer) module(m *rtl.Module) (*Module, error) {
 	}
 	sortProps(out.Attrs)
 	out.Params = l.params[m.Name]
-	l.fsm = map[string]bool{}
-	for _, n := range m.Notes {
-		if n.Kind == "fsm" {
-			l.fsm[n.Subject] = true
-		}
-	}
+	l.fsm = stateNets(m)
 	l.wires(m, out)
 	order := make([]rtl.CellID, 0, len(m.Cells))
 	for i := range m.Cells {

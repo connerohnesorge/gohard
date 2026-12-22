@@ -75,6 +75,14 @@ with the path of the field.
 * `testdata/synth` has a design for each shape, with code next to it that
   must not match. The simulator agrees with the result (`TestCorpus`).
 
+## Export and mapping
+
+The netlists of [export.md](export.md) say which registers are state
+machines, so that Yosys keeps their codes. [Technology
+mapping](techmap.md) makes the same or less hardware of a design with
+these shapes than without: `TestInferMapped` compares both for every
+example and NEORV32, and `TestInferExport` reads the netlists back.
+
 ## Compared with Yosys
 
 Yosys 0.72 `synth_ice40` on GHDL 6.1.0's netlist (`ghdl --synth

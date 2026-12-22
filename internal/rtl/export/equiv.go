@@ -321,13 +321,35 @@ func EQY(d *rtl.Design, e Equiv) ([]byte, error) {
 // registers that a note calls state machines.
 func fsmNets(m *rtl.Module) []string {
 	var out []string
-	for _, n := range m.Notes {
-		if n.Kind == "fsm" {
-			out = append(out, plain(ID(n.Subject)))
-		}
+	for n := range stateNets(m) {
+		out = append(out, plain(ID(n)))
 	}
 	slices.Sort(out)
-	return slices.Compact(out)
+	return out
+}
+
+// stateNets returns the names of the nets that hold a state machine: the
+// subject of its note, or the record or array it is a part of.
+func stateNets(m *rtl.Module) map[string]bool {
+	out := map[string]bool{}
+	for _, n := range m.Notes {
+		if n.Kind != "fsm" {
+			continue
+		}
+		s := n.Subject
+		for m.FindNet(s) == 0 {
+			i := strings.LastIndexAny(s, ".(")
+			if i <= 0 {
+				s = ""
+				break
+			}
+			s = s[:i]
+		}
+		if s != "" {
+			out[s] = true
+		}
+	}
+	return out
 }
 
 // outputsRead returns the names of the outputs that something in m
