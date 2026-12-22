@@ -207,6 +207,10 @@ result; positions are zero-based UTF-8.
 | `codelens/hardware` | what the architecture and each process with state became (#97) |
 | `codelens/estimate` | a target with an iCE40 part (#99): the lenses also have the mapper's estimate, a range over the instances of a module |
 | `codelens/testbench` | the "▶ Run sev_tb" lens on a portless entity |
+| `codelens/impl-stale` | cells and fmax of the implementation record in `in/.gohard`, whose input was edited since (#87) |
+| `diagnostics/impl-timing` | a failing path of the record is an error at the register it starts from (#87) |
+| `critical-path/slow` | `gohard lsp critical-path`: the steps of the path (cut to seven) with their places, one without |
+| `critical-path/no-target` | a target without a record is a usage error (exit 2) |
 | `semantic-tokens/full` | `gohard lsp semantic-tokens --at PATH:1:1`: the semantic tokens of the whole file (#55): names typed by what they denote, with declaration, readonly, static and defaultLibrary modifiers, keywords, literals and comments |
 | `semantic-tokens/range` | `range 24:1-27:1`: the slice of the full result that overlaps the range |
 | `semantic-tokens/inactive-branch` | `full`: each line of the inactive `` `elsif `` and `` `else `` branches is one comment token with the inactive modifier |

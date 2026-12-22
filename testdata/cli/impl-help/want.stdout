@@ -12,8 +12,10 @@ Flags:
       --freq MHZ             target frequency of clocks without a constraint
       --frontend NAME        read VHDL with ghdl, or with the GHDL plugin of Yosys (ghdl-plugin) (default ghdl)
       --generic NAME=VALUE   set a generic of the top-level entity; repeatable
+      --incremental          keep the places and wires of the build before where the netlist did not change
       --netlist FILE         build a netlist instead of the VHDL: RTLIL (.il), or mapped Yosys JSON (.json)
       --part NAME            the device, such as ice40-up5k-sg48 (default: the target's)
+      --reports FILE         make the record from reports that Quartus or Gowin EDA wrote, and run nothing; repeatable
       --seed N               place and route seed (default 1)
       --strict               exit 1 on any warning (hints never fail a run)
       --target NAME          a target of gohard.yaml (default: the only one), or with --part just the folder of the results below .gohard/impl

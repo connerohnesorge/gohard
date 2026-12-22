@@ -198,7 +198,7 @@ func LoadFiles(e env.Env, jobs int, l LoadWorkspace) WorkspaceLoaded {
 	found := workspace.Discover(e.FS, workspace.Options{Root: root,
 		Dir: root})
 	srcs, ds := workspace.Read(e.Jobs, jobs, e.FS, found.Files, 0)
-	for _, p := range constraintFiles(e, l) {
+	for _, p := range otherFiles(e, l) {
 		if b, err := e.FS.ReadFile(filepath.Join(root,
 			filepath.FromSlash(p))); err == nil {
 			srcs = append(srcs, workspace.Source{Path: p, Text: b})

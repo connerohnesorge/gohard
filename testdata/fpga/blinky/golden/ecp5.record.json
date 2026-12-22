@@ -285,6 +285,33 @@
       "from": "posedge $glbnet$clk$TRELLIS_IO_IN",
       "to": "posedge $glbnet$clk$TRELLIS_IO_IN",
       "delay_ns": 3.262,
+      "clock": "$glbnet$clk$TRELLIS_IO_IN",
+      "required_ns": 40,
+      "slack_ns": 36.738,
+      "start": {
+        "cell": "n9_TRELLIS_FF_Q_1",
+        "net": "n9[0]",
+        "signal": "",
+        "spans": [
+          {
+            "path": "blinky.vhd",
+            "line": 20,
+            "column": 5
+          }
+        ]
+      },
+      "end": {
+        "cell": "led_TRELLIS_FF_Q",
+        "net": "led",
+        "signal": "led",
+        "spans": [
+          {
+            "path": "blinky.vhd",
+            "line": 20,
+            "column": 5
+          }
+        ]
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -1328,6 +1355,7 @@
             "x": 69,
             "y": 47
           },
+          "signal": "led",
           "spans": [
             {
               "path": "blinky.vhd",
@@ -1357,6 +1385,7 @@
             "y": 47
           },
           "net": "led_CCU2C_B1_CIN_CCU2C_COUT$CCU2_FCI_INT",
+          "signal": "led",
           "spans": [
             {
               "path": "blinky.vhd",
@@ -1383,6 +1412,7 @@
             "x": 69,
             "y": 47
           },
+          "signal": "led",
           "spans": [
             {
               "path": "blinky.vhd",
@@ -1412,6 +1442,7 @@
             "y": 47
           },
           "net": "led_CCU2C_B1_CIN",
+          "signal": "led",
           "spans": [
             {
               "path": "blinky.vhd",
@@ -1435,6 +1466,7 @@
             "x": 70,
             "y": 47
           },
+          "signal": "led",
           "spans": [
             {
               "path": "blinky.vhd",
@@ -1464,6 +1496,7 @@
             "y": 47
           },
           "net": "led_CCU2C_B1$CCU2_FCI_INT",
+          "signal": "led",
           "spans": [
             {
               "path": "blinky.vhd",
@@ -1490,6 +1523,7 @@
             "x": 70,
             "y": 47
           },
+          "signal": "led",
           "spans": [
             {
               "path": "blinky.vhd",
@@ -1519,6 +1553,7 @@
             "y": 47
           },
           "net": "led_CCU2C_B1_S1",
+          "signal": "led",
           "spans": [
             {
               "path": "blinky.vhd",
@@ -1542,6 +1577,7 @@
             "x": 70,
             "y": 47
           },
+          "signal": "led",
           "spans": [
             {
               "path": "blinky.vhd",
@@ -1556,6 +1592,18 @@
       "from": "posedge $glbnet$clk$TRELLIS_IO_IN",
       "to": "<async>",
       "delay_ns": 1.524,
+      "start": {
+        "cell": "led_TRELLIS_FF_Q",
+        "net": "led",
+        "signal": "led",
+        "spans": [
+          {
+            "path": "blinky.vhd",
+            "line": 20,
+            "column": 5
+          }
+        ]
+      },
       "hops": [
         {
           "type": "clk-to-q",
@@ -1572,6 +1620,7 @@
             "x": 70,
             "y": 47
           },
+          "signal": "led",
           "spans": [
             {
               "path": "blinky.vhd",
@@ -1599,6 +1648,7 @@
             "y": 47
           },
           "net": "led$TRELLIS_IO_OUT",
+          "signal": "led",
           "spans": [
             {
               "path": "blinky.vhd",
@@ -1608,6 +1658,52 @@
           ]
         }
       ]
+    }
+  ],
+  "late_registers": [],
+  "instances": [
+    {
+      "path": "blinky",
+      "entity": "work.blinky",
+      "cells": [
+        {
+          "type": "CCU2C",
+          "count": 12
+        },
+        {
+          "type": "LUT4",
+          "count": 1
+        },
+        {
+          "type": "TRELLIS_FF",
+          "count": 24
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "signal": "clk",
+      "span": {
+        "path": "blinky.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 8
+      },
+      "fanout": 24
+    },
+    {
+      "signal": "led",
+      "span": {
+        "path": "blinky.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 8
+      },
+      "fanout": 2,
+      "slack_ns": 36.738
     }
   ]
 }

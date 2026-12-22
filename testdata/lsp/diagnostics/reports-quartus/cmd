@@ -1,0 +1,2 @@
+# A failing path and late registers from the reports of Quartus (#90).
+gohard lsp diagnostics --at mixer.vhd:1:1

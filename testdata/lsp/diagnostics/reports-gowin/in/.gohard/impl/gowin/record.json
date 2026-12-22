@@ -1,0 +1,374 @@
+{
+  "schema": 1,
+  "gohard": "2.0.0",
+  "target": "gowin",
+  "top": "slow",
+  "generics": [],
+  "part": {
+    "name": "GW1NR-LV9QN88PC6/I5",
+    "family": "gowin",
+    "device": "GW1NR-LV9QN88PC6/I5"
+  },
+  "frontend": "reports",
+  "seed": 0,
+  "threads": 0,
+  "inputs": [
+    {
+      "path": "mixer.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "f60195605387824dd0f2182aa8b65d8dadc56d65c2339a10d08cee4d98a9fbf6"
+    },
+    {
+      "path": "slow.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "0c37be6346344e1685cf3c9c199fa2dc02c03cc867b338330e84bdeef5a27fa7"
+    },
+    {
+      "path": "slow.rpt.html",
+      "role": "report",
+      "sha256": "eedf54c9a6b04e3a62e398dbda98f24e808ca2f3c7d61ec7e3fa335ed1941cd1"
+    },
+    {
+      "path": "slow_tr_content.html",
+      "role": "report",
+      "sha256": "e9dbab77661c3115929e9eca1cd55758f2725018a63a89651deec7a99f231cf6"
+    }
+  ],
+  "tools": [
+    {
+      "name": "gowin",
+      "version": "V0.0.0 Synthetic"
+    }
+  ],
+  "commands": [],
+  "bitstream": {
+    "path": "",
+    "size": 0,
+    "sha256": ""
+  },
+  "netlist_sha256": "",
+  "report_sha256": "",
+  "placed_sha256": "",
+  "placement_sha256": "",
+  "ports": [],
+  "cells": [
+    {
+      "type": "ALU",
+      "count": 96
+    },
+    {
+      "type": "FF",
+      "count": 49
+    },
+    {
+      "type": "LUT",
+      "count": 47
+    }
+  ],
+  "utilization": [
+    {
+      "bel": "Logic",
+      "used": 143,
+      "available": 8640
+    },
+    {
+      "bel": "Register",
+      "used": 49,
+      "available": 6693
+    },
+    {
+      "bel": "Register: Logic Register as Latch",
+      "used": 0,
+      "available": 6480
+    },
+    {
+      "bel": "Register: Logic Register as FF",
+      "used": 48,
+      "available": 6480
+    }
+  ],
+  "clocks": [
+    {
+      "net": "clk",
+      "signal": "clk",
+      "achieved_mhz": 39.683,
+      "constraint_mhz": 50,
+      "met": false
+    }
+  ],
+  "critical_paths": [
+    {
+      "from": "posedge clk",
+      "to": "posedge clk",
+      "delay_ns": 24.8,
+      "clock": "clk",
+      "required_ns": 19.6,
+      "slack_ns": -5.2,
+      "start": {
+        "cell": "u_mixer/state_2_s0",
+        "net": "u_mixer/state_2_s0",
+        "signal": "u_mixer.state",
+        "spans": [
+          {
+            "path": "mixer.vhd",
+            "line": 14,
+            "column": 10,
+            "end_line": 14,
+            "end_column": 15
+          }
+        ],
+        "approximate": true
+      },
+      "end": {
+        "cell": "u_mixer/state_15_s0",
+        "net": "u_mixer/state_15_s0",
+        "signal": "u_mixer.state",
+        "spans": [
+          {
+            "path": "mixer.vhd",
+            "line": 14,
+            "column": 10,
+            "end_line": 14,
+            "end_column": 15
+          }
+        ],
+        "approximate": true
+      },
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 0.458,
+          "from": {
+            "cell": "u_mixer/state_2_s0",
+            "port": "",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "u_mixer/state_2_s0",
+            "port": "Q",
+            "x": 0,
+            "y": 0
+          },
+          "signal": "u_mixer.state",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 14,
+              "column": 10,
+              "end_line": 14,
+              "end_column": 15
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 2.142,
+          "from": {
+            "cell": "u_mixer/state_2_s0",
+            "port": "Q",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "u_mixer/n20_s0",
+            "port": "I1",
+            "x": 0,
+            "y": 0
+          },
+          "signal": "u_mixer.state",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 14,
+              "column": 10,
+              "end_line": 14,
+              "end_column": 15
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 1.099,
+          "from": {
+            "cell": "u_mixer/n20_s0",
+            "port": "I1",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "u_mixer/n20_s0",
+            "port": "COUT",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "routing",
+          "delay_ns": 3.01,
+          "from": {
+            "cell": "u_mixer/n20_s0",
+            "port": "COUT",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "u_mixer/n52_s0",
+            "port": "I0",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 4.12,
+          "from": {
+            "cell": "u_mixer/n52_s0",
+            "port": "I0",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "u_mixer/n52_s0",
+            "port": "SUM",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "routing",
+          "delay_ns": 3.205,
+          "from": {
+            "cell": "u_mixer/n52_s0",
+            "port": "SUM",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "u_mixer/n84_s0",
+            "port": "I0",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 4.04,
+          "from": {
+            "cell": "u_mixer/n84_s0",
+            "port": "I0",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "u_mixer/n84_s0",
+            "port": "SUM",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "routing",
+          "delay_ns": 2.611,
+          "from": {
+            "cell": "u_mixer/n84_s0",
+            "port": "SUM",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "u_mixer/n116_s0",
+            "port": "I1",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 4.115,
+          "from": {
+            "cell": "u_mixer/n116_s0",
+            "port": "I1",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "u_mixer/n116_s0",
+            "port": "SUM",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "u_mixer/n116_s0",
+            "port": "SUM",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "u_mixer/state_15_s0",
+            "port": "D",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        }
+      ]
+    }
+  ],
+  "late_registers": [
+    {
+      "cell": "u_mixer/state_15_s0",
+      "net": "u_mixer/state_15_s0",
+      "signal": "u_mixer.state",
+      "spans": [
+        {
+          "path": "mixer.vhd",
+          "line": 14,
+          "column": 10,
+          "end_line": 14,
+          "end_column": 15
+        }
+      ],
+      "approximate": true,
+      "clock": "clk",
+      "bits": 3,
+      "slack_ns": -5.2
+    }
+  ],
+  "instances": [
+    {
+      "path": "slow",
+      "entity": "work.slow",
+      "cells": [
+        {
+          "type": "ALU",
+          "count": 96
+        },
+        {
+          "type": "FF",
+          "count": 49
+        },
+        {
+          "type": "LUT",
+          "count": 47
+        }
+      ]
+    }
+  ],
+  "signals": []
+}

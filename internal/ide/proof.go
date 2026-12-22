@@ -47,8 +47,8 @@ func (an *Analysis) Provable() []server.Testbench {
 		return nil
 	}
 	cfg := Config(an.Snap)
-	an.tops.once.Do(func() {
-		an.tops.tops = synth.Tops(an.Result, cfg.Simulation.Testbenches)
+	an.designs.once.Do(func() {
+		an.designs.tops = synth.Tops(an.Result, cfg.Simulation.Testbenches)
 	})
 	keys, err := json.Marshal([]any{cfg.Formal, cfg.Synth,
 		cfg.Simulation, cfg.Targets})
@@ -56,7 +56,7 @@ func (an *Analysis) Provable() []server.Testbench {
 		panic(err) // plain data always encodes
 	}
 	var out []server.Testbench
-	for _, name := range an.tops.tops {
+	for _, name := range an.designs.tops {
 		_, short, _ := strings.Cut(name, ".")
 		u := an.entity(short)
 		files := an.depFiles(u)

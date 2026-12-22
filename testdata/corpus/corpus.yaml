@@ -3802,7 +3802,7 @@ fpga:
     top: blinky
     ports_sha256: edd16ef03eb2ecc59233956d333342cdd041f29965b7f45e49f9da4a8377dd84
     bitstream_sha256: 14692a6e89f2b85dbabf98ae07604a6f7d9cb4a7b7eb9d4ae51e30d8e00bf773
-    impl_sha256: bad326cc50271e470176dd95d68b46ec8acfd36d702e905f990798e11178f241
+    impl_sha256: e022df74e7e8ea4088652671961bc49d08b6332a945c24745c088d1c171f3378
     files: [blinky.vhd]
     builds:
       - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
@@ -3819,7 +3819,7 @@ fpga:
     icesim_sha256: 79d081bfa3f37debb5afdb9b6f6a875cb1800c4b24fe31a95d3aef2967536e91
     ports_sha256: 111aa523025b4d8c676890f71efe2b86dd3a0a2c0ef2b63fe25cb9db15171108
     bitstream_sha256: 7acd5dd1ab3147795ba6f50a26b8771f1c84c4cce350710bb300345f0f35161e
-    impl_sha256: ce0249e7814c2fdd3bd53a1ae948317ddb10cdc98d5113fb7fe3cd42766e0a60
+    impl_sha256: dd100a407c54120c2e71c4d139b3066df6d92c857a96684b37302d62dd242921
     constraints_sha256: 21ff82123a4d37641c61ab381ca0c109b252cbbefe8118d17170b5164a92274a
     files: [tally_pkg.vhd, tally_lane.vhd, tally.vhd]
     builds:
@@ -3852,7 +3852,7 @@ fpga:
     icesim_sha256: b461f1d7918f951790c6ecea40acae64138854de8f6d65d36d3455c518fc2cca
     ports_sha256: c2ea3c4d104dc2e2865fee00389634f4204aebc71136dc05fdc6869baf4755e2
     bitstream_sha256: 5d9e0fc4edcb673df37610c9854d9dd197fac4d119ee5d0b34b004cd1611bea6
-    impl_sha256: 77d4c427ad19f90acce663b7254247e6f9c669a9389e1fbf70a3a5b248d5663d
+    impl_sha256: 7ebd2e61a6355c080f3caf4fc3c96ff2970c35a4ec616ca4e3d9cb41cd3681f6
     files: [rom.vhd]
     builds:
       - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
@@ -3864,10 +3864,32 @@ fpga:
     icesim_sha256: 138897df1c4d24dbe18e21a2c79273a8518ec12d321aa476a5884984641fbbbf
     ports_sha256: 35769dbf5043fe3f0c10dcb144294e7ab077549fb2dc45f88e84f7832a98a53b
     bitstream_sha256: d66117a4fcb92ea664c4fde5730fa8c2572feebb9cd8f00dabdba8973b856149
-    impl_sha256: f525db9c456add0ab76b7f3a434ce9d232339c23fdf2c88d996a680303283a17
+    impl_sha256: f331585447a779783a961e1d0554c13430dd64fa96386248a4a5b85a1fa27c8f
     files: [mac.vhd]
     builds:
       - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
+  # The front ends whose source places differ (#87).
+  - name: slow
+    path: testdata/fpga/slow
+    top: slow
+    ports_sha256: 7167a1c0c9895618a764f9521dacf8009e4578b30e81b5cfb29c508260b54d01
+    bitstream_sha256: 45dd2ecceba15f01d7d33d6ef259928eb43b026aaa26428fa16889ecf78046d1
+    impl_sha256: 0bf7becaee45831e01110397b7286e39be5e5f5c042fb9eb62745ccdab8e6960
+    files: [mixer.vhd, slow.vhd]
+    builds:
+      - name: up5k
+        part: ice40-up5k-sg48
+        constraints: up5k.pcf
+        frontend: gohard
+      - {name: ghdl, part: ice40-up5k-sg48, constraints: up5k.pcf}
+      - name: plugin
+        part: ice40-up5k-sg48
+        constraints: up5k.pcf
+        frontend: ghdl-plugin
+      - name: ecp5
+        part: LFE5U-25F-6BG381C
+        constraints: ecp5.lpf
+        frontend: gohard
   # Only the ports section: too many bits for the pins of a package.
   - name: ports
     path: testdata/fpga/ports

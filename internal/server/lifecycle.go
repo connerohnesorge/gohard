@@ -202,6 +202,7 @@ func (s *State) workspaceLoaded(o *out, w WorkspaceLoaded) {
 		docs = append(docs, newDocument(PathToURI(name), s.root,
 			src.Text))
 	}
+	built := !sameRecords(s.disk, docs)
 	s.disk = docs
 	s.discovery = w.Diagnostics
 	if !s.loaded { // the first load counts as a save
@@ -219,6 +220,9 @@ func (s *State) workspaceLoaded(o *out, w WorkspaceLoaded) {
 	}
 	s.open = open
 	s.newSnapshot(o)
+	if built {
+		s.refreshLenses(o)
+	}
 	s.unpark(o)
 }
 
