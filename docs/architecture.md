@@ -85,6 +85,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 6 | `internal/rtl/export` | RTLIL, Yosys JSON and BLIF: writers, readers, name table, `CheckJSON` and `CheckBLIF`, and the `SBY` and `EQY` equivalence harnesses. See [export.md](export.md) | #92, #94 |
 | 6 | `internal/techmap` | the RTL IR to iCE40 primitives (and-inverter graph with carries, rewriting, cut covering, memories, multipliers, pads) and a timing estimate; `techmap/ice40` has the primitives, their models and delays (`tools/icetiming`), `techmap/ice40/icetest` compares the models with a recording. See [techmap.md](techmap.md) | #99 |
 | 6 | `internal/synth` | lowers an analyzed design to the RTL IR; see [Synthesis](#synthesis-75) | #75, #77 |
+| 6 | `internal/synth/synthtest` | for tests: random synthesizable designs, a testbench for any of them, the comparison of simulator, IR, mapper and exports, and a minimiser; `tools/synthfuzz` adds Yosys and GHDL | #94 |
 | 6 | `internal/sim` | single-threaded discrete-event kernel ordered by (time, delta, process sequence) | #35 |
 | 6 | `internal/trace` | lossless native trace, a `Writer` fed by the kernel (`Recorder` in memory, `FileWriter` in chunks), a chunk-by-chunk `Reader`, canonical text form and storage (`doc.go`), value lookup; exports in `trace/vcd`, `trace/fst` and `trace/ghw` (pure Go, fixed bytes); `trace/waveform` is "Open waveform" | #36, #60, #73 |
 | 6 | `internal/trace/tracemap` | map files, which relate the signals of two traces or of a trace and a design, and the conversion of values between their types | #76, #100 |

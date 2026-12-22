@@ -310,8 +310,8 @@ func (s *stepSide) finish(id string) error {
 			left = append(left, fmt.Sprintf("%s[%d]", w.ID, b.Bit))
 		}
 	}
+	slices.Sort(left)
 	if len(left) > 0 {
-		slices.Sort(left)
 		return fmt.Errorf("%d register bits are in no cut: %s ...",
 			len(left), left[:min(len(left), 40)])
 	}
