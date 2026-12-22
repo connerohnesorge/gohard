@@ -1,0 +1,14 @@
+# iCE40 HX1K, TQ144 package.
+set_io clk 21
+set_io rst 1
+set_io hit[0] 2
+set_io hit[1] 3
+set_io hit[2] 4
+set_io total[0] 7
+set_io total[1] 8
+set_io total[2] 9
+set_io total[3] 10
+set_io total[4] 11
+set_io total[5] 12
+set_io ready 19
+set_io parity 22

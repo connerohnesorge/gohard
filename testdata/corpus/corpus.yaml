@@ -3784,3 +3784,88 @@ regression:
     tag: nightly
     subfolder: .
     expected_failures: []
+
+# The FPGA oracle designs (#88): `gohard impl` (#84) builds each design
+# for each part of `builds` with the tools of the .#fpga shell. The hash
+# fields are written by `go run ./tools/oracle --update impl bitstream
+# ports constraints icesim`; `vectors` names the testbench that writes
+# the vectors of icesim. See testdata/corpus/README.md.
+fpga:
+  - name: blinky
+    path: testdata/fpga/blinky
+    top: blinky
+    ports_sha256: edd16ef03eb2ecc59233956d333342cdd041f29965b7f45e49f9da4a8377dd84
+    bitstream_sha256: 14692a6e89f2b85dbabf98ae07604a6f7d9cb4a7b7eb9d4ae51e30d8e00bf773
+    impl_sha256: bad326cc50271e470176dd95d68b46ec8acfd36d702e905f990798e11178f241
+    files: [blinky.vhd]
+    builds:
+      - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
+      - {name: hx1k, part: ice40-hx1k-tq144, constraints: hx1k.pcf}
+      - {name: ecp5, part: LFE5U-25F-6BG381C, constraints: ecp5.lpf}
+      - name: gowin
+        part: GW1NR-LV9QN88PC6/I5
+        chip: GW1N-9C
+        constraints: gowin.cst
+  - name: tally
+    path: testdata/fpga/tally
+    vectors: tally_tb
+    top: tally
+    icesim_sha256: 79d081bfa3f37debb5afdb9b6f6a875cb1800c4b24fe31a95d3aef2967536e91
+    ports_sha256: 111aa523025b4d8c676890f71efe2b86dd3a0a2c0ef2b63fe25cb9db15171108
+    bitstream_sha256: 7acd5dd1ab3147795ba6f50a26b8771f1c84c4cce350710bb300345f0f35161e
+    impl_sha256: ce0249e7814c2fdd3bd53a1ae948317ddb10cdc98d5113fb7fe3cd42766e0a60
+    constraints_sha256: 21ff82123a4d37641c61ab381ca0c109b252cbbefe8118d17170b5164a92274a
+    files: [tally_pkg.vhd, tally_lane.vhd, tally.vhd]
+    builds:
+      - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
+      - {name: hx1k, part: ice40-hx1k-tq144, constraints: hx1k.pcf}
+      - {name: ecp5, part: LFE5U-25F-6BG381C, constraints: ecp5.lpf}
+      - name: gowin
+        part: GW1NR-LV9QN88PC6/I5
+        chip: GW1N-9C
+        constraints: gowin.cst
+    # Constraint files nextpnr accepts or rejects, in cases/. Each goes
+    # to the first build whose constraint file has its extension.
+    cases:
+      pcf: [ok, bad-pullup, bit-range, comments, crlf, extra-word,
+            frequency, frequency-bad, frequency-unknown, missing-port,
+            no-pin, nowarn, pin-twice, port-repeated, port-twice,
+            rgb-pin, unknown-command, unknown-flag, unknown-pin,
+            unknown-port, vhdl-index, wrong-case]
+      lpf: [ok, bad-frequency, bad-iotype, frequency-unknown,
+            lower-case, missing-port, no-iobuf, no-quotes, no-semicolon,
+            pin-twice, port-twice, two-lines, unknown-command,
+            unknown-pin, unknown-port, wrong-case]
+      cst: [ok, bad-iotype, hash-comment, missing-port, no-iotype,
+            no-quotes, no-semicolon, pin-twice, port-twice,
+            unknown-command, unknown-pin, unknown-port, wrong-case]
+  - name: rom
+    path: testdata/fpga/rom
+    vectors: rom_tb
+    top: rom
+    icesim_sha256: b461f1d7918f951790c6ecea40acae64138854de8f6d65d36d3455c518fc2cca
+    ports_sha256: c2ea3c4d104dc2e2865fee00389634f4204aebc71136dc05fdc6869baf4755e2
+    bitstream_sha256: 5d9e0fc4edcb673df37610c9854d9dd197fac4d119ee5d0b34b004cd1611bea6
+    impl_sha256: 77d4c427ad19f90acce663b7254247e6f9c669a9389e1fbf70a3a5b248d5663d
+    files: [rom.vhd]
+    builds:
+      - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
+      - {name: hx1k, part: ice40-hx1k-tq144, constraints: hx1k.pcf}
+  - name: mac
+    path: testdata/fpga/mac
+    vectors: mac_tb
+    top: mac
+    icesim_sha256: 138897df1c4d24dbe18e21a2c79273a8518ec12d321aa476a5884984641fbbbf
+    ports_sha256: 35769dbf5043fe3f0c10dcb144294e7ab077549fb2dc45f88e84f7832a98a53b
+    bitstream_sha256: d66117a4fcb92ea664c4fde5730fa8c2572feebb9cd8f00dabdba8973b856149
+    impl_sha256: f525db9c456add0ab76b7f3a434ce9d232339c23fdf2c88d996a680303283a17
+    files: [mac.vhd]
+    builds:
+      - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
+  # Only the ports section: too many bits for the pins of a package.
+  - name: ports
+    path: testdata/fpga/ports
+    top: Ports
+    ports_sha256: 3438cd8d615c960ef6b6e7f9f0b6e6d47c06e96a453f0f7aa829ffc638996d14
+    files: [ports_pkg.vhd, ports.vhd]
+    builds: []

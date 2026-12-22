@@ -16,6 +16,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/cli"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v2/internal/impl/replay"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
 )
 
@@ -46,6 +47,9 @@ type setup struct {
 	// viewers, when set, replaces env.Executor with a simulated one
 	// whose PATH holds exactly these programs (Open waveform, #36).
 	viewers *[]string
+	// fpga, when set, replaces env.Executor with the replay of a
+	// recording of tools/oracle below testdata/fpga (#84).
+	fpga *replay.Recording
 	// hostOS and hostRoot, when set, make `gohard libs detect` search
 	// a host of that OS whose file-system root is the folder hostRoot
 	// (libs.WithHost, #1).
@@ -234,6 +238,13 @@ func applySetup(t tb, dir, work string) setup {
 				t.Skip("needs the sequential interpreter " +
 					"(simrun.DefaultCode)")
 			}
+		case f[0] == "fpga-tools" && len(f) == 2:
+			rec, err := replay.Decode(read(t, filepath.Join(
+				"../../testdata/fpga", filepath.FromSlash(f[1]))))
+			if err != nil {
+				t.Fatal(err)
+			}
+			st.fpga = &rec
 		case line == "stdout broken":
 			st.broken = true
 		case line == "stdout full":
@@ -297,6 +308,9 @@ func (st setup) wrap(e *env.Env, cancel context.CancelCauseFunc) {
 			}
 		}
 		e.Executor = simenv.NewExecutor([]string{"/viewers"}, ps)
+	}
+	if st.fpga != nil {
+		e.Executor = st.fpga.Executor(e.FS)
 	}
 	if st.broken {
 		e.Transport.Stdout = brokenPipe{}

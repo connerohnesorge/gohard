@@ -96,6 +96,9 @@ go go1.27.2
   (`genhtml` reads them); `gohard coverage merge` sums several runs.
 * `gohard trace export --format vcd|fst|ghw TRACE` converts a run's
   trace from `.gohard/traces/` for a waveform viewer.
+* `gohard impl --part NAME` builds a bitstream for iCE40, ECP5 or Gowin
+  with GHDL, Yosys and nextpnr, which you install yourself
+  ([docs/impl.md](docs/impl.md)).
 * `gohard lsp` is the language server over stdio.
 * `gohard dap` debugs a testbench over the Debug Adapter Protocol
   (prototype, Neovim through nvim-dap): breakpoints on statements,

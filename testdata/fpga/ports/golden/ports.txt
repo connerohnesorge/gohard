@@ -1,0 +1,25 @@
+sources acac597d48d1dc67255bfaca3a6f9357ec267fc802276df76bd36623cd5b5a16
+tools ghdl 6.1.0, yosys 0.72+post (git sha1 v0.72)
+Bitv input 2
+Bool input 1
+Clk input 1
+Down input 4
+Flag input 1
+Int input 32
+Nat input 3
+Neg input 3
+Pad inout 1
+Q output 8
+R_out[Deep][hi] output 1
+R_out[Deep][lo] output 2
+R_out[cnt] output 4
+Rec[Deep][hi] input 1
+Rec[Deep][lo] input 2
+Rec[cnt] input 4
+Recs input 6
+Single input 1
+State input 2
+Uns input 4
+Up input 5
+W_out output 6
+Words input 6
