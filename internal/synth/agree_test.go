@@ -94,7 +94,8 @@ func analyze(tb testing.TB, p project) *sema.Result {
 	r := sema.Analyze(sema.Input{Config: cfg, Jobs: env.Sequential{},
 		Files: p.files, Prev: p.prev})
 	for _, d := range r.Diagnostics {
-		if d.Severity == diag.Error && !p.survey {
+		if d.Severity == diag.Error &&
+			(!p.survey || d.Path == "synth_tb.vhd") {
 			tb.Fatalf("%s:%d: %s %s", d.Path, d.Line, d.Code, d.Message)
 		}
 	}
@@ -432,6 +433,9 @@ func simulate(t testing.TB, p project, tb string) *trace.Trace {
 	if r.Trace == nil || r.Status != sim.Quiet && !p.survey {
 		t.Fatalf("%v: %s\n%s", r.Status,
 			show(r.Diagnostics), tb)
+	}
+	if r.Status != sim.Quiet {
+		t.Logf("%v: %s", r.Status, show(r.Diagnostics))
 	}
 	if c := r.Trace.Changes; r.Status != sim.Quiet && len(c) > 0 {
 		// The run stopped within its last step.

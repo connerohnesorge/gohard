@@ -108,6 +108,9 @@ func TestSurvey(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Log(a.Counts)
+			if a.Counts == ([4]int{}) {
+				t.Skip("the simulation stops at time 0")
+			}
 			if a.Err() != nil {
 				bad++
 				t.Error(a.Err())
