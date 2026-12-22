@@ -129,14 +129,17 @@ func (a *Analyzer) keep(h *Hardware) *Hardware {
 	return h
 }
 
-// last is the hardware of the snapshot hw, which the editor shows: the
-// last that was synthesized.
+// last is the hardware of the snapshot hw, which the editor shows: that
+// of the last Synthesis. A request that synthesized a newer text since
+// (StateMachines) must not make the next hovers do the old one again.
 func (a *Analyzer) last(hw *server.Snapshot) server.Task[*Hardware] {
 	a.mu.Lock()
-	h := a.hardware
+	hs := []*Hardware{a.shown, a.hardware}
 	a.mu.Unlock()
-	if h != nil && h.Snap == hw {
-		return server.Done(h)
+	for _, h := range hs {
+		if h != nil && h.Snap == hw {
+			return server.Done(h)
+		}
 	}
 	return a.Hardware(hw)
 }
@@ -318,6 +321,9 @@ func (a *Analyzer) Synthesis(snap *server.Snapshot,
 ) server.Task[*server.Synthesis] {
 	return server.Chain(a.Hardware(snap),
 		func(h *Hardware) server.Task[*server.Synthesis] {
+			a.mu.Lock()
+			a.shown = h
+			a.mu.Unlock()
 			if len(h.Tops) == 0 && len(h.Broken) == 0 {
 				return server.Done[*server.Synthesis](nil)
 			}

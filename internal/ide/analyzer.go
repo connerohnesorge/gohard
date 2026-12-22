@@ -84,6 +84,9 @@ type Analyzer struct {
 	// is made from.
 	hardware *Hardware
 	stripped strippedWorld
+	// shown is what Synthesis returned last, which hovers and lenses
+	// ask for until the next save.
+	shown *Hardware
 	// estimates are what the tops of the targets map to (#99).
 	estimates []estimate
 	// loader keeps the chip databases of the targets (#83).
