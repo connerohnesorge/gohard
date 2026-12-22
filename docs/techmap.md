@@ -132,6 +132,10 @@ mapped before equal logic is merged.
 A small design can end slower than with Yosys: `blinky_fsm` has three LUTs
 in front of an enable where Yosys has two, which gives 78 instead of 96 MHz
 on the UP5K (median of five seeds).
+The LUT for `count = 15` goes through one LUT for the next state and one
+for the enable; Yosys has all of the enable in one LUT behind it. `bram`
+(HX1K) has the same cells and as many LUTs in its longest path as with
+Yosys: only placement differs, by seed 244 to 289 against 270 to 294 MHz.
 
 `testdata/rtl/oracle/techmap.txt` has the small designs, each placed three
 times with equal bitstreams, with SymbiYosys proofs against

@@ -96,8 +96,10 @@ const usualLimit = 1 << 22
 
 // Map returns the top module of d as a flat netlist of iCE40 primitives
 // for nextpnr, and what it is made of. Wherever d gives 0 or 1 the
-// netlist gives the same (docs/semantics.md, Q6). It is a pure function
-// of its arguments and leaves d alone; d must be valid.
+// netlist gives the same (docs/semantics.md, Q6), but for the start of a
+// latch (Report.InitLost) and a word read in the instant another clock
+// writes it. It is a pure function of its arguments and leaves d alone; d
+// must be valid.
 func Map(d *rtl.Design, o Options) (*rtl.Design, *Report, error) {
 	if o.Limit <= 0 {
 		o.Limit = usualLimit
