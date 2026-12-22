@@ -48,9 +48,19 @@ func clocks(m *rtl.Module) []rtl.Sig {
 func Refines(gold, gate *rtl.Design, seed uint64, steps int) (
 	defined, unknown int, err error,
 ) {
+	return RefinesModels(gold, gate, nil, seed, steps)
+}
+
+// RefinesModels is Refines with behaviour for the primitives that gate
+// uses (cycle.Options.Models).
+func RefinesModels(gold, gate *rtl.Design,
+	models func(*rtl.Instance) (*rtl.Module, error), seed uint64, steps int,
+) (defined, unknown int, err error) {
 	var ms [2]*cycle.Machine
 	for i, d := range []*rtl.Design{gold, gate} {
-		p, err := cycle.Compile(d, d.Top, cycle.Options{})
+		p, err := cycle.Compile(d, d.Top,
+			cycle.Options{Models: [2]func(*rtl.Instance) (*rtl.Module,
+				error){nil, models}[i]})
 		if err != nil {
 			return 0, 0, err
 		}

@@ -1,0 +1,5 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
+verdict inductive
+fault refuted: minus for plus at neorv32.neorv32_cpu_alu(neorv32_cpu_alu_rtl)#68c820a7:$add$_p6
+harness 9fd5df0eec759dd9f504884afd7c01f4f29508e27fd066a77666c4e964960cf5

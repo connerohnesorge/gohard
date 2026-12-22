@@ -1,1 +1,4 @@
 # Designs without agreement, by hand: design, verdict, reason.
+operators-ghdl differs tool bug in GHDL 6.1.0's synthesis, whose own simulation (and NVC's) agrees with GoHard: --out=verilog writes signed rem and mod as an unsigned % ("a % b; // srem"), a rotation by the width or more is no rotation, and resize of a signed value to fewer bits drops the sign
+shared-ram differs undefined in VHDL: both clocks rise at once, one process writes the word the other reads, and either may run first; GHDL's netlist reads the old word and GoHard's the new one; nothing is shown of the clocks apart
+latches-part undecided GHDL makes of this latch a multiplexer that feeds itself, without a latch cell, and SymbiYosys refuses combinational loops; latches proves the rest of the design

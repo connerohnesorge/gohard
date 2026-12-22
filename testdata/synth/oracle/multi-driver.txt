@@ -1,5 +1,5 @@
 # Recorded by go run ./tools/oracle --update equiv
-# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict rejected
 gohard top.vhd:17: synth/multi-driver: q has more than one driver
 ghdl rejects: top.vhd:6:35:error: multiple assignments for "q" offsets 0:0

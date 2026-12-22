@@ -1,5 +1,5 @@
 # Recorded by go run ./tools/oracle --update equiv
-# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict proven
 fault refuted: minus for plus at work.top(rtl)#0772c5b0:$add$reg
-harness 185c4be4e784d458ade465ea36e25b4efe1d9ccf5f692657e7c8777c04b28c6b
+harness 264b947a0adb6e051a73512fda43239fae38db85f1338f99ab4b357f262d4b5a

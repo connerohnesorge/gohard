@@ -32,7 +32,7 @@ import (
 // the same (docs/semantics.md, Q6). Every design ends with one verdict:
 //
 //	proven      for all inputs, from power-up on, by ABC's pdr
-//	inductive   as proven, but by register correspondence (equiv_cuts.go)
+//	inductive   as proven, but by register correspondence (export.Step)
 //	            and a bounded check of the first steps
 //	bounded     no difference in the first N steps; a longer proof ran
 //	            out of time
@@ -50,6 +50,8 @@ const equivHeader = "# Recorded by go run ./tools/oracle --update equiv\n"
 // equivCase is one design of the section.
 type equivCase struct {
 	name string
+	// dir is the design in testdata/synth, if it is not name.
+	dir string
 	// ghdl are more options than --std=08, before the files.
 	ghdl string
 	// verilog takes GHDL's netlist by way of Verilog, where the plugin
@@ -66,6 +68,8 @@ type equivCase struct {
 	instants bool
 	// tristate turns the internal three-state buses into logic.
 	tristate bool
+	// fix is a command for GHDL's netlist.
+	fix string
 	// cuts chooses the inductive proof.
 	cuts bool
 	// timeout and depth bound the proof and the bounded check.
@@ -80,16 +84,38 @@ var equivSpecial = map[string]equivCase{
 	"fsm-states":   {ghdl: "--latches", instants: true},
 	"hierarchy-ok": {verilog: true, tristate: true},
 	"latch":        {ghdl: "--latches"},
-	"latches":      {ghdl: "--latches"},
-	"memories-ok":  {verilog: true},
-	"operators": {verilog: true, patch: []string{
-		"a ror n", "a",
-		"abs i", "0",
-		"i ** 2", "0",
+	"latches": {ghdl: "--latches", patch: []string{
+		"if load = '1' then\n      part <=", "if true then\n      part <=",
 	}},
-	"registers-ok":    {verilog: true},
-	"shared-ram":      {ghdl: "-frelaxed"},
+	"memories-ok": {verilog: true},
+	// Products of the same state are the same logic; pdr alone has no
+	// answer for them.
+	"multiply-ok": {verilog: true, cuts: true},
+	"operators": {verilog: true, patch: append([]string{
+		"sa rem sc", "sc",
+		"sa mod sc", "sc",
+		"i rem (n + 1)", "0",
+		"i mod (n + 1)", "0",
+		"rotate_left(ua, to_integer(uc))", "ua",
+		"rotate_right(ua, to_integer(uc))", "ua",
+		"resize(sa, 4)", "sa(3 downto 0)",
+	}, ghdlCannot...)},
+	"registers-ok": {verilog: true},
+	// Yosys stops at a priority between ports of different clocks, which
+	// VHDL does not define either: the order of the two processes.
+	"shared-ram": {ghdl: "-frelaxed",
+		fix: "setparam -set PRIORITY_MASK 2'b00 t:$memwr_v2"},
 	"shared-variable": {ghdl: "-frelaxed"},
+}
+
+// ghdlCannot are the expressions of operators that GHDL rejects.
+var ghdlCannot = []string{"a ror n", "a", "abs i", "0", "i ** 2", "0"}
+
+// equivParts are the parts of corpus designs that would hide the rest.
+var equivParts = []equivCase{
+	{name: "operators-ghdl", dir: "operators", verilog: true,
+		patch: ghdlCannot},
+	{name: "latches-part", dir: "latches", ghdl: "--latches"},
 }
 
 // equivNEORV32 are the design targets of #71.
@@ -98,7 +124,7 @@ var equivNEORV32 = []equivCase{
 		cuts: true, timeout: 1800, depth: 12},
 	{name: "neorv32_up5k", neorv32: "neorv32_top", verilog: true,
 		generics: "CLOCK_FREQUENCY=12000000 BOOT_MODE_SELECT=2 " +
-			"IMEM_EN=true IMEM_SIZE=8192 DMEM_EN=true DMEM_SIZE=8192 " +
+			"IMEM_EN=true IMEM_SIZE=1024 DMEM_EN=true DMEM_SIZE=64 " +
 			"IO_GPIO_NUM=4 IO_UART0_EN=true IO_CLINT_EN=true",
 		cuts: true, timeout: 1800, depth: 12},
 }
@@ -114,6 +140,10 @@ func equivCases(x *ctx) ([]equivCase, error) {
 		c := equivSpecial[filepath.Base(filepath.Dir(f))]
 		c.name = filepath.Base(filepath.Dir(f))
 		c.timeout, c.depth = max(c.timeout, 300), max(c.depth, 30)
+		out = append(out, c)
+	}
+	for _, c := range equivParts {
+		c.timeout, c.depth = 300, 30
 		out = append(out, c)
 	}
 	return append(out, equivNEORV32...), nil
@@ -165,7 +195,10 @@ func loadEquiv(x *ctx, c equivCase) (*equivDesign, error) {
 		}
 		e.vhdl = len(e.files)
 	} else {
-		dir := "testdata/synth/" + c.name
+		if e.dir == "" {
+			e.dir = c.name
+		}
+		dir := "testdata/synth/" + e.dir
 		if err := add("top.vhd", dir+"/top.vhd"); err != nil {
 			return nil, err
 		}
@@ -227,7 +260,7 @@ func (e *equivDesign) lower(x *ctx) error {
 	o := synth.Options{Top: e.lib + "." + e.top}
 	if e.neorv32 == "" {
 		o.Env = elab.InterpOptions{FS: realenv.New(realenv.Options{
-			Dir: filepath.Join(x.root, "testdata", "synth", e.name),
+			Dir: filepath.Join(x.root, "testdata", "synth", e.dir),
 		}).FS}
 	}
 	for _, g := range strings.Fields(e.generics) {

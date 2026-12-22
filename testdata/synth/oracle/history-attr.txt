@@ -1,5 +1,5 @@
 # Recorded by go run ./tools/oracle --update equiv
-# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict rejected
 gohard top.vhd:13: synth/unsupported: not synthesizable: the signal attribute 'last_value
 ghdl rejects: top.vhd:13:19:error: last_value attribute not allowed

@@ -58,12 +58,15 @@ func bitsOf(id rtl.NetID, bits []int) rtl.Sig {
 // refTop is the module that gives GHDL's netlist the ports of the IR.
 const refTop = "gohard_reference"
 
+// refCell is GHDL's top in it: no name of a port.
+const refCell = "gohard_ghdl"
+
 // adapter returns the RTLIL module refTop around the module top of
 // GHDL. split is how its Verilog has the ports.
 func adapter(d *rtl.Design, top string, split bool) []byte {
 	m := d.Module(d.Top)
 	out := &export.Module{ID: `\` + refTop, Wires: make([]export.Wire, 1)}
-	u := export.Cell{ID: `\u`, Type: `\` + top}
+	u := export.Cell{ID: `\` + refCell, Type: `\` + top}
 	for i, p := range m.Ports {
 		n := m.Net(p.Net)
 		out.Wires = append(out.Wires, export.Wire{ID: export.ID(n.Name),
@@ -78,27 +81,31 @@ func adapter(d *rtl.Design, top string, split bool) []byte {
 			conn(n.Name, ghdlBits(d, t, 0, n.Width))
 			continue
 		}
-		var leaf func(name string, t *rtl.Type, lo int)
-		leaf = func(name string, t *rtl.Type, lo int) {
-			w := n.Width
-			if t != nil {
-				w = t.Width
-			}
-			if t == nil || t.Kind != rtl.RecordType {
-				conn(name, ghdlBits(d, t, lo, w))
-				return
-			}
-			hi := lo + w
-			for _, f := range t.Fields {
-				ft := d.Type(f.Type)
-				hi -= ft.Width
-				leaf(name+"["+f.Name+"]", ft, hi)
-			}
-		}
-		leaf(n.Name, t, 0)
+		leaves(d, t, n.Name, 0, n.Width, func(name string, t *rtl.Type,
+			lo, w int,
+		) {
+			conn(name, ghdlBits(d, t, lo, w))
+		})
 	}
 	out.Cells = []export.Cell{u}
 	return (&export.Netlist{Modules: []*export.Module{out}}).RTLIL()
+}
+
+// leaves calls f for each part of a port that is a port of its own in
+// GHDL's Verilog: what is no record.
+func leaves(d *rtl.Design, t *rtl.Type, name string, lo, w int,
+	f func(name string, t *rtl.Type, lo, w int),
+) {
+	if t == nil || t.Kind != rtl.RecordType {
+		f(name, t, lo, w)
+		return
+	}
+	hi := lo + w
+	for _, x := range t.Fields {
+		ft := d.Type(x.Type)
+		hi -= ft.Width
+		leaves(d, ft, name+"["+x.Name+"]", hi, ft.Width, f)
+	}
 }
 
 // ghdlName is the name GHDL gives an object of an entity in Verilog:
@@ -145,8 +152,20 @@ func cutsOf(d *rtl.Design) []cut {
 					func(x rtl.Chunk) bool { return state[x.Net] }) {
 				continue
 			}
-			out = append(out, cut{ghdl + ghdlName(n.Name), ir + n.Name,
-				n.Width, ghdlBits(d, d.Type(n.Type), 0, n.Width)})
+			t := d.Type(n.Type)
+			if isPort := slices.ContainsFunc(m.Ports,
+				func(p rtl.Port) bool { return p.Net == rtl.NetID(i) },
+			); !isPort {
+				out = append(out, cut{ghdl + ghdlName(n.Name), ir + n.Name,
+					n.Width, ghdlBits(d, t, 0, n.Width)})
+				continue
+			}
+			leaves(d, t, n.Name, 0, n.Width, func(name string, t *rtl.Type,
+				lo, w int,
+			) {
+				out = append(out, cut{ghdl + name, ir + n.Name, w,
+					ghdlBits(d, t, lo, w)})
+			})
 		}
 		for i := range m.Cells {
 			c := &m.Cells[i]
@@ -169,7 +188,7 @@ func cutsOf(d *rtl.Design) []cut {
 			}
 		}
 	}
-	walk(d.Module(d.Top), "", "u.")
+	walk(d.Module(d.Top), "", refCell+".")
 	return out
 }
 
@@ -179,7 +198,7 @@ func uncutBy(cuts []cut, wires map[string]int) []string {
 	var out []string
 	for _, c := range cuts {
 		if wires[c.ghdl] != c.width {
-			out = append(out, c.wire)
+			out = append(out, c.ghdl)
 		}
 	}
 	return out
@@ -196,15 +215,8 @@ func cutScripts(cuts []cut) (gold, gate []string, names []export.Cut) {
 		from := `\` + c.wire
 		parts := []string{}
 		for _, s := range bitsOf(1, c.bits) {
-			switch s.Width {
-			case c.width:
-				parts = append(parts, from)
-			case 1:
-				parts = append(parts, fmt.Sprintf("%s[%d]", from, s.Lo))
-			default:
-				parts = append(parts, fmt.Sprintf("%s[%d:%d]", from,
-					s.Lo+s.Width-1, s.Lo))
-			}
+			parts = append(parts, fmt.Sprintf("%s[%d:%d]", from,
+				s.Lo+s.Width-1, s.Lo))
 		}
 		if c.bits == nil {
 			parts = []string{from}

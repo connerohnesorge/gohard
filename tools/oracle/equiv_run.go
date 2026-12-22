@@ -16,10 +16,9 @@ import (
 // undecided, each with the reason.
 const equivGaps = "gaps.txt"
 
-// equivInduction are the steps of the induction of a design with cuts:
-// the second has the outputs of clocked memory reads, which hold no name
-// of their own in GHDL's netlist.
-const equivInduction = 2
+// equivBase are the steps that the bounded check of an induction takes:
+// the state after power-up, and one clock edge more.
+const equivBase = 2
 
 var equivSection = &section{
 	name: "equiv",
@@ -198,6 +197,7 @@ func (e *equivDesign) check(r equivResult, gap [2]string) []string {
 type equivHarness struct {
 	files   []namedFile
 	uncut   []string
+	cuts    []export.Cut
 	ghdl    []string // the commands of Yosys that read GHDL's netlist
 	prepare string   // one that writes it flat, for the names
 }
@@ -236,6 +236,9 @@ func (e *equivDesign) harness(uncut []string) (*equivHarness, error) {
 		net = "ghdl.v"
 		h.ghdl = []string{"read_verilog ghdl.v"}
 	}
+	if e.fix != "" {
+		h.ghdl = append(h.ghdl, e.fix)
+	}
 	h.ghdl = append(h.ghdl, "read_rtlil adapter.il")
 	h.prepare = strings.Join(h.ghdl, "; ") + "; hierarchy -check -top " +
 		refTop + "; proc; flatten; memory_map; write_rtlil flat.il"
@@ -254,10 +257,11 @@ func (e *equivDesign) harness(uncut []string) (*equivHarness, error) {
 		return nil, err
 	}
 	proof := bounded
+	eq.Gate.Top = export.TopID(e.d)
 	if e.cuts {
 		var c []cut
 		for _, x := range cutsOf(e.d) {
-			if !slices.Contains(uncut, x.wire) {
+			if !slices.Contains(uncut, x.ghdl) {
 				c = append(c, x)
 			}
 		}
@@ -265,13 +269,67 @@ func (e *equivDesign) harness(uncut []string) (*equivHarness, error) {
 		if proof, err = export.SBY(e.d, eq); err != nil {
 			return nil, err
 		}
-		proof = sbyMode(proof, "prove", equivInduction, e.timeout)
+		add("base.sby", equivBaseMode(proof, e.timeout))
+		add("gold.ys", stepScript(eq.Gold, "gold"))
+		add("gate.ys", stepScript(eq.Gate, "gate"))
+		add("step.sby", sbyMode([]byte(stepHarness), "", 0, e.timeout))
+		h.cuts = eq.Cuts
 	} else {
-		proof = sbyMode(proof, "", 0, e.timeout)
+		add("prove.sby", sbyMode(proof, "", 0, e.timeout))
 	}
-	add("prove.sby", proof)
 	add("bounded.sby", sbyMode(bounded, "bmc", e.depth, e.timeout))
 	return h, nil
+}
+
+// stepScript writes one side as export.Step wants it.
+func stepScript(s export.EquivSide, name string) []byte {
+	cmds := slices.Clone(s.Read)
+	cmds = append(cmds, "hierarchy -check -top "+s.Top, "proc", "flatten",
+		"chformal -remove", "memory_map", "cd "+s.Top)
+	cmds = append(cmds, s.Flat...)
+	// Without expose, Yosys drops a register that nothing reads.
+	cmds = append(
+		cmds,
+		"expose w:cut*",
+		"cd ..",
+		"opt_clean",
+		"dffunmap",
+		"opt_clean",
+		"write_rtlil "+name+"_flat.il",
+		"",
+	)
+	return []byte(strings.Join(cmds, "\n"))
+}
+
+// stepHarness proves what export.Step writes. All that is unknown in
+// GoHard's netlist may be anything.
+// There is no state, so one step is all; Bitwuzla sees words, which it
+// needs for products.
+const stepHarness = `[options]
+mode bmc
+depth 1
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read_rtlil step.il
+setundef -undriven -undef gold
+xprop -formal -split-outputs -assume-def-inputs gold
+setundef -undriven -anyseq gate
+hierarchy -check -top miter
+flatten
+maccmap -unmap
+opt_clean
+
+[files]
+step.il
+`
+
+func equivBaseMode(sby []byte, timeout int) []byte {
+	t := strings.Replace(string(sbyMode(sby, "bmc", equivBase, timeout)),
+		"smtbmc yices", "abc bmc3", 1)
+	return []byte(t)
 }
 
 // sbyMode changes the mode of a harness: "" keeps pdr, the others run
@@ -282,6 +340,9 @@ func sbyMode(sby []byte, mode string, depth, timeout int) []byte {
 		t = strings.Replace(t, "abc pdr", "smtbmc yices", 1)
 		t = strings.Replace(t, "mode prove", fmt.Sprintf("mode %s\ndepth %d",
 			mode, depth), 1)
+		// smtbmc has no $macc_v2, which some netlists of GoHard hold.
+		t = strings.Replace(t, "hierarchy -check -top miter\nflatten\n",
+			"hierarchy -check -top miter\nflatten\nmaccmap -unmap\n", 1)
 	}
 	return []byte(strings.Replace(t, "[options]\n",
 		fmt.Sprintf("[options]\ntimeout %d\n", timeout), 1))
@@ -290,7 +351,7 @@ func sbyMode(sby []byte, mode string, depth, timeout int) []byte {
 func (e *equivDesign) record(x *ctx, tl *toolset) ([]byte, error) {
 	tools := map[string]*tool{}
 	versions := "#"
-	for _, n := range []string{"ghdl", "yosys", "sby", "yices"} {
+	for _, n := range []string{"ghdl", "yosys", "sby", "yices", "bitwuzla"} {
 		t, err := tl.get(n)
 		if err != nil {
 			return nil, err
@@ -379,16 +440,34 @@ func (e *equivDesign) record(x *ctx, tl *toolset) ([]byte, error) {
 		case "PASS", "FAIL", "TIMEOUT", "UNKNOWN":
 			return verdict, broken(out), nil
 		}
+		if strings.Contains(out, "Found combinational logic loop") {
+			return "LOOP", "", nil // no prover takes one
+		}
 		return "", "", fmt.Errorf("%s: %s", sby, tail(out))
 	}
-	verdict, shows, err := run("prove.sby", "gohard.il")
+	prove := func(gate string) (string, string, error) {
+		if !e.cuts {
+			return run("prove.sby", gate)
+		}
+		v, shows, err := run("base.sby", gate)
+		if err != nil || v != "PASS" {
+			return v, shows, err
+		}
+		if err := e.step(w.dir, tools["yosys"], h.cuts); err != nil {
+			return "", "", err
+		}
+		return run("step.sby", gate)
+	}
+	verdict, shows, err := prove("gohard.il")
 	if err != nil {
 		return nil, err
 	}
-	proof := "prove.sby"
+	proof := prove
 	switch {
+	case verdict == "LOOP":
+		r.verdict = "undecided"
 	case verdict == "PASS" && e.cuts:
-		r.verdict = fmt.Sprintf("inductive in %d steps", equivInduction)
+		r.verdict = "inductive"
 	case verdict == "PASS":
 		r.verdict = "proven"
 	case verdict == "FAIL" && !e.cuts:
@@ -396,8 +475,10 @@ func (e *equivDesign) record(x *ctx, tl *toolset) ([]byte, error) {
 	default:
 		// The proof has no answer, which only says something of the
 		// steps that a bounded check can take.
-		proof = "bounded.sby"
-		verdict, shows, err = run(proof, "gohard.il")
+		proof = func(gate string) (string, string, error) {
+			return run("bounded.sby", gate)
+		}
+		verdict, shows, err = proof("gohard.il")
 		if err != nil {
 			return nil, err
 		}
@@ -411,17 +492,49 @@ func (e *equivDesign) record(x *ctx, tl *toolset) ([]byte, error) {
 		}
 	}
 	if verdict == "PASS" {
-		got, _, err := run(proof, "fault.il")
+		got, _, err := proof("fault.il")
 		if err != nil {
 			return nil, err
 		}
 		r.fault = "NOT REFUTED (" + got + "): " + e.fault
-		if got == "FAIL" || got == "UNKNOWN" && e.cuts &&
-			proof == "prove.sby" {
+		if got == "FAIL" {
 			r.fault = "refuted: " + e.fault
 		}
 	}
 	return r.text(versions), nil
+}
+
+// step writes step.il from both netlists.
+func (e *equivDesign) step(dir string, yosys *tool,
+	cuts []export.Cut,
+) error {
+	var m [2]*export.Module
+	for i, name := range []string{"gold", "gate"} {
+		out, code, err := yosys.run(dir, "-q", name+".ys")
+		if err != nil {
+			return err
+		}
+		if code != 0 {
+			return fmt.Errorf("yosys %s.ys: %s", name, tail(out))
+		}
+		b, err := os.ReadFile(filepath.Join(dir, name+"_flat.il"))
+		if err != nil {
+			return err
+		}
+		n, err := export.ReadRTLIL(b)
+		if err != nil {
+			return err
+		}
+		if len(n.Modules) != 1 {
+			return fmt.Errorf("%s has %d modules", name, len(n.Modules))
+		}
+		m[i] = n.Modules[0]
+	}
+	b, err := export.Step(e.d, m[0], m[1], cuts)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "step.il"), b, 0o644)
 }
 
 // synthesize runs GHDL: it writes ghdl.il or ghdl.v, or returns what
@@ -467,7 +580,7 @@ func equivMessage(out string) string {
 }
 
 var brokenLine = regexp.MustCompile(
-	`failed assertion miter\.\\?(\S+) at `)
+	`failed assertion miter\.\\?(\S+) at`)
 
 // broken lists the assertions sby names.
 func broken(out string) string {

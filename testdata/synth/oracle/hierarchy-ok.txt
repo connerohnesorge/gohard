@@ -1,5 +1,5 @@
 # Recorded by go run ./tools/oracle --update equiv
-# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict proven
 fault refuted: or for xor at work.leaf(rtl)#fbadab91:$xor$_p2
-harness 58bc2b6634262610138c44fac36022e2fc74688df07f4cba16cb46c315a242a0
+harness 5c5ed437c768ccee0a0dc09c2b81b2b911613800011f3b4217d4f1557ecc6acf

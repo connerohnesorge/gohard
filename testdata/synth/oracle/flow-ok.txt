@@ -1,5 +1,5 @@
 # Recorded by go run ./tools/oracle --update equiv
-# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict proven
 fault refuted: no enable at work.top(rtl):$dff$_p2.a
-harness 84503f109d823efccf4246c49f06c5481cd62dc3e59103c0b9a6c0fbe8cdb6ba
+harness 29fc1d965d22edfde4406be66ade3a9d7d592ffa714154c7508fac714af33e31

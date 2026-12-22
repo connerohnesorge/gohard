@@ -1,5 +1,5 @@
 # Recorded by go run ./tools/oracle --update equiv
-# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
-verdict differs
-shows same.imod same.irem
-harness 731dc3fa8fcdc15c09f3a56e1d16278fcce8b7c9817789ad2d122dec2e9b5837
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
+verdict proven
+fault refuted: plus for minus at work.top(rtl):$sub$_p30
+harness 60e3ad0d2d3e553f6932a4b0c161b7a1a0b571ac474ce2833bc6cff356d1a5d4

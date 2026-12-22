@@ -98,10 +98,13 @@ func SBY(d *rtl.Design, e Equiv) ([]byte, error) {
 			p("%s", c)
 		}
 		p("hierarchy -check -top %s", id)
-		for _, c := range []string{
-			"proc", "flatten", "chformal -remove", "memory_map",
-		} {
+		for _, c := range []string{"proc", "flatten", "chformal -remove"} {
 			p("%s", c)
+		}
+		if twoClockMemory(m) {
+			p("memory_nordff\nclk2fflogic\nmemory_map -formal")
+		} else {
+			p("memory_map")
 		}
 		if len(s.Flat) > 0 {
 			p("cd %s", id)
@@ -165,6 +168,21 @@ func equivTop(d *rtl.Design) (string, error) {
 	return TopID(d), nil
 }
 
+// twoClockMemory reports whether a memory is written with more than one
+// clock, which no set of registers is.
+func twoClockMemory(m *rtl.Module) bool {
+	for i := range m.Cells {
+		x := m.Cells[i].Mem
+		if x != nil && slices.ContainsFunc(x.Writes,
+			func(w rtl.WritePort) bool {
+				return !w.Clock.Same(x.Writes[0].Clock)
+			}) {
+			return true
+		}
+	}
+	return false
+}
+
 // noClock is what oneClock returns for a module without state.
 const noClock = "-"
 
@@ -222,6 +240,51 @@ func oneClock(m *rtl.Module) string {
 func equivMiter(d *rtl.Design, m *rtl.Module, cuts []Cut) (
 	[]byte, error,
 ) {
+	ports, err := miterPorts(d, m)
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range cuts {
+		ports = append(ports, miterPort{`\` + c.Name, c, miterSame, nil})
+	}
+	return miterOf(ports)
+}
+
+// A miterRole says what a miter does with a port of both netlists.
+type miterRole uint8
+
+const (
+	miterIn     miterRole = iota // the same value for both
+	miterSame                    // asserts that gate refines gold
+	miterAssume                  // assumes it, and gives it back to gold
+)
+
+type miterPort struct {
+	id string
+	Cut
+	role miterRole
+	typ  *rtl.Type
+}
+
+func miterPorts(d *rtl.Design, m *rtl.Module) ([]miterPort, error) {
+	var ports []miterPort
+	for _, p := range m.Ports {
+		x := m.Net(p.Net)
+		id := ID(x.Name)
+		if id[0] != '\\' {
+			return nil, fmt.Errorf("port %s has no public name", x.Name)
+		}
+		role := miterSame
+		if p.Dir == rtl.In {
+			role = miterIn
+		}
+		ports = append(ports, miterPort{id, Cut{id[1:], x.Width}, role,
+			d.Type(x.Type)})
+	}
+	return ports, nil
+}
+
+func miterOf(ports []miterPort) ([]byte, error) {
 	out := &Module{ID: `\miter`, Wires: make([]Wire, 1)}
 	wire := func(id string, w, port int) rtl.Sig {
 		out.Wires = append(out.Wires, Wire{
@@ -237,25 +300,6 @@ func equivMiter(d *rtl.Design, m *rtl.Module, cuts []Cut) (
 	gold := Cell{ID: `\u_gold`, Type: `\gold`}
 	gate := Cell{ID: `\u_gate`, Type: `\gate`}
 	cells, n := []Cell{}, 0
-	type port struct {
-		id string
-		Cut
-		dir rtl.Dir
-		typ *rtl.Type
-	}
-	var ports []port
-	for _, p := range m.Ports {
-		x := m.Net(p.Net)
-		id := ID(x.Name)
-		if id[0] != '\\' {
-			return nil, fmt.Errorf("port %s has no public name", x.Name)
-		}
-		ports = append(ports, port{id, Cut{id[1:], x.Width}, p.Dir,
-			d.Type(x.Type)})
-	}
-	for _, c := range cuts {
-		ports = append(ports, port{`\` + c.Name, c, rtl.Out, nil})
-	}
 	op := func(name, typ string, signed bool, w int,
 		in ...rtl.Sig,
 	) rtl.Sig {
@@ -275,7 +319,7 @@ func equivMiter(d *rtl.Design, m *rtl.Module, cuts []Cut) (
 	}
 	for _, x := range ports {
 		id := x.id
-		if x.dir == rtl.In {
+		if x.role == miterIn {
 			n++
 			s := wire(id, x.Width, n)
 			gold.Ports = append(gold.Ports, conn(id, s))
@@ -297,16 +341,24 @@ func equivMiter(d *rtl.Design, m *rtl.Module, cuts []Cut) (
 		gold.Ports = append(gold.Ports, conn(id+"_d", v),
 			conn(id+"_x", u))
 		gate.Ports = append(gate.Ports, conn(id, g))
+		check := Cell{ID: `\same.` + name, Type: "$assert"}
+		if x.role == miterAssume {
+			check.Type = "$assume"
+			// The state is what gate has: see Step.
+			state := strings.TrimSuffix(id, nowPort) + statePort
+			gold.Ports = append(gold.Ports, conn(state, g))
+			n++
+			gate.Ports = append(gate.Ports,
+				conn(state, wire(state, x.Width, n)))
+		}
 		differ := op(name, "$and", false, x.Width,
 			op(name, "$xor", false, x.Width, v, g),
 			op(name, "$not", false, x.Width, u))
-		cells = append(cells, Cell{
-			ID: `\same.` + name, Type: "$assert", Ports: []PortConn{
-				conn(`\A`, op(name, "$logic_not", false, 1,
-					differ)),
-				conn(`\EN`, rtl.C("1")),
-			},
-		})
+		check.Ports = []PortConn{
+			conn(`\A`, op(name, "$logic_not", false, 1, differ)),
+			conn(`\EN`, rtl.C("1")),
+		}
+		cells = append(cells, check)
 	}
 	if !slices.ContainsFunc(cells, func(c Cell) bool {
 		return c.Type == "$assert"
