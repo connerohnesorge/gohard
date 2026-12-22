@@ -9,6 +9,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/proof"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/sat"
 )
 
 func count(t *testing.T, n int) uint64 {
@@ -393,4 +394,67 @@ func FuzzModelCheck(f *testing.F) {
 			t.Fatalf("%v\n%s", err, g.ASCII())
 		}
 	})
+}
+
+// TestSlices: an engine interrupted every few steps still gives the
+// verdict of the explicit model.
+func TestSlices(t *testing.T) {
+	for seed := range count(t, 300) {
+		g := randomModel(seed+9000, 1+int(seed%7))
+		want := enumerate(g, 0).steps() > 0
+		small, _ := prepare(g, 0)
+		if small.Props[0].Lit == aig.False {
+			continue
+		}
+		p := newPDR(small)
+		st := sat.Unknown
+		for i := 0; st == sat.Unknown; i++ {
+			if i > 100_000 {
+				t.Fatalf("seed %d: no progress", seed)
+			}
+			st = p.run(300)
+		}
+		if want != (st == sat.Sat) {
+			t.Fatalf("seed %d: %v, reachable: %v", seed, st, want)
+		}
+	}
+}
+
+// TestCorrespond: copies of a register, plain or inverted, and
+// registers that never change leave the model, and the certificate
+// says why they may.
+func TestCorrespond(t *testing.T) {
+	g := aig.New()
+	in := g.AddInput("in")
+	a := g.AddLatch("a", aig.Init0)
+	b := g.AddLatch("b", aig.Init0)
+	n := g.AddLatch("n", aig.Init1)
+	z := g.AddLatch("z", aig.Init1)
+	f := g.AddLatch("f", aig.InitFree)
+	g.SetNext(a, g.Xor(a, in))
+	g.SetNext(b, g.Xor(b, in))
+	g.SetNext(n, g.Xor(n, in))
+	g.SetNext(z, g.Or(z, in))
+	g.AddBad("", g.OrN(g.Xor(a, b), g.Eq(a, n), z.Not()))
+	g.AddBad("", g.And(f, g.And(a, n.Not())))
+	small, q := prepare(g, 0)
+	if small.Props[0].Lit != aig.False || len(q.facts) != 5 {
+		t.Errorf("%d latches, facts %v", len(small.Latches), q.facts)
+	}
+	r, err := Check(g, 0, Options{})
+	if err != nil || r.Verdict != Holds {
+		t.Fatal(r, err)
+	}
+	if err := proof.Check(g, r.Proof, 0); err != nil {
+		t.Error(err)
+	}
+	small, _ = prepare(g, 1)
+	if len(small.Latches) != 2 {
+		t.Errorf("%d latches are left, want a and f", len(small.Latches))
+	}
+	r, err = Check(g, 1, Options{})
+	if err != nil || r.Verdict != Reached || r.Trace.Steps() != 2 ||
+		!r.Trace.Init[4] || !r.Trace.Init[2] {
+		t.Fatal(r, err)
+	}
 }

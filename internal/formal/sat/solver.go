@@ -135,7 +135,6 @@ type Solver struct {
 	act    []float64
 	actInc float64
 	heap   varHeap
-	decide []bool
 
 	seen     []uint8
 	toClear  []int
@@ -148,7 +147,6 @@ type Solver struct {
 
 	assumps []Lit
 	core    []Lit
-	model   bool
 
 	fast, slow   int64 // glue averages, 32 fraction bits
 	stable       bool
@@ -183,7 +181,6 @@ func (s *Solver) NewVar() int {
 	s.act = append(s.act, 0)
 	s.seen = append(s.seen, 0)
 	s.marks = append(s.marks, 0, 0)
-	s.decide = append(s.decide, true)
 	s.heap.grow(v + 1)
 	s.heap.push(v, s.act)
 	return v
@@ -207,22 +204,6 @@ func (s *Solver) NumVars() int { return len(s.level) }
 // without the unit clauses.
 func (s *Solver) NumClauses() int { return len(s.origs) + len(s.learnts) }
 
-// SetPhase sets the value variable v is first tried with.
-func (s *Solver) SetPhase(v int, value bool) { s.phase[v] = value }
-
-// Bump raises the priority of variable v among the decisions.
-func (s *Solver) Bump(v int) { s.bump(v) }
-
-// SetDecision says whether Solve may branch on v. A model leaves a
-// variable open when it is not a decision variable and nothing implies
-// it; the caller vouches that any value then completes the model.
-func (s *Solver) SetDecision(v int, on bool) {
-	s.decide[v] = on
-	if on {
-		s.heap.push(v, s.act)
-	}
-}
-
 func (s *Solver) lits(c cref) []Lit {
 	return s.arena[c+hdr : c+hdr+cref(s.arena[c])]
 }
@@ -233,7 +214,6 @@ func (s *Solver) decisionLevel() int { return len(s.limits) }
 // become contradictory. It ends the validity of the last model.
 func (s *Solver) AddClause(lits ...Lit) bool {
 	s.cancel(0)
-	s.model = false
 	if s.Trace != nil {
 		s.Trace.Input(lits)
 	}
@@ -431,7 +411,6 @@ func (s *Solver) exhausted() bool {
 // gives a model; after Unsat, Core gives the assumptions used.
 func (s *Solver) Solve(assumps ...Lit) Status {
 	s.cancel(0)
-	s.model = false
 	s.core = s.core[:0]
 	if s.unsat {
 		return Unsat
@@ -466,7 +445,6 @@ func (s *Solver) Solve(assumps ...Lit) Status {
 		case Unsat:
 			return Unsat
 		case Sat:
-			s.model = true
 			return Sat
 		default:
 			s.limits = append(s.limits, len(s.trail))
@@ -500,7 +478,7 @@ func (s *Solver) next() (Lit, Status) {
 		if !ok {
 			return 0, Sat
 		}
-		if s.vals[v*2] == 0 && s.decide[v] {
+		if s.vals[v*2] == 0 {
 			s.Stats.Decisions++
 			return MkLit(v, !s.phase[v]), Unknown
 		}
@@ -508,23 +486,10 @@ func (s *Solver) next() (Lit, Status) {
 }
 
 // Value returns the value of a literal in the model of the last Solve,
-// which must have answered Sat with no clause added since. A variable
-// the model leaves open is false for both literals.
+// which must have answered Sat with no clause added since.
 func (s *Solver) Value(l Lit) bool { return s.vals[l] > 0 }
-
-// Open reports whether the last model leaves the variable of l open.
-func (s *Solver) Open(l Lit) bool { return s.vals[l] == 0 }
 
 // Core returns the assumptions that the last Unsat answer used, in no
 // particular but fixed order. It is empty when the clauses alone are
 // contradictory, and valid until the next Solve.
 func (s *Solver) Core() []Lit { return s.core }
-
-// Fixed returns 1 when l is implied by the clauses at level 0, -1 when
-// its negation is, and 0 when neither is known.
-func (s *Solver) Fixed(l Lit) int {
-	if s.vals[l] != 0 && s.level[l>>1] == 0 {
-		return int(s.vals[l])
-	}
-	return 0
-}
