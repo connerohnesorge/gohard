@@ -1,6 +1,7 @@
 package techmap_test
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 
@@ -125,7 +126,7 @@ func randomMemory(seed uint64) *rtl.Design {
 
 func TestMemories(t *testing.T) {
 	blocks, defined, unknown := 0, 0, 0
-	for seed := range uint64(200) {
+	for seed := range 200 * *more {
 		d := randomMemory(seed)
 		if err := rtl.Validate(d); err != nil {
 			t.Fatalf("%d: %v", seed, err)
@@ -148,5 +149,48 @@ func TestMemories(t *testing.T) {
 		blocks, defined, unknown)
 	if blocks < 150 || unknown > 0 {
 		t.Error("too few blocks, or unknown bits")
+	}
+}
+
+// TestMemoryTooLarge: a memory that must become more registers than the
+// device has is an error at its source, not a netlist nobody can place.
+func TestMemoryTooLarge(t *testing.T) {
+	for _, depth := range []int{128, 256} {
+		m := rtl.NewModule("top")
+		d := &rtl.Design{Top: "top", Modules: []*rtl.Module{m}}
+		b := rtl.NewBuilder(d, m)
+		in := func(name string, w int) rtl.Sig {
+			return m.Sig(b.Port(name, rtl.In, w))
+		}
+		b.Srcs = []rtl.Span{{File: 1, Start: 3, End: 4}}
+		d.Files = []rtl.File{{Path: "a.vhd"}}
+		a := in("a", 8)
+		b.Memory("mem", rtl.Memory{
+			Depth: depth, Width: 8,
+			Writes: []rtl.WritePort{{
+				Addr: a, Data: in("d", 8), Clock: in("clk", 1),
+				En: rtl.Repeat(in("we", 1), 8),
+			}},
+			Reads: []rtl.ReadPort{{Addr: a, Data: b.Port("q", rtl.Out, 8)}},
+		})
+		out, rep, err := techmap.Map(d, techmap.Options{
+			Device: techmap.HX1K,
+		})
+		if depth == 256 {
+			var at *techmap.SourceError
+			if !errors.As(err, &at) || len(at.Srcs) != 1 {
+				t.Errorf("%d words: %v", depth, err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if x := rep.Memories; len(x) != 1 || x[0].Small || x[0].Why == "" {
+			t.Errorf("%d words: %+v", depth, x)
+		}
+		if _, _, err := same(d, out, 1, 40); err != nil {
+			t.Error(err)
+		}
 	}
 }

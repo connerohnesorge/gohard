@@ -539,3 +539,19 @@ func (n *netlist) loop(node int) error {
 func (n *netlist) pure(of string) bool {
 	return strings.HasPrefix(of, "SB_RAM40_4K") || of == "SB_MAC16"
 }
+
+// initLost lists the latches with an initial value, each cell once.
+func (n *netlist) initLost() []InitLost {
+	var out []InitLost
+	last := rtl.CellID(0)
+	for i := range n.regs {
+		r := &n.regs[i]
+		if !r.latch || !r.init.Defined() || r.cell == last {
+			continue
+		}
+		last = r.cell
+		c := &n.m.Cells[r.cell]
+		out = append(out, InitLost{n.m.Nets[c.Y].Name, c.Srcs})
+	}
+	return out
+}

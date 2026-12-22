@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -57,34 +59,63 @@ func synthDeviceNames() []string {
 	return out
 }
 
-// mapSynth is --map ice40: it replaces the design by its netlist of
-// iCE40 primitives and logs what that is made of (#99).
-func mapSynth(inv *Invocation, d *rtl.Design) (*rtl.Design, error) {
+// mapSynth is --map ice40: it returns the netlist of iCE40 primitives
+// of the design, nil with an error in r, and logs what it is made of
+// (#99). What the parts cannot do as written becomes a diagnostic.
+func (s synthesis) mapSynth(r *diag.Report, d *rtl.Design) *rtl.Design {
+	inv := s.inv
 	o := techmap.Options{DSP: inv.Bool("dsp")}
 	for _, v := range synthDevices {
 		if v.String() == inv.String("device") {
 			o.Device = v
 		}
 	}
-	out, r, err := techmap.Map(d, o)
+	texts := s.texts(d)
+	report := func(srcs []rtl.Span, g diag.Diagnostic) {
+		if len(srcs) > 0 {
+			if x := texts(srcs[0].File); x != nil {
+				l, c := x.LineCol(srcs[0].Start)
+				el, ec := x.LineCol(srcs[0].End)
+				g = g.At(d.FilePath(srcs[0].File), l, c).To(el, ec)
+			}
+		}
+		r.Diagnostics = append(r.Diagnostics, g)
+	}
+	out, m, err := techmap.Map(d, o)
 	if err != nil {
-		return nil, err
+		var at *techmap.SourceError
+		var srcs []rtl.Span
+		if errors.As(err, &at) {
+			srcs = at.Srcs
+		}
+		report(srcs, diag.New(diag.SynthUnsupported, err.Error()))
+		return nil
 	}
 	inv.Logf("mapped to %s: %d LUT4, %d registers, %d carries, %d RAMs, "+
-		"%d DSPs, %d logic cells", r.Device, r.LUTs, r.FFs, r.Carries,
-		r.BRAMs, r.DSPs, r.LogicCells)
-	if r.Timing.Period > 0 {
+		"%d DSPs, %d logic cells", m.Device, m.LUTs, m.FFs, m.Carries,
+		m.BRAMs, m.DSPs, m.LogicCells)
+	if m.Timing.Period > 0 {
 		inv.Logf("estimated %.1f MHz, %d LUTs deep; "+
 			"the delay of the wires is a guess before routing",
-			r.Timing.MHz(), r.Timing.Depth)
+			m.Timing.MHz(), m.Timing.Depth)
 	}
-	for _, m := range r.Memories {
-		if m.Why != "" {
-			inv.Logf("memory %s, %d by %d bits, became %s: %s", m.Name,
-				m.Depth, m.Width, m.As, m.Why)
+	for _, x := range m.Memories {
+		size := fmt.Sprintf("%d by %d", x.Depth, x.Width)
+		switch {
+		case x.Small:
+			inv.Logf("memory %s, %s bits, became %s: %s", x.Name, size,
+				x.As, x.Why)
+		case x.Why != "":
+			report(x.Srcs, diag.New(diag.SynthMemoryLogic, x.Name, size,
+				x.Why))
 		}
 	}
-	return out, nil
+	for _, x := range m.InitLost {
+		report(x.Srcs, diag.New(diag.SynthInitIgnored, x.Name,
+			"a latch of the "+m.Device.String()+
+				" powers up at any value"))
+	}
+	return out
 }
 
 // runSynth is `gohard synth [PATH...] --top NAME` (#75): it checks the
@@ -108,6 +139,7 @@ func runSynth(inv *Invocation) Result {
 			sub.values[f] = v
 		}
 	}
+	mapped := inv.IsSet("map")
 	var out *rtl.Design
 	var texts rtl.Texts
 	sub.analyzed = func(r *diag.Report, in simInput) {
@@ -133,17 +165,13 @@ func runSynth(inv *Invocation) Result {
 		if out = s.run(r, top); out != nil {
 			texts = s.texts(out)
 		}
+		if out != nil && mapped && !hasErrors(r.Diagnostics) {
+			out = s.mapSynth(r, out)
+		}
 	}
 	res := runCheck(&sub)
 	if out == nil || res.Report.Exit() != diag.ExitClean {
 		return res
-	}
-	mapped := inv.IsSet("map")
-	if mapped {
-		var err error
-		if out, err = mapSynth(inv, out); err != nil {
-			return inv.Fail(diag.New(diag.SynthUnsupported, err.Error()))
-		}
 	}
 	name := inv.String("format")
 	for _, f := range synthFormats {

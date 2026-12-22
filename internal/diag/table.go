@@ -113,6 +113,7 @@ const (
 	SynthDelayIgnored   Code = "synth/delay-ignored"
 	SynthInitIgnored    Code = "synth/init-ignored"
 	SynthLatch          Code = "synth/latch"
+	SynthMemoryLogic    Code = "synth/memory-as-logic"
 	SynthMultiDriver    Code = "synth/multi-driver"
 	SynthUnsupported    Code = "synth/unsupported"
 
@@ -732,6 +733,12 @@ var table = []Info{
 		Owner:   97,
 		Summary: "a signal keeps its value without a clock edge",
 		Message: "latch for {signal}: it is not assigned on every path",
+	},
+	{
+		Code: SynthMemoryLogic, Severity: Warning, Class: Design,
+		Owner:   99,
+		Summary: "a large memory does not fit the target's block RAM",
+		Message: "memory {name}, {size} bits, became logic: {reason}",
 	},
 	{
 		Code: SynthMultiDriver, Severity: Error, Class: Design,

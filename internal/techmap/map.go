@@ -56,6 +56,15 @@ type Report struct {
 	Timing    *Timing
 	// Properties counts the PSL directives left out of the netlist.
 	Properties int
+	// InitLost lists the latches that have an initial value. A LUT that
+	// reads itself powers up as it likes.
+	InitLost []InitLost
+}
+
+// An InitLost is a latch whose initial value is not in the netlist.
+type InitLost struct {
+	Name string
+	Srcs []rtl.Span
 }
 
 // A CellCount is how often a primitive is used.
@@ -70,8 +79,18 @@ type MemoryUse struct {
 	Depth, Width int
 	As           string // "registers" or the blocks
 	Why          string // it is not in blocks, "" if it is
+	Small        bool   // it would hardly fill a block
 	Srcs         []rtl.Span
 }
+
+// A SourceError is an error with the place in the design it is about.
+type SourceError struct {
+	Srcs []rtl.Span
+	Err  error
+}
+
+func (e *SourceError) Error() string { return e.Err.Error() }
+func (e *SourceError) Unwrap() error { return e.Err }
 
 const usualLimit = 1 << 22
 
@@ -141,6 +160,7 @@ func mapFlat(d *rtl.Design, o Options) (*rtl.Design, *Report, error) {
 		return nil, nil, err
 	}
 	rep.Properties = n.props
+	rep.InitLost = n.initLost()
 	n.optimize(o.Rounds, o.tune, o.Device.usual())
 	if n.err == nil && n.g.full() {
 		n.err = errLimit

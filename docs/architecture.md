@@ -141,7 +141,7 @@ wording is locked when v1.0 ships. Codes are `area/kebab-name`:
 | `unsupported/` | #20 | `unsupported/construct` ("please report") |
 | `format/` | #32 | `format/would-change` |
 | `sim/` | #35, #29 | `sim/budget-exceeded`, `sim/assert-error`, `sim/race` |
-| `synth/` | #75, #97 | `synth/unsupported`, `synth/latch`, `synth/comb-loop`, `synth/multi-driver`, `synth/delay-ignored`, `synth/budget-exceeded`; `synth/init-ignored` is reserved |
+| `synth/` | #75, #97 | `synth/unsupported`, `synth/latch`, `synth/comb-loop`, `synth/multi-driver`, `synth/delay-ignored`, `synth/budget-exceeded`; with `--map` also `synth/init-ignored`, `synth/memory-as-logic` (#99) |
 | `import/` | #2, #64 | `import/ignored`, `import/missing-file`, `import/standard`, `import/unresolved-dependency` |
 | `coverage/` | #62 | `coverage/invalid` |
 | `repro/`, `trace/`, `lsp/`, `libs/`, `internal/` | #29, #36, #26, #1, #20 | `repro/source-changed`, `internal/crash` |

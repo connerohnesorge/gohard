@@ -120,19 +120,28 @@ func (x *memMapper) memory(id rtl.CellID) error {
 		})
 	}
 	x.m.Cells[id].Mem = &mem
+	bits := mem.Depth * mem.Width
 	soft := func(why string) error {
 		note("registers", why)
-		return nil
+		have := x.rep.Device.registers()
+		if len(mem.Writes) == 0 || bits <= have {
+			return nil
+		}
+		return &SourceError{c.Srcs, fmt.Errorf("%d by %d bits cannot "+
+			"be in block RAM, because %s, and the %s has only %d "+
+			"registers", mem.Depth, mem.Width, why, x.rep.Device, have)}
 	}
 	if len(mem.Writes) > 1 {
 		return soft("it has more than one write port")
 	}
-	bits := mem.Depth * mem.Width
 	blocks := x.layout(&mem).blocks()
 	switch {
 	case len(mem.Writes) > 0 && bits <= x.tune.ramSmall*blocks,
 		len(mem.Writes) == 0 && bits <= x.tune.romSmall:
-		return soft("it is small")
+		err := soft("it is small")
+		uses := x.rep.Memories
+		uses[len(uses)-1].Small = true
+		return err
 	}
 	for i := range mem.Reads {
 		if len(mem.Reads[i].Clock) > 0 {

@@ -26,6 +26,14 @@ func (d Device) String() string {
 	return "up5k"
 }
 
+// registers is how many registers the device has, one per logic cell.
+func (d Device) registers() int {
+	if d == HX1K {
+		return 1280
+	}
+	return 5280
+}
+
 // A Timing is an estimate of the longest path of a mapped design between
 // two clock edges, before placement. The delays of the cells are those
 // of the device database. What the wires take is only known after

@@ -6,7 +6,7 @@ is only what the results are compared with. `Map` is a pure function: the
 same design gives the same bytes, whatever the order of its cells.
 
 Wherever the design gives 0, 1 or z, the netlist gives the same
-([semantics.md](semantics.md), Q6).
+([semantics.md](semantics.md), Q6), but for the cases named below.
 
 ```sh
 gohard synth --top soc --map ice40 --format json -o soc.json
@@ -25,9 +25,14 @@ error.
 2. **Memories** become `SB_RAM40_4K` with contents. A memory with at most
    64 bits per block it needs, or a ROM of at most 1024 bits, becomes
    registers or LUTs, as with `synth_ice40`; `Report.Memories` says why.
+   A larger one that cannot use a block (mostly because a read port has
+   no register) does too, with the warning `synth/memory-as-logic`; with
+   more bits than the device has registers it is an error.
    The data sheet promises nothing if a read meets a write of the same
    word, so a port that must see the old word gets its writes one edge
-   later and a bypass.
+   later and a bypass. That works only for ports with the clock of the
+   writes. **With two clocks, a word that is read in the same instant as it
+   is written is undefined**, although the simulator gives the old one.
 3. **Multiplications** use `SB_MAC16` with `Options.DSP` (UP5K only): one
    for up to 16 by 16 bits, several for more, while there are blocks. A
    register that adds up the products goes into the block, with its enable
@@ -39,6 +44,8 @@ error.
    front of them has the form of one. `SB_DFF*` start at 0, so one that
    starts at 1 holds the inverse. An asynchronous load takes two registers
    and a latch; a latch is a LUT that reads itself.
+   It cannot start at a given value: that is the warning
+   `synth/init-ignored`.
 6. **Rewriting** replaces cones of four inputs by smaller ones, five
    rounds. A node on the longest path may cost up to three nodes more if
    it comes earlier.
