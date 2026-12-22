@@ -352,7 +352,7 @@ func (d *design) component(c *hier.Instance) (*unit, []rtl.Param, error) {
 		if err != nil {
 			return nil, nil, err
 		}
-		fmt.Fprintf(&k, ";%s:%d", q.Name, w)
+		fmt.Fprintf(&k, ";%s:%d:%d", q.Name, q.Mode, w)
 	}
 	u, ok := d.units[k.String()]
 	if !ok {
@@ -369,7 +369,7 @@ func (d *design) component(c *hier.Instance) (*unit, []rtl.Param, error) {
 		v := *u
 		v.formals = slices.Clone(u.formals)
 		for i, q := range ports(x.Region) {
-			v.formals[i].decl = q
+			v.formals[i].decl, v.formals[i].shape = q, shapes[q]
 		}
 		u = &v
 	}

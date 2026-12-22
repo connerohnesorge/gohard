@@ -5,9 +5,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/connerohnesorge/gohard/v2/internal/config"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
+	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/synth"
 )
 
@@ -220,5 +222,83 @@ end architecture;
 			t.Errorf("cycle %d: old %s, new %s, want %v", i,
 				get("old"), get("newq"), want)
 		}
+	}
+}
+
+// A component binds to the entity that is visible but for it, else to
+// the one in the library that declares the component (LRM 7.3.3).
+func TestDefaultBinding(t *testing.T) {
+	const lib = `entity inv is port (a : in bit; y : out bit); end entity;
+architecture r of inv is begin y <= not a; end architecture;
+entity buf is port (a : in bit; y : out bit); end entity;
+architecture r of buf is begin y <= a; end architecture;
+package comps is
+  component inv is port (a : in bit; y : out bit); end component;
+end package;
+`
+	const top = `entity inv is port (a : in bit; y : out bit); end entity;
+architecture wrong of inv is begin y <= a; end architecture;
+library l;
+use l.comps.all;
+entity top is port (a : in bit; x, y : out bit); end entity;
+architecture r of top is
+  use l.buf;
+  component buf is port (a : in bit; y : out bit); end component;
+begin
+  u : inv port map (a, x);
+  v : buf port map (a, y);
+end architecture;
+`
+	p := project{
+		files: []sema.Source{{Path: "l/l.vhd", Text: []byte(lib)},
+			{Path: "top.vhd", Text: []byte(top)}},
+		libs: []config.Library{{Name: "l",
+			Folders: []config.Folder{{Path: "l"}}}},
+	}
+	d := p.lower(t, "top")
+	var ms []string
+	for _, m := range d.Modules {
+		ms = append(ms, m.Name)
+	}
+	if got := strings.Join(ms, " "); got !=
+		"l.inv(r) l.buf(r) work.top(r)" {
+		t.Errorf("modules %s", got)
+	}
+	if a, err := agree(t, p, d, 1, 50, warmUp); err != nil ||
+		a.Err() != nil {
+		t.Error(err, a.Err())
+	}
+}
+
+// Components of one name without an entity are black boxes of their own
+// if their ports differ, also only in the mode.
+func TestUnboundComponents(t *testing.T) {
+	const text = `entity one is port (a : in bit; y : out bit); end entity;
+architecture r of one is
+  component ip is port (p : in bit; q : out bit); end component;
+begin
+  u : ip port map (a, y);
+end architecture;
+entity two is port (a : in bit; y : out bit); end entity;
+architecture r of two is
+  component ip is port (p : out bit; q : in bit); end component;
+begin
+  u : ip port map (y, a);
+end architecture;
+entity top is port (a : in bit; x, y : out bit); end entity;
+architecture r of top is
+begin
+  u : entity work.one port map (a, x);
+  v : entity work.two port map (a, y);
+end architecture;
+`
+	boxes := 0
+	for _, m := range file(text).lower(t, "top").Modules {
+		if m.Kind == rtl.BlackBox {
+			boxes++
+		}
+	}
+	if boxes != 2 {
+		t.Errorf("%d black boxes", boxes)
 	}
 }
