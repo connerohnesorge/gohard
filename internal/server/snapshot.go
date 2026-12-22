@@ -1,11 +1,14 @@
 package server
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"maps"
 	"net/url"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/connerohnesorge/gohard/v2/internal/config"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
@@ -34,6 +37,17 @@ type Document struct {
 	key   string
 	text  []byte
 	index *span.Index
+	sum   func() string
+}
+
+// SHA256 is the hash of the text in hex.
+func (d *Document) SHA256() string { return d.sum() }
+
+func sha(text []byte) func() string {
+	return sync.OnceValue(func() string {
+		s := sha256.Sum256(text)
+		return hex.EncodeToString(s[:])
+	})
 }
 
 // Text returns the document's bytes. Callers must not modify them.
@@ -43,7 +57,8 @@ func (d *Document) Text() []byte { return d.text }
 func (d *Document) Index() *span.Index { return d.index }
 
 func newDocument(uri string, root string, text []byte) *Document {
-	d := &Document{URI: uri, text: text, index: span.NewIndex(text)}
+	d := &Document{URI: uri, text: text, index: span.NewIndex(text),
+		sum: sha(text)}
 	d.Path, _ = URIToPath(uri)
 	d.key = docKey(uri)
 	if d.Path != "" && root != "" {
@@ -59,6 +74,7 @@ func (d *Document) with(text []byte, version int32) *Document {
 	n := *d
 	n.text = text
 	n.index = span.NewIndex(text)
+	n.sum = sha(text)
 	n.Version = version
 	return &n
 }

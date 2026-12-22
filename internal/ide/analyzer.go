@@ -82,6 +82,8 @@ type Analyzer struct {
 	cacheKey string
 	// loader keeps the chip databases of the targets (#83).
 	loader target.Loader
+	// records keeps the implementation records (#87).
+	records records
 }
 
 var _ server.Analyzer = (*Analyzer)(nil)
@@ -107,16 +109,20 @@ func (a *Analyzer) Features() server.Features {
 	if f.Has(server.FeatureSignatureHelp) {
 		f.SignatureTriggers = SignatureTriggers
 	}
+	if f.Has(server.FeatureCommands) {
+		f.Commands = []string{server.CmdCriticalPath}
+	}
 	return f
 }
 
 // Diagnostics implements server.Analyzer: the syntax and semantic
 // diagnostics of every project file, which once the server is idle
-// equal `gohard check` on the same text (#25).
+// equal `gohard check` on the same text (#25), and after them those of
+// the implementation records (#87).
 func (a *Analyzer) Diagnostics(snap *server.Snapshot,
 ) server.Task[[]server.FileDiagnostics] {
 	return Query(a, snap, func(an *Analysis) []server.FileDiagnostics {
-		return an.Diagnostics
+		return a.implDiagnostics(an, an.Diagnostics)
 	})
 }
 
@@ -189,6 +195,7 @@ func Files(snap *server.Snapshot) []*server.Document {
 		// A client may send any language for the files GoHard knows
 		// by their names.
 		other := d.Rel == workspace.ConfigName ||
+			server.IsRecord(d.Rel) ||
 			constraint.FormatOf(d.Path) != constraint.FormatNone
 		if workspace.IsVHDL(d.Path) || !other &&
 			(!d.Open || d.LanguageID == "vhdl") {
@@ -385,7 +392,8 @@ func (p *plan) analyze() *Analysis {
 		return r.at(p.snap)
 	}
 	an := &Analysis{Snap: p.snap, key: p.key,
-		uriOf: map[string]string{}, libs: p.a.opts.Libraries}
+		uriOf: map[string]string{}, libs: p.a.opts.Libraries,
+		tops: &hierarchies{}}
 	for _, s := range p.srcs {
 		an.uriOf[s.path] = s.doc.URI
 	}

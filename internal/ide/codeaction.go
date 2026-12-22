@@ -27,7 +27,8 @@ func (a *Analyzer) CodeActions(q server.Query, r server.Span, create bool,
 		}
 		return slices.Concat(an.QuickFixes(q.URI, r),
 			an.Refactors(q.URI, r, Generate{
-				ToolVersion: a.opts.ToolVersion, Create: create}))
+				ToolVersion: a.opts.ToolVersion, Create: create}),
+			a.pathActions(an, q.URI, r))
 	})
 }
 

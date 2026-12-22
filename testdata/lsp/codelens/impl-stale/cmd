@@ -1,0 +1,2 @@
+# Resources and fmax of a build whose input was edited since (#87).
+gohard lsp codelens --at slow.vhd:1:1

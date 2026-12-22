@@ -31,6 +31,11 @@ type initializeParams struct {
 				Support bool `json:"support"`
 			} `json:"showDocument"`
 		} `json:"window"`
+		TextDocument struct {
+			PublishDiagnostics struct {
+				RelatedInformation bool `json:"relatedInformation"`
+			} `json:"publishDiagnostics"`
+		} `json:"textDocument"`
 		Workspace struct {
 			CodeLens struct {
 				RefreshSupport bool `json:"refreshSupport"`
@@ -119,6 +124,8 @@ func (s *State) initialize(o *out, m call) {
 	s.showDocument = p.Capabilities.Window.ShowDocument.Support
 	s.lensRefresh = p.Capabilities.Workspace.CodeLens.RefreshSupport
 	s.hintRefresh = p.Capabilities.Workspace.InlayHint.RefreshSupport
+	s.relatedOK = p.Capabilities.TextDocument.PublishDiagnostics.
+		RelatedInformation
 	s.watchReg = p.Capabilities.Workspace.DidChangeWatchedFiles.
 		DynamicRegistration
 	s.createFiles = slices.Contains(
@@ -195,6 +202,7 @@ func (s *State) workspaceLoaded(o *out, w WorkspaceLoaded) {
 		docs = append(docs, newDocument(PathToURI(name), s.root,
 			src.Text))
 	}
+	built := !sameRecords(s.disk, docs)
 	s.disk = docs
 	s.discovery = w.Diagnostics
 	s.loaded = true
@@ -209,6 +217,9 @@ func (s *State) workspaceLoaded(o *out, w WorkspaceLoaded) {
 	}
 	s.open = open
 	s.newSnapshot(o)
+	if built {
+		s.refreshLenses(o)
+	}
 	s.unpark(o)
 }
 
@@ -387,14 +398,32 @@ func (s *State) capabilities() map[string]any {
 
 func (s *State) toLSPDiagnostic(x *span.Index, d diag.Diagnostic,
 ) lspDiagnostic {
-	r := Range{}
-	if d.Line > 0 {
-		start, _ := x.OffsetOf(d.Line, d.Col)
-		end := start
-		if d.EndLine > 0 {
-			end, _ = x.OffsetOf(d.EndLine, d.EndCol)
+	place := func(x *span.Index, line, col, endLine, endCol int) Range {
+		if line == 0 {
+			return Range{}
 		}
-		r = toRange(x, Span{start, end}, s.enc)
+		start, _ := x.OffsetOf(line, col)
+		end := start
+		if endLine > 0 {
+			end, _ = x.OffsetOf(endLine, endCol)
+		}
+		return toRange(x, Span{start, end}, s.enc)
+	}
+	var rel []lspRelated
+	for _, r := range d.Related {
+		if !s.relatedOK {
+			break
+		}
+		name := filepath.Join(s.root, filepath.FromSlash(r.Path))
+		doc, ok := s.snap.Document(PathToURI(name))
+		if !ok {
+			continue
+		}
+		var l lspRelated
+		l.Message, l.Location.URI = r.Message, doc.URI
+		l.Location.Range = place(doc.index, r.Line, r.Col, r.EndLine,
+			r.EndCol)
+		rel = append(rel, l)
 	}
 	sev := 1
 	switch d.Severity {
@@ -403,8 +432,9 @@ func (s *State) toLSPDiagnostic(x *span.Index, d diag.Diagnostic,
 	case diag.Hint:
 		sev = 4
 	}
-	return lspDiagnostic{Range: r, Severity: sev, Code: string(d.Code),
-		Source: "gohard", Message: d.Message}
+	return lspDiagnostic{Range: place(x, d.Line, d.Col, d.EndLine,
+		d.EndCol), Severity: sev, Code: string(d.Code),
+		Source: "gohard", Message: d.Message, Related: rel}
 }
 
 type lspDiagnostic struct {
@@ -413,4 +443,14 @@ type lspDiagnostic struct {
 	Code     string `json:"code"`
 	Source   string `json:"source"`
 	Message  string `json:"message"`
+	// Related is sent to a client that takes it.
+	Related []lspRelated `json:"relatedInformation,omitempty"`
+}
+
+type lspRelated struct {
+	Location struct {
+		URI   string `json:"uri"`
+		Range Range  `json:"range"`
+	} `json:"location"`
+	Message string `json:"message"`
 }

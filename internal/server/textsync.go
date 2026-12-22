@@ -189,7 +189,7 @@ var watchGlobs = func() []string {
 	for _, e := range constraint.Extensions() {
 		gs = append(gs, "**/*"+e)
 	}
-	return gs
+	return append(gs, "**/"+recordGlob)
 }()
 
 // registerWatchers asks a client that supports it to report changes
@@ -241,7 +241,7 @@ func (s *State) didChangeWatchedFiles(o *out, params json.RawMessage) {
 		case !ok || !within(s.root, path):
 		case path == filepath.Join(s.root, config.FileName):
 			cfg = true
-		case isSourcePath(path):
+		case isSourcePath(path) || s.isRecordPath(path):
 			src = true
 		}
 	}
@@ -260,6 +260,11 @@ func (s *State) didChangeWatchedFiles(o *out, params json.RawMessage) {
 func isSourcePath(p string) bool {
 	return isVHDLPath(p) ||
 		constraint.FormatOf(p) != constraint.FormatNone
+}
+
+func (s *State) isRecordPath(p string) bool {
+	rel, err := filepath.Rel(s.root, p)
+	return err == nil && IsRecord(filepath.ToSlash(rel))
 }
 
 func isVHDLPath(p string) bool {

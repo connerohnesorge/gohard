@@ -1,0 +1,2 @@
+# A target that was never built.
+gohard lsp critical-path --at slow.vhd:1:1 ecp5
