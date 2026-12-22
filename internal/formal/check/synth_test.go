@@ -270,22 +270,25 @@ func TestDecided(t *testing.T) {
 // TestDecidedAfterReset: a proof that rests on a reset names it, and an
 // input that only clears the state machine is none.
 func TestDecidedAfterReset(t *testing.T) {
-	const machine = `type s_t is (i, r, e); signal s : s_t; begin
+	const machine = `type s_t is (i, r, e); signal s : s_t;
+		signal n : unsigned(3 downto 0); begin q <= n;
 		x <= '1' when s = r else '0'; y <= '1' when s = e else '0';
 		process (clk) begin if rising_edge(clk) then
 		if RESET = '1' then s <= i; else case s is
 		when i => if a = '1' then s <= r; end if;
 		when r => if b = '1' then s <= i; end if;
 		when e => if a = '1' then s <= i; end if; end case;
-		end if; end if; end process;`
+		end if; end if; end process;
+		process (clk) begin if rising_edge(clk) then if RESET = '1' then
+		n <= "0000"; else n <= n + 1; end if; end if; end process;`
 	for reset, want := range map[string]string{
 		"rst": "e of s is never reached; it is proved, after a reset by rst",
 		"c":   "",
 	} {
-		got := decided(t, strings.Replace(machine, "RESET", reset, 1),
+		got := decided(t, strings.ReplaceAll(machine, "RESET", reset),
 			5_000_000)
 		if want != "" && !strings.Contains(got, want) ||
-			want == "" && strings.Contains(got, "proved") {
+			want == "" && strings.Contains(got, "is proved") {
 			t.Errorf("%s: got\n%s\nwant %q", reset, got, want)
 		}
 	}

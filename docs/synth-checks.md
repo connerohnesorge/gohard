@@ -81,6 +81,9 @@ run shows is repeated in the simulator before it is an error.
   does lead back: a machine that leaves its first state once and for all
   is meant to. The ways out of a state that no proof excludes count as
   possible, so a missing finding is no proof.
+  With a synchronous reset that no register shows as one
+  ([formal.md](formal.md)) a run may start in any state, and what the
+  structure shows of unreachable states stays `not proved`.
 - **Initial values.** Registers whose initial value is written and that
   hold it, for want of an enable or by feedback; one that is loaded at each
   clock edge forgets it. Memories and latches are left out. A reset is

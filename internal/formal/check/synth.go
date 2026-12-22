@@ -566,6 +566,35 @@ func (d *decided) states(out []diag.Diagnostic) []diag.Diagnostic {
 		}
 		out = append(out, x)
 	}
+	// doubt says why what the structure shows of the state s is not
+	// proved.
+	doubt := func(code diag.Code, ms []*machine, s string) {
+		x := ms[0].is[s].put(diag.New(code, s, ms[0].reg))
+		why := ""
+		for _, m := range ms {
+			switch a := m.is[s]; {
+			case a == nil || why != "":
+			case a.why != "":
+				why = a.why
+			case code == diag.SynthDeadEndState:
+			case a.Status == prove.Covered && d.after == "":
+				why = "no reset was found, so a run may start in it"
+			case a.Status == prove.Covered:
+				why = "a run is in it" + d.after
+			}
+		}
+		if why != "" {
+			x.Message += "; not proved: " + why
+		} else {
+			x.Message += "; it is proved" + d.comma()
+		}
+		for i := range out {
+			if out[i].Code == code && placeOf(&out[i]) == placeOf(&x) &&
+				strings.HasPrefix(x.Message, out[i].Message+"; ") {
+				out[i].Message = x.Message
+			}
+		}
+	}
 	for _, k := range order {
 		ms := all[k]
 		m := ms[0]
@@ -587,6 +616,10 @@ func (d *decided) states(out []diag.Diagnostic) []diag.Diagnostic {
 			base := x.Message
 			x.Message += "; it is proved" + d.comma()
 			add(m.is[s], x, base)
+		}
+		for _, s := range m.states {
+			doubt(diag.SynthUnreachableState, ms, s)
+			doubt(diag.SynthDeadEndState, ms, s)
 		}
 		if !whole {
 			continue
