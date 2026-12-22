@@ -186,6 +186,7 @@ func TestEquivStale(t *testing.T) {
 func TestToolVersions(t *testing.T) {
 	for _, c := range [][3]string{
 		{"yosys", "Yosys 0.72+post (git sha1 v0.72)", "0.72+post"},
+		{"z3", "Z3 version 5.4.1 - 64 bit", "5.4.1"},
 		{"iverilog", "Icarus Verilog version 12.0 (stable) ()", "12.0"},
 		{"nextpnr-ice40", `"nextpnr-ice40" -- Next Generation Place and ` +
 			`Route (Version 0.11.1)`, "0.11.1"},

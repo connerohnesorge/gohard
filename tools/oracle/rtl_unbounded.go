@@ -1,0 +1,1166 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/connerohnesorge/gohard/v2/internal/cli"
+	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
+	"github.com/connerohnesorge/gohard/v2/internal/span"
+	"github.com/connerohnesorge/gohard/v2/internal/techmap"
+)
+
+// The unbounded target of the rtl section has the proofs of the designs
+// of #107 for which SymbiYosys finds no end (see sliceProofs): macc,
+// the netlist of bram, and the system. They are for any number of
+// clock cycles, and each has one of a design with a fault, which must be
+// refuted. Every proof takes something for granted:
+//
+//   - All of them: one clock, whose falling edge nobody uses, and
+//     Yosys's reading of RTLIL, JSON and cells_sim.v. An unknown bit of
+//     the IR is a free input for macc and bram, and 0 on both sides for
+//     the system.
+//   - macc and bram compare one step from any state in which the
+//     registers of the same name are equal. The start is the power-up
+//     value of the registers, which the icesim section compares.
+//   - The system: an asynchronous reset is sampled at the clock edge
+//     (async2sync), and a register without a power-up value starts at 0.
+//   - The system is proved around its memories (memoryTop), the
+//     argument is there. The two small FIFOs of the fetch unit are
+//     registers.
+
+// unboundedProof is one proof; the files are all that decides it.
+type unboundedProof struct {
+	equivRun
+	by func(dir string, tl *toolset) (string, error)
+}
+
+func unboundedProofs(x *ctx) ([]unboundedProof, error) {
+	var out []unboundedProof
+	for _, f := range []func(*ctx) ([]unboundedProof, error){
+		maccProofs, bramProofs, systemProofs,
+	} {
+		ps, err := f(x)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, ps...)
+	}
+	return out, nil
+}
+
+// synthIR is gohard synth on a project.
+func synthIR(files map[string][]byte, top string) (*rtl.Design, error) {
+	all := map[string][]byte{"/w/gohard.yaml": nil}
+	for n, b := range files {
+		all["/w/"+n] = b
+	}
+	e := simenv.New(simenv.Options{Dir: "/w", Files: all}).Env()
+	var text, errs bytes.Buffer
+	e.Transport.Stdin = simenv.NewScript(nil)
+	e.Transport.Stdout, e.Transport.Stderr = &text, &errs
+	if code := cli.Run(context.Background(), e, []string{"synth",
+		"--top", top, "--format", "ir"}); code != 0 {
+		return nil, fmt.Errorf("gohard synth: %s", tail(errs.String()+
+			text.String()))
+	}
+	return rtl.Decode(text.Bytes())
+}
+
+// variants are the IR and the netlist of a design, and both with a
+// fault.
+type variants struct {
+	src              []byte // of a design in one file
+	ir, badIR        []byte // RTLIL
+	netlist, badList []byte // JSON
+	d, mapped        *rtl.Design
+}
+
+func newVariants(files map[string][]byte, top string,
+	fault func(m *rtl.Module),
+) (*variants, error) {
+	d, err := synthIR(files, top)
+	if err != nil {
+		return nil, err
+	}
+	v := &variants{d: d, src: files[top+".vhd"]}
+	if v.ir, err = export.RTLIL(d, export.Options{}); err != nil {
+		return nil, err
+	}
+	bad, err := rtl.Decode(rtl.Encode(d))
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range bad.Modules {
+		fault(m)
+	}
+	if v.badIR, err = export.RTLIL(bad, export.Options{}); err != nil {
+		return nil, err
+	}
+	if bytes.Equal(v.ir, v.badIR) {
+		return nil, errors.New("the fault changes nothing")
+	}
+	if v.mapped, _, err = techmap.Map(d,
+		techmap.Options{DSP: true}); err != nil {
+		return nil, err
+	}
+	o := export.Options{Mapped: true,
+		Texts: func(span.FileID) *span.Index { return nil }}
+	if v.netlist, err = export.JSON(v.mapped, o); err != nil {
+		return nil, err
+	}
+	broken, err := rtl.Decode(rtl.Encode(v.mapped))
+	if err != nil {
+		return nil, err
+	}
+	breakLUT(broken)
+	v.badList, err = export.JSON(broken, o)
+	return v, err
+}
+
+// yosysScript runs a script and expects it to end.
+func yosysScript(dir string, tl *toolset, args ...string) error {
+	yosys, err := tl.get("yosys")
+	if err != nil {
+		return err
+	}
+	out, code, err := yosys.run(dir, append([]string{"-q"}, args...)...)
+	if err == nil && code != 0 {
+		err = fmt.Errorf("yosys: %s", tail(out))
+	}
+	return err
+}
+
+// abc runs commands of the abc beside yosys.
+func abc(dir string, tl *toolset, commands string) (string, error) {
+	yosys, err := tl.get("yosys")
+	if err != nil {
+		return "", err
+	}
+	t := *yosys
+	t.name = "yosys-abc"
+	t.path = filepath.Join(filepath.Dir(t.path), t.name)
+	out, _, err := t.run(dir, "-c", commands)
+	return out, err
+}
+
+// readNetlist reads a mapped netlist with the models of Yosys, which
+// replace its empty modules.
+const readNetlist = `delete =A:blackbox
+read_verilog -defer -D NO_ICE40_DEFAULT_ASSIGNMENTS +/ice40/cells_sim.v
+`
+
+// --- macc ---
+
+// maccEquiv pairs the registers of GHDL's netlist with those of the IR
+// by name; the logic between them has to be the same.
+const maccEquiv = `read_rtlil ghdl.il
+hierarchy -top macc; proc; flatten; opt_clean; dffunmap; opt_clean
+rename macc gold; design -stash gold
+read_rtlil gohard.il
+hierarchy -top macc; proc; flatten; opt_clean; dffunmap; opt_clean
+rename macc gate; design -stash gate
+design -copy-from gold gold
+design -copy-from gate gate
+equiv_make gold gate equiv
+hierarchy -top equiv
+opt_clean
+equiv_struct
+equiv_simple -undef
+equiv_status -assert
+`
+
+// maccStep makes a combinational problem of one clock step: a pair of
+// registers of the same name is one free input, and their next values
+// have to be equal, as have the outputs.
+const maccStep = `(* techmap_celltype = "$equiv" *)
+module _eq (input A, input B, output Y);
+  wire s;
+  \$anyseq #(.WIDTH(1)) f (.Y(s));
+  assign Y = s;
+  \$assert a (.A(A ~^ B), .EN(1'b1));
+endmodule
+(* techmap_celltype = "$dff" *)
+module _ff (CLK, D, Q);
+  parameter WIDTH = 1;
+  parameter CLK_POLARITY = 1;
+  input CLK;
+  input [WIDTH-1:0] D;
+  output [WIDTH-1:0] Q;
+  assign Q = D;
+endmodule
+`
+
+// maccMiter: 54 pairs are all 18 bits of the sum and of its copy at the
+// outputs, the two operands of 8 bits and 2 controls. No register may be
+// left over.
+const maccMiter = `read_rtlil gohard.il
+hierarchy -top macc; proc; flatten; opt_clean; dffunmap; opt_clean
+rename macc gold; design -stash gold
+read_json good.json
+` + readNetlist + `hierarchy -top macc; proc; flatten; opt -full
+dffunmap; opt_clean -purge
+setundef -undriven -anyseq
+rename macc gate; design -stash gate
+design -copy-from gold gold
+design -copy-from gate gate
+equiv_make gold gate equiv
+hierarchy -top equiv
+opt_clean
+delete gold gate
+techmap -map step.v
+opt_clean
+select -assert-none t:*dff* t:$equiv
+select -assert-count 54 t:$assert
+techmap; opt_clean; aigmap; opt_clean
+delete -output o:*
+write_aiger miter.aig
+`
+
+func maccProofs(x *ctx) ([]unboundedProof, error) {
+	src, err := readRepo(x.root, "testdata/fpga/macc/macc.vhd")
+	if err != nil {
+		return nil, err
+	}
+	v, err := newVariants(map[string][]byte{"macc.vhd": src}, "macc",
+		func(m *rtl.Module) {
+			// The operands of the multiplier are the registers x and x.
+			onCell(m, rtl.Macc, func(c *rtl.Cell) { c.B = c.A })
+		})
+	if err != nil {
+		return nil, fmt.Errorf("macc: %w", err)
+	}
+	front := func(name, want string, ir []byte) unboundedProof {
+		return unboundedProof{equivRun{"macc " + name, want,
+			[]namedFile{{"macc.vhd", src}, {"gohard.il", ir},
+				{"equiv.ys", []byte(maccEquiv)}}}, proveEquivalence}
+	}
+	step := func(name, want string, list []byte) unboundedProof {
+		return unboundedProof{equivRun{"macc " + name, want,
+			[]namedFile{{"gohard.il", v.ir}, {"good.json", list},
+				{"step.v", []byte(maccStep)},
+				{"miter.ys", []byte(maccMiter)}}}, proveMiter}
+	}
+	return []unboundedProof{
+		front("ghdl>gohard", "PASS", v.ir),
+		front("ghdl>fault", "FAIL", v.badIR),
+		step("gohard>netlist", "PASS", v.netlist),
+		step("gohard>fault", "FAIL", v.badList),
+	}, nil
+}
+
+func proveEquivalence(dir string, tl *toolset) (string, error) {
+	if err := yosysScript(dir, tl, "-m", "ghdl", "-p",
+		"ghdl --std=08 macc.vhd -e macc; write_rtlil ghdl.il"); err != nil {
+		return "", err
+	}
+	err := yosysScript(dir, tl, "equiv.ys")
+	if err != nil && strings.Contains(err.Error(), "unproven $equiv") {
+		return "FAIL", nil
+	}
+	return "PASS", err
+}
+
+// proveMiter shows that the outputs of an AIGER file are always 0. The
+// multiplier makes it slow: some minutes.
+func proveMiter(dir string, tl *toolset) (string, error) {
+	if err := yosysScript(dir, tl, "miter.ys"); err != nil {
+		return "", err
+	}
+	out, err := abc(dir, tl, "read miter.aig; orpos; strash; &get; "+
+		"&syn3; &syn3; &put; prove; print_status")
+	switch {
+	case err != nil:
+		return "", err
+	case strings.Contains(out, "UNSATISFIABLE"):
+		return "PASS", nil
+	case strings.Contains(out, "SATISFIABLE"):
+		return "FAIL", nil
+	}
+	return "", fmt.Errorf("yosys-abc: %s", tail(out))
+}
+
+// --- bram ---
+
+// bramSMT writes the step of the IR and of the netlist.
+const bramSMT = `read_rtlil gohard.il
+hierarchy -top bram; proc; flatten; memory_collect; memory_nordff
+opt_clean; dffunmap; opt_clean
+rename bram gold
+write_smt2 -wires gold.smt2
+design -reset
+read_json good.json
+` + readNetlist + `hierarchy -top bram; proc; flatten
+memory_collect; memory_nordff
+opt -full; dffunmap; opt_clean -purge
+setundef -undriven -anyseq
+rename bram gate
+write_smt2 -wires gate.smt2
+`
+
+// bramHead and bramQuery are an induction. The invariant relates the
+// memory of the IR at any address A to the netlist: the write of the
+// clock edge before is still in the registers hold (its enable, address
+// and data), and every other word is in the 256 words of 16 bits of the
+// RAM, two words of the design in one, a bit in every other place. The
+// step assumes it for A and for the address that is read. The four
+// answers: it holds at the start; the premises can be met; it holds
+// after a step; and so does the equality of the outputs.
+const (
+	bramHead = `(set-logic ALL)
+(set-option :model_validate false)
+`
+	bramQuery = `
+(declare-const A (_ BitVec 9))
+(declare-const g0 |gold_s|)
+(declare-const h0 |gate_s|)
+(declare-const g1 |gold_s|)
+(declare-const h1 |gate_s|)
+(define-fun word ((h |gate_s|) (a (_ BitVec 9))) (_ BitVec 16)
+  (bvlshr (select (|gate_m mem$block.memory| h) ((_ extract 7 0) a))
+    (concat #b000000000000000 ((_ extract 8 8) a))))
+(define-fun ram ((h |gate_s|) (a (_ BitVec 9))) (_ BitVec 8)
+  (concat ((_ extract 14 14) (word h a)) ((_ extract 12 12) (word h a))
+    ((_ extract 10 10) (word h a)) ((_ extract 8 8) (word h a))
+    ((_ extract 6 6) (word h a)) ((_ extract 4 4) (word h a))
+    ((_ extract 2 2) (word h a)) ((_ extract 0 0) (word h a))))
+(define-fun same ((g |gold_s|) (h |gate_s|) (a (_ BitVec 9))) Bool
+  (= (select (|gold_m mem| g) a)
+    (ite (and (|gate_n mem$hold$3| h) (= (|gate_n mem$hold| h) a))
+      (|gate_n mem$hold$2| h) (ram h a))))
+(define-fun output ((g |gold_s|) (h |gate_s|)) Bool
+  (= (|gold_n rdata| g) (|gate_n rdata| h)))
+(push 1)
+(assert (and (|gold_i| g0) (|gate_i| h0) (not (same g0 h0 A))))
+(check-sat)
+(pop 1)
+(assert (and (|gold_t| g0 g1) (|gate_t| h0 h1) (|gate_u| h0)
+  (= (|gold_n we| g0) (|gate_n we| h0))
+  (= (|gold_n waddr| g0) (|gate_n waddr| h0))
+  (= (|gold_n wdata| g0) (|gate_n wdata| h0))
+  (= (|gold_n re| g0) (|gate_n re| h0))
+  (= (|gold_n raddr| g0) (|gate_n raddr| h0))
+  (same g0 h0 A) (same g0 h0 (|gold_n raddr| g0)) (output g0 h0)))
+(check-sat)
+(push 1)
+(assert (not (same g1 h1 A)))
+(check-sat)
+(pop 1)
+(push 1)
+(assert (not (output g1 h1)))
+(check-sat)
+(pop 1)
+`
+)
+
+func bramProofs(x *ctx) ([]unboundedProof, error) {
+	src, err := readRepo(x.root, "testdata/fpga/bram/bram.vhd")
+	if err != nil {
+		return nil, err
+	}
+	v, err := newVariants(map[string][]byte{"bram.vhd": src}, "bram",
+		func(m *rtl.Module) {
+			onCell(m, rtl.Mem, func(c *rtl.Cell) { c.Mem.Depth-- })
+		})
+	if err != nil {
+		return nil, fmt.Errorf("bram: %w", err)
+	}
+	proof := func(name, want string, list []byte) unboundedProof {
+		return unboundedProof{equivRun{"bram " + name, want,
+			[]namedFile{{"gohard.il", v.ir}, {"good.json", list},
+				{"smt.ys", []byte(bramSMT)},
+				{"query", []byte(bramHead + bramQuery)}}}, proveBRAM}
+	}
+	return []unboundedProof{
+		proof("gohard>netlist", "PASS", v.netlist),
+		proof("gohard>fault", "FAIL", v.badList),
+	}, nil
+}
+
+func proveBRAM(dir string, tl *toolset) (string, error) {
+	z3, err := tl.get("z3")
+	if err != nil {
+		return "", err
+	}
+	if err := yosysScript(dir, tl, "smt.ys"); err != nil {
+		return "", err
+	}
+	q := []byte(bramHead)
+	for _, n := range []string{"gold.smt2", "gate.smt2"} {
+		b, err := os.ReadFile(filepath.Join(dir, n))
+		if err != nil {
+			return "", err
+		}
+		q = append(q, b...)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "q.smt2"),
+		append(q, bramQuery...), 0o644); err != nil {
+		return "", err
+	}
+	out, _, err := z3.run(dir, "q.smt2")
+	if err != nil {
+		return "", err
+	}
+	f := strings.Fields(out)
+	if len(f) != 4 || f[1] != "sat" || slices.ContainsFunc(f,
+		func(s string) bool { return s != "sat" && s != "unsat" }) {
+		return "", fmt.Errorf("z3: %s", tail(out))
+	}
+	if f[0] == "unsat" && f[2] == "unsat" && f[3] == "unsat" {
+		return "PASS", nil
+	}
+	return "FAIL", nil
+}
+
+// --- the system ---
+
+// A cutMemory is a memory of the system outside its FIFOs: words of
+// width bits at 2**addr addresses, all with one clock and one write
+// port, or none.
+type cutMemory struct {
+	name               string
+	at                 *regexp.Regexp // the name of its cells
+	addr, width, reads int
+	rom                bool
+	// pins are the data pins of a block RAM that has a part of each
+	// word, for the read and the write mode in the order of the bits.
+	mode string
+	pins []int
+	// swapped: GHDL has the read ports the other way round.
+	swapped bool
+}
+
+func (m cutMemory) chunks() int { return m.width / len(m.pins) }
+
+var systemMemories = func() []cutMemory {
+	all := make([]int, 16)
+	for i := range all {
+		all[i] = i
+	}
+	out := []cutMemory{
+		{"imem", regexp.MustCompile(`imem_rom`), 8, 32, 1, true, "00",
+			all, false},
+		{"regfile", regexp.MustCompile(`regfile`), 5, 32, 2, false,
+			"00", all, true},
+	}
+	for i := range 4 {
+		out = append(out, cutMemory{fmt.Sprint("dmem", i),
+			regexp.MustCompile(fmt.Sprintf(`dmem_ram_gen[\[(]%d[\])]`,
+				i)), 11, 8, 1, false, "11", []int{3, 11}, false})
+	}
+	return out
+}()
+
+// systemRead is the part of the preparation that GHDL's netlist and the
+// IR share.
+const systemRead = `hierarchy -top soc; proc; flatten
+opt -full; memory -nomap; opt -full; opt_clean
+memory_map c:*fifo*; opt -full; async2sync; dffunmap; opt_clean
+rename soc side
+`
+
+const systemNetlist = `read_json cut.json
+` + readNetlist + `hierarchy -top soc; proc; flatten; opt_clean
+async2sync; dffunmap; opt_clean -purge
+rename soc gate
+write_json gate.json
+`
+
+const systemMiter = `read_json gold.json
+read_json gate.json
+read_verilog top.v
+hierarchy -top top; proc; flatten; opt_clean -purge
+setundef -undriven -zero; setundef -init -zero
+techmap; opt; dffunmap; setundef -zero; aigmap; opt_clean
+write_aiger -zinit miter.aig
+`
+
+// top builds the module that compares two sides, gold a and gate b.
+type topModule struct {
+	in, wires, body, bad []string
+	conns                [2][]string
+}
+
+func (t *topModule) line(f string, args ...any) {
+	t.body = append(t.body, fmt.Sprintf(f, args...))
+}
+
+// port gives side s a port on a wire of its own or a shared input.
+func (t *topModule) port(s int, name string, width int) string {
+	w := string("ab"[s]) + "_" + name
+	t.wires = append(t.wires, fmt.Sprintf("wire [%d:0] %s;", width-1, w))
+	t.conns[s] = append(t.conns[s], fmt.Sprintf(".%s(%s)", name, w))
+	return w
+}
+
+func (t *topModule) free(name string, width int) {
+	t.in = append(t.in, fmt.Sprintf("input [%d:0] %s", width-1, name))
+}
+
+// same demands a == b whenever the condition holds. Nothing counts
+// before the first clock edge.
+func (t *topModule) same(a, b, when string) {
+	t.bad = append(t.bad, fmt.Sprintf("run && %s && (%s) != (%s)", when,
+		a, b))
+}
+
+func (t *topModule) text() []byte {
+	var b strings.Builder
+	fmt.Fprintf(&b, "module top(%s, output [%d:0] bad);\n",
+		strings.Join(t.in, ", "), len(t.bad)-1)
+	b.WriteString("reg run = 0;\nalways @(posedge clk) run <= 1;\n")
+	b.WriteString(strings.Join(t.wires, "\n") + "\n")
+	b.WriteString(strings.Join(t.body, "\n") + "\n")
+	for i, x := range t.bad {
+		fmt.Fprintf(&b, "assign bad[%d] = %s;\n", i, x)
+	}
+	for s, m := range []string{"gold", "gate"} {
+		fmt.Fprintf(&b, "%s u_%s(%s);\n", m, m,
+			strings.Join(t.conns[s], ", "))
+	}
+	b.WriteString("endmodule\n")
+	return []byte(b.String())
+}
+
+// newTop has the ports of the system on both sides.
+func newTop() *topModule {
+	t := &topModule{}
+	for _, p := range []struct {
+		name  string
+		width int
+		out   bool
+	}{{"clk", 1, false}, {"rstn", 1, false}, {"gpio_in", 4, false},
+		{"uart_rx", 1, false}, {"gpio_out", 4, true},
+		{"uart_tx", 1, true}} {
+		if p.out {
+			t.same(t.port(0, p.name, p.width),
+				t.port(1, p.name, p.width), "1")
+			continue
+		}
+		t.free(p.name, p.width)
+		for s := range t.conns {
+			t.conns[s] = append(t.conns[s], fmt.Sprintf(".%s(%s)",
+				p.name, p.name))
+		}
+	}
+	return t
+}
+
+// memoryPorts are those that cutCells gives the memory m of side s, by
+// the names of the Yosys cell.
+func (t *topModule) memoryPorts(s int, m cutMemory) map[string]string {
+	w := map[string]string{}
+	for _, p := range memoryPins {
+		if n := m.pinWidth(p); n > 0 {
+			w[p] = t.port(s, m.name+"_"+p, n)
+		}
+	}
+	return w
+}
+
+var memoryPins = []string{"RD_ADDR", "RD_EN", "RD_DATA", "WR_ADDR",
+	"WR_EN", "WR_DATA"}
+
+func (m cutMemory) pinWidth(pin string) int {
+	if m.rom && pin[0] == 'W' {
+		return 0
+	}
+	switch pin {
+	case "RD_ADDR":
+		return m.reads * m.addr
+	case "RD_EN":
+		return m.reads
+	case "RD_DATA":
+		return m.reads * m.width
+	case "WR_ADDR":
+		return m.addr
+	}
+	return m.width
+}
+
+func reversed(n int, f func(i int) string) string {
+	var out []string
+	for i := n - 1; i >= 0; i-- {
+		out = append(out, f(i))
+	}
+	return "{" + strings.Join(out, ", ") + "}"
+}
+
+// memoryTop proves the system without its memories. Two memories with
+// the same power-up contents (sameMemories) that are written alike at
+// every clock edge have the same contents for ever, and what is read
+// from them is the same if they are also read alike. So both sides get
+// the same data, any data at all, and the proof has to show that they
+// write and read alike. A read that is off keeps its data on both sides,
+// so its address does not matter.
+//
+// GHDL counts the addresses of an array with `to` or `downto` from the
+// other end than GoHard: they are inverted, but for the ROM.
+func memoryTop() []byte {
+	t := newTop()
+	for _, m := range systemMemories {
+		a, b := t.memoryPorts(0, m), t.memoryPorts(1, m)
+		inv := "~"
+		if m.rom {
+			inv = ""
+		}
+		for r := range m.reads {
+			q := r
+			if m.swapped {
+				q = m.reads - 1 - r
+			}
+			data := fmt.Sprintf("%s_%d", m.name, r)
+			t.free(data, m.width)
+			t.line("assign %s[%d +: %d] = %s;", a["RD_DATA"],
+				q*m.width, m.width, data)
+			t.line("assign %s[%d +: %d] = %s;", b["RD_DATA"],
+				r*m.width, m.width, data)
+			on := fmt.Sprintf("%s[%d]", b["RD_EN"], r)
+			t.same(fmt.Sprintf("%s[%d]", a["RD_EN"], q), on, "1")
+			t.same(fmt.Sprintf("%s%s[%d +: %d]", inv, a["RD_ADDR"],
+				q*m.addr, m.addr), fmt.Sprintf("%s[%d +: %d]",
+				b["RD_ADDR"], r*m.addr, m.addr), on)
+		}
+		if m.rom {
+			continue
+		}
+		t.same(a["WR_EN"], b["WR_EN"], "1")
+		t.same("~"+a["WR_ADDR"], b["WR_ADDR"], "|"+b["WR_EN"])
+		t.same(a["WR_DATA"]+" & "+b["WR_EN"],
+			b["WR_DATA"]+" & "+b["WR_EN"], "1")
+	}
+	return t.text()
+}
+
+// blockPins are the pins of SB_RAM40_4K but for the clocks.
+var blockPins = []struct {
+	name  string
+	width int
+}{{"RADDR", 11}, {"RCLKE", 1}, {"RDATA", 16}, {"RE", 1}, {"WADDR", 11},
+	{"WCLKE", 1}, {"WDATA", 16}, {"WE", 1}, {"MASK", 16}}
+
+// blockTop is memoryTop for the netlist, where a memory is a number of
+// block RAMs. A block that reads the address it writes gives neither the
+// old nor the new word, but the design wants the old one. So the mapper
+// writes one clock edge later than the design, and a read of what waits
+// to be written gives that and not the RAM. For the blocks to be the
+// memory of the IR, the proof shows that
+//
+//   - the write pins have the write of the IR one edge later (we, wa,
+//     wd), and no pin of MASK keeps a bit of it out;
+//   - the read pins have the address of the IR.
+//
+// Then the memory of the IR is at every edge that of the blocks with the
+// waiting write put in, and what the IR reads is the waiting data if the
+// address was that (hit, held), else the data of the block. That is what
+// the IR gets here. The data of a block after a collision is thus free,
+// and the netlist must not show it.
+func blockTop() []byte {
+	t := newTop()
+	for _, m := range systemMemories {
+		a := t.memoryPorts(0, m)
+		n := m.chunks()
+		wide := func(addr string) string {
+			return fmt.Sprintf("{%d'b0, %s}", 12-m.addr, addr)
+		}
+		w := "w_" + m.name
+		if !m.rom {
+			t.line("reg %s_we = 0; reg [%d:0] %s_wa = 0; "+
+				"reg [%d:0] %s_wd = 0;", w, m.addr-1, w, m.width-1, w)
+			t.line("always @(posedge clk) begin %s_we <= %s[0]; "+
+				"%s_wa <= %s; %s_wd <= %s; end", w, a["WR_EN"], w,
+				a["WR_ADDR"], w, a["WR_DATA"])
+			t.same(a["WR_EN"], fmt.Sprintf("{%d{%s[0]}}", m.width,
+				a["WR_EN"]), "1")
+		}
+		for r := range m.reads {
+			addr := fmt.Sprintf("%s[%d +: %d]", a["RD_ADDR"], r*m.addr,
+				m.addr)
+			on := fmt.Sprintf("%s[%d]", a["RD_EN"], r)
+			var data []string
+			for i := range n {
+				b := fmt.Sprintf("%s_%d", m.name, r*n+i)
+				for _, p := range blockPins {
+					if p.name == "RDATA" {
+						t.free("r_"+b, 16)
+						t.conns[1] = append(t.conns[1], fmt.Sprintf(
+							".%s_RDATA(r_%s)", b, b))
+						continue
+					}
+					t.port(1, b+"_"+p.name, p.width)
+				}
+				data = slices.Insert(data, 0, reversed(len(m.pins),
+					func(k int) string {
+						return fmt.Sprintf("r_%s[%d]", b, m.pins[k])
+					}))
+				b = "b_" + b
+				t.same(on, b+"_RCLKE & "+b+"_RE", "1")
+				t.same(wide(addr), b+"_RADDR", on)
+				if m.rom {
+					t.same(b+"_WCLKE & "+b+"_WE", "1'b0", "1")
+					continue
+				}
+				t.same(w+"_we", b+"_WCLKE & "+b+"_WE", "1")
+				t.same(wide(w+"_wa"), b+"_WADDR", w+"_we")
+				t.same(fmt.Sprintf("%s_wd[%d +: %d]", w,
+					i*len(m.pins), len(m.pins)), reversed(len(m.pins),
+					func(k int) string {
+						return fmt.Sprintf("%s_WDATA[%d]", b, m.pins[k])
+					}), w+"_we")
+				if m.mode == "00" {
+					t.same(b+"_MASK", "16'b0", w+"_we")
+				}
+			}
+			out := fmt.Sprintf("%s[%d +: %d]", a["RD_DATA"], r*m.width,
+				m.width)
+			block := "{" + strings.Join(data, ", ") + "}"
+			if m.rom {
+				t.line("assign %s = %s;", out, block)
+				continue
+			}
+			hit := fmt.Sprintf("h_%s_%d", m.name, r)
+			t.line("reg %s = 0; reg [%d:0] %s_d = 0;", hit, m.width-1,
+				hit)
+			t.line("always @(posedge clk) if (%s) begin %s <= %s_we && "+
+				"%s_wa == %s; %s_d <= %s_wd; end", on, hit, w, w, addr,
+				hit, w)
+			t.line("assign %s = %s ? %s_d : %s;", out, hit, hit, block)
+		}
+	}
+	return t.text()
+}
+
+// yosysModule is the part of a JSON netlist that cutting needs; what it
+// does not know stays as it is.
+type yosysModule struct {
+	Attributes json.RawMessage            `json:"attributes,omitempty"`
+	Defaults   json.RawMessage            `json:"parameter_default_values,omitempty"`
+	Ports      map[string]yosysPort       `json:"ports"`
+	Cells      map[string]json.RawMessage `json:"cells"`
+	Memories   json.RawMessage            `json:"memories,omitempty"`
+	Netnames   map[string]json.RawMessage `json:"netnames"`
+}
+
+type yosysPort struct {
+	Direction string `json:"direction"`
+	Bits      []any  `json:"bits"`
+}
+
+type yosysCell struct {
+	Type        string           `json:"type"`
+	Parameters  map[string]any   `json:"parameters"`
+	Connections map[string][]any `json:"connections"`
+}
+
+// cutCells takes the cells that name accepts out of the only module with
+// cells of a JSON netlist, and makes their pins ports called <name>_<pin>.
+// It returns the cells by name.
+func cutCells(text []byte, pins []string, data string,
+	name func(cell string, c yosysCell) (string, bool),
+) ([]byte, map[string]yosysCell, error) {
+	var file struct {
+		Creator string                 `json:"creator"`
+		Modules map[string]yosysModule `json:"modules"`
+	}
+	if err := json.Unmarshal(text, &file); err != nil {
+		return nil, nil, err
+	}
+	cut := map[string]yosysCell{}
+	for _, mod := range file.Modules {
+		clk := mod.Ports["clk"].Bits
+		for _, id := range sortedKeys(mod.Cells) {
+			var c yosysCell
+			if err := json.Unmarshal(mod.Cells[id], &c); err != nil {
+				return nil, nil, err
+			}
+			n, ok := name(id, c)
+			if !ok {
+				continue
+			}
+			if _, twice := cut[n]; twice {
+				return nil, nil, fmt.Errorf("two memories are %s", n)
+			}
+			cut[n] = c
+			delete(mod.Cells, id)
+			for p, bits := range c.Connections {
+				if strings.HasSuffix(p, "CLK") {
+					for _, b := range bits {
+						if len(clk) != 1 || b != clk[0] && b != "0" &&
+							b != "x" {
+							return nil, nil, fmt.Errorf("%s has another "+
+								"clock", n)
+						}
+					}
+				}
+			}
+			for _, p := range pins {
+				bits := c.Connections[p]
+				if len(bits) == 0 {
+					continue
+				}
+				dir := "output"
+				if p == data {
+					dir = "input"
+				}
+				mod.Ports[n+"_"+p] = yosysPort{dir, bits}
+				net, err := json.Marshal(map[string]any{"bits": bits,
+					"hide_name": 0, "attributes": map[string]any{}})
+				if err != nil {
+					return nil, nil, err
+				}
+				mod.Netnames[n+"_"+p] = net
+			}
+		}
+	}
+	out, err := json.Marshal(file)
+	return out, cut, err
+}
+
+func cutMemories(text []byte) ([]byte, map[string]yosysCell, error) {
+	out, cut, err := cutCells(text, memoryPins, "RD_DATA",
+		func(cell string, c yosysCell) (string, bool) {
+			if c.Type != "$mem_v2" {
+				return "", false
+			}
+			for _, m := range systemMemories {
+				if m.at.MatchString(cell) {
+					return m.name, true
+				}
+			}
+			return cell, true // sameMemories refuses it
+		})
+	if err == nil && len(cut) != len(systemMemories) {
+		err = fmt.Errorf("the system has the memories %q",
+			sortedKeys(cut))
+	}
+	return out, cut, err
+}
+
+var blockName = regexp.MustCompile(`\$block(?:\$(\d+))?$`)
+
+func cutBlocks(text []byte) ([]byte, map[string]yosysCell, error) {
+	var pins []string
+	for _, p := range blockPins {
+		pins = append(pins, p.name)
+	}
+	out, cut, err := cutCells(text, pins, "RDATA",
+		func(cell string, c yosysCell) (string, bool) {
+			g := blockName.FindStringSubmatch(cell)
+			if c.Type != "SB_RAM40_4K" {
+				return "", false
+			}
+			for _, m := range systemMemories {
+				if g != nil && m.at.MatchString(cell) {
+					i, _ := strconv.Atoi("0" + g[1])
+					return fmt.Sprintf("%s_%d", m.name, max(i, 1)-1),
+						true
+				}
+			}
+			return cell, true
+		})
+	want := 0
+	for _, m := range systemMemories {
+		want += m.reads * m.chunks()
+	}
+	if err == nil && len(cut) != want {
+		err = fmt.Errorf("the netlist has the blocks %q", sortedKeys(cut))
+	}
+	return out, cut, err
+}
+
+// sameMemories compares what memoryTop takes for granted: the kind of
+// the memories and their contents. b may leave contents open.
+func sameMemories(a, b map[string]yosysCell) error {
+	for _, m := range systemMemories {
+		x, y := a[m.name].Parameters, b[m.name].Parameters
+		if len(x) == 0 || len(x) != len(y) {
+			return fmt.Errorf("no memory %s on both sides", m.name)
+		}
+		for _, p := range sortedKeys(x) {
+			if p == "MEMID" || p == "INIT" && !m.rom &&
+				strings.Trim(fmt.Sprint(y[p]), "x") == "" {
+				continue
+			}
+			if x[p] != y[p] {
+				return fmt.Errorf("%s: %s is %.99v and %.99v", m.name, p,
+					x[p], y[p])
+			}
+		}
+	}
+	return nil
+}
+
+// sameContents compares the blocks of the ROM with it, and the shape of
+// all blocks with what blockTop takes for granted.
+func sameContents(mem, blocks map[string]yosysCell) error {
+	for _, m := range systemMemories {
+		init := fmt.Sprint(mem[m.name].Parameters["INIT"])
+		if !m.rom && strings.Trim(init, "x") != "" {
+			return fmt.Errorf("%s has contents", m.name)
+		}
+		for i := range m.reads * m.chunks() {
+			p := blocks[fmt.Sprintf("%s_%d", m.name, i)].Parameters
+			for _, k := range []string{"READ_MODE", "WRITE_MODE"} {
+				s := strings.TrimLeft(fmt.Sprint(p[k]), "0")
+				if s != strings.TrimLeft(m.mode, "0") {
+					return fmt.Errorf("block %d of %s: %s is %q", i,
+						m.name, k, s)
+				}
+			}
+			for a := 0; m.rom && a < 1<<m.addr; a++ {
+				// The leftmost bit of a parameter is the highest.
+				bits := fmt.Sprint(p[fmt.Sprintf("INIT_%X", a/16)])
+				want := (a*m.chunks() + i) * 16
+				if len(bits) != 256 || len(init) != m.width<<m.addr ||
+					bits[240-a%16*16:][:16] !=
+						init[len(init)-16-want:][:16] {
+					return fmt.Errorf("block %d of %s differs at %d", i,
+						m.name, a)
+				}
+			}
+		}
+	}
+	return nil
+}
+
+func systemProofs(x *ctx) ([]unboundedProof, error) {
+	d := x.fpga("soc")
+	if d.Name == "" || !d.present(x) {
+		return nil, nil // checkUnbounded knows that they are missing
+	}
+	files, order, err := d.projectFiles(x)
+	if err != nil {
+		return nil, err
+	}
+	var sources []namedFile
+	for _, n := range order {
+		if path.Ext(n) == ".vhd" && !strings.Contains(n, "_tb") {
+			sources = append(sources, namedFile{n, files[n]})
+		}
+	}
+	v, err := newVariants(files, "soc", func(m *rtl.Module) {
+		onCell(m, rtl.Sub, func(c *rtl.Cell) { c.Kind = rtl.Add })
+	})
+	if err != nil {
+		return nil, fmt.Errorf("soc: %w", err)
+	}
+	front := func(name, want string, ir []byte) unboundedProof {
+		return unboundedProof{equivRun{"soc " + name, want,
+			append([]namedFile{{"gohard.il", ir},
+				{"side.ys", []byte(systemRead)},
+				{"top.v", memoryTop()},
+				{"miter.ys", []byte(systemMiter)}}, sources...)},
+			proveSystemIR}
+	}
+	back := func(name, want string, list []byte) unboundedProof {
+		return unboundedProof{equivRun{"soc " + name, want,
+			[]namedFile{{"gohard.il", v.ir}, {"good.json", list},
+				{"side.ys", []byte(systemRead)},
+				{"gate.ys", []byte(systemNetlist)},
+				{"top.v", blockTop()},
+				{"miter.ys", []byte(systemMiter)}}}, proveSystemNetlist}
+	}
+	return []unboundedProof{
+		front("ghdl>gohard", "PASS", v.ir),
+		front("ghdl>fault", "FAIL", v.badIR),
+		back("gohard>netlist", "PASS", v.netlist),
+		back("gohard>fault", "FAIL", v.badList),
+	}, nil
+}
+
+// systemSide reads one side with Yosys and cuts its memories out.
+func systemSide(dir string, tl *toolset, read, module string) (
+	map[string]yosysCell, error,
+) {
+	file := module + ".json"
+	if err := yosysScript(dir, tl, "-p", read+"; script side.ys; "+
+		"rename side "+module+"; write_json "+file); err != nil {
+		return nil, err
+	}
+	b, err := os.ReadFile(filepath.Join(dir, file))
+	if err != nil {
+		return nil, err
+	}
+	b, cut, err := cutMemories(b)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", module, err)
+	}
+	return cut, os.WriteFile(filepath.Join(dir, file), b, 0o644)
+}
+
+func proveSystemIR(dir string, tl *toolset) (string, error) {
+	ghdl, err := tl.get("ghdl")
+	if err != nil {
+		return "", err
+	}
+	core, err := filepath.Glob(filepath.Join(dir, "core", "*.vhd"))
+	if err != nil {
+		return "", err
+	}
+	slices.Sort(core)
+	for _, args := range [][]string{
+		append(append([]string{"-i", "--std=08", "--work=neorv32"},
+			core...), "neorv32_imem_image.vhd"),
+		{"-i", "--std=08", "soc.vhd"},
+		{"-m", "--std=08", "soc"},
+		{"--synth", "--std=08", "--no-formal", "--out=verilog", "soc"},
+	} {
+		out, code, err := ghdl.run(dir, args...)
+		if err == nil && code != 0 {
+			err = fmt.Errorf("ghdl: %s", tail(out))
+		}
+		if err != nil {
+			return "", err
+		}
+		// Notes of GHDL come before the text of the design.
+		if i := strings.Index("\n"+out, "\nmodule "); i >= 0 {
+			if err := os.WriteFile(filepath.Join(dir, "ghdl.v"),
+				[]byte(out[i:]), 0o644); err != nil {
+				return "", err
+			}
+		}
+	}
+	a, err := systemSide(dir, tl, "read_verilog ghdl.v", "gold")
+	if err != nil {
+		return "", err
+	}
+	b, err := systemSide(dir, tl, "read_rtlil gohard.il", "gate")
+	if err != nil {
+		return "", err
+	}
+	if err := sameMemories(a, b); err != nil {
+		return "", err
+	}
+	return proveSystem(dir, tl)
+}
+
+func proveSystemNetlist(dir string, tl *toolset) (string, error) {
+	mem, err := systemSide(dir, tl, "read_rtlil gohard.il", "gold")
+	if err != nil {
+		return "", err
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "good.json"))
+	if err != nil {
+		return "", err
+	}
+	b, blocks, err := cutBlocks(b)
+	if err != nil {
+		return "", err
+	}
+	if err := sameContents(mem, blocks); err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "cut.json"), b,
+		0o644); err != nil {
+		return "", err
+	}
+	if err := yosysScript(dir, tl, "gate.ys"); err != nil {
+		return "", err
+	}
+	return proveSystem(dir, tl)
+}
+
+// proveSystem shows by induction over signals that are equal in all
+// reachable states (scorr) that no output of the miter is ever 1. A
+// fault is looked for in the first 20 clock cycles.
+func proveSystem(dir string, tl *toolset) (string, error) {
+	if err := yosysScript(dir, tl, "miter.ys"); err != nil {
+		return "", err
+	}
+	out, err := abc(dir, tl, "read miter.aig; scorr; dprove -F 20; "+
+		"print_status")
+	if err != nil {
+		return "", err
+	}
+	switch {
+	case strings.Contains(out, "UNSATISFIABLE"):
+		return "PASS", nil
+	case strings.Contains(out, "SATISFIABLE"),
+		strings.Contains(out, "was asserted in frame"):
+		return "FAIL", nil
+	}
+	return "", fmt.Errorf("yosys-abc: %s", tail(out))
+}
+
+// --- the recording ---
+
+func recordUnbounded(x *ctx, tl *toolset) ([]byte, error) {
+	if !x.fpga("soc").present(x) {
+		return nil, errors.New("the submodule testdata/neorv32 is " +
+			"not checked out")
+	}
+	ps, err := unboundedProofs(x)
+	if err != nil {
+		return nil, err
+	}
+	yosys, err := tl.get("yosys")
+	if err != nil {
+		return nil, err
+	}
+	z3, err := tl.get("z3")
+	if err != nil {
+		return nil, err
+	}
+	var b bytes.Buffer
+	b.WriteString(rtlHeader)
+	fmt.Fprintf(&b, "# yosys %s with its abc, z3 %s\n# design, "+
+		"gold>gate, sha256, verdict\n", yosys.version, z3.version)
+	for _, p := range ps {
+		verdict, err := p.prove(tl)
+		if err == nil && verdict != p.want {
+			err = fmt.Errorf("%s, want %s", verdict, p.want)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", p.name, err)
+		}
+		fmt.Fprintln(&b, p.name, p.hash(), verdict)
+	}
+	return b.Bytes(), nil
+}
+
+func (p unboundedProof) prove(tl *toolset) (string, error) {
+	files, order := map[string][]byte{}, []string(nil)
+	for _, f := range p.files {
+		files[f.name], order = f.data, append(order, f.name)
+	}
+	w, err := newWorkDir(files, order)
+	if err != nil {
+		return "", err
+	}
+	defer w.close()
+	return p.by(w.dir, tl)
+}
+
+func checkUnbounded(x *ctx, data []byte) []string {
+	ps, err := unboundedProofs(x)
+	if err != nil {
+		return []string{err.Error()}
+	}
+	var runs []equivRun
+	for _, p := range ps {
+		runs = append(runs, p.equivRun)
+	}
+	if !x.fpga("soc").present(x) {
+		// Without the submodule only the other designs can be checked.
+		var kept []string
+		for l := range strings.Lines(string(data)) {
+			if !strings.HasPrefix(l, "soc ") {
+				kept = append(kept, l)
+			}
+		}
+		data = []byte(strings.Join(kept, ""))
+	}
+	return checkProofs(runs, data)
+}

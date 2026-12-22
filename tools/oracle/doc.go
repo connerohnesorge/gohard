@@ -153,8 +153,11 @@
 //     the exports, inputs and outputs, which the check computes again.
 //     cells.txt has the outputs of the iCE40 cells of cells_sim.v and
 //     techmap.txt GoHard's own netlists beside those of synth_ice40.
-//     It needs yosys (with ghdl), iverilog, sby, nextpnr-ice40 and
-//     icepack. No corpus.yaml hash.
+//     slice.txt and unbounded.txt have proofs for the designs of #107,
+//     from GHDL to the IR and from there to the netlist; the check of
+//     the system needs the submodule testdata/neorv32.
+//     It needs yosys (with ghdl and its abc), iverilog, sby, z3,
+//     nextpnr-ice40 and icepack. No corpus.yaml hash.
 //
 // The sections impl to fmax run the tools of the .#fpga shell and
 // refuse other versions than impl.Pinned:

@@ -56,10 +56,13 @@ func (s *toolset) get(name string) (*tool, error) {
 }
 
 // parseVersion reads the version from the first line of --version:
-// "GHDL 6.0.0 (...) [...]", "nvc 1.23.0 (...)", "Yosys 0.72 (...)" or
-// "Icarus Verilog version 12.0 (...)".
+// "GHDL 6.0.0 (...) [...]", "nvc 1.23.0 (...)", "Yosys 0.72 (...)",
+// "Icarus Verilog version 12.0 (...)" or "Z3 version 5.4.1 - 64 bit".
 func parseVersion(name, out string) (string, error) {
 	line, _, _ := strings.Cut(out, "\n")
+	if name == "z3" {
+		line = strings.Replace(line, "Z3 version", name, 1)
+	}
 	if name == "iverilog" {
 		line = strings.Replace(line, "Icarus Verilog version", name, 1)
 	}

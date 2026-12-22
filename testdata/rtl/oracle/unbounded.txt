@@ -1,0 +1,13 @@
+# Recorded by go run ./tools/oracle --update rtl
+# yosys 0.72+post with its abc, z3 5.4.1
+# design, gold>gate, sha256, verdict
+macc ghdl>gohard 453340316ea10ba64ddb7e57fafd00ed212ce7244b63515e3b23dc5b50633493 PASS
+macc ghdl>fault 978a0a64a32dc24976f389858188ce0f5013750dccb8632bc26b589f77ede45d FAIL
+macc gohard>netlist 9100083f93ceaaaa637390d2e4a1f6f22f516aefb0d52c9bc9872ca24e6bca2d PASS
+macc gohard>fault 8b60978be51b0e3735d7bf1bc07937f902f95e55ff742e722e04285a3cdded51 FAIL
+bram gohard>netlist 13b714298ef81cd67d72a66ec7a29ccc8038d09484149b289edbc2323c104060 PASS
+bram gohard>fault ef1f5f7bf0b9a4b6ca6dd0bf9c0729902e2dbe6316212a6d517b3144fdaaa120 FAIL
+soc ghdl>gohard 0eed09484a950ab080e2876f8d5b8604fa309099e2b85b68e77d713b31116194 PASS
+soc ghdl>fault 7ac317f4f165d3c533f41eb16e842a78b9d4c79d256f2fc67639a41ebc73a16b FAIL
+soc gohard>netlist 71a69e5a0a60795be2fb8f2798f2a2fc31f671232e95edb9148862444bd25aa6 PASS
+soc gohard>fault 4d79dc93e7f43275ec393ec696b5cb583d4a2bb17b7f148a5f2934c7b8623bff FAIL

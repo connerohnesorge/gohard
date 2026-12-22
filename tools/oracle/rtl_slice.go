@@ -22,9 +22,9 @@ import (
 // refines the IR. Each proof has one of a design with a fault, which
 // must fail. The IR comes from `gohard synth`.
 
-// sliceProofs are the designs of testdata/fpga that the solver can do.
-// Those of macc, with its multiplier, did not end in 8 and 15 minutes,
-// and the system was not tried.
+// sliceProofs are the designs of testdata/fpga that SymbiYosys can do.
+// Those of macc, with its multiplier, did not end in 8 and 15 minutes;
+// rtl_unbounded.go has them and the system.
 var sliceProofs = []struct {
 	name   string
 	device techmap.Device
@@ -41,7 +41,7 @@ var sliceProofs = []struct {
 			x.Reads[0].Collide = []rtl.Collision{rtl.ReadNew}
 			c.Mem = &x
 		})
-	}, false}, // the netlist takes more than 15 minutes
+	}, false}, // the netlist is in rtl_unbounded.go
 	{"carry", techmap.UP5K, func(m *rtl.Module) {
 		onCell(m, rtl.Sub, func(c *rtl.Cell) { c.Kind = rtl.Add })
 	}, true},
