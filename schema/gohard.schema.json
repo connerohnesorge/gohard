@@ -104,6 +104,15 @@
       },
       "default": {}
     },
+    "exclude": {
+      "description": "Folders and files GoHard leaves out when it searches the project, relative to the project root, such as third-party sources or test data. It holds for every command and for the language server. An excluded path named on the command line, or a file open in the editor, is still read, but the rest of its folder is not; an excluded folder opened by itself is its own project. A `libraries` folder below an excluded folder is left out too. Entries are plain paths, not patterns; one that does not exist is ignored.",
+      "type": "array",
+      "items": {
+        "type": ["string", "number"],
+        "minLength": 1
+      },
+      "default": []
+    },
     "allow_opaque": {
       "description": "Encrypted units that may stay opaque. It downgrades encrypted IP only; unsupported constructs stay exit 2. `gohard libs detect --write` fills it in.",
       "type": "array",

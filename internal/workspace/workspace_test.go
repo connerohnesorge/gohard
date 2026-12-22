@@ -94,6 +94,45 @@ func TestDiscoverRelativeToRoot(t *testing.T) {
 	}
 }
 
+// TestDiscoverExclude: excluded folders and files are left out of the
+// walk, whatever the spelling of the entry, but one named on the command
+// line is read, as a folder starting with '.' is.
+func TestDiscoverExclude(t *testing.T) {
+	m := newMemFS(rootDir())
+	for _, f := range []string{"a.vhd", "lib/b.vhd", "lib/sub/c.vhd",
+		"library/d.vhd", "src/e.vhd", "src/lib/f.vhd"} {
+		m.file(ospath(f), "x")
+	}
+	cases := []struct {
+		exclude, args, want []string
+	}{
+		{[]string{"lib"}, nil, []string{"a.vhd", "library/d.vhd",
+			"src/e.vhd", "src/lib/f.vhd"}},
+		{[]string{"./lib/", "src/../src/e.vhd", ospath("library")}, nil,
+			[]string{"a.vhd", "src/lib/f.vhd"}},
+		{[]string{"missing", "../other"}, []string{"lib"},
+			[]string{"lib/b.vhd", "lib/sub/c.vhd"}},
+		{[]string{"lib"}, []string{"lib"},
+			[]string{"lib/b.vhd", "lib/sub/c.vhd"}},
+		{[]string{"lib"}, []string{"lib/sub", "."}, []string{"a.vhd",
+			"lib/sub/c.vhd", "library/d.vhd", "src/e.vhd",
+			"src/lib/f.vhd"}},
+		{[]string{"lib"}, []string{"lib/b.vhd"}, []string{"lib/b.vhd"}},
+	}
+	for _, c := range cases {
+		r := Discover(m, Options{Root: rootDir(), Dir: rootDir(),
+			Paths: c.args, Exclude: c.exclude})
+		if got := paths(r); !slices.Equal(got, c.want) {
+			t.Errorf("exclude %q, args %q: files = %q, want %q",
+				c.exclude, c.args, got, c.want)
+		}
+		if len(r.Diagnostics) != 0 {
+			t.Errorf("exclude %q: diagnostics %v", c.exclude,
+				r.Diagnostics)
+		}
+	}
+}
+
 func TestDiscoverDuplicatesCountOnce(t *testing.T) {
 	m := newMemFS(rootDir())
 	m.file(ospath("rtl/a.vhd"), "")

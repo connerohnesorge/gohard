@@ -1,0 +1,2 @@
+# An excluded folder named on the command line is read.
+gohard check vendor

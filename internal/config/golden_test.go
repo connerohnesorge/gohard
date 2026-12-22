@@ -223,6 +223,7 @@ func stringSlots() []gcase {
 			"    - %s\n"},
 		{"simulation.testbenches", "simulation:\n  testbenches:\n" +
 			"    - %s\n"},
+		{"exclude", "exclude:\n  - %s\n"},
 		{"allow_opaque", "allow_opaque:\n  - %s\n"},
 		{"targets", "targets:\n  a:\n    top: %s\n    part: x\n"},
 		{"targets constraints", "targets:\n  a:\n    top: x\n" +
