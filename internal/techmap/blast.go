@@ -347,12 +347,13 @@ func (b *blaster) state1(id rtl.CellID) {
 			}
 		}
 		if !base.latch && b.keeps(r.q, x.D.Bits()[i], 0) {
-			k := keeper{b: b, q: r.q, hold: lit0}
-			d := k.value(x.D.Bits()[i], lit1)
+			k := keeper{b: b, q: r.q, done: map[rtl.SigBit]kept{}}
+			v := k.value(x.D.Bits()[i])
+			d := v.data
 			if r.gated {
 				r.rst, r.gated = b.g.and(r.rst, r.en), false
 			}
-			if r.en = b.g.and(r.en, k.hold.not()); isX(d) {
+			if r.en = b.g.and(r.en, v.hold.not()); isX(d) {
 				d = r.q
 			}
 			r.d = d
@@ -407,22 +408,29 @@ type keepKey struct {
 }
 
 // A keeper takes the ways on which a register loads itself out of its
-// data: they become unknown, and hold says when they are open.
+// data: they become unknown. Each bit is worked out once, as many ways
+// may lead through it.
 type keeper struct {
 	b    *blaster
 	q    lit
-	hold lit
+	done map[rtl.SigBit]kept
 }
 
-func (k *keeper) value(x rtl.SigBit, cond lit) lit {
+// kept is a bit of the data: its value without the ways back to the
+// register, and when one of these is open.
+type kept struct{ data, hold lit }
+
+func (k *keeper) value(x rtl.SigBit) kept {
 	b := k.b
 	x = b.res.Bit(x)
+	if v, ok := k.done[x]; ok {
+		return v
+	}
 	if !b.keeps(k.q, x, 0) {
-		return b.sig(rtl.FromBits([]rtl.SigBit{x}))[0]
+		return kept{b.sig(rtl.FromBits([]rtl.SigBit{x}))[0], lit0}
 	}
 	if b.by[x.Net] == 0 {
-		k.hold = b.g.or(k.hold, cond)
-		return litX
+		return kept{litX, lit1}
 	}
 	c := &b.m.Cells[b.by[x.Net]]
 	b.g.org = int32(b.by[x.Net])
@@ -430,13 +438,17 @@ func (k *keeper) value(x rtl.SigBit, cond lit) lit {
 	w := c.A.Width()
 	// With two selects at 1 a pmux is x, so that each case may assume
 	// that it is the only one.
-	def := k.value(c.A.Bits()[x.Bit], b.g.and(cond, b.o.any(sel).not()))
+	def := k.value(c.A.Bits()[x.Bit])
+	hold := b.g.and(b.o.any(sel).not(), def.hold)
 	cases := make(word, len(sel))
 	for i, s := range sel {
-		cases[i] = k.value(c.B.Slice(i*w+x.Bit, 1).Bits()[0],
-			b.g.and(cond, s))
+		v := k.value(c.B.Slice(i*w+x.Bit, 1).Bits()[0])
+		cases[i] = v.data
+		hold = b.g.or(hold, b.g.and(s, v.hold))
 	}
-	return b.o.pmux(word{def}, sel, cases)[0]
+	v := kept{b.o.pmux(word{def.data}, sel, cases)[0], hold}
+	k.done[x] = v
+	return v
 }
 
 func (b *blaster) block(id rtl.CellID) {

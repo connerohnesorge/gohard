@@ -25,6 +25,12 @@ edited or deleted; a fix makes the replay pass.
 * **Generator failures.** Minimal designs produced by the parser and
   design generators that exposed a bug, stored with the seed that
   generated them.
+* **Synthesis failures.** Designs of `tools/synthfuzz` that the
+  simulator, the RTL IR, the technology mapper, the exports, Yosys or
+  GHDL saw differently, made small. `TestSeeds` of
+  `internal/synth/synthtest` replays them through all of these but the
+  tools. The first lines are comments: what was wrong, `-- seed: N` for
+  the inputs, and `-- want: CODE` if GoHard has to reject the design.
 
 * **Proofs and witnesses.** `formal/<top>/` has the verdicts of
   `gohard check --formal` for a design of `testdata/corpus` or
@@ -44,6 +50,7 @@ testdata/seeds/
   sim/<name>/<sources and gohard.yaml>
   formal/<top>/               verdicts.txt, *.proof, *.trace
   gen/<name>/                 generator output plus its seed
+  synth/<name>.vhd            design with the entity top
 ```
 
 `<name>` describes the failure (for example the issue number and a short

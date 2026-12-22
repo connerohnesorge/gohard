@@ -56,6 +56,52 @@ repeats it. The traces may be in either order. Relate named nets and
 registers, not cells: Yosys makes up the names of mapped cells. A trace
 may hold `name` records itself, which then apply without a file.
 
+## The netlist: `gohard synth --format trace`
+
+It runs the synthesized design, or with `--map ice40` its netlist, with
+the inputs of a simulation, and writes a trace to compare with that of
+the VHDL (#75):
+
+```sh
+gohard check --sim --tb tb
+gohard synth --top top --format trace \
+  --stimulus .gohard/traces/tb-0.trace -o netlist.trace
+gohard trace diff --mode gold --clock tb.dut.clk \
+  .gohard/traces/tb-0.trace netlist.trace
+```
+
+`--tb NAME` in place of `--stimulus` simulates the testbench first. The
+inputs are those of the only instance of the top; `--dut PATH` names
+another, or any scope with signals named like the ports.
+
+`gold` accepts what the VHDL did not know, such as a register without an
+initial value that the FPGA starts at 0; `gate` accepts what the netlist
+does not know. `sampled` accepts neither.
+
+* The signals have the paths of the simulation and are `std_logic` or
+  `std_logic_vector`. A `name` record has the codes of an enumeration, so
+  that a one-hot state register is compared with the states of the VHDL.
+* Each clock is a stream, and the values are those before its edges
+  (falling ones if no register uses the rising edge: `--falling`). A
+  signal is on the clock of the registers it comes from; one that comes
+  from none, such as an input, is on the first clock. If there is no
+  clock, or its edges are not at equal distances, the trace has the
+  settled values at every time: compare it without `--clock`.
+* The netlist has the generics of `--generic`, not those of the instance
+  in the testbench.
+* An input that changes in the same delta cycle as a clock edge is seen
+  by the registers of the VHDL and not by those of the netlist
+  ([semantics.md](semantics.md), Q4). `gohard synth` names such inputs.
+  Let the testbench change its inputs after the edge.
+* A trace file cut off between two lines cannot be told from a stimulus
+  that goes quiet. `gohard synth` says so if nothing changes for longer
+  before the end than anywhere before.
+* The `src` of a process is where the cells that drive the signal are in
+  the VHDL.
+* Signals that the mapper took apart and arrays of anything but bits are
+  not in the trace: `trace diff` lists them. An `inout` port shows only
+  what the design drives.
+
 ## Replay: `gohard check --sim --replay TRACE`
 
 It drives the inputs of a design from a trace instead of a test bench:

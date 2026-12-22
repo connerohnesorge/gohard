@@ -162,6 +162,14 @@
 //     on which GoHard does (golden.txt). The check asks GoHard again.
 //     No corpus.yaml hash.
 //
+//   - equiv (#94): a verdict for every design of testdata/synth and for
+//     NEORV32: does GoHard's IR refine the netlist GHDL makes of the same
+//     VHDL? See equiv.go. testdata/synth/oracle/<design>.txt has the
+//     verdict, a fault that the same harness refutes and the hash of the
+//     harness, which the check computes again; gaps.txt explains by hand
+//     every design without agreement. It needs ghdl, yosys (with ghdl),
+//     sby, yices and bitwuzla. No corpus.yaml hash.
+//
 // The sections impl to icesim run the tools of the .#fpga shell and
 // refuse other versions than impl.Pinned:
 //

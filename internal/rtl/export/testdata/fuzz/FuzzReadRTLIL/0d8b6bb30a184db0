@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("metadata\ntwines\nroot 1059 \"\"\nsuffix 1061 1059 \"\"\nend\nend\nmodule $0\nwire $priv@1061")
