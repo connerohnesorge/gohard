@@ -21,6 +21,10 @@ func TestResolve(t *testing.T) {
 		{"up5k-sg48", "", ICE40, "--up5k --package sg48", 39},
 		{"ICE40UP5K-SG48ITR", "", ICE40, "--up5k --package sg48", 39},
 		{"iCE40HX1K-TQ144", "", ICE40, "--hx1k --package tq144", 96},
+		{" ice40-up5k-sg48", "", ICE40, "--up5k --package sg48", 39},
+		{"ice40-u4k-sg48", "", ICE40, "--u4k --package sg48", 39},
+		{"ice40-hx4k-tq144:4k", "", ICE40, "--hx4k --package tq144",
+			107},
 		{"iCE40HX4K-TQ144", "", ICE40, "--hx4k --package tq144", 107},
 		{"iCE40HX8K-CT256", "", ICE40, "--hx8k --package ct256", 206},
 		{"iCE40LP1K-SWG16TR", "", ICE40, "--lp1k --package swg16tr",
@@ -75,6 +79,7 @@ func TestResolveErrors(t *testing.T) {
 	}{
 		{"iCE40UP5K-TQ144", "", ErrPackage, "sg48"},
 		{"iCE40HX4K-CT256", "", ErrPackage, "tq144"},
+		{"iCE40HX8K-TQ144:4K", "", ErrPackage, "ct256"},
 		{"iCE40HX9K-CT256", "", ErrDevice, "iCE40HX8K"},
 		{"iCE40UP5K", "", ErrDevice, "iCE40UP5K"},
 		{"LFE5U-25F-6BG756C", "", ErrPackage, "CABGA381"},

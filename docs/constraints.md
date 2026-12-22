@@ -54,6 +54,10 @@ fails.
 subprogram, `clk'event` or another signal may be a clock there, and gets
 no warning.
 
+`gohard impl` makes the same checks before it starts a tool; see
+[impl.md](impl.md). `TestTallyConstraints` compares them with what
+nextpnr said about the 51 files of `testdata/fpga/tally/cases`.
+
 ## In the editor
 
 Hover on a port shows its constraints, and on a pin what the board wires
@@ -133,7 +137,7 @@ Constraint files name the ports after synthesis. Measured with yosys
 | `\Lo\` | `Lo`, when only letters, digits and `_` are inside |
 | `\a-b\` | `\a-b\`, with the backslashes |
 | an enumeration, an integer, an array of vectors | one vector of all its bits |
-| a record | not supported by the plugin; GoHard checks the name only |
+| a record `r` | one name per element, `r[field]`, nested `r[a][b]` (from `ghdl --synth`; the plugin crashes) |
 
 GoHard's own netlist export must number bits the same way for these
 files to keep working. Quartus, Vivado and Radiant synthesize the VHDL

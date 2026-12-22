@@ -14,6 +14,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/env/realenv"
 	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
 	"github.com/connerohnesorge/gohard/v2/internal/impl"
+	"github.com/connerohnesorge/gohard/v2/internal/parts"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 	"github.com/connerohnesorge/gohard/v2/tools/icesim/icebox"
 )
@@ -48,7 +49,7 @@ var icesimSection = &section{
 			if err != nil {
 				return nil, err
 			}
-			if part.Family != impl.ICE40 {
+			if part.Family != parts.ICE40 {
 				continue
 			}
 			_, record, bits, err := recordBuild(x, d, b, nil)
@@ -110,7 +111,7 @@ var icesimSection = &section{
 			if err != nil {
 				return []string{err.Error()}
 			}
-			if part.Family != impl.ICE40 {
+			if part.Family != parts.ICE40 {
 				continue
 			}
 			record, err := readRepo(x.root, path.Join(t.Dir,

@@ -16,6 +16,7 @@ import (
 
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v2/internal/parts"
 )
 
 // Dir is the folder of the implementation results, relative to the
@@ -37,7 +38,7 @@ type Options struct {
 	Target string
 	// Gohard is the version for the record.
 	Gohard   string
-	Part     Part
+	Part     parts.Part
 	Frontend Frontend
 	// Constraints are .pcf, .lpf, .cst or .sdc files, as the family
 	// wants them.
@@ -71,14 +72,14 @@ type family struct {
 	pins   string // extension of the pin constraint file
 }
 
-var families = map[Family]family{
-	ICE40: {synth: []string{"synth_ice40"},
+var families = map[parts.Family]family{
+	parts.ICE40: {synth: []string{"synth_ice40"},
 		pnr: "nextpnr-ice40", pack: "icepack", routed: "design.asc",
 		bits: "design.bin", pins: ".pcf"},
-	ECP5: {synth: []string{"synth_ecp5"}, pnr: "nextpnr-ecp5",
+	parts.ECP5: {synth: []string{"synth_ecp5"}, pnr: "nextpnr-ecp5",
 		pack: "ecppack", routed: "design.config", bits: "design.bit",
 		pins: ".lpf"},
-	Gowin: {synth: []string{"synth_gowin"}, pnr: "nextpnr-himbaechel",
+	parts.Gowin: {synth: []string{"synth_gowin"}, pnr: "nextpnr-himbaechel",
 		pack: "gowin_pack", routed: "placed.json", bits: "design.fs",
 		pins: ".cst"},
 }
@@ -152,7 +153,7 @@ func (f *flow) run(ctx context.Context) (*Record, []diag.Diagnostic,
 	}
 	rec := &Record{Schema: Schema, Gohard: f.Gohard, Target: f.Target,
 		Top: f.Top, Generics: append([]string{}, plan.Generics...),
-		Part: f.Part, Frontend: f.Frontend.Name(), Seed: f.Seed,
+		Part: Describe(f.Part), Frontend: f.Frontend.Name(), Seed: f.Seed,
 		Threads: f.Threads, Inputs: []Input{}}
 	for _, in := range append(slices.Clone(plan.Inputs),
 		f.Constraints...) {
@@ -209,7 +210,7 @@ func (f *flow) constraints() (string, error) {
 		if ext != f.fam.pins && ext != ".sdc" {
 			return "", fail(diag.CLIUsage, fmt.Sprintf(
 				"%s: %s parts take %s and .sdc constraint files",
-				c.Path, f.Part.Family, f.fam.pins))
+				c.Path, familyName(f.Part.Family), f.fam.pins))
 		}
 		if seen[ext] != "" {
 			return "", fail(diag.CLIUsage, fmt.Sprintf(
@@ -219,7 +220,7 @@ func (f *flow) constraints() (string, error) {
 		seen[ext] = c.Path
 	}
 	if seen[f.fam.pins] == "" &&
-		(!f.AllowUnconstrained || f.Part.Family == Gowin) {
+		(!f.AllowUnconstrained || f.Part.Family == parts.Gowin) {
 		return "", fail(diag.ImplUnconstrained, f.fam.pins, f.Top)
 	}
 	return seen[f.fam.pins], nil
@@ -259,7 +260,7 @@ func (f *flow) findTools(ctx context.Context, plan Plan) ([]Tool,
 		file, err := f.Env.Executor.LookPath(n)
 		if err != nil {
 			return nil, nil, fail(diag.ImplToolMissing, n,
-				strings.Join(names, ", "), string(f.Part.Family))
+				strings.Join(names, ", "), familyName(f.Part.Family))
 		}
 		f.tools[n] = file
 	}
@@ -332,7 +333,7 @@ func (f *flow) prepare(plan Plan) error {
 
 func (f *flow) synthesis(plan Plan, netlist string) (Step, error) {
 	synth := slices.Clone(f.fam.synth)
-	if f.Part.Family == ICE40 {
+	if f.Part.Family == parts.ICE40 {
 		// The delay model ABC maps for; only the "u" devices have DSPs.
 		switch f.Part.Device[0] {
 		case 'u':
@@ -360,17 +361,12 @@ func (f *flow) synthesis(plan Plan, netlist string) (Step, error) {
 func (f *flow) place(netlist, pins string) Step {
 	routed := f.dir + "/" + f.fam.routed
 	placed, rep := f.dir+"/placed.json", f.dir+"/report.json"
-	p := f.Part
-	var args []string
-	switch p.Family {
-	case ICE40, ECP5:
+	args := f.Part.NextpnrArgs()
+	switch f.Part.Family {
+	case parts.ICE40, parts.ECP5:
 		out, allow := "--asc", "--pcf-allow-unconstrained"
-		if p.Family == ECP5 {
+		if f.Part.Family == parts.ECP5 {
 			out, allow = "--textcfg", "--lpf-allow-unconstrained"
-		}
-		args = []string{"--" + p.Device, "--package", p.Package}
-		if p.Speed != "" {
-			args = append(args, "--speed", p.Speed)
 		}
 		if pins != "" {
 			args = append(args, "--"+f.fam.pins[1:], pins)
@@ -379,11 +375,7 @@ func (f *flow) place(netlist, pins string) Step {
 			args = append(args, allow)
 		}
 		args = append(args, out, routed)
-	case Gowin:
-		args = []string{"--device", p.Device}
-		if p.Chip != "" {
-			args = append(args, "--vopt", "family="+p.Chip)
-		}
+	case parts.Gowin:
 		args = append(args, "--vopt", "cst="+pins)
 	}
 	for _, c := range f.Constraints {
@@ -411,12 +403,8 @@ func (f *flow) packer() Step {
 	routed, bits := f.dir+"/"+f.fam.routed, f.dir+"/"+f.fam.bits
 	s := Step{Name: "pack", Tool: f.fam.pack,
 		Args: []string{routed, bits}, Outputs: []string{bits}}
-	if f.Part.Family == Gowin {
-		dev := f.Part.Chip
-		if dev == "" {
-			dev = f.Part.Device
-		}
-		s.Args = []string{"-d", dev, "-o", bits, routed}
+	if f.Part.Family == parts.Gowin {
+		s.Args = []string{"-d", f.Part.Device, "-o", bits, routed}
 	}
 	return s
 }

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/config"
+	"github.com/connerohnesorge/gohard/v2/internal/constraint"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
@@ -317,23 +318,32 @@ func checkTargets(inv *Invocation, r *diag.Report, cfg config.Config,
 			r.Diagnostics = append(r.Diagnostics, d)
 		}
 	}
-	text := r.Source
-	files := map[string]string{}
-	r.Source = func(p string) ([]byte, bool) {
-		if s, ok := files[p]; ok {
-			return []byte(s), true
-		}
-		return text(p)
-	}
 	for _, t := range ts {
+		r.Source = withFiles(r.Source, t.Files)
 		for _, f := range t.Files {
-			files[f.Path] = f.Text
 			if (len(inv.Args) == 0 || only[f.Path]) &&
 				!slices.Contains(r.Checked, f.Path) {
 				r.Checked = append(r.Checked, f.Path)
 				r.Files++
 			}
 		}
+	}
+}
+
+// withFiles is text that also has the constraint files.
+func withFiles(text func(string) ([]byte, bool),
+	files []*constraint.File,
+) func(string) ([]byte, bool) {
+	if len(files) == 0 {
+		return text
+	}
+	return func(p string) ([]byte, bool) {
+		for _, f := range files {
+			if f.Path == p {
+				return []byte(f.Text), true
+			}
+		}
+		return text(p)
 	}
 }
 

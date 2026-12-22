@@ -111,7 +111,8 @@ func (e *PartError) Unwrap() error { return e.Err }
 // case. It accepts:
 //
 //   - iCE40 ordering codes and nextpnr names: iCE40UP5K-SG48,
-//     iCE40HX1K-TQ144, iCE5LP4K-SG48, up5k-sg48;
+//     iCE40HX1K-TQ144, iCE5LP4K-SG48, up5k-sg48, ice40-up5k-sg48,
+//     and hx4k-tq144:4k, as IceStorm names that package;
 //   - ECP5 ordering codes and package names: LFE5U-25F-6BG381C,
 //     LFE5UM5G-85F-8BG756I, LFE5U-25F-CABGA381;
 //   - Gowin part numbers: GW1NR-LV9QN88PC6/I5. The GW1N-9 and GW2A-18
@@ -122,7 +123,8 @@ func (e *PartError) Unwrap() error { return e.Err }
 // error. A malformed or unknown number of a first-class family is a
 // *PartError.
 func Resolve(name, die string) (Part, error) {
-	s := strings.ToUpper(strings.TrimSpace(name))
+	name = strings.TrimSpace(name)
+	s := strings.ToUpper(name)
 	switch {
 	case iceRE.MatchString(s):
 		return resolveICE(name, s)
@@ -136,8 +138,8 @@ func Resolve(name, die string) (Part, error) {
 	return Part{Name: name}, nil
 }
 
-var iceRE = regexp.MustCompile(`^(ICE40|ICE5)?(LP384|LP1K|LP2K|LP4K|` +
-	`LP8K|HX1K|HX4K|HX8K|UP3K|UP5K|U1K|U2K|U4K)-([A-Z0-9]+)$`)
+var iceRE = regexp.MustCompile(`^(ICE40-?|ICE5)?(LP384|LP1K|LP2K|LP4K|` +
+	`LP8K|HX1K|HX4K|HX8K|UP3K|UP5K|U1K|U2K|U4K)-([A-Z0-9]+(?::4K)?)$`)
 
 // iceDevice is one iCE40 device: its nextpnr option, the chipdb that
 // holds its package pins and the suffix of its package names there.
@@ -170,18 +172,21 @@ func iceDevices() []string {
 
 func resolveICE(name, s string) (Part, error) {
 	m := iceRE.FindStringSubmatch(s)
-	full := m[1] + m[2]
 	i := slices.IndexFunc(iceTable, func(d iceDevice) bool {
-		if m[1] == "" {
-			return strings.EqualFold(d.flag, full)
-		}
-		return strings.EqualFold(d.name, full)
+		return m[1] != "ICE5" && strings.EqualFold(d.flag, m[2]) ||
+			strings.EqualFold(d.name, m[1]+m[2])
 	})
 	if i < 0 {
 		return Part{}, &PartError{name, ErrDevice, iceDevices()}
 	}
 	d := iceTable[i]
 	pkg := strings.ToLower(m[3])
+	if d.suffix != "" {
+		pkg = strings.TrimSuffix(pkg, d.suffix)
+	}
+	if strings.Contains(pkg, ":") {
+		return Part{}, &PartError{name, ErrPackage, icePackages(d)}
+	}
 	t := lookup(d.db, pkg+d.suffix)
 	if t == nil {
 		// The ordering code may end in the temperature grade and the

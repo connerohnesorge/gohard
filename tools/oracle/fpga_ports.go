@@ -1,17 +1,18 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
-	"math/bits"
 	"os/exec"
 	"path"
+	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
-	"github.com/connerohnesorge/gohard/v2/internal/eval"
+	"github.com/connerohnesorge/gohard/v2/internal/constraint"
 	"github.com/connerohnesorge/gohard/v2/internal/impl"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
+	fpgatarget "github.com/connerohnesorge/gohard/v2/internal/target"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
 
@@ -105,91 +106,30 @@ func portsHeader(x *ctx, d fpgaDesign) (string, error) {
 		impl.Pinned["ghdl"], impl.Pinned["yosys"]), err
 }
 
-// gohardPorts is GoHard's mapping of the top's ports to netlist ports:
-// the declared spelling, one port per record element ("Rec[Deep][lo]"),
-// and arrays and scalars as one vector.
+// gohardPorts is GoHard's mapping of the top's ports to netlist ports,
+// the one the constraint checks use (internal/target).
 func gohardPorts(x *ctx, d fpgaDesign) (string, error) {
 	res, err := analyzeFPGA(x, d)
 	if err != nil {
 		return "", err
 	}
-	h := hier.Build(res, hier.Options{Tops: []string{d.Top}})
-	if len(h.Tops) != 1 {
+	i := slices.IndexFunc(res.Units, func(u *sema.Unit) bool {
+		return u.Kind == sema.UnitEntity && u.Name == sema.IdentKey(d.Top)
+	})
+	if i < 0 {
 		return "", errors.New("no top " + d.Top)
 	}
-	in := h.Tops[0]
-	all := map[string]string{}
-	for _, p := range in.Entity.Region.Decls {
-		if p.Kind != sema.DeclPort {
-			continue
+	var lines []string
+	for _, p := range fpgatarget.Ports(res, res.Units[i]).Ports {
+		if p.Shape == constraint.Unknown {
+			return "", errors.New("the bits of " + p.Ident +
+				" are not known")
 		}
-		dir := map[sema.Mode]string{sema.ModeIn: "input",
-			sema.ModeOut: "output", sema.ModeInout: "inout",
-			sema.ModeBuffer: "output"}[p.Mode]
-		t, err := in.Evaluator().Layout(p.Type)
-		if err != nil {
-			return "", err
-		}
-		if err := portBits(all, p.Text, dir, t, p.Type); err != nil {
-			return "", fmt.Errorf("%s: %w", p.Text, err)
-		}
+		dir := map[string]string{"in": "input", "out": "output",
+			"buffer": "output"}[p.Mode]
+		lines = append(lines, fmt.Sprintf("%s %s %d\n", p.Name(),
+			cmp.Or(dir, p.Mode), p.Width))
 	}
-	var b strings.Builder
-	for _, n := range sortedKeys(all) {
-		b.WriteString(n + " " + all[n] + "\n")
-	}
-	return b.String(), nil
-}
-
-func portBits(out map[string]string, name, dir string, t *eval.Type,
-	st *sema.Type,
-) error {
-	if t.BaseType().Kind == eval.KindRecord {
-		for i, f := range t.Fields {
-			e := st.Base().Fields[i]
-			if err := portBits(out, name+"["+e.Text+"]", dir, f.Type,
-				e.Type); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-	n, err := width(t)
-	out[name] = fmt.Sprintf("%s %d", dir, n)
-	return err
-}
-
-// width is the number of bits synthesis gives a value of type t.
-func width(t *eval.Type) (int, error) {
-	switch t.BaseType().Kind {
-	case eval.KindEnum:
-		if n := t.BaseType().Name; strings.EqualFold(n, "std_ulogic") {
-			return 1, nil
-		}
-		return bits.Len(uint(len(t.BaseType().Literals) - 1)), nil
-	case eval.KindInteger:
-		lo, hi := t.Range.Low(), t.Range.High()
-		if lo >= 0 {
-			return bits.Len64(uint64(hi)), nil
-		}
-		return max(bits.Len64(uint64(max(hi, 0))),
-			bits.Len64(uint64(-lo-1))) + 1, nil
-	case eval.KindArray:
-		n, err := width(t.Elem)
-		for _, r := range t.Bounds {
-			n *= int(r.Len())
-		}
-		return n, err
-	case eval.KindRecord:
-		sum := 0
-		for _, f := range t.Fields {
-			n, err := width(f.Type)
-			if err != nil {
-				return 0, err
-			}
-			sum += n
-		}
-		return sum, nil
-	}
-	return 0, fmt.Errorf("type %s has no hardware form", t.Name)
+	slices.Sort(lines)
+	return strings.Join(lines, ""), nil
 }
