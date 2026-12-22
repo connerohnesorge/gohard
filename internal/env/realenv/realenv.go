@@ -279,8 +279,9 @@ func (x executor) Run(ctx context.Context, c env.Command) (
 	}
 	cmd := x.command(ctx, c)
 	if c.Timeout > 0 {
-		// A killed program's own children may hold its output open; do
-		// not wait for them (yosys starts yosys-abc).
+		killGroup(cmd)
+		// A child that got away may hold the output open; do not wait
+		// for it.
 		cmd.WaitDelay = 2 * time.Second
 	}
 	var stdout, stderr bytes.Buffer

@@ -178,6 +178,17 @@ func TestExecutor(t *testing.T) {
 	if !errors.Is(err, env.ErrTimeout) || string(res.Stdout) != "first\n" {
 		t.Fatalf("Run past its timeout = %+v, %v", res, err)
 	}
+	// The child is killed too: it does not go on to write its file.
+	_, err = e.Executor.Run(context.Background(), env.Command{Path: sh,
+		Args:    []string{"-c", "(sleep 1; echo x >late) & wait"},
+		Timeout: 200 * time.Millisecond})
+	if !errors.Is(err, env.ErrTimeout) {
+		t.Fatalf("Run past its timeout: %v", err)
+	}
+	time.Sleep(1500 * time.Millisecond)
+	if _, err := e.FS.Lstat("late"); err == nil {
+		t.Error("a child outlived the timeout")
+	}
 	res, err = e.Executor.Run(context.Background(), env.Command{Path: sh,
 		Args: []string{"-c", "exit 4"}, Timeout: time.Minute})
 	if err != nil || res.ExitCode != 4 {
