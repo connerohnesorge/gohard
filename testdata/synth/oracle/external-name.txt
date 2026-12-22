@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
+verdict rejected
+gohard top.vhd:19: synth/unsupported: not synthesizable: an external name
+ghdl accepts
+harness 25b303a358b379727859f1c6984a0b704c8047f1bb0215849078b22ab03311d2

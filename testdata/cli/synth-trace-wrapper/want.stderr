@@ -1,0 +1,3 @@
+gohard: sampled at the edges of tb.clk
+gohard: top.vhd:11:10: hint[synth/dead-end-state]: the state hot of state is never left
+summary: 0 errors, 0 warnings, 1 hint, 2 files

@@ -1,0 +1,40 @@
+gohard-trace 2
+testbench tb
+end 60000000
+source netlist-sim
+input ir work.top(rtl) e01ad70fc6a06da91bb8f7ed593f89fc7deee40c3d42bb42b71329903d3150ff
+input source top.vhd 52f7f0e9b05af7f69f1da177b35bffcf38b45c516ff200d7a47751a461eec014
+input trace tb-0.trace 335a0532ef0209932a68d08d8748a0e14bd981e58abe774326a9143ed4cb8623
+stream 0 tb.dut.clk 10000000 5000000
+type std_logic logic
+type std_logic_vector array std_logic
+scope tb instance tb(sim)
+scope tb.dut instance top(rtl)
+signal tb.dut.clk std_logic in
+signal tb.dut.count std_logic_vector signal 2 downto 0
+signal tb.dut.q std_logic_vector out 2 downto 0
+signal tb.dut.rst std_logic in
+signal tb.dut.state std_logic_vector signal 1 downto 0
+process 1 tb.dut.clk modeled
+process 2 tb.dut.count src top.vhd:18.9-18.14
+process 3 tb.dut.q src top.vhd:27.19-27.30
+process 4 tb.dut.rst modeled
+process 5 tb.dut.state src top.vhd:23.9-23.14
+name tb.dut.state tb.dut.state code 00 off code 01 warm code 10 hot
+5000000 0 tb.dut.clk 0 p1 modeled
+5000000 0 tb.dut.count XXX p2
+5000000 0 tb.dut.q 000 p3
+5000000 0 tb.dut.rst 1 p4 modeled
+5000000 0 tb.dut.state 00 p5
+15000000 0 tb.dut.count 000 p2
+15000000 0 tb.dut.rst 0 p4 modeled
+15000000 0 tb.dut.state 01 p5
+25000000 0 tb.dut.count 001 p2
+25000000 0 tb.dut.q 001 p3
+25000000 0 tb.dut.state 10 p5
+35000000 0 tb.dut.count 010 p2
+35000000 0 tb.dut.q 010 p3
+45000000 0 tb.dut.count 011 p2
+45000000 0 tb.dut.q 011 p3
+55000000 0 tb.dut.count 100 p2
+55000000 0 tb.dut.q 100 p3

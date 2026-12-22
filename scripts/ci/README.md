@@ -72,6 +72,7 @@ default `10m`, and `seed_crash`, default false).
 | Synthesis against the simulator at 16 seeds | `synth-seeds.sh` (`SEEDS=16`, the default): `TestCorpus`, `TestRandom` and `TestNEORV32CPU` of `internal/synth`; pull requests run every design at `-synth.seeds` 2 | script ready (#75); needs a step in `nightly.yml` |
 | The system of #107 in the simulator again, against the vectors its bitstream was compared with | `fpga-slice.sh` (`TestSlowVectors` of `tools/oracle`, about 3 minutes); pull requests compare the hashes of the sources and of the mapped netlist | script ready (#107); needs a step in `nightly.yml` |
 | Technology mapping at 16 times the random designs | `techmap-seeds.sh` (`MORE=16`, the default): `internal/techmap` with `-techmap.more`; pull requests run every named design at 1 | script only, not in `nightly.yml` yet (#99) |
+| Random synthesizable designs | `synthfuzz.sh` (`N=2000` new seeds each night; `TOOLS=yosys,ghdl` in the nix shell `.#fpga`): `tools/synthfuzz`; pull requests run 40 designs and every seed of `testdata/seeds/synth` | script only, not in `nightly.yml` yet (#94) |
 | Full parser-regression list (`pr` and `nightly` submodules) | `regression.sh nightly` | placeholder; later #31 |
 | Incremental place and route on scripted edits | `impl-bench.sh`: `tools/implbench` in `nix develop .#fpga` | script only, not in `nightly.yml` yet (#89) |
 | Replay every LSP session in `testdata/seeds/` | `lsp-seeds.sh` | wired (`TestSeeds`, `TestLSPReplaySeeds`) |

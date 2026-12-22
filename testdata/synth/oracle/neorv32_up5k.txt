@@ -1,0 +1,5 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
+verdict inductive
+fault refuted: or for and at neorv32.neorv32_cpu_control(neorv32_cpu_control_rtl)#7da7bf2e:$and$exec_comb$5
+harness 2303025b7763a7d4adf61f6f717dad6edd445a7ae64160724881489b7f67ee23

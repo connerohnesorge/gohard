@@ -1,4 +1,4 @@
-# From gohard; not tested with EQY.
+# From gohard. EQY has never run on it; see docs/export.md.
 [gold]
 ghdl --std=08 fsm.vhd -e fsm
 prep -flatten -top fsm

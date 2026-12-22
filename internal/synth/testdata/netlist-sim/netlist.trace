@@ -1,0 +1,495 @@
+gohard-trace 2
+testbench tb
+end 400000000
+source netlist-sim
+input ir work.top(rtl) 9a0681b84c93ce24c467c6ed2109db552b43e43357363a884a61617dec5cb8d8
+stream 0 tb.dut.clk 10000000 5000000
+type std_logic logic
+type std_logic_vector array std_logic
+scope tb instance tb(sim)
+scope tb.dut instance top(rtl)
+signal tb.dut.aut std_logic_vector signal 3 downto 0
+signal tb.dut.bin std_logic_vector signal 1 downto 0
+signal tb.dut.busy std_logic_vector out 9 downto 0
+signal tb.dut.clk std_logic in
+signal tb.dut.go std_logic in
+signal tb.dut.gray std_logic_vector signal 1 downto 0
+signal tb.dut.gray_auto std_logic_vector signal 1 downto 0
+signal tb.dut.gray_hot std_logic_vector signal 3 downto 0
+signal tb.dut.hot std_logic_vector signal 3 downto 0
+signal tb.dut.order std_logic out
+signal tb.dut.plain std_logic_vector signal 1 downto 0
+signal tb.dut.rst std_logic in
+signal tb.dut.short std_logic_vector signal 1 downto 0
+signal tb.dut.stop std_logic in
+signal tb.dut.user std_logic_vector signal 1 downto 0
+signal tb.dut.wrong std_logic_vector signal 3 downto 0
+process 1 tb.dut.aut src testdata/synth/fsm-encoding/top.vhd:63.9-63.12
+process 2 tb.dut.bin src testdata/synth/fsm-encoding/top.vhd:62.9-62.12
+process 3 tb.dut.busy src testdata/synth/fsm-encoding/top.vhd:34.10-34.11|testdata/synth/fsm-encoding/top.vhd:113.23-113.48|testdata/synth/fsm-encoding/top.vhd:63.9-63.12|testdata/synth/fsm-encoding/top.vhd:84.12-84.16|testdata/synth/fsm-encoding/top.vhd:118.23-118.39|testdata/synth/fsm-encoding/top.vhd:97.12-97.21|testdata/synth/fsm-encoding/top.vhd:120.23-120.35
+process 4 tb.dut.clk modeled
+process 5 tb.dut.go modeled
+process 6 tb.dut.gray src testdata/synth/fsm-encoding/top.vhd:79.7-79.11
+process 7 tb.dut.gray_auto src testdata/synth/fsm-encoding/top.vhd:81.7-81.16
+process 8 tb.dut.gray_hot src testdata/synth/fsm-encoding/top.vhd:80.7-80.15
+process 9 tb.dut.hot src testdata/synth/fsm-encoding/top.vhd:61.9-61.12
+process 10 tb.dut.order src testdata/synth/fsm-encoding/top.vhd:121.23-121.35
+process 11 tb.dut.plain src testdata/synth/fsm-encoding/top.vhd:59.9-59.14
+process 12 tb.dut.rst modeled
+process 13 tb.dut.short src testdata/synth/fsm-encoding/top.vhd:82.7-82.12
+process 14 tb.dut.stop modeled
+process 15 tb.dut.user src testdata/synth/fsm-encoding/top.vhd:60.9-60.13
+process 16 tb.dut.wrong src testdata/synth/fsm-encoding/top.vhd:64.9-64.14
+name tb.dut.aut tb.dut.aut code 0001 idle code 0010 first code 0100 second code 1000 last
+name tb.dut.bin tb.dut.bin code 00 idle code 01 first code 10 second code 11 last
+name tb.dut.gray tb.dut.gray code 00 idle code 01 first code 10 last code 11 second
+name tb.dut.gray_auto tb.dut.gray_auto code 00 idle code 01 first code 10 last code 11 second
+name tb.dut.gray_hot tb.dut.gray_hot code 0001 idle code 0010 first code 0100 second code 1000 last
+name tb.dut.hot tb.dut.hot code 0001 idle code 0010 first code 0100 second code 1000 last
+name tb.dut.plain tb.dut.plain code 00 idle code 01 first code 10 second code 11 last
+name tb.dut.short tb.dut.short code 00 idle code 01 run code 10 done
+name tb.dut.user tb.dut.user code 00 idle code 01 first code 10 second code 11 last
+name tb.dut.wrong tb.dut.wrong code 0001 idle code 0010 first code 0100 second code 1000 last
+5000000 0 tb.dut.aut 0001 p1
+5000000 0 tb.dut.bin 00 p2
+5000000 0 tb.dut.busy 0010000000 p3
+5000000 0 tb.dut.clk 0 p4 modeled
+5000000 0 tb.dut.go 1 p5 modeled
+5000000 0 tb.dut.gray 00 p6
+5000000 0 tb.dut.gray_auto 00 p7
+5000000 0 tb.dut.gray_hot 0100 p8
+5000000 0 tb.dut.hot 0001 p9
+5000000 0 tb.dut.order 1 p10
+5000000 0 tb.dut.plain 00 p11
+5000000 0 tb.dut.rst 1 p12 modeled
+5000000 0 tb.dut.short 00 p13
+5000000 0 tb.dut.stop 1 p14 modeled
+5000000 0 tb.dut.user 00 p15
+5000000 0 tb.dut.wrong 0001 p16
+15000000 0 tb.dut.aut 0010 p1
+25000000 0 tb.dut.go 0 p5 modeled
+25000000 0 tb.dut.rst 0 p12 modeled
+25000000 0 tb.dut.stop 0 p14 modeled
+35000000 0 tb.dut.aut 0100 p1
+35000000 0 tb.dut.busy 0110010000 p3
+35000000 0 tb.dut.go 1 p5 modeled
+35000000 0 tb.dut.gray 01 p6
+35000000 0 tb.dut.gray_auto 10 p7
+35000000 0 tb.dut.short 01 p13
+35000000 0 tb.dut.stop 1 p14 modeled
+45000000 0 tb.dut.aut 1000 p1
+45000000 0 tb.dut.bin 01 p2
+45000000 0 tb.dut.busy 1011100111 p3
+45000000 0 tb.dut.go 0 p5 modeled
+45000000 0 tb.dut.gray 11 p6
+45000000 0 tb.dut.gray_auto 11 p7
+45000000 0 tb.dut.gray_hot 1000 p8
+45000000 0 tb.dut.hot 0010 p9
+45000000 0 tb.dut.plain 01 p11
+45000000 0 tb.dut.short 10 p13
+45000000 0 tb.dut.user 01 p15
+45000000 0 tb.dut.wrong 0010 p16
+55000000 0 tb.dut.aut 0001 p1
+55000000 0 tb.dut.bin 10 p2
+55000000 0 tb.dut.busy 0010100011 p3
+55000000 0 tb.dut.go 1 p5 modeled
+55000000 0 tb.dut.gray 10 p6
+55000000 0 tb.dut.gray_auto 01 p7
+55000000 0 tb.dut.hot 0100 p9
+55000000 0 tb.dut.order 0 p10
+55000000 0 tb.dut.plain 10 p11
+55000000 0 tb.dut.short 00 p13
+55000000 0 tb.dut.stop 0 p14 modeled
+55000000 0 tb.dut.user 10 p15
+55000000 0 tb.dut.wrong 0100 p16
+65000000 0 tb.dut.bin 11 p2
+65000000 0 tb.dut.busy 0010101111 p3
+65000000 0 tb.dut.gray 00 p6
+65000000 0 tb.dut.gray_auto 00 p7
+65000000 0 tb.dut.gray_hot 0001 p8
+65000000 0 tb.dut.hot 0010 p9
+65000000 0 tb.dut.order 1 p10
+65000000 0 tb.dut.plain 01 p11
+65000000 0 tb.dut.short 01 p13
+65000000 0 tb.dut.stop 1 p14 modeled
+65000000 0 tb.dut.user 01 p15
+65000000 0 tb.dut.wrong 0010 p16
+75000000 0 tb.dut.aut 0010 p1
+75000000 0 tb.dut.bin 00 p2
+75000000 0 tb.dut.busy 1100100011 p3
+75000000 0 tb.dut.go 0 p5 modeled
+75000000 0 tb.dut.gray 01 p6
+75000000 0 tb.dut.gray_auto 10 p7
+75000000 0 tb.dut.gray_hot 0010 p8
+75000000 0 tb.dut.hot 0100 p9
+75000000 0 tb.dut.order 0 p10
+75000000 0 tb.dut.plain 10 p11
+75000000 0 tb.dut.short 10 p13
+75000000 0 tb.dut.stop 0 p14 modeled
+75000000 0 tb.dut.user 10 p15
+75000000 0 tb.dut.wrong 0100 p16
+85000000 0 tb.dut.aut 0100 p1
+85000000 0 tb.dut.busy 0001110011 p3
+85000000 0 tb.dut.go 1 p5 modeled
+85000000 0 tb.dut.gray 11 p6
+85000000 0 tb.dut.gray_auto 11 p7
+85000000 0 tb.dut.short 00 p13
+85000000 0 tb.dut.stop 1 p14 modeled
+95000000 0 tb.dut.aut 1000 p1
+95000000 0 tb.dut.bin 01 p2
+95000000 0 tb.dut.busy 0010100111 p3
+95000000 0 tb.dut.gray 10 p6
+95000000 0 tb.dut.gray_auto 01 p7
+95000000 0 tb.dut.gray_hot 0100 p8
+95000000 0 tb.dut.hot 1000 p9
+95000000 0 tb.dut.plain 11 p11
+95000000 0 tb.dut.short 01 p13
+95000000 0 tb.dut.user 11 p15
+95000000 0 tb.dut.wrong 1000 p16
+105000000 0 tb.dut.aut 0001 p1
+105000000 0 tb.dut.bin 10 p2
+105000000 0 tb.dut.busy 1010000000 p3
+105000000 0 tb.dut.gray 00 p6
+105000000 0 tb.dut.gray_auto 00 p7
+105000000 0 tb.dut.gray_hot 1000 p8
+105000000 0 tb.dut.hot 0001 p9
+105000000 0 tb.dut.order 1 p10
+105000000 0 tb.dut.plain 00 p11
+105000000 0 tb.dut.short 10 p13
+105000000 0 tb.dut.stop 0 p14 modeled
+105000000 0 tb.dut.user 00 p15
+105000000 0 tb.dut.wrong 0001 p16
+115000000 0 tb.dut.bin 11 p2
+115000000 0 tb.dut.busy 0110101111 p3
+115000000 0 tb.dut.gray 01 p6
+115000000 0 tb.dut.gray_auto 10 p7
+115000000 0 tb.dut.gray_hot 0001 p8
+115000000 0 tb.dut.hot 0010 p9
+115000000 0 tb.dut.plain 01 p11
+115000000 0 tb.dut.short 00 p13
+115000000 0 tb.dut.stop 1 p14 modeled
+115000000 0 tb.dut.user 01 p15
+115000000 0 tb.dut.wrong 0010 p16
+125000000 0 tb.dut.aut 0010 p1
+125000000 0 tb.dut.bin 00 p2
+125000000 0 tb.dut.busy 0001100011 p3
+125000000 0 tb.dut.go 0 p5 modeled
+125000000 0 tb.dut.gray 11 p6
+125000000 0 tb.dut.gray_auto 11 p7
+125000000 0 tb.dut.gray_hot 0010 p8
+125000000 0 tb.dut.hot 0100 p9
+125000000 0 tb.dut.order 0 p10
+125000000 0 tb.dut.plain 10 p11
+125000000 0 tb.dut.short 01 p13
+125000000 0 tb.dut.user 10 p15
+125000000 0 tb.dut.wrong 0100 p16
+135000000 0 tb.dut.aut 0100 p1
+135000000 0 tb.dut.bin 01 p2
+135000000 0 tb.dut.busy 1000110111 p3
+135000000 0 tb.dut.go 1 p5 modeled
+135000000 0 tb.dut.gray 10 p6
+135000000 0 tb.dut.gray_auto 01 p7
+135000000 0 tb.dut.hot 1000 p9
+135000000 0 tb.dut.plain 11 p11
+135000000 0 tb.dut.short 10 p13
+135000000 0 tb.dut.user 11 p15
+135000000 0 tb.dut.wrong 1000 p16
+145000000 0 tb.dut.aut 1000 p1
+145000000 0 tb.dut.bin 10 p2
+145000000 0 tb.dut.busy 0010000000 p3
+145000000 0 tb.dut.gray 00 p6
+145000000 0 tb.dut.gray_auto 00 p7
+145000000 0 tb.dut.gray_hot 0100 p8
+145000000 0 tb.dut.hot 0001 p9
+145000000 0 tb.dut.order 1 p10
+145000000 0 tb.dut.plain 00 p11
+145000000 0 tb.dut.short 00 p13
+145000000 0 tb.dut.user 00 p15
+145000000 0 tb.dut.wrong 0001 p16
+155000000 0 tb.dut.aut 0001 p1
+155000000 0 tb.dut.bin 11 p2
+155000000 0 tb.dut.busy 0110101111 p3
+155000000 0 tb.dut.go 0 p5 modeled
+155000000 0 tb.dut.gray 01 p6
+155000000 0 tb.dut.gray_auto 10 p7
+155000000 0 tb.dut.gray_hot 1000 p8
+155000000 0 tb.dut.hot 0010 p9
+155000000 0 tb.dut.plain 01 p11
+155000000 0 tb.dut.short 01 p13
+155000000 0 tb.dut.stop 0 p14 modeled
+155000000 0 tb.dut.user 01 p15
+155000000 0 tb.dut.wrong 0010 p16
+165000000 0 tb.dut.bin 00 p2
+165000000 0 tb.dut.busy 1011100011 p3
+165000000 0 tb.dut.gray 11 p6
+165000000 0 tb.dut.gray_auto 11 p7
+165000000 0 tb.dut.hot 0100 p9
+165000000 0 tb.dut.order 0 p10
+165000000 0 tb.dut.plain 10 p11
+165000000 0 tb.dut.short 10 p13
+165000000 0 tb.dut.stop 1 p14 modeled
+165000000 0 tb.dut.user 10 p15
+165000000 0 tb.dut.wrong 0100 p16
+175000000 0 tb.dut.aut 0010 p1
+175000000 0 tb.dut.bin 01 p2
+175000000 0 tb.dut.busy 0010100111 p3
+175000000 0 tb.dut.gray 10 p6
+175000000 0 tb.dut.gray_auto 01 p7
+175000000 0 tb.dut.hot 1000 p9
+175000000 0 tb.dut.plain 11 p11
+175000000 0 tb.dut.short 00 p13
+175000000 0 tb.dut.user 11 p15
+175000000 0 tb.dut.wrong 1000 p16
+185000000 0 tb.dut.aut 0100 p1
+185000000 0 tb.dut.bin 10 p2
+185000000 0 tb.dut.busy 0010010000 p3
+185000000 0 tb.dut.go 1 p5 modeled
+185000000 0 tb.dut.gray 00 p6
+185000000 0 tb.dut.gray_auto 00 p7
+185000000 0 tb.dut.hot 0001 p9
+185000000 0 tb.dut.order 1 p10
+185000000 0 tb.dut.plain 00 p11
+185000000 0 tb.dut.short 01 p13
+185000000 0 tb.dut.stop 0 p14 modeled
+185000000 0 tb.dut.user 00 p15
+185000000 0 tb.dut.wrong 0001 p16
+195000000 0 tb.dut.aut 1000 p1
+195000000 0 tb.dut.bin 11 p2
+195000000 0 tb.dut.busy 1110101111 p3
+195000000 0 tb.dut.gray 01 p6
+195000000 0 tb.dut.gray_auto 10 p7
+195000000 0 tb.dut.gray_hot 0001 p8
+195000000 0 tb.dut.hot 0010 p9
+195000000 0 tb.dut.plain 01 p11
+195000000 0 tb.dut.short 10 p13
+195000000 0 tb.dut.user 01 p15
+195000000 0 tb.dut.wrong 0010 p16
+205000000 0 tb.dut.aut 0001 p1
+205000000 0 tb.dut.bin 00 p2
+205000000 0 tb.dut.busy 0001100011 p3
+205000000 0 tb.dut.go 0 p5 modeled
+205000000 0 tb.dut.gray 11 p6
+205000000 0 tb.dut.gray_auto 11 p7
+205000000 0 tb.dut.gray_hot 0010 p8
+205000000 0 tb.dut.hot 0100 p9
+205000000 0 tb.dut.order 0 p10
+205000000 0 tb.dut.plain 10 p11
+205000000 0 tb.dut.short 00 p13
+205000000 0 tb.dut.user 10 p15
+205000000 0 tb.dut.wrong 0100 p16
+215000000 0 tb.dut.busy 0000100011 p3
+215000000 0 tb.dut.go 1 p5 modeled
+215000000 0 tb.dut.gray 10 p6
+215000000 0 tb.dut.gray_auto 01 p7
+215000000 0 tb.dut.short 01 p13
+215000000 0 tb.dut.stop 1 p14 modeled
+225000000 0 tb.dut.aut 0010 p1
+225000000 0 tb.dut.bin 01 p2
+225000000 0 tb.dut.busy 1010100111 p3
+225000000 0 tb.dut.go 0 p5 modeled
+225000000 0 tb.dut.gray 00 p6
+225000000 0 tb.dut.gray_auto 00 p7
+225000000 0 tb.dut.gray_hot 0100 p8
+225000000 0 tb.dut.hot 1000 p9
+225000000 0 tb.dut.plain 11 p11
+225000000 0 tb.dut.short 10 p13
+225000000 0 tb.dut.user 11 p15
+225000000 0 tb.dut.wrong 1000 p16
+235000000 0 tb.dut.aut 0100 p1
+235000000 0 tb.dut.bin 10 p2
+235000000 0 tb.dut.busy 0110010000 p3
+235000000 0 tb.dut.gray 01 p6
+235000000 0 tb.dut.gray_auto 10 p7
+235000000 0 tb.dut.hot 0001 p9
+235000000 0 tb.dut.order 1 p10
+235000000 0 tb.dut.plain 00 p11
+235000000 0 tb.dut.short 00 p13
+235000000 0 tb.dut.stop 0 p14 modeled
+235000000 0 tb.dut.user 00 p15
+235000000 0 tb.dut.wrong 0001 p16
+245000000 0 tb.dut.busy 0011010000 p3
+245000000 0 tb.dut.go 1 p5 modeled
+245000000 0 tb.dut.gray 11 p6
+245000000 0 tb.dut.gray_auto 11 p7
+245000000 0 tb.dut.short 01 p13
+245000000 0 tb.dut.stop 1 p14 modeled
+255000000 0 tb.dut.aut 1000 p1
+255000000 0 tb.dut.bin 11 p2
+255000000 0 tb.dut.busy 1010101111 p3
+255000000 0 tb.dut.go 0 p5 modeled
+255000000 0 tb.dut.gray 10 p6
+255000000 0 tb.dut.gray_auto 01 p7
+255000000 0 tb.dut.gray_hot 1000 p8
+255000000 0 tb.dut.hot 0010 p9
+255000000 0 tb.dut.plain 01 p11
+255000000 0 tb.dut.short 10 p13
+255000000 0 tb.dut.stop 0 p14 modeled
+255000000 0 tb.dut.user 01 p15
+255000000 0 tb.dut.wrong 0010 p16
+265000000 0 tb.dut.aut 0001 p1
+265000000 0 tb.dut.bin 00 p2
+265000000 0 tb.dut.busy 0010100011 p3
+265000000 0 tb.dut.go 1 p5 modeled
+265000000 0 tb.dut.gray 00 p6
+265000000 0 tb.dut.gray_auto 00 p7
+265000000 0 tb.dut.hot 0100 p9
+265000000 0 tb.dut.order 0 p10
+265000000 0 tb.dut.plain 10 p11
+265000000 0 tb.dut.short 00 p13
+265000000 0 tb.dut.user 10 p15
+265000000 0 tb.dut.wrong 0100 p16
+275000000 0 tb.dut.busy 0110100111 p3
+275000000 0 tb.dut.gray 01 p6
+275000000 0 tb.dut.gray_auto 10 p7
+275000000 0 tb.dut.gray_hot 0001 p8
+275000000 0 tb.dut.hot 0010 p9
+275000000 0 tb.dut.order 1 p10
+275000000 0 tb.dut.plain 01 p11
+275000000 0 tb.dut.short 01 p13
+275000000 0 tb.dut.stop 1 p14 modeled
+275000000 0 tb.dut.user 01 p15
+275000000 0 tb.dut.wrong 0010 p16
+285000000 0 tb.dut.aut 0010 p1
+285000000 0 tb.dut.bin 01 p2
+285000000 0 tb.dut.busy 1001100011 p3
+285000000 0 tb.dut.gray 11 p6
+285000000 0 tb.dut.gray_auto 11 p7
+285000000 0 tb.dut.gray_hot 0010 p8
+285000000 0 tb.dut.hot 0100 p9
+285000000 0 tb.dut.order 0 p10
+285000000 0 tb.dut.plain 10 p11
+285000000 0 tb.dut.short 10 p13
+285000000 0 tb.dut.stop 0 p14 modeled
+285000000 0 tb.dut.user 10 p15
+285000000 0 tb.dut.wrong 0100 p16
+295000000 0 tb.dut.aut 0100 p1
+295000000 0 tb.dut.bin 10 p2
+295000000 0 tb.dut.busy 0010110111 p3
+295000000 0 tb.dut.go 0 p5 modeled
+295000000 0 tb.dut.gray 10 p6
+295000000 0 tb.dut.gray_auto 01 p7
+295000000 0 tb.dut.gray_hot 0100 p8
+295000000 0 tb.dut.hot 0010 p9
+295000000 0 tb.dut.order 1 p10
+295000000 0 tb.dut.plain 01 p11
+295000000 0 tb.dut.short 00 p13
+295000000 0 tb.dut.stop 1 p14 modeled
+295000000 0 tb.dut.user 01 p15
+295000000 0 tb.dut.wrong 0010 p16
+305000000 0 tb.dut.aut 0010 p1
+305000000 0 tb.dut.bin 01 p2
+305000000 0 tb.dut.busy 0010100011 p3
+305000000 0 tb.dut.go 1 p5 modeled
+305000000 0 tb.dut.gray 00 p6
+305000000 0 tb.dut.gray_auto 00 p7
+305000000 0 tb.dut.hot 0100 p9
+305000000 0 tb.dut.order 0 p10
+305000000 0 tb.dut.plain 10 p11
+305000000 0 tb.dut.short 01 p13
+305000000 0 tb.dut.user 10 p15
+305000000 0 tb.dut.wrong 0100 p16
+315000000 0 tb.dut.aut 0100 p1
+315000000 0 tb.dut.bin 10 p2
+315000000 0 tb.dut.busy 1110110111 p3
+315000000 0 tb.dut.gray 01 p6
+315000000 0 tb.dut.gray_auto 10 p7
+315000000 0 tb.dut.gray_hot 1000 p8
+315000000 0 tb.dut.hot 1000 p9
+315000000 0 tb.dut.plain 11 p11
+315000000 0 tb.dut.short 10 p13
+315000000 0 tb.dut.user 11 p15
+315000000 0 tb.dut.wrong 1000 p16
+325000000 0 tb.dut.aut 1000 p1
+325000000 0 tb.dut.bin 11 p2
+325000000 0 tb.dut.busy 0011001000 p3
+325000000 0 tb.dut.gray 11 p6
+325000000 0 tb.dut.gray_auto 11 p7
+325000000 0 tb.dut.gray_hot 0001 p8
+325000000 0 tb.dut.hot 0001 p9
+325000000 0 tb.dut.order 1 p10
+325000000 0 tb.dut.plain 00 p11
+325000000 0 tb.dut.short 00 p13
+325000000 0 tb.dut.stop 0 p14 modeled
+325000000 0 tb.dut.user 00 p15
+325000000 0 tb.dut.wrong 0001 p16
+335000000 0 tb.dut.aut 0001 p1
+335000000 0 tb.dut.bin 00 p2
+335000000 0 tb.dut.busy 0000100111 p3
+335000000 0 tb.dut.go 0 p5 modeled
+335000000 0 tb.dut.gray 10 p6
+335000000 0 tb.dut.gray_auto 01 p7
+335000000 0 tb.dut.gray_hot 0010 p8
+335000000 0 tb.dut.hot 0010 p9
+335000000 0 tb.dut.plain 01 p11
+335000000 0 tb.dut.short 01 p13
+335000000 0 tb.dut.stop 1 p14 modeled
+335000000 0 tb.dut.user 01 p15
+335000000 0 tb.dut.wrong 0010 p16
+345000000 0 tb.dut.aut 0010 p1
+345000000 0 tb.dut.bin 01 p2
+345000000 0 tb.dut.busy 1000100011 p3
+345000000 0 tb.dut.gray 00 p6
+345000000 0 tb.dut.gray_auto 00 p7
+345000000 0 tb.dut.hot 0100 p9
+345000000 0 tb.dut.order 0 p10
+345000000 0 tb.dut.plain 10 p11
+345000000 0 tb.dut.short 10 p13
+345000000 0 tb.dut.user 10 p15
+345000000 0 tb.dut.wrong 0100 p16
+355000000 0 tb.dut.aut 0100 p1
+355000000 0 tb.dut.bin 10 p2
+355000000 0 tb.dut.busy 0100110111 p3
+355000000 0 tb.dut.go 1 p5 modeled
+355000000 0 tb.dut.gray 01 p6
+355000000 0 tb.dut.gray_auto 10 p7
+355000000 0 tb.dut.hot 1000 p9
+355000000 0 tb.dut.plain 11 p11
+355000000 0 tb.dut.short 00 p13
+355000000 0 tb.dut.user 11 p15
+355000000 0 tb.dut.wrong 1000 p16
+365000000 0 tb.dut.aut 1000 p1
+365000000 0 tb.dut.bin 11 p2
+365000000 0 tb.dut.busy 0011001000 p3
+365000000 0 tb.dut.gray 11 p6
+365000000 0 tb.dut.gray_auto 11 p7
+365000000 0 tb.dut.gray_hot 0100 p8
+365000000 0 tb.dut.hot 0001 p9
+365000000 0 tb.dut.order 1 p10
+365000000 0 tb.dut.plain 00 p11
+365000000 0 tb.dut.short 01 p13
+365000000 0 tb.dut.stop 0 p14 modeled
+365000000 0 tb.dut.user 00 p15
+365000000 0 tb.dut.wrong 0001 p16
+375000000 0 tb.dut.aut 0001 p1
+375000000 0 tb.dut.bin 00 p2
+375000000 0 tb.dut.busy 1010100111 p3
+375000000 0 tb.dut.go 0 p5 modeled
+375000000 0 tb.dut.gray 10 p6
+375000000 0 tb.dut.gray_auto 01 p7
+375000000 0 tb.dut.gray_hot 1000 p8
+375000000 0 tb.dut.hot 0010 p9
+375000000 0 tb.dut.plain 01 p11
+375000000 0 tb.dut.short 10 p13
+375000000 0 tb.dut.user 01 p15
+375000000 0 tb.dut.wrong 0010 p16
+385000000 0 tb.dut.busy 0010100011 p3
+385000000 0 tb.dut.gray 00 p6
+385000000 0 tb.dut.gray_auto 00 p7
+385000000 0 tb.dut.hot 0100 p9
+385000000 0 tb.dut.order 0 p10
+385000000 0 tb.dut.plain 10 p11
+385000000 0 tb.dut.short 00 p13
+385000000 0 tb.dut.stop 1 p14 modeled
+385000000 0 tb.dut.user 10 p15
+385000000 0 tb.dut.wrong 0100 p16
+395000000 0 tb.dut.aut 0010 p1
+395000000 0 tb.dut.bin 01 p2
+395000000 0 tb.dut.busy 0110100111 p3
+395000000 0 tb.dut.go 1 p5 modeled
+395000000 0 tb.dut.gray 01 p6
+395000000 0 tb.dut.gray_auto 10 p7
+395000000 0 tb.dut.hot 1000 p9
+395000000 0 tb.dut.plain 11 p11
+395000000 0 tb.dut.short 01 p13
+395000000 0 tb.dut.user 11 p15
+395000000 0 tb.dut.wrong 1000 p16

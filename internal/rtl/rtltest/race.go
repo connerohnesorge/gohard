@@ -34,9 +34,10 @@ func Raced(gold, gate *rtl.Design, seed uint64, steps int) (bool, error) {
 	w.set(a, w.hold, true)
 	var in []map[string]rtl.Const
 	var out [][]rtl.Const // of gate
-	r := NewRand(seed)
-	for i := range steps {
-		x := stimulus(w.m, r, i)
+	r, old := NewRand(seed), map[string]rtl.Const{}
+	next := usual(r)
+	for range steps {
+		x := stimulus(w.m, nil, old, next)
 		in = append(in, x)
 		w.apply(a, x, nil)
 		for _, n := range slices.Sorted(maps.Keys(x)) {

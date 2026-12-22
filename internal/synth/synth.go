@@ -101,6 +101,14 @@ func Elaborate(r *sema.Result, o Options) (*rtl.Design,
 	for _, p := range ed.Procs {
 		d.procs[p.Inst] = append(d.procs[p.Inst], p)
 	}
+	if e := ed.Top.Entity; ed.Top.Arch == nil || ed.Top.Arch.Opaque {
+		// A black box below the top is fine, but there is nothing to
+		// make of this one.
+		g := diag.New(diag.SynthUnsupported, "an entity "+
+			"without an architecture that can be read")
+		d.reportSpan(g, e.File, e.Span)
+		return nil, d.diags
+	}
 	u := d.module(ed.Top)
 	if u.failed || hasError(d.diags) {
 		return nil, d.diags

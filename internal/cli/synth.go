@@ -39,6 +39,8 @@ type synthOutput struct {
 	Mapped *rtl.Design
 	Texts  rtl.Texts
 	text   func(path string) []byte
+	// stimulus is for --format trace.
+	stimulus *stimulus
 }
 
 // source returns the text of an origin, "" if it is not at hand.
@@ -78,6 +80,7 @@ var synthFormats = []synthFormat{
 	{"rtlil", netlist(export.RTLIL)},
 	{"json", netlist(export.JSON)},
 	{"blif", netlist(export.BLIF)},
+	{traceFormat, nil}, // netlistTrace, which needs a stimulus
 }
 
 // netlist is the Write of a format of package export.
@@ -188,6 +191,9 @@ func runSynth(inv *Invocation) Result {
 		return inv.Fail(newUsage("--dsp needs --device up5k: the " +
 			inv.String("device") + " has no multiplier blocks"))
 	}
+	if g, ok := checkStimulus(inv); !ok {
+		return inv.Fail(g)
+	}
 	sub := *inv
 	sub.Command = lookup("check")
 	sub.values = map[string][]string{}
@@ -222,6 +228,10 @@ func runSynth(inv *Invocation) Result {
 		if out.Design != nil && mapped && !anyError(r.Diagnostics) {
 			out.Mapped = s.mapSynth(r, out.Design, mapOptions(inv))
 		}
+		if out.Mapped != nil && !anyError(r.Diagnostics) &&
+			inv.String("format") == traceFormat {
+			out.stimulus = s.stimulus(r)
+		}
 	}
 	res := runCheck(&sub)
 	if out.Mapped == nil || res.Report.Exit() != diag.ExitClean {
@@ -232,13 +242,23 @@ func runSynth(inv *Invocation) Result {
 		if f.Name != name {
 			continue
 		}
-		text, err := f.Write(out, export.Options{
-			Texts: out.Texts, Mapped: mapped,
-		})
-		if err != nil {
-			return inv.Fail(diag.New(diag.SynthUnsupported,
-				"the format "+name+" cannot hold the design: "+
-					err.Error()))
+		var text []byte
+		if name == traceFormat {
+			t, g, ok := netlistTrace(inv, out)
+			if !ok {
+				return inv.Fail(g)
+			}
+			text = t
+		} else {
+			t, err := f.Write(out, export.Options{
+				Texts: out.Texts, Mapped: mapped,
+			})
+			if err != nil {
+				return inv.Fail(diag.New(diag.SynthUnsupported,
+					"the format "+name+" cannot hold the design: "+
+						err.Error()))
+			}
+			text = t
 		}
 		if !inv.IsSet("out") {
 			if len(res.Report.Diagnostics) > 0 {

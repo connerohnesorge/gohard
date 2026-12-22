@@ -166,9 +166,40 @@ They take for granted:
   shows too that a word read while it is written never comes from the
   block RAM.
 
-`EQY` writes the same check for EQY, with `nomatch` rules for state
-registers and `bind` for outputs that are also read inside (#94). It is
-**not tested**: EQY is not among the tools of this project.
+An input of an integer or enumeration type has only values of its type:
+beyond them the tools may differ, and no simulation gets there. A memory
+written with two clocks is no set of registers; it stays a memory until
+the clocks are inputs.
+
+`Step` is for designs too large for `pdr`. With every register and
+memory word named on both sides (`Equiv.Cuts`), it writes one step of an
+induction without any state: if the registers agree before a clock edge,
+they do after it, and the outputs agree too. The state is any state, so
+no wire of the miter may keep an `init`. `SBY` with the same cuts
+checks the first two steps from power-up. Together they are a proof for
+all time.
+
+`testdata/synth/oracle` has a verdict for each design of the synthesis
+corpus and for NEORV32, against GHDL's netlist
+(`go run ./tools/oracle --update equiv`):
+
+| Verdict | Meaning |
+| --- | --- |
+| `proven` | for all inputs from power-up on, by `pdr` |
+| `inductive` | the same, by `Step` |
+| `bounded` | no difference in the first N steps |
+| `differs` | `gaps.txt` has the class (unknown values, initial values, tool bug, undefined in VHDL) and the evidence |
+| `undecided` | nothing is shown; `gaps.txt` says why |
+| `rejected` | GoHard reports an error; GHDL's answer is beside it |
+
+A proof counts only beside a fault in the same design that it refutes.
+`neorv32_up5k` is the SoC of the UP5K build with 1 KiB of IMEM and 64
+bytes of DMEM, as each memory bit is a register here.
+
+`EQY` writes the check for EQY, with `nomatch` rules for state registers
+and `bind` for outputs that are also read inside (#94). **EQY has never
+run on these files**: it is not among the tools of this project, and no
+verdict above comes from it.
 
 ## iCE40
 
