@@ -21,7 +21,10 @@ import (
 // files use, and compares them with what GoHard says the ports become.
 var portsSection = &section{
 	name: "ports",
-	targets: fpgaTargets("ports_sha256", func(fpgaDesign) []string {
+	targets: fpgaTargets("ports_sha256", func(d fpgaDesign) []string {
+		if len(d.Trees) > 0 {
+			return nil // it needs more than its own files
+		}
 		return []string{"ports.txt"}
 	}),
 	record: func(x *ctx, tl *toolset, t target) ([]goldenFile, error) {

@@ -1,0 +1,15 @@
+# The project root of this design (testdata/fpga). The folder core is
+# not here: it is rtl/core of testdata/neorv32 without its
+# neorv32_imem_image.vhd, in whose place is the one here. tools/oracle
+# puts it there (`trees` in corpus.yaml); by hand, copy it.
+libraries:
+  neorv32: [core, neorv32_imem_image.vhd]
+targets:
+  up5k:
+    top: soc
+    part: ice40-up5k-sg48
+    constraints: [up5k.pcf]
+simulation:
+  dump_scope: [soc_tb.clk]
+  time_budget: 20 ms
+  step_budget: 1000000000

@@ -202,15 +202,19 @@ func (r equivRun) hash() string {
 }
 
 func recordEquiv(x *ctx, tl *toolset) ([]byte, error) {
+	runs, err := equivRuns(x)
+	if err != nil {
+		return nil, err
+	}
+	return recordProofs(runs, tl)
+}
+
+func recordProofs(runs []equivRun, tl *toolset) ([]byte, error) {
 	yosys, err := tl.get("yosys")
 	if err != nil {
 		return nil, err
 	}
 	sby, err := tl.get("sby")
-	if err != nil {
-		return nil, err
-	}
-	runs, err := equivRuns(x)
 	if err != nil {
 		return nil, err
 	}
@@ -274,6 +278,10 @@ func checkEquiv(x *ctx, data []byte) []string {
 	if err != nil {
 		return []string{err.Error()}
 	}
+	return checkProofs(runs, data)
+}
+
+func checkProofs(runs []equivRun, data []byte) []string {
 	lines := recordedLines(data)
 	if len(lines) != len(runs) {
 		return []string{fmt.Sprintf("%d proofs recorded, want %d: %s rtl",

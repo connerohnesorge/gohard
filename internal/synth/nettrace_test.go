@@ -87,8 +87,10 @@ func TestNetlistTrace(t *testing.T) {
 		}
 		x, _ = netlistTrace(t, tr, m, "synth_tb.dut", nil)
 		_, bad = compareTraces(t, tr, x)
-		if name == "hierarchy-ok" {
-			// An iCE40 has no bus inside that nothing drives.
+		if name == "hierarchy-ok" &&
+			m.Module(m.Top).FindNet("shared_bus") > 0 {
+			// An iCE40 has no bus inside that nothing drives. If the
+			// bus is only in the LUTs behind it, nothing may differ.
 			if !strings.Contains(bad, "shared_bus Value:ZZZZ") {
 				t.Errorf("mapped: difference %q, want ZZZZ", bad)
 			}

@@ -47,6 +47,9 @@ type Record struct {
 	Utilization   []Utilization `json:"utilization"`
 	Clocks        []Clock       `json:"clocks"`
 	CriticalPaths []Path        `json:"critical_paths"`
+	// Diagnostics are what GoHard's synthesis and mapping reported
+	// about the design (the front end "gohard").
+	Diagnostics []Note `json:"diagnostics,omitempty"`
 	// Late, Instances and Signals are the build seen from the VHDL
 	// (feedback.go, #87).
 	Late      []LateRegister `json:"late_registers"`
@@ -121,6 +124,9 @@ type Clock struct {
 	AchievedMHz   float64 `json:"achieved_mhz"`
 	ConstraintMHz float64 `json:"constraint_mhz"`
 	Met           bool    `json:"met"`
+	// FullMHz is AchievedMHz of the last full build, for a build that
+	// kept cells of the one before.
+	FullMHz float64 `json:"full_mhz,omitempty"`
 }
 
 // Path is the critical path between two clock events, such as
@@ -206,6 +212,10 @@ type Hop struct {
 	To      Pin     `json:"to"`
 	// Net is the routed net of a routing hop.
 	Net string `json:"net,omitempty"`
+	// Object is the signal or process of the VHDL that the net or cell
+	// was made for, by its path below the top ("u1.count"), when the
+	// netlist says so (gohard.path).
+	Object string `json:"object,omitempty"`
 	// Signal is the path below the top of the VHDL signal that the net
 	// of the hop, or its cell if it has none, is named after, or "".
 	Signal string `json:"signal,omitempty"`
@@ -215,6 +225,15 @@ type Hop struct {
 	// netlist's source locations.
 	Spans       []Span `json:"spans"`
 	Approximate bool   `json:"approximate,omitempty"`
+}
+
+// Note is a diagnostic of the build that did not stop it.
+type Note struct {
+	Code     string `json:"code"`
+	Severity string `json:"severity"`
+	Message  string `json:"message"`
+	// Span is the place in the VHDL, if there is one.
+	Span *Span `json:"span,omitempty"`
 }
 
 // Pin is a cell port and the cell's place on the device grid.

@@ -74,12 +74,12 @@
   "bitstream": {
     "path": "design.bin",
     "size": 104090,
-    "sha256": "d7172aec7efe1c9996ee6ee7a07d1efc6570d0e91e2ab00ef3eeac08c382258f"
+    "sha256": "be9c19c3e787cc75bb4996f69a181b692f98f820c880254376e1775f59e33448"
   },
-  "netlist_sha256": "d28e6a970536483449d307b7e4f9268df795641430d5ff2ee8af64dfec925998",
-  "report_sha256": "6ff25fc85d9a5ed07f9091143d08c33dc769f00d5cede52fbe07d14d4beb906d",
-  "placed_sha256": "5f007ad51dd4c8fd4b3af8212dd33628b305a80ece44a3342c910c61d4bcbe36",
-  "placement_sha256": "2b8413f5be3674a8b2c7aa3ff7e74012dd7ef02008b72f1f2d49400bb259311d",
+  "netlist_sha256": "91ee057a5643e8b0da5c6ed3dedc60f56e1631636da02638ded39806a3384ae8",
+  "report_sha256": "f1069c3a851fcaba9eb8daf95317ef5f73c62cacc135c941fa0f5b8f906301cb",
+  "placed_sha256": "0ef41d0cc835cb5dfbb91286d6303b002cdb160f7097bbe69419195744b088d8",
+  "placement_sha256": "5faf22b42709612504fc9a56600d5dd723d0bb6dab1fb02917aa073707054a20",
   "ports": [
     {
       "name": "clk",
@@ -124,7 +124,7 @@
     },
     {
       "bel": "ICESTORM_LC",
-      "used": 161,
+      "used": 163,
       "available": 5280
     },
     {
@@ -192,7 +192,7 @@
     {
       "net": "clk$SB_IO_IN_$glb_clk",
       "signal": "clk",
-      "achieved_mhz": 26.099,
+      "achieved_mhz": 26.072,
       "constraint_mhz": 100,
       "met": false
     }
@@ -201,21 +201,21 @@
     {
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
-      "delay_ns": 38.316,
+      "delay_ns": 38.356,
       "clock": "clk$SB_IO_IN_$glb_clk",
       "required_ns": 10,
-      "slack_ns": -28.316,
+      "slack_ns": -28.356,
       "start": {
-        "cell": "$cell$dff$digest%5B1%5D",
-        "net": "u_mixer.state[1]",
-        "signal": "u_mixer.state",
+        "cell": "$cell$dff$taps%5B0%5D",
+        "net": "taps[0]",
+        "signal": "taps",
         "spans": [
           {
-            "path": "mixer.vhd",
-            "line": 30,
+            "path": "slow.vhd",
+            "line": 21,
             "column": 7,
-            "end_line": 30,
-            "end_column": 12
+            "end_line": 21,
+            "end_column": 11
           }
         ]
       },
@@ -238,32 +238,33 @@
           "type": "clk-to-q",
           "delay_ns": 1.39,
           "from": {
-            "cell": "$cell$lut$u_mixer.mixed%5B1%5D_LC",
+            "cell": "$cell$dff$taps%5B0%5D_DFFLC",
             "port": "O",
-            "x": 7,
-            "y": 28
+            "x": 10,
+            "y": 30
           },
           "to": {
-            "cell": "$cell$lut$u_mixer.mixed%5B1%5D_LC",
+            "cell": "$cell$dff$taps%5B0%5D_DFFLC",
             "port": "O",
-            "x": 7,
-            "y": 28
+            "x": 10,
+            "y": 30
           },
-          "signal": "digest",
+          "object": "taps",
+          "signal": "taps",
           "spans": [
             {
-              "path": "mixer.vhd",
-              "line": 30,
+              "path": "slow.vhd",
+              "line": 21,
               "column": 7,
-              "end_line": 30,
-              "end_column": 12
+              "end_line": 21,
+              "end_column": 11
             },
             {
               "path": "slow.vhd",
-              "line": 16,
+              "line": 15,
               "column": 10,
-              "end_line": 16,
-              "end_column": 16
+              "end_line": 15,
+              "end_column": 14
             }
           ]
         },
@@ -271,58 +272,60 @@
           "type": "routing",
           "delay_ns": 2.952,
           "from": {
-            "cell": "$cell$lut$u_mixer.mixed%5B1%5D_LC",
+            "cell": "$cell$dff$taps%5B0%5D_DFFLC",
             "port": "O",
-            "x": 7,
-            "y": 28
+            "x": 10,
+            "y": 30
           },
           "to": {
-            "cell": "$cell$lut$u_mixer.$xor$rounds_y%5B1%5D_LC",
-            "port": "I3",
+            "cell": "$cell$carry$u_mixer.$add$rounds$CARRY",
+            "port": "I0",
             "x": 10,
             "y": 26
           },
-          "net": "digest[1]",
-          "signal": "digest",
+          "net": "taps[0]",
+          "object": "taps",
+          "signal": "taps",
           "spans": [
             {
               "path": "mixer.vhd",
-              "line": 14,
-              "column": 10,
-              "end_line": 14,
-              "end_column": 15
-            },
-            {
-              "path": "mixer.vhd",
-              "line": 30,
-              "column": 7,
-              "end_line": 30,
-              "end_column": 12
+              "line": 9,
+              "column": 5,
+              "end_line": 9,
+              "end_column": 9
             },
             {
               "path": "slow.vhd",
-              "line": 16,
+              "line": 21,
+              "column": 7,
+              "end_line": 21,
+              "end_column": 11
+            },
+            {
+              "path": "slow.vhd",
+              "line": 15,
               "column": 10,
-              "end_line": 16,
-              "end_column": 16
+              "end_line": 15,
+              "end_column": 14
             }
           ]
         },
         {
           "type": "logic",
-          "delay_ns": 0.874,
+          "delay_ns": 1.284,
           "from": {
-            "cell": "$cell$lut$u_mixer.$xor$rounds_y%5B1%5D_LC",
-            "port": "I3",
+            "cell": "$cell$carry$u_mixer.$add$rounds$CARRY",
+            "port": "I0",
             "x": 10,
             "y": 26
           },
           "to": {
-            "cell": "$cell$lut$u_mixer.$xor$rounds_y%5B1%5D_LC",
+            "cell": "$cell$carry$u_mixer.$add$rounds$CARRY",
             "port": "O",
             "x": 10,
             "y": 26
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -337,18 +340,19 @@
           "type": "routing",
           "delay_ns": 1.761,
           "from": {
-            "cell": "$cell$lut$u_mixer.$xor$rounds_y%5B1%5D_LC",
+            "cell": "$cell$carry$u_mixer.$add$rounds$CARRY",
             "port": "O",
             "x": 10,
             "y": 26
           },
           "to": {
-            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B1%5D_LC",
+            "cell": "$cell$carry$u_mixer.$add$rounds$CARRY",
             "port": "I2",
             "x": 10,
-            "y": 27
+            "y": 26
           },
-          "net": "$lut$u_mixer.$xor$rounds_y%5B1%5D",
+          "net": "$lut$u_mixer.$xor$rounds_y%5B0%5D",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -363,17 +367,71 @@
           "type": "logic",
           "delay_ns": 0.609,
           "from": {
-            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B1%5D_LC",
+            "cell": "$cell$carry$u_mixer.$add$rounds$CARRY",
             "port": "I2",
             "x": 10,
-            "y": 27
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$carry$u_mixer.$add$rounds$CARRY",
+            "port": "COUT",
+            "x": 10,
+            "y": 26
+          },
+          "object": "u_mixer.rounds",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$u_mixer.$add$rounds$CARRY",
+            "port": "COUT",
+            "x": 10,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B1%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 26
+          },
+          "net": "$carry$u_mixer.$add$rounds",
+          "object": "u_mixer.rounds",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B1%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 26
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B1%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 27
+            "y": 26
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -391,15 +449,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B1%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B2%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "net": "$carry$u_mixer.$add$rounds$2",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -417,14 +476,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B2%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B2%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 27
+            "y": 26
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -442,15 +502,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B2%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B3%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "net": "$carry$u_mixer.$add$rounds$3",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -468,14 +529,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B3%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B3%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 27
+            "y": 26
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -493,15 +555,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B3%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B4%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "net": "$carry$u_mixer.$add$rounds$4",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -519,14 +582,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B4%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B4%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 27
+            "y": 26
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -544,15 +608,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B4%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B5%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "net": "$carry$u_mixer.$add$rounds$5",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -570,14 +635,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B5%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B5%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 27
+            "y": 26
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -595,15 +661,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B5%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B6%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "net": "$carry$u_mixer.$add$rounds$6",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -621,14 +688,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B6%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B6%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 27
+            "y": 26
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -646,15 +714,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B6%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B7%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "net": "$carry$u_mixer.$add$rounds$7",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -672,14 +741,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B7%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 27
+            "y": 26
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B7%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 27
+            "y": 26
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -697,40 +767,42 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B7%5D_LC",
             "port": "COUT",
             "x": 10,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B8%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$8",
+          "object": "u_mixer.rounds",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B8%5D_LC",
+            "port": "CIN",
+            "x": 10,
             "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B8%5D_LC",
-            "port": "CIN",
-            "x": 10,
-            "y": 28
-          },
-          "net": "$carry$u_mixer.$add$rounds$8",
-          "spans": [
-            {
-              "path": "mixer.vhd",
-              "line": 22,
-              "column": 7,
-              "end_line": 22,
-              "end_column": 55
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.278,
-          "from": {
-            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B8%5D_LC",
-            "port": "CIN",
-            "x": 10,
-            "y": 28
-          },
-          "to": {
-            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B8%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -748,15 +820,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B8%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B9%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "net": "$carry$u_mixer.$add$rounds$9",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -774,14 +847,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B9%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B9%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -799,15 +873,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B9%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B10%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "net": "$carry$u_mixer.$add$rounds$10",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -825,14 +900,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B10%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B10%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -850,15 +926,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B10%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B11%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "net": "$carry$u_mixer.$add$rounds$11",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -876,14 +953,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B11%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B11%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -901,13 +979,13 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B11%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "to": {
             "cell": "$nextpnr_ICESTORM_LC_0",
             "port": "CIN",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "net": "$nextpnr_ICESTORM_LC_0$I3",
           "spans": []
@@ -919,13 +997,13 @@
             "cell": "$nextpnr_ICESTORM_LC_0",
             "port": "CIN",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "to": {
             "cell": "$nextpnr_ICESTORM_LC_0",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "spans": []
         },
@@ -936,13 +1014,13 @@
             "cell": "$nextpnr_ICESTORM_LC_0",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B12%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "net": "$nextpnr_ICESTORM_LC_0$COUT",
           "spans": []
@@ -954,14 +1032,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B12%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B12%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -979,15 +1058,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B12%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B13%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "net": "$carry$u_mixer.$add$rounds$13",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1005,14 +1085,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B13%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B13%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1030,15 +1111,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B13%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B14%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "net": "$carry$u_mixer.$add$rounds$14",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1056,14 +1138,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B14%5D_LC",
             "port": "CIN",
             "x": 10,
-            "y": 28
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B14%5D_LC",
             "port": "COUT",
             "x": 10,
-            "y": 28
+            "y": 27
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1081,40 +1164,42 @@
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B14%5D_LC",
             "port": "COUT",
             "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B15%5D_LC",
+            "port": "I3",
+            "x": 10,
+            "y": 28
+          },
+          "net": "$carry$u_mixer.$add$rounds$15",
+          "object": "u_mixer.rounds",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.874,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B15%5D_LC",
+            "port": "I3",
+            "x": 10,
             "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B15%5D_LC",
-            "port": "I3",
-            "x": 10,
-            "y": 29
-          },
-          "net": "$carry$u_mixer.$add$rounds$15",
-          "spans": [
-            {
-              "path": "mixer.vhd",
-              "line": 22,
-              "column": 7,
-              "end_line": 22,
-              "end_column": 55
-            }
-          ]
-        },
-        {
-          "type": "logic",
-          "delay_ns": 0.874,
-          "from": {
-            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B15%5D_LC",
-            "port": "I3",
-            "x": 10,
-            "y": 29
-          },
-          "to": {
-            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B15%5D_LC",
             "port": "O",
             "x": 10,
-            "y": 29
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1127,20 +1212,21 @@
         },
         {
           "type": "routing",
-          "delay_ns": 2.409,
+          "delay_ns": 1.761,
           "from": {
             "cell": "$cell$lut$u_mixer.$add$rounds_y%5B15%5D_LC",
             "port": "O",
             "x": 10,
-            "y": 29
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B2%5D_LC",
             "port": "I1",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "net": "$.u_mixer.$add$rounds_y[15]",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1158,14 +1244,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B2%5D_LC",
             "port": "I1",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B2%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 26
+            "y": 27
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1183,15 +1270,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B2%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B3%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "net": "$carry$u_mixer.$add$rounds$2$4",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1209,14 +1297,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B3%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B3%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 26
+            "y": 27
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1234,15 +1323,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B3%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B4%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "net": "$carry$u_mixer.$add$rounds$2$5",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1260,14 +1350,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B4%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B4%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 26
+            "y": 27
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1285,15 +1376,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B4%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B5%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "net": "$carry$u_mixer.$add$rounds$2$6",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1311,14 +1403,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B5%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B5%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 26
+            "y": 27
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1336,15 +1429,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B5%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B6%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "net": "$carry$u_mixer.$add$rounds$2$7",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1362,14 +1456,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B6%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B6%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 26
+            "y": 27
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1387,15 +1482,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B6%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B7%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "net": "$carry$u_mixer.$add$rounds$2$8",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1413,14 +1509,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B7%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B7%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 26
+            "y": 27
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1438,15 +1535,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B7%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 26
+            "y": 27
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B8%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$2$9",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1464,14 +1562,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B8%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B8%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 27
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1489,15 +1588,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B8%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B9%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$2$10",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1515,14 +1615,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B9%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B9%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 27
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1540,15 +1641,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B9%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B10%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$2$11",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1566,14 +1668,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B10%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B10%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 27
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1591,15 +1694,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B10%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B11%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$2$12",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1617,14 +1721,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B11%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B11%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 27
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1642,15 +1747,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B11%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B12%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$2$13",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1668,14 +1774,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B12%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B12%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 27
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1693,15 +1800,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B12%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B13%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$2$14",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1719,14 +1827,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B13%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B13%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 27
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1744,15 +1853,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B13%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B14%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$2$15",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1770,14 +1880,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B14%5D_LC",
             "port": "CIN",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B14%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 27
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1795,15 +1906,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B14%5D_LC",
             "port": "COUT",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B15%5D_LC",
             "port": "I3",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$2$16",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1821,14 +1933,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B15%5D_LC",
             "port": "I3",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B15%5D_LC",
             "port": "O",
             "x": 9,
-            "y": 27
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1846,15 +1959,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B15%5D_LC",
             "port": "O",
             "x": 9,
-            "y": 27
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B2%5D_LC",
             "port": "I1",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "net": "$.u_mixer.$add$rounds$2_y[15]",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1872,14 +1986,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B2%5D_LC",
             "port": "I1",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B2%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 26
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1897,15 +2012,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B2%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B3%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$3$4",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1923,14 +2039,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B3%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B3%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 26
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1948,15 +2065,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B3%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B4%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$3$5",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1974,14 +2092,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B4%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B4%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 26
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -1999,15 +2118,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B4%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B5%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$3$6",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2025,14 +2145,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B5%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B5%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 26
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2050,15 +2171,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B5%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B6%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$3$7",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2076,14 +2198,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B6%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B6%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 26
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2101,15 +2224,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B6%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B7%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$3$8",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2127,14 +2251,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B7%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B7%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 26
+            "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2152,15 +2277,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B7%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 26
+            "y": 28
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B8%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$3$9",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2178,14 +2304,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B8%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B8%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 27
+            "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2203,15 +2330,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B8%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B9%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$3$10",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2229,14 +2357,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B9%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B9%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 27
+            "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2254,15 +2383,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B9%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B10%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$3$11",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2280,14 +2410,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B10%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B10%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 27
+            "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2305,15 +2436,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B10%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B11%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$3$12",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2331,14 +2463,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B11%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B11%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 27
+            "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2356,15 +2489,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B11%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B12%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$3$13",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2382,14 +2516,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B12%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B12%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 27
+            "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2407,15 +2542,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B12%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B13%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$3$14",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2433,14 +2569,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B13%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B13%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 27
+            "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2458,15 +2595,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B13%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B14%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$3$15",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2484,14 +2622,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B14%5D_LC",
             "port": "CIN",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B14%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 27
+            "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2509,15 +2648,16 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B14%5D_LC",
             "port": "COUT",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B15%5D_LC",
             "port": "I3",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$3$16",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2535,14 +2675,15 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B15%5D_LC",
             "port": "I3",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B15%5D_LC",
             "port": "O",
             "x": 8,
-            "y": 27
+            "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2560,7 +2701,7 @@
             "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B15%5D_LC",
             "port": "O",
             "x": 8,
-            "y": 27
+            "y": 29
           },
           "to": {
             "cell": "$cell$lut$u_mixer.mixed%5B2%5D_LC",
@@ -2569,6 +2710,7 @@
             "y": 28
           },
           "net": "$.u_mixer.$add$rounds$3_y[15]",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2594,6 +2736,7 @@
             "x": 7,
             "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2627,6 +2770,7 @@
             "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$4$4",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2652,6 +2796,7 @@
             "x": 7,
             "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2685,6 +2830,7 @@
             "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$4$5",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2710,6 +2856,7 @@
             "x": 7,
             "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2743,6 +2890,7 @@
             "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$4$6",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2768,6 +2916,7 @@
             "x": 7,
             "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2801,6 +2950,7 @@
             "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$4$7",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2826,6 +2976,7 @@
             "x": 7,
             "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2859,6 +3010,7 @@
             "y": 28
           },
           "net": "$carry$u_mixer.$add$rounds$4$8",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2884,6 +3036,7 @@
             "x": 7,
             "y": 28
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2917,6 +3070,7 @@
             "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$4$9",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2942,6 +3096,7 @@
             "x": 7,
             "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -2975,6 +3130,7 @@
             "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$4$10",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -3000,6 +3156,7 @@
             "x": 7,
             "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -3033,6 +3190,7 @@
             "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$4$11",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -3058,6 +3216,7 @@
             "x": 7,
             "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -3091,6 +3250,7 @@
             "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$4$12",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -3116,6 +3276,7 @@
             "x": 7,
             "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -3149,6 +3310,7 @@
             "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$4$13",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -3174,6 +3336,7 @@
             "x": 7,
             "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -3207,6 +3370,7 @@
             "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$4$14",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -3232,6 +3396,7 @@
             "x": 7,
             "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -3265,6 +3430,7 @@
             "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$4$15",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -3290,6 +3456,7 @@
             "x": 7,
             "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -3323,6 +3490,7 @@
             "y": 29
           },
           "net": "$carry$u_mixer.$add$rounds$4$16",
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -3348,6 +3516,7 @@
             "x": 7,
             "y": 29
           },
+          "object": "u_mixer.rounds",
           "spans": [
             {
               "path": "mixer.vhd",
@@ -3370,7 +3539,7 @@
     {
       "from": "<async>",
       "to": "posedge clk$SB_IO_IN_$glb_clk",
-      "delay_ns": 4.927,
+      "delay_ns": 4.729,
       "clock": "clk$SB_IO_IN_$glb_clk",
       "end": {
         "cell": "$cell$dff$taps%5B0%5D",
@@ -3416,7 +3585,7 @@
         },
         {
           "type": "routing",
-          "delay_ns": 3.693,
+          "delay_ns": 3.495,
           "from": {
             "cell": "d$sb_io",
             "port": "D_IN_0",
@@ -3426,8 +3595,8 @@
           "to": {
             "cell": "$cell$dff$taps%5B0%5D_DFFLC",
             "port": "I0",
-            "x": 11,
-            "y": 28
+            "x": 10,
+            "y": 30
           },
           "net": "d$SB_IO_IN",
           "signal": "d",
@@ -3447,15 +3616,16 @@
           "from": {
             "cell": "$cell$dff$taps%5B0%5D_DFFLC",
             "port": "I0",
-            "x": 11,
-            "y": 28
+            "x": 10,
+            "y": 30
           },
           "to": {
             "cell": "$cell$dff$taps%5B0%5D_DFFLC",
             "port": "I0",
-            "x": 11,
-            "y": 28
+            "x": 10,
+            "y": 30
           },
+          "object": "shift",
           "spans": [
             {
               "path": "slow.vhd",
@@ -3471,7 +3641,7 @@
     {
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "<async>",
-      "delay_ns": 4.447,
+      "delay_ns": 3.151,
       "start": {
         "cell": "$cell$dff$q",
         "net": "q",
@@ -3494,13 +3664,13 @@
             "cell": "$cell$lut$$xor$answer_y_LC",
             "port": "O",
             "x": 7,
-            "y": 27
+            "y": 30
           },
           "to": {
             "cell": "$cell$lut$$xor$answer_y_LC",
             "port": "O",
             "x": 7,
-            "y": 27
+            "y": 30
           },
           "signal": "q",
           "spans": [
@@ -3516,12 +3686,12 @@
         },
         {
           "type": "routing",
-          "delay_ns": 3.057,
+          "delay_ns": 1.761,
           "from": {
             "cell": "$cell$lut$$xor$answer_y_LC",
             "port": "O",
             "x": 7,
-            "y": 27
+            "y": 30
           },
           "to": {
             "cell": "q$sb_io",
@@ -3560,7 +3730,7 @@
       ],
       "clock": "clk$SB_IO_IN_$glb_clk",
       "bits": 16,
-      "slack_ns": -28.316
+      "slack_ns": -28.356
     },
     {
       "cell": "$cell$dff$answer.sum%5B15%5D",
@@ -3577,7 +3747,7 @@
       ],
       "clock": "clk$SB_IO_IN_$glb_clk",
       "bits": 1,
-      "slack_ns": -0.061
+      "slack_ns": -0.166
     }
   ],
   "instances": [
@@ -3650,8 +3820,8 @@
         "end_line": 16,
         "end_column": 16
       },
-      "fanout": 8,
-      "slack_ns": -28.316
+      "fanout": 10,
+      "slack_ns": -28.356
     },
     {
       "signal": "q",
@@ -3663,7 +3833,7 @@
         "end_column": 6
       },
       "fanout": 1,
-      "slack_ns": 6.849
+      "slack_ns": 6.201
     },
     {
       "signal": "taps",
@@ -3675,7 +3845,7 @@
         "end_column": 14
       },
       "fanout": 5,
-      "slack_ns": 5.618
+      "slack_ns": 5.553
     },
     {
       "signal": "u_mixer.clk",
@@ -3697,8 +3867,8 @@
         "end_line": 10,
         "end_column": 11
       },
-      "fanout": 8,
-      "slack_ns": -28.316
+      "fanout": 10,
+      "slack_ns": -28.356
     },
     {
       "signal": "u_mixer.mixed",
@@ -3721,7 +3891,7 @@
         "end_column": 9
       },
       "fanout": 5,
-      "slack_ns": 5.618
+      "slack_ns": 5.553
     },
     {
       "signal": "u_mixer.state",
@@ -3732,8 +3902,8 @@
         "end_line": 14,
         "end_column": 15
       },
-      "fanout": 8,
-      "slack_ns": -28.316
+      "fanout": 10,
+      "slack_ns": -28.356
     }
   ]
 }

@@ -1,0 +1,7 @@
+sources a8dda4685590b3f0f9e39b665bd81287ef46c0bff7dcc50181af8a2bda265f5a
+tools ghdl 6.1.0, yosys 0.72+post (git sha1 v0.72)
+a input 11
+b input 11
+clk input 1
+minus input 1
+sum output 12

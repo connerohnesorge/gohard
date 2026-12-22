@@ -1,0 +1,6 @@
+sources 9aa9e006836410affdde5a594734b961efac2dad3e64a623b104b5355115da59
+tools ghdl 6.1.0, yosys 0.72+post (git sha1 v0.72)
+clk input 1
+go input 1
+led output 2
+rst input 1

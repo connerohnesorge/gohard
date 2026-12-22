@@ -10,7 +10,7 @@ Flags:
       --define NAME=VALUE    define a conditional-analysis identifier (overrides defines:); repeatable
       --format FORMAT        diagnostic output format: text, json or sarif (default text)
       --freq MHZ             target frequency of clocks without a constraint
-      --frontend NAME        read VHDL with ghdl, or with the GHDL plugin of Yosys (ghdl-plugin) (default ghdl)
+      --frontend NAME        synthesize the VHDL with GoHard (iCE40 UP5K, HX1K and HX8K), or with Yosys and ghdl or its GHDL plugin; auto is gohard for the parts it can build, else ghdl (default auto)
       --generic NAME=VALUE   set a generic of the top-level entity; repeatable
       --incremental          keep the places and wires of the build before where the netlist did not change
       --netlist FILE         build a netlist instead of the VHDL: RTLIL (.il), or mapped Yosys JSON (.json)
