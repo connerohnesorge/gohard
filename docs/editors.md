@@ -181,13 +181,14 @@ Neovim (`nvim --headless --clean`) through `editors/nvim/test/e2e.lua`:
 CI runs it on Linux (`scripts/ci/nvim.sh`). Run it locally with
 `nix develop -c bash editors/nvim/test/run.sh`.
 
-### Debugging (prototype)
+### Debugging
 
-`gohard dap` is a simulation debugger that speaks the Debug Adapter
-Protocol on stdio (#68). With
+`gohard dap` is a time-travel simulation debugger that speaks the
+Debug Adapter Protocol on stdio (#68, #74). With
 [nvim-dap](https://github.com/mfussenegger/nvim-dap) installed,
-`editors/nvim/lua/gohard/dap.lua` registers the adapter and a launch
-configuration for VHDL buffers:
+`editors/nvim/lua/gohard/dap.lua` registers the adapter and launch
+configurations for VHDL buffers, one for a testbench run and one for a
+finished trace:
 
 ```lua
 require('gohard.dap').setup({
@@ -196,33 +197,75 @@ require('gohard.dap').setup({
   testbench = nil,     -- asked for when nil; empty: the only testbench
   seed = 0,            -- the simulation seed, as --seed
   stopOnEntry = false, -- stop at the run's first statement
+  stopAtEnd = false,   -- stop at the end of the run too
+  granularity = 'statement', -- or 'process', 'delta', 'time'
 })
 ```
 
-The adapter analyzes the project of the configuration's `cwd`
-(`${workspaceFolder}`, the folder Neovim was started in) as `gohard
-check --sim --tb TB --seed N` does and debugs that run. Set a
-breakpoint on a sequential statement (`:DapToggleBreakpoint`) and
-start with `:DapContinue`:
+VS Code's extension contributes the same debugger as type `gohard`:
+"Run and Debug" in a VHDL file starts the project's only testbench,
+and `launch.json` takes the launch arguments below.
 
-* every process is a thread; each frame has the scopes Locals (its
-  constants, variables and parameters) and Signals (the signals its
-  process sees)
-* step over, into and out of procedures, continue, and step back and
+The adapter analyzes the project of the configuration's `cwd` (the
+workspace folder; for Neovim the folder it was started in) as `gohard
+check --sim --tb TB --seed N` does and debugs that run. Its launch
+arguments:
+
+| Argument | Does |
+| --- | --- |
+| `testbench`, `seed` | the run, as `--tb` and `--seed` |
+| `stopOnEntry`, `stopAtEnd` | stop at the first statement; at the end, to step back from there |
+| `granularity` | what a step goes by |
+| `trace` | open a finished `.trace` file at its end instead |
+| `repro` | debug the run of a `.repro.json` file, a fork included |
+
+* Breakpoints go on sequential statements. Every process is a thread;
+  each frame has the scopes Locals (its constants, variables and
+  parameters) and Signals (the signals its process sees).
+* Step over, into and out of procedures, continue, step back and
   reverse continue (`require('dap').step_back()`,
-  `require('dap').reverse_continue()`); the stop's description shows
-  the simulated time, the delta and the statement count
-* a procedure of the bundled std/ieee libraries that you step into
+  `require('dap').reverse_continue()`). The stop's description shows
+  the simulated time, the delta and the statement count. A step goes
+  by a statement, a resumed process, a delta cycle or a time step, as
+  the granularity says.
+* A data breakpoint stops where a signal has an event, forwards and
+  backwards, in the process that caused it: "Break on Value Change" in
+  VS Code's Variables view (an edited condition such as `= 5` or
+  `n > 3 and rst = '0'` must hold after the event), `watch` in the
+  console.
+* Exception breakpoints stop at reports by severity (error and failure
+  at first), zero-width glitches and races.
+* The debug console (nvim-dap's REPL, or `:GoHardDebug COMMAND`) shows
+  a variable or signal by name and takes:
+
+| Command | Does |
+| --- | --- |
+| `why SIGNAL` | which process set the value, where and when |
+| `cone SIGNAL [DEPTH]` | the same for the signals that process read, and so on |
+| `watch SIGNAL [CONDITION]`, `watch when CONDITION`, `unwatch [N]` | data breakpoints: `watch q = 5`, `watch when n > 3` |
+| `granularity [G]`, `step [G]`, `back [G]` | what the step buttons go by; one step |
+| `at TIME [DELTA]`, `goto N`, `start`, `end` | go to a time, a statement count, either end |
+| `fork SIGNAL = VALUE, ...` | run again with signals forced from this delta cycle on |
+
+* `fork` writes `.gohard/traces/TB-SEED.fork-N.trace` and its repro
+  file next to the run's, whose files it leaves alone. `gohard check
+  --sim --repro` of that file gives the same trace again. A force
+  lasts to the end of the fork.
+* An opened trace answers time, delta, `watch`, `why` and reverse moves
+  from its records alone. The first step into code, or a breakpoint on
+  a statement, simulates the run again from the project; if the
+  sources no longer give that trace, the debugger says so and stays
+  with the records. Glitch and race breakpoints need that simulation.
+* A procedure of the bundled std/ieee libraries that you step into
   (`ieee.math_real`'s `uniform`, say) opens in a buffer of the bundled
-  text, which nvim-dap reads from the adapter
-* at the end of the run the console shows the report `gohard check
-  --sim` gives, and the session ends with its exit code
+  text, which the editor reads from the adapter.
+* At the end of the run the console shows the report `gohard check
+  --sim` gives, and the session ends with its exit code.
 
 Statements of pure functions are not stops, a running move cannot be
-paused, and values cannot be changed. The debugger replays the run
-from checkpoints instead of keeping it suspended, so a run with
-breakpoints gives the same trace as one without them; the design is
-in [architecture.md](architecture.md#debugger-68).
+paused, and values cannot be changed except in a fork. A run with
+breakpoints and reverse steps gives the same trace as one without
+them; the design is in [architecture.md](architecture.md#debugger-68-74).
 
 ## Helix
 
@@ -359,6 +402,9 @@ takes the first one as the project folder and looks for `gohard.yaml`
 from there upward, so in a multi-root workspace only the first
 folder's project is checked. A file opened with no folder gets the
 folder of the first file opened (#48).
+
+The extension also starts `gohard dap` to debug a testbench
+([Debugging](#debugging)).
 
 Two commands: "GoHard: Restart Server" and "GoHard: Show Output" (the
 server's log, and the LSP messages when `gohard.trace.server` is on).

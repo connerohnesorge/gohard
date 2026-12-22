@@ -98,9 +98,11 @@ go go1.27.2
   trace from `.gohard/traces/` for a waveform viewer.
 * `gohard lsp` is the language server over stdio.
 * `gohard dap` debugs a testbench over the Debug Adapter Protocol
-  (prototype, Neovim through nvim-dap): breakpoints on statements,
-  stepping forward and back, variables and signals
-  ([docs/editors.md](docs/editors.md#debugging-prototype)).
+  (Neovim through nvim-dap, VS Code): step forward and back by
+  statement, process, delta or time, stop on signal events and
+  conditions, ask which process drove a value, open finished traces
+  and fork a run with a signal forced
+  ([docs/editors.md](docs/editors.md#debugging)).
 * `gohard import FILE` writes `gohard.yaml` from a ModelSim `.do`,
   Vivado `.xpr`, Quartus `.qsf`, FuseSoC `.core` or OSVVM `.pro` file
   ([docs/libraries.md](docs/libraries.md)).

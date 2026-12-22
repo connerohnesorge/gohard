@@ -13,6 +13,12 @@ The extension adds the VHDL language (`.vhd`, `.vhdl`) with a
 TextMate grammar for the reserved words, literals, comments and
 operators; the server's semantic tokens colour the names.
 
+"Run and Debug" in a VHDL file debugs a testbench with `gohard dap`:
+breakpoints on statements and on signal value changes, steps forward
+and back, and a debug console (`help` lists its commands). The
+`gohard` configurations of `launch.json` are described in
+[docs/editors.md](https://github.com/connerohnesorge/gohard/blob/main/docs/editors.md#debugging).
+
 ## Requirements
 
 Install `gohard` on your `PATH`, or set `gohard.path`. The install

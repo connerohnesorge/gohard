@@ -120,7 +120,7 @@ var commands = []Command{
 	{
 		Name: "dap",
 		Summary: "debug a testbench over the Debug Adapter " +
-			"Protocol on stdio (prototype)",
+			"Protocol on stdio",
 	},
 	{
 		Name: "fmt", Args: "[PATH... | -]",

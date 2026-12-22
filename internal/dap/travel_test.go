@@ -3,7 +3,9 @@ package dap_test
 import (
 	"encoding/json"
 	"errors"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -446,4 +448,30 @@ func (c *client) statement(signal string) string {
 	b, _ := c.ok("gohard/why", obj{"signal": signal})
 	n, _ := json.Marshal(b["statement"])
 	return string(n)
+}
+
+// TestNeovimCommands: :GoHardDebug completes the commands help lists.
+func TestNeovimCommands(t *testing.T) {
+	lua, err := os.ReadFile("../../editors/nvim/lua/gohard/dap.lua")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, list, _ := strings.Cut(string(lua), "M.commands = {")
+	list, _, _ = strings.Cut(list, "}")
+	var got, want []string
+	for f := range strings.SplitSeq(list, ",") {
+		if f = strings.Trim(f, " \n'"); f != "" {
+			got = append(got, f)
+		}
+	}
+	c := newClient(t, obj{"stopOnEntry": true})
+	c.moves("configurationDone", obj{}, "entry", "")
+	for l := range strings.Lines(c.repl("help")) {
+		if l[0] >= 'a' && l[0] <= 'z' {
+			want = append(want, strings.Fields(l)[0])
+		}
+	}
+	if len(want) < 10 || !slices.Equal(got, want) {
+		t.Errorf("Neovim has %v, help lists %v", got, want)
+	}
 }
