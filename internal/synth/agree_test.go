@@ -3,6 +3,8 @@ package synth_test
 import (
 	"fmt"
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -10,7 +12,10 @@ import (
 
 	"github.com/connerohnesorge/gohard/v2/internal/config"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
+	"github.com/connerohnesorge/gohard/v2/internal/elab"
+	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v2/internal/env/realenv"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
@@ -25,6 +30,46 @@ import (
 type project struct {
 	files []sema.Source
 	libs  []config.Library
+	// dir holds the data files, if the design reads any.
+	dir string
+}
+
+// fs is the file system of the design's data files.
+func (p project) fs() env.FS {
+	if p.dir == "" {
+		return nil
+	}
+	return realenv.New(realenv.Options{Dir: p.dir}).FS
+}
+
+// read adds the files at the paths below the repository, as synthesis
+// sees them, to p.
+func (p *project) read(tb testing.TB, lib string, paths ...string) {
+	tb.Helper()
+	for _, f := range paths {
+		b, err := os.ReadFile(filepath.Join("../..", f))
+		if err != nil {
+			tb.Fatal(err)
+		}
+		p.files = append(p.files, sema.Source{Path: f,
+			Text: synth.Strip(b)})
+		dir := filepath.ToSlash(filepath.Dir(f))
+		if lib == "" || slices.ContainsFunc(p.libs,
+			func(l config.Library) bool {
+				return slices.ContainsFunc(l.Folders,
+					func(x config.Folder) bool { return x.Path == dir })
+			}) {
+			continue
+		}
+		i := slices.IndexFunc(p.libs,
+			func(l config.Library) bool { return l.Name == lib })
+		if i < 0 {
+			i = len(p.libs)
+			p.libs = append(p.libs, config.Library{Name: lib})
+		}
+		p.libs[i].Folders = append(p.libs[i].Folders,
+			config.Folder{Path: dir})
+	}
 }
 
 func file(text string) project {
@@ -56,9 +101,11 @@ func show(ds []diag.Diagnostic) string {
 }
 
 // lower returns the valid IR of top.
-func lower(tb testing.TB, r *sema.Result, top string) *rtl.Design {
+func (p project) lower(tb testing.TB, top string, gen ...hier.Override,
+) *rtl.Design {
 	tb.Helper()
-	d, ds := synth.Elaborate(r, synth.Options{Top: top})
+	d, ds := synth.Elaborate(analyze(tb, p), synth.Options{Top: top,
+		Generics: gen, Env: elab.InterpOptions{FS: p.fs()}})
 	if d == nil {
 		tb.Fatalf("%s: no design\n%s", top, show(ds))
 	}
@@ -302,14 +349,18 @@ func testbench(t testing.TB, d *rtl.Design, seed uint64, n int) string {
 	return b.String()
 }
 
+// warmUp is the time by which a design has left its reset: values that
+// only the simulator knows are accepted until then.
+const warmUp trace.Time = 45_000_000
+
 // agree simulates d's top with random inputs and replays the run on the
 // IR.
 func agree(t testing.TB, p project, d *rtl.Design, seed uint64,
-	n int,
+	n int, warm trace.Time,
 ) (*rtl.Agreement, error) {
 	t.Helper()
 	tr := record(t, p, d, seed, n)
-	return replay(tr, d)
+	return replay(tr, d, warm)
 }
 
 func record(t testing.TB, p project, d *rtl.Design, seed uint64,
@@ -323,7 +374,8 @@ func record(t testing.TB, p project, d *rtl.Design, seed uint64,
 	cfg.Standard = "2008"
 	cfg.Simulation.StopLevel = "failure"
 	r := simrun.Run(simrun.Options{Result: analyze(t, p),
-		Sim: cfg.Simulation, Testbench: "synth_tb"})
+		Sim: cfg.Simulation, Testbench: "synth_tb",
+		Env: simrun.Env{FS: p.fs()}})
 	if r.Status != sim.Quiet {
 		t.Fatalf("seed %d: %v: %s\n%s", seed, r.Status,
 			show(r.Diagnostics), tb)
@@ -331,12 +383,19 @@ func record(t testing.TB, p project, d *rtl.Design, seed uint64,
 	return r.Trace
 }
 
-func replay(tr *trace.Trace, d *rtl.Design) (*rtl.Agreement, error) {
+func replay(tr *trace.Trace, d *rtl.Design, warm trace.Time) (
+	*rtl.Agreement, error,
+) {
 	p, err := cycle.Compile(d, d.Top, cycle.Options{})
 	if err != nil {
 		return nil, err
 	}
-	a := &rtl.Agreement{Keep: 5, AllowUnknown: tr.Seed%2 == 1}
+	a := &rtl.Agreement{Keep: 5}
+	for i, s := range trace.Settle(tr) {
+		if s.Time < warm {
+			a.UnknownUntil = i + 1
+		}
+	}
 	if err := rtltest.Replay(tr, "synth_tb.dut", p, a); err != nil {
 		return a, err
 	}

@@ -105,6 +105,8 @@ type Agreement struct {
 	// AllowUnknown makes Add accept Unknown points. Only samples taken
 	// before a design's reset has completed may set it.
 	AllowUnknown bool
+	// UnknownUntil accepts them in the samples before it only.
+	UnknownUntil int
 
 	bad int // the points that broke the law
 }
@@ -117,7 +119,7 @@ func (a *Agreement) Add(point string, sample int, ref, impl Const) Verdict {
 	if keep == 0 {
 		keep = 10
 	}
-	if !v.OK() && !(v == Unknown && a.AllowUnknown) {
+	if !v.OK() && !(v == Unknown && (a.AllowUnknown || sample < a.UnknownUntil)) {
 		a.bad++
 		if len(a.First) < keep {
 			a.First = append(a.First,

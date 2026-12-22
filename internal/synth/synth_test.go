@@ -2,11 +2,12 @@ package synth_test
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
 )
 
 func TestScratch(t *testing.T) {
@@ -15,20 +16,20 @@ func TestScratch(t *testing.T) {
 		t.Skip()
 	}
 	var p project
-	for _, f := range strings.Fields(path) {
-		b, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatal(err)
-		}
-		p.files = append(p.files, sema.Source{Path: strings.TrimPrefix(f, "/"),
-			Text: b})
+	lib := os.Getenv("SYNTH_LIB")
+	p.read(t, lib, strings.Fields(path)...)
+	p.dir = filepath.Join("../..", filepath.Dir(p.files[0].Path))
+	var gen []hier.Override
+	for _, g := range strings.Fields(os.Getenv("SYNTH_GENERICS")) {
+		n, v, _ := strings.Cut(g, "=")
+		gen = append(gen, hier.Override{Name: n, Value: v})
 	}
-	d := lower(t, analyze(t, p), os.Getenv("SYNTH_TOP"))
+	d := p.lower(t, os.Getenv("SYNTH_TOP"), gen...)
 	if os.Getenv("SYNTH_SHOW") != "" {
 		t.Logf("\n%s", rtl.Encode(d))
 	}
 	for seed := range uint64(4) {
-		a, err := agree(t, p, d, seed, 200)
+		a, err := agree(t, p, d, seed, 200, warmUp)
 		if err != nil {
 			t.Fatal(err)
 		}

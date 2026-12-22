@@ -14,6 +14,7 @@ import (
 
 type (
 	objRef   struct{ obj int }
+	constRef struct{ c constant }
 	placeRef struct{ pl place }
 	errRef   struct{ err error }
 
@@ -72,9 +73,10 @@ func (p *proc) Ref(d *sema.Decl) (eval.Ref, bool) {
 	case d.Kind == sema.DeclSignal || d.Kind == sema.DeclPort:
 		return errRef{errors.New("the signal " + d.Text +
 			", which is not part of the design unit")}, true
-	case d.Kind == sema.DeclConstant && p.m.d.runtime(p.in, d):
-		return errRef{errors.New("the constant " + d.Text +
-			", whose value is only known when the design runs")}, true
+	case d.Kind == sema.DeclConstant:
+		if c := p.m.d.constant(p.in, d); c.ok {
+			return constRef{c}, true
+		}
 	}
 	return nil, false
 }
@@ -86,6 +88,8 @@ func (p *proc) Load(ref eval.Ref) (eval.Value, error) {
 		return p.load(r.obj)
 	case placeRef:
 		return p.loadPlace(r.pl)
+	case constRef:
+		return r.c.v, r.c.err
 	case errRef:
 		return eval.Value{}, r.err
 	}

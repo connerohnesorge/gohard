@@ -44,6 +44,11 @@ type Options struct {
 	// BlackBoxes are the entities ("lib.ent" or "ent", lower case) that
 	// stay instances without a body.
 	BlackBoxes []string
+	// Generics replace the defaults of the top's generics.
+	Generics []hier.Override
+	// Env is the world of the constants that read files or call std.env
+	// functions.
+	Env elab.InterpOptions
 }
 
 // DefaultSteps is the step budget of an elaboration.
@@ -63,7 +68,8 @@ func Elaborate(r *sema.Result, o Options) (*rtl.Design,
 		o.StepBudget = DefaultSteps
 	}
 	b := eval.NewBudget(o.StepBudget)
-	ed, ds := elab.Elaborate(r, elab.Options{Top: o.Top, Budget: b})
+	ed, ds := elab.Elaborate(r, elab.Options{Top: o.Top, Budget: b,
+		Env: o.Env.Env, Constants: &o.Env, Generics: o.Generics})
 	if ed == nil || ed.Top == nil || hasError(ds) {
 		return nil, ds
 	}
@@ -74,7 +80,7 @@ func Elaborate(r *sema.Result, o Options) (*rtl.Design,
 		taken: map[string]bool{},
 		procs: map[*hier.Instance][]*elab.Proc{},
 		seen:  map[string]bool{}, latchName: map[string]string{},
-		diags: ds}
+		diags: ds, consts: map[constKey]constant{}}
 	for _, p := range ed.Procs {
 		d.procs[p.Inst] = append(d.procs[p.Inst], p)
 	}

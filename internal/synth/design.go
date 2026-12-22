@@ -14,7 +14,6 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
-	"github.com/connerohnesorge/gohard/v2/internal/sim"
 	"github.com/connerohnesorge/gohard/v2/internal/span"
 )
 
@@ -42,6 +41,7 @@ type design struct {
 	seen   map[string]bool
 	stop   bool
 	// latchName is the object of each latch cell.
+	consts    map[constKey]constant
 	latchName map[string]string
 }
 
@@ -577,8 +577,26 @@ func (d *design) latchWarnings(m *lowering) {
 	}
 }
 
-// runtime reports whether the constant x has a value only the
-// interpreter can compute.
-func (d *design) runtime(*hier.Instance, *sema.Decl) bool { return false }
+// A constKey is a constant as an instance sees it.
+type constKey struct {
+	in *hier.Instance
+	d  *sema.Decl
+}
 
-var _ = sim.SrcRef{}
+type constant struct {
+	v   eval.Value
+	ok  bool
+	err error
+}
+
+// constant returns the value of x if only the interpreter can compute
+// it: it reads a file, or calls an impure function.
+func (d *design) constant(in *hier.Instance, x *sema.Decl) constant {
+	k := constKey{in, x}
+	c, seen := d.consts[k]
+	if !seen {
+		c.v, c.ok, c.err = d.d.Constant(in, x, d.budget)
+		d.consts[k] = c
+	}
+	return c
+}

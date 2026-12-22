@@ -121,4 +121,3 @@ func sweep(m *rtl.Module, keep []rtl.NetID) {
 		}
 	}
 }
-
