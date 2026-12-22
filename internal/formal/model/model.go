@@ -93,6 +93,8 @@ type Model struct {
 	// Encoding is Cycle or Instant, and Clock the clock of a Cycle one.
 	Encoding Clocking
 	Clock    string
+	// ClockInputs are the inputs that clocks depend on.
+	ClockInputs []int
 	// Props has an entry for each property. The last property of the
 	// system has none: it is Alive.
 	PropInfo []Prop

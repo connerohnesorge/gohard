@@ -1,0 +1,367 @@
+// Package prove decides the properties of an RTL design (#85): it
+// builds the model (package model), runs the engines (package mc) and
+// says what the answer means for each assertion and cover.
+//
+//	r, err := prove.Run(d, prove.Options{})
+//	for _, p := range r.Props { ... p.Status ... }
+//
+// A Proved or Unreachable status has a certificate that package proof
+// has accepted. It is only given if nothing speaks against it: the
+// assumptions can hold together, registers that clock each other come to
+// rest, and no part of the property is missing. A Refuted or Covered one
+// has a run of the model; Confirm repeats it in the simulator (#96).
+package prove
+
+import (
+	"errors"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/mc"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/proof"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/ts"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+)
+
+// Status is what is known about a property.
+type Status uint8
+
+// The statuses. Proved and Refuted are of assertions, Unreachable and
+// Covered of cover directives.
+const (
+	Unknown Status = iota
+	Proved
+	Refuted
+	Unreachable
+	Covered
+)
+
+func (s Status) String() string {
+	return [...]string{"unknown", "proved", "refuted", "unreachable",
+		"covered"}[s]
+}
+
+// Options configures Run.
+type Options struct {
+	Model model.Options
+	// Depth bounds the steps that are searched, 0 is no bound. Budget
+	// is the number of steps of work for each property and engine, 0
+	// for mc.DefaultBudget.
+	Depth  int
+	Budget int64
+	// Jobs works on several properties at once, at most Limit.
+	Jobs  env.Jobs
+	Limit int
+	Stop  func() bool
+	// Known returns an earlier certificate of a property, nil if there
+	// is none. It is checked and not trusted.
+	Known func(name string) []byte
+}
+
+// Result is about a whole design.
+type Result struct {
+	Props []Property
+	Model *model.Model // nil if there is none
+	Bits  *ts.BitModel
+}
+
+// Property is the result for one property.
+type Property struct {
+	Name  string // the path in the design, without the top
+	Cover bool
+	// Assumed: it is an assumption of an instance.
+	Assumed bool
+	PSL     bool
+	Srcs    []rtl.Span
+	Message string
+	Status  Status
+	// Reason says why the status is Unknown.
+	Reason string
+	// Missing: the source has it but the design does not.
+	Missing bool
+	// Safe is the number of first steps in which it is known not to
+	// happen, for Unknown.
+	Safe int
+	// Trace is the run that ends with the violation or hit. Loop is
+	// the step to which a violation without an end goes back, else -1.
+	Trace *aig.Trace
+	Loop  int
+	// Edge: see model.Prop.
+	Edge bool
+	// Proof is the encoded certificate, and Live the one about runs
+	// without an end, if the property has such violations.
+	Proof, Live []byte
+}
+
+// LiveSuffix ends the name of a certificate about runs without an end.
+const LiveSuffix = ".live"
+
+// Run decides every property of the top of d. The error is about the
+// design as a whole; one that is only beyond the model makes every
+// property Unknown.
+func Run(d *rtl.Design, o Options) (*Result, error) {
+	flat, err := rtl.Flatten(d, d.Top, flatLimit)
+	if err != nil {
+		return nil, err
+	}
+	out := &Result{}
+	defer out.missing(flat)
+	m, err := model.Build(d, d.Top, o.Model)
+	if err == nil {
+		out.Model = m
+		out.Bits, err = m.Blast(aig.MaxNodes)
+	}
+	if err != nil {
+		out.all(flat, err)
+		return out, nil
+	}
+	if o.Jobs == nil {
+		o.Jobs = env.Sequential{}
+	}
+	c := &checker{o: o, m: m, g: out.Bits.Graph}
+	// Nothing else means anything unless these two are right.
+	doubt := ""
+	settles := -1
+	for i, p := range m.PropInfo {
+		if p.Settles {
+			settles = i
+		}
+	}
+	if len(m.PropInfo) > 0 {
+		if doubt, err = c.alive(); err != nil {
+			return nil, err
+		}
+	}
+	unsettled := ""
+	if settles >= 0 && doubt == "" {
+		r, err := c.check(settles)
+		if err != nil {
+			return nil, err
+		}
+		if r.Verdict != mc.Holds {
+			unsettled = "registers that clock or reset each other in a " +
+				"loop may not come to rest"
+		}
+	}
+	out.Props = make([]Property, len(m.PropInfo))
+	errs := make([]error, len(m.PropInfo))
+	o.Jobs.Run(o.Limit, len(m.PropInfo), func(i int) {
+		p := &out.Props[i]
+		*p = c.describe(i)
+		if m.PropInfo[i].Settles {
+			return
+		}
+		if doubt != "" {
+			p.Reason = doubt
+			return
+		}
+		errs[i] = c.decide(i, p)
+		if unsettled != "" && p.Status != Unknown {
+			*p = c.describe(i)
+			p.Reason = unsettled
+		}
+	})
+	if settles >= 0 {
+		out.Props = slices.Delete(out.Props, settles, settles+1)
+	}
+	return out, errors.Join(errs...)
+}
+
+// flatLimit bounds the objects of the flat design.
+const flatLimit = 1 << 22
+
+// all makes every property of the flat design Unknown.
+func (r *Result) all(flat *rtl.Design, err error) {
+	reason := err.Error()
+	if errors.Is(err, ts.ErrLimit) {
+		reason = "the design is too large for a proof"
+	}
+	for i := range flat.Modules[0].Cells {
+		c := &flat.Modules[0].Cells[i]
+		if c.Kind == rtl.Assert || c.Kind == rtl.Cover {
+			p := of(c.Name, c.Kind, c.Srcs, c.Meta)
+			p.Reason = reason
+			r.Props = append(r.Props, p)
+		}
+	}
+}
+
+// missing adds what the source has and the design has not.
+func (r *Result) missing(flat *rtl.Design) {
+	for _, n := range flat.Modules[0].Notes {
+		if n.Kind != rtl.NoteUnchecked {
+			continue
+		}
+		p := of(n.Subject, rtl.Assert, n.Srcs, n.Meta)
+		p.Reason, _ = n.Attr(rtl.AttrSafety)
+		p.Missing = true
+		r.Props = append(r.Props, p)
+	}
+}
+
+func of(name string, k rtl.Kind, srcs []rtl.Span, m rtl.Meta) Property {
+	p := Property{Name: Name(name), Cover: k == rtl.Cover, Srcs: srcs,
+		Loop: -1}
+	p.Message, _ = m.Attr(rtl.AttrMessage)
+	_, p.PSL = m.Attr(rtl.AttrPSL)
+	return p
+}
+
+// Name returns the name of a property without what synthesis adds to
+// the path in the source.
+func Name(cell string) string {
+	for _, s := range []string{"$assert", "$assume", "$cover",
+		"$restrict"} {
+		if i := strings.LastIndex(cell, s); i > 0 {
+			return cell[:i] + cell[i+len(s):]
+		}
+	}
+	return cell
+}
+
+type checker struct {
+	o Options
+	m *model.Model
+	g *aig.Graph
+}
+
+func (c *checker) describe(i int) Property {
+	x := c.m.PropInfo[i]
+	p := of(x.Name, x.Kind, x.Srcs, x.Meta)
+	p.Assumed, p.Edge = x.Assumed, x.Edge
+	return p
+}
+
+func (c *checker) options() mc.Options {
+	return mc.Options{Depth: c.o.Depth, Budget: c.o.Budget,
+		Stop: c.o.Stop}
+}
+
+func (c *checker) check(i int) (*mc.Result, error) {
+	return mc.Check(c.g, i, c.options())
+}
+
+const aliveBudget = 100_000_000
+
+// alive returns why no result means anything, or "".
+func (c *checker) alive() (string, error) {
+	// Whether there is a run at all must not depend on a small budget.
+	o := c.options()
+	o.Budget = max(o.Budget, aliveBudget)
+	r, err := mc.Check(c.g, c.m.Alive, o)
+	switch {
+	case err != nil:
+		return "", err
+	case r.Verdict == mc.Holds:
+		return "the assumptions contradict each other or the reset, so " +
+			"there is no run to check", nil
+	case r.Verdict == mc.Unknown:
+		return "no run was found that meets the assumptions", nil
+	}
+	return "", nil
+}
+
+// known returns an earlier certificate if it still holds of property i
+// of g.
+func (c *checker) known(name string, g *aig.Graph, i int) []byte {
+	if c.o.Known == nil {
+		return nil
+	}
+	data := c.o.Known(name)
+	if data == nil {
+		return nil
+	}
+	x, err := proof.Parse(data, g)
+	if err != nil || x.Stale(g) || x.Index != i ||
+		x.Property != g.Props[i].Name || proof.Check(g, x, 0) != nil {
+		return nil
+	}
+	return x.Encode(g)
+}
+
+func (c *checker) decide(i int, p *Property) error {
+	info := c.m.PropInfo[i]
+	if p.Proof = c.known(p.Name, c.g, i); p.Proof == nil {
+		r, err := c.check(i)
+		if err != nil {
+			return err
+		}
+		switch r.Verdict {
+		case mc.Unknown:
+			p.Safe = r.Safe
+			p.Reason = "the search ended"
+			return nil
+		case mc.Reached:
+			if len(c.m.Free) > 0 {
+				p.Reason = "the memory " + c.m.Free[0] + " is too " +
+					"large for the model, and the run found may read " +
+					"values from it that it does not hold"
+				return nil
+			}
+			p.Status, p.Trace = Refuted, r.Trace
+			if p.Cover {
+				p.Status = Covered
+			}
+			return nil
+		}
+		p.Proof = r.Proof.Encode(c.g)
+	}
+	if p.Cover {
+		p.Status = Unreachable
+		return nil
+	}
+	if why, ok := info.Meta.Attr(rtl.AttrSafety); ok {
+		p.Proof = nil
+		p.Reason = "it does not fail at any clock edge, but " + why +
+			" is not checked"
+		return nil
+	}
+	if info.Live < 0 {
+		p.Status = Proved
+		return nil
+	}
+	return c.live(info.Live, p)
+}
+
+// live decides the violations without an end.
+func (c *checker) live(j int, p *Property) error {
+	safe := c.g.LiveToSafe(j)
+	if p.Live = c.known(p.Name+LiveSuffix, safe, 0); p.Live != nil {
+		p.Status = Proved
+		return nil
+	}
+	r, err := mc.CheckJustice(c.g, j, c.options())
+	if err != nil {
+		return err
+	}
+	switch r.Verdict {
+	case mc.Holds:
+		p.Status, p.Live = Proved, r.Proof.Encode(safe)
+	case mc.Reached:
+		p.Proof = nil
+		if len(c.m.Free) > 0 {
+			p.Reason = "the memory " + c.m.Free[0] + " is too large " +
+				"for the model"
+			return nil
+		}
+		p.Status, p.Trace, p.Loop = Refuted, r.Trace, r.Trace.Loop
+	default:
+		p.Proof = nil
+		p.Reason = "it does not fail at any clock edge, but whether " +
+			"what it waits for always comes is not known"
+	}
+	return nil
+}
+
+// Step names a step for a reader.
+func (r *Result) Step(k int) string {
+	what := "clock cycle "
+	if r.Model.Encoding == model.Instant {
+		what = "step "
+	}
+	return what + strconv.Itoa(k)
+}

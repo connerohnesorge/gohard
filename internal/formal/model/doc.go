@@ -43,6 +43,10 @@
 // has a 0 or 1; the tests check it, and that what is x there takes both
 // values here.
 //
+// Inputs and free first values are values of their VHDL type: a range or
+// an enumeration that does not fill its bits has codes that nobody can
+// give.
+//
 // An inout port is an input: the world outside may drive it to anything
 // (Q2). Two drivers inside the design that differ are a property.
 //

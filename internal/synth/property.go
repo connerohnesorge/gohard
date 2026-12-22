@@ -201,7 +201,7 @@ func (m *lowering) finishChecks(ep *elab.Proc, p *proc) {
 		}
 		old := p.g.Srcs
 		p.g.Srcs = p.m.srcs(c.src)
-		name, ok := p.g.Name(c.name+"$assert"), p.g.not(fail)
+		name, ok := c.name+"$assert", p.g.not(fail)
 		if k.dom != 0 {
 			d := p.m.domains[k.dom-1]
 			ok = p.watch(name+"$ok", b1, ok,
@@ -288,8 +288,8 @@ func edgeKindOf(neg bool) edgeKind {
 }
 
 func (m *lowering) property(k rtl.Kind, name string, a bit) *rtl.Cell {
-	id := m.g.Property(k, name, m.g.sig([]bit{a}), rtl.C("1"))
-	return m.g.M.Cell(id)
+	return m.g.M.Cell(m.g.Property(k, name, m.g.sig([]bit{a}),
+		rtl.C("1")))
 }
 
 // watch adds a register of a monitor that starts at init and returns
@@ -491,10 +491,18 @@ func (p *proc) truth(v eval.Value) (bit, error) {
 // automaton builds the registers and the property of a directive.
 func (p *proc) automaton(d *psl.Directive, letter []bit, e edge) {
 	g, m := p.g, d.Monitor
-	name := g.Name(p.path + map[psl.DirectiveKind]string{
-		psl.Assert: "$assert", psl.Assume: "$assume",
-		psl.Restrict: "$restrict", psl.Cover: "$cover",
-	}[d.Kind])
+	kind, suffix := rtl.Assert, "$assert"
+	switch d.Kind {
+	case psl.Assume:
+		kind, suffix = rtl.Assume, "$assume"
+	case psl.Restrict:
+		kind, suffix = rtl.Assume, "$restrict"
+	case psl.Cover:
+		kind, suffix = rtl.Cover, "$cover"
+	}
+	// The cell comes first: its name is the prefix of the others.
+	id := g.Property(kind, p.path+suffix, rtl.C("1"), rtl.C("1"))
+	name := g.M.Cell(id).Name
 	active := make([]rtl.NetID, len(m.States))
 	for i := range m.States {
 		active[i] = g.Net(name+"$s"+strconv.Itoa(i), 1)
@@ -517,18 +525,14 @@ func (p *proc) automaton(d *psl.Directive, letter []bit, e edge) {
 	for i, s := range m.States {
 		p.watchReg(active[i], boolBit(s.Init), next[i], e)
 	}
-	var x *rtl.Cell
+	var ok bit
 	if d.Kind == psl.Cover {
-		x = p.m.property(rtl.Cover, name,
-			p.watch(name+"$hit", b0, fail, e))
+		ok = p.watch(name+"$hit", b0, fail, e)
 	} else {
-		k := rtl.Assert
-		if d.Kind != psl.Assert {
-			k = rtl.Assume
-		}
-		x = p.m.property(k, name,
-			p.watch(name+"$ok", b1, g.not(fail), e))
+		ok = p.watch(name+"$ok", b1, g.not(fail), e)
 	}
+	x := g.M.Cell(id)
+	x.A = g.sig([]bit{ok})
 	x.SetAttr(rtl.AttrPSL, "1")
 	x.SetAttr(rtl.AttrMessage, d.Message)
 	if d.Kind == psl.Restrict {
@@ -587,7 +591,9 @@ func (p *proc) alive(name string, m *psl.Monitor, active []rtl.NetID,
 	outcome []map[int]bit, e edge,
 ) {
 	g := p.g
-	begin := netBit(g.Net(name+"$begin", 1), 0) // no driver: free
+	free := g.Net(name+"$begin", 1)
+	g.Assign(free, rtl.C("x"))
+	begin := netBit(free, 0)
 	begun := g.Net(name+"$begun", 1)
 	g.M.Net(begun).SetAttr(rtl.AttrMonitor, "1")
 	followed := make([]rtl.NetID, len(m.States))

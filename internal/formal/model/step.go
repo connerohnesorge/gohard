@@ -2,6 +2,7 @@ package model
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -391,8 +392,10 @@ func (b *builder) cycle(p plan) (*Model, error) {
 	s := b.s
 	clock := bit{input: p.clock}
 	b.out.Encoding, b.out.Clock = Cycle, s.Inputs[p.clock].Name
+	b.out.ClockInputs = []int{p.clock}
 	started := b.reset(p.resets, []ts.Node{s.Bool(true)})
 	low := b.set(b.in, clock, s.Bool(false))
+	b.legal()
 	b.presample(low)
 	f := b.start(low)
 	if len(p.pulses) > 0 && b.o.Reset != ResetOnce {
@@ -430,8 +433,7 @@ func (b *builder) presample(in []ts.Node) {
 		return
 	}
 	s := b.s
-	first := b.state("$first", "1", nil, 0)
-	s.SetNext(first, s.Bool(false))
+	first := b.firstStep()
 	f := b.start(in)
 	begin := slices.Clone(b.regs)
 	for i, e := range b.elems {
@@ -491,9 +493,8 @@ func (b *builder) instant(p plan) *Model {
 	}
 	// No edge comes in the first instant: a change from an unknown
 	// level is none.
-	first := b.state("$first", "1", nil, 0)
-	s.SetNext(first, s.Bool(false))
-	b.first = first
+	first := b.firstStep()
+	b.legal()
 	end, edges := b.settle(prev, s.Not(first), f)
 	for i, n := range prev.levels {
 		s.SetNext(n, end.level(i))
@@ -508,7 +509,9 @@ func (b *builder) instant(p plan) *Model {
 	}
 	// The clocks that only inputs make have an edge whatever the state.
 	var free []ts.Node
+	clocks := map[int]bool{}
 	for i := range b.doms {
+		maps.Copy(clocks, b.reads(f.level(i)))
 		if b.fromInputs(f.level(i)) {
 			free = append(free, edges[i])
 			s.Fairness = append(s.Fairness, ts.Named{
@@ -516,6 +519,7 @@ func (b *builder) instant(p plan) *Model {
 			})
 		}
 	}
+	b.out.ClockInputs = slices.Sorted(maps.Keys(clocks))
 	if len(free) == 0 {
 		free = []ts.Node{s.Bool(true)}
 	}
@@ -656,7 +660,7 @@ func (b *builder) finish(f *frame, started ts.Node) {
 	s := b.s
 	for i, e := range b.elems {
 		n := f.elem[i]
-		if e.sample && b.first != 0 {
+		if e.sample && b.out.Encoding == Instant {
 			n = s.Ite(b.first, b.sampled(f, i), n)
 		}
 		if e.restart && e.init.Defined() {

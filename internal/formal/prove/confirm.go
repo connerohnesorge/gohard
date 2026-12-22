@@ -1,0 +1,98 @@
+package prove
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
+	"github.com/connerohnesorge/gohard/v2/internal/replay"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v2/internal/simrun"
+	"github.com/connerohnesorge/gohard/v2/internal/trace"
+)
+
+// Confirmation is what a simulation of a witness showed (#96).
+type Confirmation struct {
+	// OK: the simulation violates the assertion or hits the cover, in
+	// step Step of the model or, if the property has no end, at the end.
+	OK   bool
+	Step int
+	// Why says what happened instead. Excused: the simulation could not
+	// be given all of the run, so this is no contradiction.
+	Why     string
+	Excused bool
+	Outcome simrun.Outcome
+}
+
+// Confirm runs the witness of p in the simulator. o has the design and
+// its generics.
+func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
+	texts rtl.Texts,
+) (*Confirmation, error) {
+	rd, err := trace.NewReader(trace.Encode(w.Trace), nil)
+	if err != nil {
+		return nil, fmt.Errorf("the witness is no trace: %w", err)
+	}
+	o.Testbench = w.Trace.Header.Testbench
+	o.Replay = &replay.Source{Trace: rd, Name: p.Name}
+	// Another assertion may fail on the way.
+	o.Sim.StopLevel = "failure"
+	c := &Confirmation{Outcome: simrun.Run(o)}
+	c.Excused = len(w.Hidden) > 0
+	last := w.Steps - 1
+	at, ok := r0(r.Model.Design, p.Srcs, texts)
+	if c.Outcome.Trace == nil || !ok {
+		c.Why = "the simulation did not run"
+		for _, d := range c.Outcome.Diagnostics {
+			if d.Severity == diag.Error {
+				c.Why += ": " + d.Message
+				break
+			}
+		}
+		// What the simulator cannot run is no contradiction.
+		c.Excused = c.Excused || slices.ContainsFunc(
+			c.Outcome.Diagnostics, func(d diag.Diagnostic) bool {
+				return strings.HasPrefix(string(d.Code), "unsupported/")
+			})
+		return c, nil
+	}
+	var steps []int
+	for _, e := range c.Outcome.Trace.Events {
+		hit := e.Kind == trace.CoverHit
+		if e.File != at.Path || e.Line != at.Line || hit != p.Cover ||
+			!hit && e.Severity < trace.Error {
+			continue
+		}
+		k, ok := c.Outcome.Replay.Step(0, e.Time)
+		if !ok {
+			continue
+		}
+		steps = append(steps, w.StepOf(k))
+	}
+	for _, k := range steps {
+		// The settled state after the edge of a step is the one that the
+		// next step begins with.
+		if k == last || k == last-1 && !p.Edge || p.Loop >= 0 && k >= last {
+			c.OK, c.Step = true, k
+			return c, nil
+		}
+	}
+	// A directive reports its first violation only, and that may be one
+	// during the reset, which the model does not count.
+	for _, k := range steps {
+		if k <= r.Model.ResetSteps {
+			c.OK, c.Step = true, k
+			return c, nil
+		}
+	}
+	c.Why = "the simulation of the run passes"
+	if len(steps) > 0 {
+		c.Why = fmt.Sprintf("the simulation has it in step %d and not %d",
+			steps[0], last)
+	}
+	if e := c.Outcome.Trace.Header.End; e < w.Trace.Header.End {
+		c.Why, c.Excused = "the simulation stopped before the end", true
+	}
+	return c, nil
+}
