@@ -294,3 +294,66 @@ func FuzzRead(f *testing.F) {
 		}
 	})
 }
+
+// TestNumbers: what the tools write for numbers, and what they do not.
+func TestNumbers(t *testing.T) {
+	for _, c := range []struct {
+		in   string
+		want float64
+		ok   bool
+	}{
+		{"71.44 MHz", 71.44, true}, {"100.000(MHz)", 100, true},
+		{"1.5 GHz", 1500, true}, {"250 kHz", 0.25, true},
+		{"1,234.5 MHz", 1234.5, true}, {"12", 12, true},
+		{"71,44 MHz", 0, false}, {"1,2345", 0, false}, {"", 0, false},
+		{"N/A", 0, false},
+	} {
+		if v, ok := frequency(c.in); ok != c.ok || ok && v != c.want {
+			t.Errorf("%q: got %g, %t", c.in, v, ok)
+		}
+	}
+}
+
+// TestReadOtherBuild: reports for two devices, or of another top, are
+// not of the build.
+func TestReadOtherBuild(t *testing.T) {
+	sta := string(load(t, "reports/quartus/slow.sta.rpt"))
+	fit := string(load(t, "reports/quartus/slow.fit.rpt"))
+	swap := func(s, from, to string) string {
+		if !strings.Contains(s, from) {
+			t.Fatalf("no %q", from)
+		}
+		return strings.ReplaceAll(s, from, to)
+	}
+	for _, c := range []struct{ fit, want string }{
+		{fit, ""},
+		{swap(fit, "EP4CE22F17C6", "5CSEBA6U23I7"), "fit is for " +
+			"5CSEBA6U23I7, the report before it for EP4CE22F17C6"},
+		{swap(fit, "Entity Name             ; slow ",
+			"Entity Name             ; fast "),
+			"fit is for the entity fast, not slow"},
+	} {
+		_, err := Read([]File{{"sta", []byte(sta)},
+			{"fit", []byte(c.fit)}}, design(t))
+		if err != nil && err.Error() != c.want ||
+			err == nil && c.want != "" {
+			t.Errorf("want %q, got %v", c.want, err)
+		}
+	}
+}
+
+// TestReadHuge: the time grows with the size of a report, also where no
+// table is.
+func TestReadHuge(t *testing.T) {
+	line := strings.Repeat("Info (332146): no table ", 5) + "\n"
+	q := append([]byte(strings.Repeat(line, 200000)),
+		load(t, "reports/quartus/slow.sta.rpt")...)
+	h := append([]byte(strings.Repeat("<p>"+line+"</p>", 200000)),
+		load(t, "reports/gowin/slow_tr_content.html")...)
+	for _, data := range [][]byte{q, h} {
+		r, err := Read([]File{{"x", data}}, design(t))
+		if err != nil || len(r.CriticalPaths) != 1 {
+			t.Fatal(err)
+		}
+	}
+}

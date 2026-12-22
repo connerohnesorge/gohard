@@ -220,6 +220,8 @@ Compared with the record of a build:
   synthetic reports in `testdata/reports`. A report they cannot make
   sense of is an error; a table they do not find is left out. Please
   report either.
+* Reports for two devices, or a Quartus fitter report of another top, are
+  refused. A number with a decimal comma is not read.
 * Every VHDL place is `approximate`. The reports give the names of cells,
   not of source lines; a register is matched to the signal it is named
   after. LUTs with invented names have no place.

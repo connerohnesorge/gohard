@@ -80,6 +80,9 @@ func Read(files []File, o Options) (*impl.Record, error) {
 				"of %s; a record is of one build", f.Path, v.name(),
 				b.vendor.name())
 		}
+		if b.problem != "" {
+			return nil, fmt.Errorf("%s is for %s", f.Path, b.problem)
+		}
 		b.vendor = v
 	}
 	if b.vendor == nil {
@@ -129,14 +132,33 @@ func cell(row []string, i int) string {
 	return strings.TrimSpace(row[i])
 }
 
-var numberRE = regexp.MustCompile(`^-?[0-9][0-9,]*(\.[0-9]+)?`)
+var numberRE = regexp.MustCompile(
+	`^-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(\.[0-9]+)?`)
 
 // number reads the number s starts with: "1,234", "12.5 (3.0)" and
-// "100.000(MHz)" are ones.
+// "100.000(MHz)" are ones, "71,44" is not: taken for a thousand it would
+// make a clock fast.
 func number(s string) (float64, bool) {
-	m := numberRE.FindString(strings.TrimSpace(s))
+	s = strings.TrimSpace(s)
+	m := numberRE.FindString(s)
+	if rest := s[len(m):]; rest != "" &&
+		strings.ContainsRune(",0123456789", rune(rest[0])) {
+		return 0, false
+	}
 	v, err := strconv.ParseFloat(strings.ReplaceAll(m, ",", ""), 64)
 	return v, err == nil && math.Abs(v) < 1e12
+}
+
+// frequency reads "71.44 MHz" in MHz; a number without a unit is one.
+func frequency(s string) (float64, bool) {
+	v, ok := number(s)
+	switch s = strings.ToLower(s); {
+	case strings.Contains(s, "ghz"):
+		v *= 1000
+	case strings.Contains(s, "khz"):
+		v /= 1000
+	}
+	return v, ok
 }
 
 func count(s string) int {
@@ -180,6 +202,18 @@ type builder struct {
 	used    []impl.Utilization
 	cells   []impl.CellCount // of the top
 	below   []impl.InstanceUse
+	// device is what a report was made for, problem why another one is
+	// not of the same build.
+	device, problem string
+}
+
+// madeFor notes the device of a report.
+func (b *builder) madeFor(device string) {
+	if b.device != "" && !strings.EqualFold(b.device, device) {
+		b.problem = device + ", the report before it for " + b.device
+	}
+	b.device = device
+	b.part.Name, b.part.Device = device, device
 }
 
 func (b *builder) clock(name string) *clock {

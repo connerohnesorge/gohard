@@ -27,7 +27,7 @@ func quartusTables(text string) []table {
 	var out []table
 	var t *table
 	section := 0 // lines "+--" seen in t
-	under := ""
+	var under strings.Builder
 	end := func() {
 		if t == nil {
 			return
@@ -37,14 +37,15 @@ func quartusTables(text string) []table {
 			t.head = nil
 		}
 		out = append(out, *t)
-		t, under = nil, ""
+		t = nil
+		under.Reset()
 	}
 	for line := range strings.Lines(text) {
 		line = strings.TrimRight(line, "\r\n \t")
 		switch {
 		case strings.HasPrefix(line, "+-"):
 			if t == nil {
-				t, section = &table{under: under}, 0
+				t, section = &table{under: under.String()}, 0
 			}
 			section++
 		case strings.HasPrefix(line, ";") && t != nil:
@@ -63,7 +64,7 @@ func quartusTables(text string) []table {
 			}
 		default:
 			end()
-			under += line + "\n"
+			under.WriteString(line + "\n")
 		}
 	}
 	end()
@@ -98,7 +99,7 @@ func (v quartus) read(b *builder, data []byte) bool {
 		case t.title == "Clocks":
 			n, f := t.column("Clock Name"), t.column("Frequency")
 			for _, r := range t.rows {
-				if mhz, ok := number(cell(r, f)); ok && cell(r, n) != "" {
+				if mhz, ok := frequency(cell(r, f)); ok && cell(r, n) != "" {
 					b.clock(cell(r, n)).allowed = mhz
 				}
 			}
@@ -108,7 +109,7 @@ func (v quartus) read(b *builder, data []byte) bool {
 			n := t.column("Clock Name")
 			f := t.column("Restricted Fmax", "Fmax")
 			for _, r := range t.rows {
-				mhz, ok := number(cell(r, f))
+				mhz, ok := frequency(cell(r, f))
 				if !ok || cell(r, n) == "" {
 					continue
 				}
@@ -165,7 +166,11 @@ func (quartus) summary(b *builder, name, value string) {
 		"Quartus II 64-Bit Version":
 		b.version = strings.TrimPrefix(value, "Version ")
 	case "Device", "Device Name":
-		b.part.Name, b.part.Device = value, value
+		b.madeFor(value)
+	case "Top-level Entity Name":
+		if b.Top != "" && !strings.EqualFold(value, b.Top) {
+			b.problem = "the entity " + value + ", not " + b.Top
+		}
 	case "Family", "Device Family":
 		b.part.Family = value
 	default:
@@ -323,7 +328,7 @@ func (v quartus) path(cell string) []string {
 // strip is prefix with leaf, then with leaf less one suffix at a time.
 func strip(prefix, leaf string, suffix *regexp.Regexp) []string {
 	var out []string
-	for leaf != "" {
+	for leaf != "" && len(out) < 8 {
 		out = append(out, prefix+leaf)
 		loc := suffix.FindStringIndex(leaf)
 		if loc == nil {

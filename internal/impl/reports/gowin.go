@@ -22,7 +22,7 @@ func htmlTables(page string) []table {
 	var t *table
 	var row []string
 	heads := false // the row has <th>
-	text, under := "", ""
+	var text, under strings.Builder
 	endRow := func() {
 		if t == nil || row == nil {
 			return
@@ -37,13 +37,15 @@ func htmlTables(page string) []table {
 	inCell := false
 	endCell := func() {
 		if inCell {
-			row = append(row, strings.Join(strings.Fields(text), " "))
+			row = append(row, strings.Join(strings.Fields(
+				text.String()), " "))
 		}
-		inCell, text = false, ""
+		inCell = false
+		text.Reset()
 	}
 	for page != "" {
 		before, rest, found := strings.Cut(page, "<")
-		text += html.UnescapeString(before)
+		text.WriteString(html.UnescapeString(before))
 		if !found {
 			break
 		}
@@ -59,8 +61,10 @@ func htmlTables(page string) []table {
 			_, page, _ = strings.Cut(page, "</"+name)
 			_, page, _ = strings.Cut(page, ">")
 		case "table":
-			t = &table{under: under + text}
-			text, under, row = "", "", nil
+			t = &table{under: under.String() + text.String()}
+			row = nil
+			text.Reset()
+			under.Reset()
 		case "/table":
 			endCell()
 			endRow()
@@ -73,7 +77,8 @@ func htmlTables(page string) []table {
 			endRow()
 		case "td", "th":
 			endCell()
-			inCell, text = true, ""
+			inCell = true
+			text.Reset()
 			heads = heads || name == "th"
 		case "/td", "/th":
 			endCell()
@@ -81,10 +86,10 @@ func htmlTables(page string) []table {
 			"h1", "h2", "h3", "h4", "h5", "h6",
 			"/h1", "/h2", "/h3", "/h4", "/h5", "/h6":
 			if inCell {
-				text += " "
+				text.WriteByte(' ')
 			} else if t == nil {
-				under += text + "\n"
-				text = ""
+				under.WriteString(text.String() + "\n")
+				text.Reset()
 			}
 		}
 	}
@@ -123,11 +128,13 @@ func (v gowin) read(b *builder, data []byte) bool {
 				if e := cell(r, of); e != "" && e != "TOP" {
 					continue
 				}
-				got, ok1 := number(cell(r, max))
-				need, ok2 := number(cell(r, want))
+				got, ok1 := frequency(cell(r, max))
+				need, ok2 := frequency(cell(r, want))
 				if ok1 && ok2 && cell(r, n) != "" {
 					c := b.clock(cell(r, n))
-					c.achieved, c.allowed = got, need
+					if c.achieved == 0 || got < c.achieved {
+						c.achieved, c.allowed = got, need
+					}
 				}
 			}
 		case t.column("Path Slack") >= 0:
@@ -155,8 +162,10 @@ func (v gowin) read(b *builder, data []byte) bool {
 		default:
 			for _, r := range t.all() {
 				switch name := cell(r, 0); {
-				case name == "Part Number", name == "Device" &&
-					b.part.Name == "":
+				case name == "Part Number":
+					b.madeFor(cell(r, 1))
+					b.part.Family = "gowin"
+				case name == "Device" && b.part.Name == "":
 					b.part.Name, b.part.Device = cell(r, 1), cell(r, 1)
 					b.part.Family = "gowin"
 				case strings.HasSuffix(name, "Version") &&
