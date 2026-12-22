@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/config"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/prove"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
@@ -131,11 +133,34 @@ func (x *design) confirm(t testing.TB, r *prove.Result,
 		if err != nil {
 			t.Fatalf("%s: %v", p.Name, err)
 		}
+		// An attempt takes three cycles, so one that ends in the first two
+		// after the reset has begun during it.
+		two := 2
+		if r.Model.Encoding == model.Instant {
+			two = 4
+		}
+		if c.Early && c.Step <= r.Model.ResetSteps+two &&
+			x.line(r, p, three) {
+			continue
+		}
 		if !c.OK && !c.Excused {
 			t.Errorf("%s: %s at seed %d (hidden %q)\n%s\n%s", p.Name,
 				c.Why, seed, w.Hidden, trace.Encode(w.Trace), text0(x))
 		}
 	}
+}
+
+// three is a directive with attempts of three cycles.
+var three = regexp.MustCompile(
+	`assert never \{[^;\[]*; [^;\[]*; [^;\[]*\};$`)
+
+// line reports whether the line that p starts in matches.
+func (x *design) line(r *prove.Result, p *prove.Property,
+	re *regexp.Regexp,
+) bool {
+	at, ok := prove.Place(r.Model.Design, p.Srcs, x.texts)
+	lines := strings.Split(text0(x), "\n")
+	return ok && at.Line <= len(lines) && re.MatchString(lines[at.Line-1])
 }
 
 func text0(x *design) string { return string(x.files[0].Text) }

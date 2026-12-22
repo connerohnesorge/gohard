@@ -23,6 +23,10 @@ type Confirmation struct {
 	// be given all of the run, so this is no contradiction.
 	Why     string
 	Excused bool
+	// Early: the simulation has a violation in step Step already. A
+	// directive has one that began during the reset there, where it
+	// counts from the start, and reports no other after it.
+	Early   bool
 	Outcome simrun.Outcome
 }
 
@@ -93,6 +97,11 @@ func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
 	if len(steps) > 0 {
 		c.Why = fmt.Sprintf("the simulation has it in step %d and not %d",
 			steps[0], last)
+		if p.PSL && len(r.Model.Resets) > 0 && steps[0] < last {
+			c.Early, c.Step, c.At = true, steps[0], times[0]
+			c.Why += "; it counts from the start, and that one may have " +
+				"begun during the reset"
+		}
 	}
 	if e := c.Outcome.Trace.Header.End; e < w.Trace.Header.End {
 		c.Why, c.Excused = "the simulation stopped before the end", true
