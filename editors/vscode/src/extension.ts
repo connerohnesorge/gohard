@@ -8,6 +8,7 @@ import {
   LanguageClient,
 } from 'vscode-languageclient/node';
 import {
+  constraintPattern,
   copyText,
   forwardedKeys,
   Lifecycle,
@@ -28,7 +29,12 @@ function newClient(out: vscode.LogOutputChannel): LanguageClient {
   const path = vscode.workspace.getConfiguration('gohard').get<string>('path');
   // The id "gohard" makes the client read gohard.trace.server.
   return new LanguageClient('gohard', 'GoHard', serverCommand(path), {
-    documentSelector: [{ scheme: 'file', language: 'vhdl' }],
+    documentSelector: [
+      { scheme: 'file', language: 'vhdl' },
+      // The constraint files of gohard.yaml (#82), whatever language
+      // another extension gives them.
+      { scheme: 'file', pattern: constraintPattern },
+    ],
     outputChannel: out,
     initializationOptions: settings,
     middleware: {

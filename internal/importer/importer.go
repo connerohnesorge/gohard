@@ -9,7 +9,8 @@
 // Every function here is pure. A Format turns the bytes of one project
 // file, and the other files it names (Files: the scripts a .pro
 // includes, the .core files a depend: resolves to), into the VHDL
-// files it lists, each with its library and VHDL standard (Parse).
+// files it lists, each with its library and VHDL standard, and for a
+// Quartus or Vivado project the FPGA target (Parse).
 // Plan groups those entries into the libraries and the one standard of
 // a gohard.yaml, and Render writes its text. The CLI (`gohard import`)
 // reads the files, resolves the listed paths and checks that they
@@ -57,6 +58,8 @@ type Project struct {
 	// Diagnostics are located in the project file or a file it names
 	// (import/ignored, import/syntax).
 	Diagnostics []diag.Diagnostic
+	// Target is the FPGA target, nil when the project sets none.
+	Target *Target
 }
 
 // Files reads the files a project file names besides itself (#64):
@@ -151,6 +154,8 @@ type Config struct {
 	Standard  string
 	Libraries []Library // sorted by name, case-insensitively
 	Files     int       // the number of distinct files
+	// Target is written when it is set; Plan leaves it nil.
+	Target *Target
 }
 
 // Plan groups the entries of the project file name into libraries and
@@ -266,6 +271,9 @@ func Render(name string, c Config) []byte {
 		for _, f := range l.Files {
 			b.WriteString("    - " + scalar(f) + "\n")
 		}
+	}
+	if c.Target != nil {
+		c.Target.render(&b)
 	}
 	return []byte(b.String())
 }

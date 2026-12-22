@@ -5,7 +5,15 @@ family's packer, and writes one deterministic record of the result. It
 is opt-in: no other command needs these programs, and GoHard never
 downloads or bundles them.
 
+    gohard impl --target icebreaker
     gohard impl --part ice40-up5k-sg48 --constraints board.pcf
+
+The first form builds a target of `gohard.yaml`
+([constraints.md](constraints.md)); `--target` can be left out when
+there is only one. `--part`, `--chip`, `--top` and `--constraints`
+replace what the target says; a new `--part` also drops its `board`,
+`family` and `chipdb`. In the second form `--target NAME`, if
+`gohard.yaml` has no such target, just names the folder of the results.
 
 The programs must be on `PATH`. `nix develop .#fpga` in a checkout of
 GoHard has the versions the tests were recorded with; another version
@@ -16,6 +24,11 @@ runs with the warning `impl/tool-version`.
 | iCE40 | `ice40-up5k-sg48`, `ice40-hx1k-tq144` | `.pcf`, `.sdc` | `yosys`, `nextpnr-ice40`, `icepack` |
 | ECP5 | `LFE5U-25F-6BG256C` | `.lpf`, `.sdc` | `yosys`, `nextpnr-ecp5`, `ecppack` |
 | Gowin | `GW1NR-LV9QN88PC6/I5` with `--chip GW1N-9C` | `.cst`, `.sdc` | `yosys`, `nextpnr-himbaechel`, `gowin_pack` |
+
+A part may be written in any way `gohard.yaml` takes it, such as
+`iCE40UP5K-SG48`; the record has one spelling. An unknown package, or a
+Gowin part number that two dies carry (`GW1N-9`, `GW2A-18`) without
+`--chip`, is an error at once.
 
 `gohard help impl` lists the flags. The seed is 1 unless `--seed` says
 otherwise, and nextpnr always runs with one thread.
@@ -40,9 +53,19 @@ Limits:
 * GHDL does not get the `--define` and `defines:` identifiers and
   rejects conditional analysis directives in the source.
 * PSL and assertions are left out.
+* A record port of the top may not have one-bit elements: nextpnr 0.11.1
+  crashes when it writes them (`impl/rejected`).
 * Yosys does not infer the SPRAM of the UP5K.
 
 ## Constraints
+
+Before any program starts, GoHard makes the checks of
+[constraints.md](constraints.md#checks) on the target's files, or on
+those of `--constraints`, with the ports that `--generic` gives the top.
+An error there ends the run with exit code 1, or 2 when a file or the
+part of the target cannot be used. With `--allow-unconstrained` a port
+without a pin is no error. For `--netlist` only the statements and the
+pins are checked. nextpnr takes one pin file and one `.sdc` file.
 
 A port without a pin is an error unless `--allow-unconstrained` is
 given. nextpnr says so itself for a port missing from the file, but
@@ -52,8 +75,8 @@ switch for Gowin.
 
 ## Results
 
-`.gohard/impl/<target>/` holds everything; `<target>` is `--target` or
-the part. A run first removes the earlier results, so a folder with a
+`.gohard/impl/<target>/` holds everything; `<target>` is the name of the
+target, or the part without one. A run first removes the earlier results, so a folder with a
 record belongs to the build the record describes.
 
 | File | Contents |
@@ -79,7 +102,7 @@ it. The Go type is `impl.Record`.
 | Field | Meaning |
 | --- | --- |
 | `schema`, `gohard` | record version; the GoHard version that wrote it |
-| `target`, `top`, `generics` | target name, top entity, `NAME=VALUE` overrides |
+| `target`, `top`, `generics` | name of the target in `gohard.yaml` (or of the folder), top entity, `NAME=VALUE` overrides |
 | `part` | `name`, `family` (`ice40`, `ecp5`, `gowin`), `device`, `package`, and `speed` and `chip` where they apply |
 | `frontend`, `seed`, `threads` | how it was built |
 | `inputs` | `path`, `role` (such as `vhdl`, `constraints`), `library`, `sha256` of each input; the record is stale when one differs |

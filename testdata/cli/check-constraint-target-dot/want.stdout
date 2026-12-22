@@ -1,0 +1,3 @@
+gohard.yaml:2:65: error[constraint/unreadable]: cannot read pins/b.pcf: it does not exist
+gohard.yaml:3:12: error[constraint/unknown-top]: target b: the project has no entity blinki
+summary: 2 errors, 0 warnings, 0 hints, 2 files

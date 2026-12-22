@@ -123,7 +123,11 @@ func TestLSPRegistersWatchers(t *testing.T) {
 				`"method":"workspace/didChangeWatchedFiles",` +
 				`"registerOptions":{"watchers":[` +
 				`{"globPattern":"**/*.vhd"},{"globPattern":"**/*.vhdl"},` +
-				`{"globPattern":"**/gohard.yaml"}]}}]}`
+				`{"globPattern":"**/gohard.yaml"},` +
+				`{"globPattern":"**/*.cst"},{"globPattern":"**/*.lpf"},` +
+				`{"globPattern":"**/*.pcf"},{"globPattern":"**/*.pdc"},` +
+				`{"globPattern":"**/*.qsf"},{"globPattern":"**/*.sdc"},` +
+				`{"globPattern":"**/*.xdc"}]}}]}`
 			if regs[0] != w {
 				t.Fatalf("registration %s", regs[0])
 			}

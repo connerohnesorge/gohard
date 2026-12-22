@@ -1,0 +1,2 @@
+gohard.yaml:2:65: error[constraint/unreadable]: cannot read pins/b.pcf: it does not exist
+summary: 1 error, 0 warnings, 0 hints, 1 file

@@ -1,0 +1,5 @@
+set_io clk 35
+set_io btn 10
+set_io lamp[0] 11
+set_io lamp[1] 37
+set_io ledd[1] 38

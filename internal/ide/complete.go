@@ -81,6 +81,9 @@ func CompletionKind(k sema.DeclKind) int {
 func (a *Analyzer) Completion(q server.Query,
 ) server.Task[[]server.CompletionItem] {
 	return Query(a, q.Snap, func(an *Analysis) []server.CompletionItem {
+		if s, ok := an.site(q.URI); ok {
+			return s.complete(q.Offset)
+		}
 		return an.Complete(q)
 	})
 }

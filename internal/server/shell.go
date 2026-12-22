@@ -69,7 +69,7 @@ func Serve(ctx context.Context, e env.Env, o Options, jobs int,
 		}
 		loads := 0
 		d.loadFiles = func(l LoadWorkspace) WorkspaceLoaded {
-			w := LoadFiles(e, jobs, l.Root)
+			w := LoadFiles(e, jobs, l)
 			if loads > 0 {
 				_ = record(Arrival{Step: d.Steps(),
 					Workspace: workspaceRead(w)})

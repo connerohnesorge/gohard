@@ -3,9 +3,12 @@ package server
 import (
 	"encoding/json"
 	"errors"
+	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/connerohnesorge/gohard/v2/internal/config"
+	"github.com/connerohnesorge/gohard/v2/internal/constraint"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/jsonrpc2"
 )
@@ -282,8 +285,14 @@ func RunAction(e env.Env, o Options, jobs int, folder string, a Action,
 			"workspace": map[string]any{"workspaceEdit": edit},
 		},
 	}
+	lang := "vhdl"
+	if filepath.Base(path) == config.FileName {
+		lang = "yaml"
+	} else if constraint.FormatOf(path) != constraint.FormatNone {
+		lang = "plaintext"
+	}
 	open := map[string]any{"textDocument": map[string]any{
-		"uri": uri, "languageId": "vhdl", "version": 1,
+		"uri": uri, "languageId": lang, "version": 1,
 		"text": string(text)}}
 	msgs := []jsonrpc2.Message{
 		&jsonrpc2.Request{ID: jsonrpc2.IntID(1), Method: "initialize",

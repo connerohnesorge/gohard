@@ -164,7 +164,7 @@ var commands = []Command{
 			{
 				Name: "constraints", Kind: Strings, Value: "FILE",
 				Usage: "a .pcf, .lpf or .cst pin file, or an .sdc " +
-					"timing file",
+					"timing file, in place of the target's",
 			},
 			defineFlag,
 			formatFlag,
@@ -191,8 +191,8 @@ var commands = []Command{
 			},
 			{
 				Name: "part", Kind: String, Value: "NAME",
-				Usage: "the device (required), such as " +
-					"ice40-up5k-sg48",
+				Usage: "the device, such as ice40-up5k-sg48 " +
+					"(default: the target's)",
 			},
 			{
 				Name: "seed", Kind: Int, Value: "N", Default: "1",
@@ -201,8 +201,9 @@ var commands = []Command{
 			strictFlag,
 			{
 				Name: "target", Kind: String, Value: "NAME",
-				Usage: "folder of the results below .gohard/impl " +
-					"(default: the part)",
+				Usage: "a target of gohard.yaml (default: the only " +
+					"one), or with --part just the folder of the " +
+					"results below .gohard/impl",
 			},
 			{
 				Name: "timeout", Kind: String, Value: "DURATION",
@@ -211,7 +212,8 @@ var commands = []Command{
 			},
 			{
 				Name: "top", Kind: String, Value: "NAME",
-				Usage: "the top-level entity (default: the only one)",
+				Usage: "the top-level entity (default: the target's, " +
+					"or the only one)",
 			},
 		},
 	},

@@ -1,0 +1,3 @@
+targets:
+  a: {top: blinky, board: icebreaker, constraints: [pins/a.pcf, pins/b.pcf]}
+  b: {top: blinki, board: icebreaker}

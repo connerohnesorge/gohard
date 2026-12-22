@@ -11,6 +11,10 @@ export const showOutputCommand = 'gohard.showOutput';
  * so the "Copy repro" lens copies (internal/server/sim.go CmdRepro). */
 export const copyReproCommand = 'gohard.copyRepro';
 
+/** The constraint files the client sends to the server (#82), as
+ * internal/constraint.Extensions lists them. */
+export const constraintPattern = '**/*.{cst,lpf,pcf,pdc,qsf,sdc,xdc}';
+
 /** The gohard.yaml keys the extension forwards (#56). Each is the VS
  * Code setting "gohard." + key. */
 export const forwardedKeys = [

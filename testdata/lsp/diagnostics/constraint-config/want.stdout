@@ -1,0 +1,1 @@
+{"uri":"file://$WORK/gohard.yaml","diagnostics":[{"range":{"start":{"line":4,"character":34},"end":{"line":4,"character":34}},"severity":1,"code":"constraint/unreadable","source":"gohard","message":"cannot read pins/none.lpf: it does not exist"}]}

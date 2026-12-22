@@ -138,7 +138,13 @@ type LoadConfig struct{ Folder string }
 // LoadWorkspace asks the shell to discover and read every VHDL file
 // under Root with workspace.Discover and workspace.Read and to push the
 // result as WorkspaceLoaded.
-type LoadWorkspace struct{ Root string }
+type LoadWorkspace struct {
+	Root string
+	// Constraints are the constraint files of the targets of
+	// gohard.yaml below the root (#82), as root-relative slash paths,
+	// sorted. They are read too, and missing ones left out.
+	Constraints []string
+}
 
 // Exit ends the session with Code (0 after shutdown, else 1).
 type Exit struct{ Code int }

@@ -410,7 +410,12 @@ func genValue(r *env.SplitMix64, k Key) (text, shown string) {
 				continue
 			}
 			used = append(used, key)
-			if k.Items == ItemFolders {
+			if k.Items == ItemTarget {
+				val = "{top: " + ident() + ", " + pick(`part: "x-1"`,
+					"board: b") + ", " + pick("family: GW1N-9C",
+					"chipdb: a/b.xz", "constraints: [a.pcf, b.sdc]",
+					"constraints: []") + "}"
+			} else if k.Items == ItemFolders {
 				val = "[" + strconv.Quote(pick("rtl", "src/a")) + "]"
 			} else {
 				val = strconv.Quote(pick("v", "a b", "yes", "1"))

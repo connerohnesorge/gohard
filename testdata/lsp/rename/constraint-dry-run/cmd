@@ -1,0 +1,1 @@
+gohard lsp rename --at rtl/blinky.vhd:9:5 lamp --dry-run
