@@ -319,17 +319,18 @@ func (k *Kernel) emitChanges(changed []int32) {
 	for _, s := range changed {
 		for _, ti := range k.sigs[s].traces {
 			ts := &k.traceSigs[ti]
-			proc := int32(-1)
+			proc, modeled := int32(-1), k.m.Signals[s].Modeled
 			for _, ni := range k.sigs[s].nets[ts.first : ts.first+ts.n] {
 				n := &k.nets[ni]
-				if n.eventCyc == k.cyc && n.actProc >= 0 &&
-					(proc < 0 || n.actProc < proc) {
+				if n.eventCyc != k.cyc || n.actProc < 0 {
+					continue
+				}
+				if proc < 0 || n.actProc < proc {
 					proc = n.actProc
 				}
-			}
-			modeled := k.m.Signals[s].Modeled
-			if proc >= 0 && k.m.Processes[proc].Modeled {
-				modeled = true
+				if k.m.Processes[n.actProc].Modeled {
+					modeled = true // one element is enough
+				}
 			}
 			err := w.Change(trace.Change{Time: k.now, Delta: k.delta,
 				Signal: int(ti), Value: k.traceValue(ts),

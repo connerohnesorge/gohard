@@ -455,3 +455,139 @@ func FuzzReplay(f *testing.F) {
 		}
 	})
 }
+
+// TestAliases: the port of an instance has the net of the signal it is
+// associated with. A record that names it drives the net instead of the
+// default, and two records for one net are a bad map.
+func TestAliases(t *testing.T) {
+	const top = `library ieee;
+use ieee.std_logic_1164.all;
+entity sub is port (a : in std_logic; y : out std_logic); end entity;
+architecture rtl of sub is begin y <= not a; end architecture;
+library ieee;
+use ieee.std_logic_1164.all;
+entity top is port (i : in std_logic; o : out std_logic); end entity;
+architecture rtl of top is begin
+  u : entity work.sub port map (a => i, y => o);
+end architecture;
+`
+	in := `gohard-trace 1
+testbench top
+end 20
+` + types + `signal top.i std_logic in
+signal top.other std_logic signal
+0 0 top.i 0 -
+0 0 top.other 1 -
+10 0 top.i 1 -
+10 0 top.other 0 -
+`
+	out := run(t, top, "top", source(t, in,
+		"name top.other top.u.a\n"))
+	if out.Trace == nil {
+		t.Fatal(out.Diagnostics)
+	}
+	if h := history(t, out.Trace, "top.i"); h != "0/0 1, 10/0 0" {
+		t.Errorf("i: %s", h)
+	}
+	out = run(t, top, "top", source(t, in,
+		"name top.other top.u.a\nname top.i top.i\n"))
+	if out.Trace != nil || len(out.Diagnostics) != 1 ||
+		out.Diagnostics[0].Code != diag.SimReplayInvalid {
+		t.Errorf("two drivers of a net: %v", out.Diagnostics)
+	}
+}
+
+// TestModeledPart: a signal that the replay changes in part is marked,
+// also when the design changes the rest in the same cycle.
+func TestModeledPart(t *testing.T) {
+	const top = `library ieee;
+use ieee.std_logic_1164.all;
+entity top is port (i : in std_logic); end entity;
+architecture rtl of top is
+  signal v : std_logic_vector(1 downto 0);
+begin
+  v(1) <= '0', '1' after 10 fs;
+  v(0) <= '0';
+end architecture;
+`
+	in := `gohard-trace 1
+testbench top
+end 20
+` + types + `signal top.i std_logic in
+0 0 top.i 0 -
+10 0 top.i 1 -
+`
+	out := run(t, top, "top", source(t, in,
+		"name top.i top.v slice 0 downto 0\nname top.i top.i\n"))
+	if out.Trace == nil {
+		t.Fatal(out.Diagnostics)
+	}
+	k, _ := out.Trace.Lookup("top.v")
+	seen := false
+	for _, c := range out.Trace.Changes {
+		if c.Signal == k && c.Time == 10 {
+			if seen = true; !c.Modeled {
+				t.Error("the change at 10 fs is not marked")
+			}
+		}
+	}
+	if !seen {
+		t.Error("v does not change at 10 fs")
+	}
+}
+
+// TestLong: a trace of several batches with two streams, whose inputs
+// play out of the order of the trace, gives every value once and at its
+// time.
+func TestLong(t *testing.T) {
+	const top = `library ieee;
+use ieee.std_logic_1164.all;
+entity top is port (clk, a, b : in std_logic); end entity;
+architecture rtl of top is begin end architecture;
+`
+	const n = trace.DefaultChunkEntries*3/2 + 7
+	var in strings.Builder
+	fmt.Fprintf(&in, "gohard-trace 2\ntestbench top\nend %d\n"+
+		"source hardware\ninput capture a.cap %s\n"+
+		"stream 0 tick 10 0\nstream 1 top.clk 14 0\n"+types+
+		"signal top.a std_logic in\n"+
+		"signal top.b std_logic in stream 1\n"+
+		"0 0 top.a 0 -\n0 0 top.b 0 -\n",
+		10*n, strings.Repeat("0", 64))
+	var wantA, wantB []string
+	bits := "01"
+	wantA, wantB = append(wantA, "0/0 0"), append(wantB, "0/0 0")
+	for at := 2; at <= 10*n; at += 2 {
+		if at%10 == 0 {
+			v := bits[at/10%2]
+			fmt.Fprintf(&in, "%d 0 top.a %c -\n", at, v)
+			wantA = append(wantA, fmt.Sprintf("%d/0 %c", at+5, v))
+		}
+		if at%14 == 0 {
+			v := bits[at/14%2]
+			fmt.Fprintf(&in, "%d 0 top.b %c -\n", at, v)
+			wantB = append(wantB, fmt.Sprintf("%d/0 %c", at, v))
+		}
+	}
+	cfg := config.Defaults()
+	r := sema.Analyze(sema.Input{Config: cfg, Files: []sema.Source{
+		{Path: "top.vhd", Text: []byte(top)}}})
+	out := simrun.Run(simrun.Options{Result: r, Sim: cfg.Simulation,
+		Testbench: "top", Code: simrun.DefaultCode,
+		Replay: source(t, in.String(), "")})
+	if out.Trace == nil {
+		t.Fatal(out.Diagnostics)
+	}
+	for p, want := range map[string][]string{"top.a": wantA,
+		"top.b": wantB} {
+		got := strings.Split(history(t, out.Trace, p), ", ")
+		if !slices.Equal(got, want) {
+			i := 0
+			for i < min(len(got), len(want)) && got[i] == want[i] {
+				i++
+			}
+			t.Errorf("%s: %d changes, want %d; the first difference is "+
+				"at %d", p, len(got), len(want), i)
+		}
+	}
+}

@@ -134,17 +134,23 @@ type binder struct {
 	p   *Plan
 	// t declares what a trace of the model will; shows gives the
 	// elements of its signals by path.
-	t       *trace.Trace
-	shows   map[string]sim.TraceSignal
-	top     string
-	paths   *tracemap.Map // the scopes in effect
-	taken   map[elem]string
+	t     *trace.Trace
+	shows map[string]sim.TraceSignal
+	top   string
+	paths *tracemap.Map // the scopes in effect
+	// nets are the nets of the elements of each signal of m: a port has
+	// those of the signal it is associated with.
+	nets    [][]int32
+	taken   map[int32]driver // by net
+	auto    bool             // binding the defaults
 	missing []sim.Override
 }
 
-type elem struct {
-	sig sim.SigID
-	i   int
+// driver is the signal or clock that drives a net; auto says that no
+// record of the map asked for it.
+type driver struct {
+	by   string
+	auto bool
 }
 
 func (b *binder) bind() error {
@@ -162,7 +168,10 @@ func (b *binder) bind() error {
 	for i := range d.Signals {
 		b.shows[d.Signals[i].Path] = shows[i]
 	}
-	b.taken = map[elem]string{}
+	if b.nets, err = b.m.Nets(); err != nil {
+		return err
+	}
+	b.taken = map[int32]driver{}
 	if b.paths, err = b.scopes(); err != nil {
 		return err
 	}
@@ -190,6 +199,7 @@ func (b *binder) bind() error {
 		}
 	}
 	if b.src.Map == nil || !b.src.Map.Only {
+		b.auto = true
 		if err := b.defaults(mapped); err != nil {
 			return err
 		}
@@ -292,7 +302,7 @@ func (b *binder) defaults(mapped []bool) error {
 			continue
 		}
 		input := b.isInput(k)
-		if !input && !formal || b.isClock(k) {
+		if !input && !formal || b.isTaken(k) {
 			continue
 		}
 		if err := b.add(i, k, nm, !input && single[i]); err != nil {
@@ -320,11 +330,18 @@ func singles(r *trace.Reader) ([]bool, error) {
 	return out, nil
 }
 
-func (b *binder) isClock(k int) bool {
-	t := b.shows[b.t.Signals[k].Path].Target
-	return slices.ContainsFunc(b.p.clocks, func(c clock) bool {
-		return c.target.Sig == t.Sig && c.target.First == t.First
+// isTaken reports whether a clock or a record of the map drives every
+// element of signal k of the design, which the default gives way to.
+func (b *binder) isTaken(k int) bool {
+	ns := b.netsOf(b.shows[b.t.Signals[k].Path].Target)
+	return len(ns) > 0 && !slices.ContainsFunc(ns, func(n int32) bool {
+		by, ok := b.taken[n]
+		return !ok || by.auto
 	})
+}
+
+func (b *binder) netsOf(t sim.Target) []int32 {
+	return b.nets[t.Sig][t.First : t.First+t.N]
 }
 
 // add drives signal k of the design with signal sig of the trace.
@@ -359,12 +376,12 @@ func (b *binder) add(sig, k int, m *trace.NameMap, deposit bool) error {
 
 // take claims the elements of t for a driver, once.
 func (b *binder) take(t sim.Target, path, by string) error {
-	for i := range t.N {
-		e := elem{t.Sig, t.First + i}
-		if other, ok := b.taken[e]; ok {
-			return fmt.Errorf("both %s and %s drive %s", other, by, path)
+	for _, n := range b.netsOf(t) {
+		if other, ok := b.taken[n]; ok {
+			return fmt.Errorf("both %s and %s drive %s", other.by, by,
+				path)
 		}
-		b.taken[e] = by
+		b.taken[n] = driver{by, b.auto}
 	}
 	return nil
 }
@@ -380,7 +397,7 @@ func (b *binder) uncovered() error {
 			if s.LeafDirs != nil && s.LeafDirs[first] != trace.In {
 				continue
 			}
-			if _, ok := b.taken[elem{sim.SigID(i), first}]; ok {
+			if _, ok := b.taken[b.nets[i][first]]; ok {
 				continue
 			}
 			switch b.src.Gaps {
