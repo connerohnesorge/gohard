@@ -1,5 +1,5 @@
 gohard-rtl 1
-file top.vhd "25f388c8a2c3bf15037fb3c57696522c8b6c113972161de970a092f9268270ef"
+file top.vhd d44a1a0d0cd71b538713eb703a36af09a5cb0bfa55019731b224c5ab300bb707
 type std_ulogic logic 1
 top work.top(rtl)
 module work.core blackbox work core ""
@@ -8,12 +8,12 @@ net y 1 type=std_ulogic
 port in a
 port out y
 end
-module work.top(rtl) logic work top rtl @1:243-246
-net a 1 type=std_ulogic @1:258-259
-net y 1 type=std_ulogic @1:276-277
+module work.top(rtl) logic work top rtl @1:286-289
+net a 1 type=std_ulogic @1:301-302
+net y 1 type=std_ulogic @1:319-320
 port in a
 port out y
-cell inst u of=work.core @1:344-391
+cell inst u of=work.core @1:387-434
   in a a
   out y y
 end

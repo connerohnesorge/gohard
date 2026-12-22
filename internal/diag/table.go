@@ -110,6 +110,7 @@ const (
 	// synth: hardware from the design (#75, #77, #97).
 	SynthBudgetExceeded Code = "synth/budget-exceeded"
 	SynthCombLoop       Code = "synth/comb-loop"
+	SynthDelayIgnored   Code = "synth/delay-ignored"
 	SynthInitIgnored    Code = "synth/init-ignored"
 	SynthLatch          Code = "synth/latch"
 	SynthMultiDriver    Code = "synth/multi-driver"
@@ -725,6 +726,12 @@ var table = []Info{
 		Owner:   97,
 		Summary: "logic depends on its own output without a register",
 		Message: "combinational loop through {signals}",
+	},
+	{
+		Code: SynthDelayIgnored, Severity: Warning, Class: Design,
+		Owner:   97,
+		Summary: "hardware has no delay of a given time",
+		Message: "synthesis ignores the delay of this assignment",
 	},
 	{
 		Code: SynthInitIgnored, Severity: Warning, Class: Design,

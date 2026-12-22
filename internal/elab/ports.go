@@ -2,6 +2,7 @@ package elab
 
 import (
 	"slices"
+	"strconv"
 
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
@@ -118,7 +119,7 @@ func (d *Design) ports(in *hier.Instance) {
 				// An expression actual (a constant, a function of
 				// constants): the port's initial value.
 				ev := parent.Evaluator()
-				v, err := ev.Value(actual)
+				v, err := ev.ValueAs(actual, t)
 				if d.charge(ev.Used(), sig.Src) {
 					return
 				}
@@ -294,9 +295,17 @@ func (d *Design) partialPort(in, parent *hier.Instance, x *sema.Decl,
 			return
 		}
 		if err != nil {
-			d.unsupported(src, "port subelement actual that is not "+
-				"a signal name")
-			return
+			if dirOf(x.Mode) != trace.In || sub.T == nil {
+				d.unsupported(src, "port subelement actual that is "+
+					"not a signal name")
+				return
+			}
+			// An expression drives a signal of its own.
+			id := d.Model.AddSignal(sim.Signal{Path: in.Path + "." +
+				string(x.Name) + "$" + strconv.Itoa(first), Type: sub.T,
+				Init: sub, Dir: trace.In, Src: src})
+			d.drivePort(in, parent, id, a.Actual)
+			tgt = sim.Target{Sig: id, N: leaves(sub)}
 		}
 		if tgt.N != leaves(sub) {
 			d.runtime(src, in.Path, eval.LengthError(int64(leaves(sub)),

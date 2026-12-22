@@ -154,6 +154,15 @@ func (ev *Evaluator) Value(e *Expr) (eval.Value, error) {
 	return v, err
 }
 
+// ValueAs evaluates e as Value does, for an object of subtype t (see
+// EvalAs).
+func (ev *Evaluator) ValueAs(e *Expr, t *eval.Type) (eval.Value, error) {
+	b := eval.NewBudget(ev.steps)
+	v, err := ev.EvalAs(e, t, b)
+	ev.used = b.Used()
+	return v, err
+}
+
 // Constant evaluates the constant d (the full declaration's value for
 // a deferred constant) checked against its subtype, once per
 // evaluator.
@@ -1069,6 +1078,11 @@ func (ev *Evaluator) aggregate(e *Expr, b *eval.Budget) (eval.Expr, error) {
 	if err != nil {
 		return nil, err
 	}
+	return ev.aggregateOf(e, t, b)
+}
+
+func (ev *Evaluator) aggregateOf(e *Expr, t *eval.Type, b *eval.Budget,
+) (eval.Expr, error) {
 	ag := &eval.Aggregate{T: t}
 	for _, as := range e.Assocs {
 		if as.Slice {

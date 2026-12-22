@@ -7,7 +7,11 @@ end entity;
 
 architecture sim of core is
 begin
-  y <= a after 1 ns;
+  process
+  begin
+    wait for 1 ns;
+    y <= a;
+  end process;
 end architecture;
 
 library ieee;

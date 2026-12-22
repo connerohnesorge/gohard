@@ -111,6 +111,49 @@ end architecture;
 	r.wantOut(t, "hi")
 }
 
+// An aggregate with others takes its range from the port, whose subtype
+// names a generic of the instance (LRM 9.3.3.3).
+func TestOthersActual(t *testing.T) {
+	src := prelude + `
+entity sub is
+  generic (w : positive);
+  port (v, c : in std_logic_vector(w - 1 downto 0);
+        y : out std_logic_vector(2 * w - 1 downto 0));
+end entity;
+architecture r of sub is
+begin
+  y <= v & c;
+end architecture;
+
+library ieee;
+use ieee.std_logic_1164.all;
+use std.textio.all;
+entity tb is end entity;
+architecture a of tb is
+  signal p : std_logic := '0';
+  signal y : std_logic_vector(5 downto 0);
+begin
+  u : entity work.sub generic map (w => 3) port map (
+    v => (0 => '0', others => p), c => (2 => '0', others => '1'),
+    y => y);
+  process
+    variable l : line;
+  begin
+    for i in 0 to 1 loop
+      wait for 1 ns;
+      write(l, to_string(y) & " ");
+      p <= '1';
+    end loop;
+    writeline(output, l);
+    wait;
+  end process;
+end architecture;
+`
+	r := simulate(t, src, "tb", runOpts{})
+	r.clean(t)
+	r.wantOut(t, "000011 110011 ")
+}
+
 // An actual that is an expression of signals (VHDL-2008, LRM 6.5.6.3)
 // is an implicit process: open-logic's error correction is wired so.
 func TestExpressionActual(t *testing.T) {
@@ -198,4 +241,41 @@ end architecture;
 	r.clean(t)
 	r.wantOut(t, "00000001 00100000 00000001 00000001 01000010 "+
 		"00000010 00001100 01000010")
+}
+
+// So is an expression for a part of a port.
+func TestExpressionPartActual(t *testing.T) {
+	src := prelude + `
+entity sub is
+  port (v : in std_logic_vector(3 downto 0);
+        y : out std_logic_vector(3 downto 0));
+end entity;
+architecture r of sub is begin y <= v; end architecture;
+
+library ieee;
+use ieee.std_logic_1164.all;
+use std.textio.all;
+entity tb is end entity;
+architecture a of tb is
+  signal p, q : std_logic := '0';
+  signal y : std_logic_vector(3 downto 0);
+begin
+  u : entity work.sub port map (v(0) => not p, v(1) => q,
+    v(3 downto 2) => q & '1', y => y);
+  process
+    variable l : line;
+  begin
+    for i in 0 to 2 loop
+      wait for 1 ns;
+      write(l, to_string(y) & " ");
+      if i = 0 then p <= '1'; else q <= '1'; end if;
+    end loop;
+    writeline(output, l);
+    wait;
+  end process;
+end architecture;
+`
+	r := simulate(t, src, "tb", runOpts{})
+	r.clean(t)
+	r.wantOut(t, "0101 0100 1110 ")
 }

@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
@@ -399,8 +400,7 @@ var (
 		"edge")
 	errWait = errors.New("a wait statement other than one wait until " +
 		"a clock edge at the start of the process")
-	errDelay = errors.New("a delay")
-	errLoop  = errors.New("a loop whose number of iterations depends " +
+	errLoop = errors.New("a loop whose number of iterations depends " +
 		"on a signal")
 )
 
@@ -1009,28 +1009,16 @@ func (p *proc) object(d *sema.Decl) (*eval.Type, eval.Value, error) {
 // valueFor evaluates e for an assignment to target, whose bounds an
 // aggregate with others may need.
 func (p *proc) valueFor(e, target *sema.Expr) (eval.Value, error) {
-	v, err := p.ev.Eval(e, p.b)
-	if err == nil {
-		return v, nil
-	}
-	if e.Kind == sema.ExprAggregate && target != nil &&
-		eval.CodeOf(err) == eval.ErrCodeNotStatic {
-		pl, perr := p.placeOf(target)
-		if perr == nil && pl.shape.Kind() == eval.KindArray &&
-			pl.shape.T != nil {
-			t := pl.shape.T
-			if !t.Constrained() {
+	var t *eval.Type
+	if e.Kind == sema.ExprAggregate && target != nil {
+		if pl, err := p.placeOf(target); err == nil && pl.shape.T != nil &&
+			pl.shape.Kind() == eval.KindArray {
+			if t = pl.shape.T; !t.Constrained() {
 				t = t.ArraySubtype(pl.shape.B...)
-			}
-			x, lerr := p.ev.Lower(e, p.b)
-			if a, ok := x.(*eval.Aggregate); ok && lerr == nil &&
-				a.T != nil && !a.T.Constrained() {
-				c := *a
-				c.T = t
-				v, err = p.ev.Machine(p.b).Eval(&c)
 			}
 		}
 	}
+	v, err := p.ev.EvalAs(e, t, p.b)
 	return v, p.located(err, e.Node)
 }
 
@@ -1053,15 +1041,19 @@ func (p *proc) signalStmt(n cst.Node, target *sema.Expr) error {
 	if s.Force {
 		return errors.New("force and release")
 	}
+	delayed := false
 	for _, v := range s.Values {
+		delayed = delayed || v.Delayed
 		switch {
 		case v.Elements > 1:
 			return errors.New("a waveform of several elements")
-		case v.Delayed:
-			return errDelay
 		case v.Null:
 			return errors.New("a guarded signal's null transaction")
 		}
+	}
+	if delayed {
+		p.m.d.report(diag.New(diag.SynthDelayIgnored),
+			site{p.top().file, n})
 	}
 	if s.Selector != nil {
 		cs := make([]choices, len(s.Values))

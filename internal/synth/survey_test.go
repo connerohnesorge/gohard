@@ -179,6 +179,13 @@ func surveyed(t *testing.T, name string) project {
 	add("unisim", "testdata/stubs/xilinx/unisims", nil)
 	add("unimacro", "testdata/stubs/xilinx/unimacro", nil)
 	add("altera_mf", "testdata/stubs/intel/altera_mf", nil)
+	if name == "surf" {
+		// Delays: synthesis ignores them, a simulation does not.
+		for i, f := range p.files {
+			p.files[i].Text = regexp.MustCompile(` after TPD_G`).
+				ReplaceAll(f.Text, nil)
+		}
+	}
 	pre2008 := regexp.MustCompile(
 		"(?s)`if VHDL_VERSION < \"2008\" then\n.*?`end if\n")
 	for _, n := range []string{"misc", "arith", "unsigned", "signed"} {

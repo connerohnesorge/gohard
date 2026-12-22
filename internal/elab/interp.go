@@ -392,11 +392,11 @@ func (m *machine) step() (sim.Wait, bool, error) {
 	if m.prog.actual == nil {
 		return m.run(0)
 	}
-	v, err := m.ev.Eval(m.prog.actual, m.b)
+	s := m.w.d.Model.Signals[m.prog.port.Sig]
+	v, err := m.ev.EvalAs(m.prog.actual, s.Type, m.b)
 	if err != nil {
 		return sim.Wait{}, false, err
 	}
-	s := m.w.d.Model.Signals[m.prog.port.Sig]
 	if v, err = eval.Check(v, s.Type); err != nil {
 		return sim.Wait{}, false, err
 	}
