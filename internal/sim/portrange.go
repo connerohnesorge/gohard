@@ -136,6 +136,35 @@ func leafName(v eval.Value, i int) string {
 	return "(" + s + ")" + leafName(v.E[e], i)
 }
 
+// scalarOf is the element type of an array type, and t itself otherwise.
+func scalarOf(t *eval.Type) *eval.Type {
+	if t != nil && t.Kind == eval.KindArray {
+		return t.Elem
+	}
+	return t
+}
+
+// foreignValues reports whether the net of leaf j of signal s may hold a
+// value that the type t of the leaf, or of the array that the leaf
+// starts, has not: the value fits the signal that owns the net, whose
+// type may be wider than that of a port, unless a resolution function
+// made it. It decides once what traceValue would check for each value.
+func (m *Model) foreignValues(s SigID, j int, t *eval.Type) bool {
+	for range len(m.Signals) {
+		sig := &m.Signals[s]
+		if !sig.Collapsed {
+			return sig.Resolve != nil || sig.LeafResolve != nil ||
+				!scalarOf(t).Contains(LeafType(sig.Type, sig.Init, j))
+		}
+		if sig.Pieces != nil || int(sig.Of) < 0 ||
+			int(sig.Of) >= len(m.Signals) {
+			return true
+		}
+		s, j = sig.Of, j+sig.Offset
+	}
+	return true
+}
+
 // ownValue is the value of leaf j of signal s, whose type is t, for the
 // trace when its net holds v, which t has not. A port of mode out or
 // buffer has its driving value (LRM 14.7.3.3), which its actual need not
