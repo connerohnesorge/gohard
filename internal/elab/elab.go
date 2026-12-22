@@ -68,6 +68,11 @@ type Options struct {
 	// reference the natives are checked against. Values and traces
 	// are the same either way; step counts differ.
 	InterpretedBodies bool
+	// Constants, if set, computes the initial values that call impure
+	// functions, and the constants Design.Constant is asked for, with
+	// the interpreter in a world of these options. Nil leaves the
+	// former unsupported.
+	Constants *InterpOptions
 	// Generics replace the defaults of the top's generics. A bad one
 	// is cli/usage.
 	Generics []hier.Override
@@ -86,6 +91,11 @@ type Proc struct {
 	// bound.
 	Ev   *sema.Evaluator
 	File *sema.File
+	// Actual, if set, makes the process the implicit one that drives
+	// the port Port of an instance with an expression that is not
+	// static (VHDL-2008, LRM 6.5.6.3). Stmt is the instance.
+	Actual *sema.Expr
+	Port   sim.SigID
 }
 
 // Design is an elaborated testbench.
@@ -110,6 +120,8 @@ type Design struct {
 	stopped      bool
 	// interp is the world Interpret's processes share.
 	interp *world
+	// consts is the world of Options.Constants.
+	consts *world
 	// varPorts binds each variable port (VHDL-2019 shared-variable
 	// ports of protected type) of an entity instance to the shared
 	// object it denotes; lookup only. ownPorts are the ports that are
@@ -171,6 +183,9 @@ func Elaborate(r *sema.Result, o Options) (*Design, []diag.Diagnostic) {
 		parent:   map[*hier.Instance]*hier.Instance{},
 		modeled:  map[*hier.Instance]bool{},
 		varPorts: map[sigKey]sharedKey{}, native: !o.InterpretedBodies}
+	if o.Constants != nil {
+		d.consts = newWorld(d, *o.Constants)
+	}
 	steps := b.Limit()
 	if steps <= 0 {
 		steps = eval.EditorSteps
@@ -645,6 +660,9 @@ func (d *Design) layout(in *hier.Instance, x *sema.Decl,
 		v, err = vev.Value(x.Value)
 		if d.charge(vev.Used(), src) {
 			return nil, eval.Value{}, false
+		}
+		if _, no := sema.UnsupportedWhat(err); no && d.consts != nil {
+			v, err = d.initial(in, x)
 		}
 		if err == nil && d.infers(x, shape) {
 			// VHDL-2019 inferred constraints (LRM 6.4.2.1): the

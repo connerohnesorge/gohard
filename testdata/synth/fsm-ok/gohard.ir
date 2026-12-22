@@ -1,0 +1,82 @@
+gohard-rtl 1
+file testdata/synth/fsm-ok/top.vhd efb6760af129c1d4e135b58468461e46ad560ae8a1267600fac808efe62775ed
+type ieee.numeric_std.unresolved_unsigned array 2 1 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector array 8 7 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$2 array 2 1 downto 0 std_ulogic
+type std.standard.integer int 3 0 7
+type std_ulogic logic 1
+type work.rtl.count_t record 5 baud=ieee.numeric_std.unresolved_unsigned nbit=std.standard.integer
+type work.rtl.ctrl_t record 16 state=work.rtl.state_t cnt=work.rtl.count_t sreg=ieee.std_logic_1164.std_ulogic_vector valid=std_ulogic
+type work.rtl.hs_t enum 2 empty=2'00 full=2'01 drain=2'10
+type work.rtl.state_t enum 2 idle=2'00 start=2'01 bits=2'10 stop=2'11
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:144-147
+net $add$_p1_y 4 @1:1639-1678
+net $eq$_p1$2_y 1 @1:1180-1190
+net $eq$_p1$3_y 1 @1:1180-1190
+net $eq$_p1$5_y 1 @1:1403-1420
+net $eq$_p1$6_y 1 @1:1559-1576
+net $eq$_p1_y 1 @1:1180-1190
+net $eq$_p5$2_y 1 @1:2046-2048
+net $eq$_p5_y 1 @1:2046-2048
+net $mux$_p1$2_y 2 @1:1403-1420
+net $mux$_p1$3_y 5 @1:1559-1576
+net $mux$_p1_y 2 @1:1259-1267
+net $mux$_p5$2_y 1 @1:2046-2048
+net $mux$_p5$3_y 2 @1:2046-2048
+net $mux$_p5_y 2 @1:2046-2048
+net $not$_p0_y 1 @1:972-982
+net $not$_p1$4_y 1 @1:1180-1190
+net $not$_p5$3_y 1 @1:2046-2048
+net $or$_p5$2_y 1 @1:1961-1971
+net $or$_p5_y 1 @1:2046-2048
+net $pmux$_p1_y 16 @1:1180-1190
+net $sub$_p1_y 2 @1:1352-1391
+net busy 1 type=std_ulogic @1:343-347
+net clk 1 type=std_ulogic @1:164-167
+net code 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:375-379
+net ctrl 16 type=work.rtl.ctrl_t @1:847-851
+net ctrl_nxt 16 type=work.rtl.ctrl_t @1:853-861
+net data 8 type=ieee.std_logic_1164.std_ulogic_vector @1:260-264
+net hs 2 type=work.rtl.hs_t @1:918-920
+net ready 1 type=std_ulogic @1:228-233
+net rstn 1 type=std_ulogic @1:169-173
+net rx 1 type=std_ulogic @1:196-198
+net valid 1 type=std_ulogic @1:311-316
+port in clk
+port in rstn
+port in rx
+port in ready
+port out data
+port out valid
+port out busy
+port out code
+assign busy $not$_p1$4_y
+assign ctrl_nxt $pmux$_p1_y
+assign data ctrl[8:1]
+assign valid ctrl[0]
+cell add $add$_p1 a={1'0,ctrl[11:9]} b=4'0001 y=$add$_p1_y scope=_p1 @1:1639-1678
+cell dff $dff$code clk=clk d=$mux$_p5_y srstn=rstn value=2'00 y=code scope=_p5 @1:2008-2012
+cell dff $dff$ctrl clk=clk d=ctrl_nxt arstn=rstn value=16'0000000000000000 init=16'00xx000xxxxxxxxx from=declaration y=ctrl scope=_p0 @1:994-998
+cell dff $dff$hs clk=clk d=$mux$_p5$3_y en=$or$_p5$2_y srstn=rstn value=2'00 gated init=2'00 from=reset y=hs scope=_p5 @1:1985-1987
+cell eq $eq$_p1 a=ctrl[15:14] b=2'00 y=$eq$_p1_y scope=_p1 @1:1180-1190
+cell eq $eq$_p1$2 a=ctrl[15:14] b=2'01 y=$eq$_p1$2_y scope=_p1 @1:1180-1190
+cell eq $eq$_p1$3 a=ctrl[15:14] b=2'10 y=$eq$_p1$3_y scope=_p1 @1:1180-1190
+cell eq $eq$_p1$5 a=ctrl[13:12] b=2'00 y=$eq$_p1$5_y scope=_p1 @1:1403-1420
+cell eq $eq$_p1$6 a=ctrl[11:9] b=3'111 y=$eq$_p1$6_y scope=_p1 @1:1559-1576
+cell eq $eq$_p5 a=hs b=2'00 y=$eq$_p5_y scope=_p5 @1:2046-2048
+cell eq $eq$_p5$2 a=hs b=2'01 y=$eq$_p5$2_y scope=_p5 @1:2046-2048
+cell mux $mux$_p1 a=2'01 b=ctrl[15:14] s=rx y=$mux$_p1_y scope=_p1 @1:1259-1267
+cell mux $mux$_p1$2 a=ctrl[15:14] b=2'10 s=$eq$_p1$5_y y=$mux$_p1$2_y scope=_p1 @1:1403-1420
+cell mux $mux$_p1$3 a={ctrl[15:14],$add$_p1_y[2:0]} b={2'11,ctrl[11:9]} s=$eq$_p1$6_y y=$mux$_p1$3_y scope=_p1 @1:1559-1576
+cell mux $mux$_p5 a={1'1,$not$_p5$3_y} b=2'01 s=$eq$_p5_y y=$mux$_p5_y scope=_p5 @1:2046-2048
+cell mux $mux$_p5$2 a=$or$_p5_y b=ctrl[0] s=$eq$_p5_y y=$mux$_p5$2_y scope=_p5 @1:2046-2048
+cell mux $mux$_p5$3 a={$eq$_p5$2_y,1'0} b=2'01 s=$eq$_p5_y y=$mux$_p5$3_y scope=_p5 @1:2046-2048
+cell not $not$_p0 a=rstn y=$not$_p0_y scope=_p0 @1:972-982
+cell not $not$_p1$4 a=$eq$_p1_y y=$not$_p1$4_y scope=_p1 @1:1180-1190
+cell not $not$_p5$3 a=$eq$_p5$2_y y=$not$_p5$3_y scope=_p5 @1:2046-2048
+cell or $or$_p5 a=ready b=$not$_p5$3_y y=$or$_p5_y scope=_p5 @1:2046-2048
+cell or $or$_p5$2 a=$not$_p0_y b=$mux$_p5$2_y y=$or$_p5$2_y scope=_p5 @1:1961-1971
+cell pmux $pmux$_p1 a={2'00,ctrl[13:1],rx} b={$mux$_p1$3_y[4:3],ctrl[13:12],$mux$_p1$3_y[2:0],rx,ctrl[8:2],1'0,$mux$_p1$2_y,$sub$_p1_y,ctrl[11:1],1'0,$mux$_p1_y,5'01000,ctrl[8:1],1'0} s={$eq$_p1$3_y,$eq$_p1$2_y,$eq$_p1_y} y=$pmux$_p1_y scope=_p1 @1:1180-1190
+cell sub $sub$_p1 a=ctrl[13:12] b=2'01 y=$sub$_p1_y scope=_p1 @1:1352-1391
+end

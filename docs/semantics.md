@@ -262,6 +262,7 @@ implementation may take the other one. So the law has a precondition:
 > No condition, address or clock depends on a `U`, `X`, `W`, `Z` or `-`.
 
 A design meets it once its reset is complete. `Agreement.AllowUnknown`
+(or `UnknownUntil`, for the samples before one)
 accepts these verdicts, and only for samples from before that point. A
 two-valued implementation cannot show the difference, so compare from
 the end of the reset on, or run the evaluator beside it.

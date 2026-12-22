@@ -1,0 +1,1073 @@
+command: ghdl --synth --std=08 top.vhd -e top
+version: GHDL 6.1.0 (tarball) [Dunoon edition]
+exit: 0
+--- stderr
+top.vhd:44:10:note: found RAM "a", width: 8 bits, depth: 16
+  signal a, b, c, s : mem_t(0 to 15) := init;
+         ^
+top.vhd:44:13:note: found RAM "b", width: 8 bits, depth: 16
+  signal a, b, c, s : mem_t(0 to 15) := init;
+            ^
+top.vhd:43:12:note: found ROM "n97", width: 8 bits, depth: 16
+  constant rom : mem_t(0 to 15) := init;
+           ^
+top.vhd:47:10:note: found RAM "ents", width: 9 bits, depth: 16
+  signal ents  : entries_t := (others => ('0', x"00"));
+         ^
+top.vhd:51:14:note: found RAM "n19.m", width: 8 bits, depth: 16
+    variable m : mem_t(0 to 15) := init;
+             ^
+--- stdout
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+entity top is
+  port (
+    clk: in std_ulogic;
+    we, re: in std_ulogic;
+    be: in std_ulogic_vector (1 downto 0);
+    wa, ra: in std_ulogic_vector (3 downto 0);
+    d: in std_ulogic_vector (7 downto 0);
+    oldrd: out std_ulogic_vector (7 downto 0);
+    newrd: out std_ulogic_vector (7 downto 0);
+    asyncrd: out std_ulogic_vector (7 downto 0);
+    addrreg: out std_ulogic_vector (7 downto 0);
+    byterd: out std_ulogic_vector (7 downto 0);
+    romrd: out std_ulogic_vector (7 downto 0);
+    fifo: out std_ulogic_vector (7 downto 0);
+    regrd: out std_ulogic_vector (7 downto 0);
+    tdp0, tdp1: out std_ulogic_vector (7 downto 0);
+    recrd: out std_ulogic_vector (7 downto 0)
+  );
+end entity;
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+architecture rtl of top is
+  signal wrap_clk: std_logic;
+  signal wrap_we: std_logic;
+  signal wrap_re: std_logic;
+  subtype typ_wrap_be is std_logic_vector (1 downto 0);
+  signal wrap_be: typ_wrap_be;
+  subtype typ_wrap_wa is std_logic_vector (3 downto 0);
+  signal wrap_wa: typ_wrap_wa;
+  subtype typ_wrap_ra is std_logic_vector (3 downto 0);
+  signal wrap_ra: typ_wrap_ra;
+  subtype typ_wrap_d is std_logic_vector (7 downto 0);
+  signal wrap_d: typ_wrap_d;
+  subtype typ_wrap_oldrd is std_logic_vector (7 downto 0);
+  signal wrap_oldrd: typ_wrap_oldrd;
+  subtype typ_wrap_newrd is std_logic_vector (7 downto 0);
+  signal wrap_newrd: typ_wrap_newrd;
+  subtype typ_wrap_asyncrd is std_logic_vector (7 downto 0);
+  signal wrap_asyncrd: typ_wrap_asyncrd;
+  subtype typ_wrap_addrreg is std_logic_vector (7 downto 0);
+  signal wrap_addrreg: typ_wrap_addrreg;
+  subtype typ_wrap_byterd is std_logic_vector (7 downto 0);
+  signal wrap_byterd: typ_wrap_byterd;
+  subtype typ_wrap_romrd is std_logic_vector (7 downto 0);
+  signal wrap_romrd: typ_wrap_romrd;
+  subtype typ_wrap_fifo is std_logic_vector (7 downto 0);
+  signal wrap_fifo: typ_wrap_fifo;
+  subtype typ_wrap_regrd is std_logic_vector (7 downto 0);
+  signal wrap_regrd: typ_wrap_regrd;
+  subtype typ_wrap_tdp0 is std_logic_vector (7 downto 0);
+  signal wrap_tdp0: typ_wrap_tdp0;
+  subtype typ_wrap_tdp1 is std_logic_vector (7 downto 0);
+  signal wrap_tdp1: typ_wrap_tdp1;
+  subtype typ_wrap_recrd is std_logic_vector (7 downto 0);
+  signal wrap_recrd: typ_wrap_recrd;
+  signal s : std_logic_vector (127 downto 0);
+  signal r : std_logic_vector (127 downto 0);
+  signal t : std_logic_vector (127 downto 0);
+  signal ra_q : std_logic_vector (3 downto 0);
+  signal n70 : std_logic;
+  signal n71 : std_logic;
+  signal n76 : std_logic_vector (3 downto 0);
+  signal n79 : std_logic;
+  signal n80 : std_logic;
+  signal n85 : std_logic_vector (3 downto 0);
+  signal n107 : std_logic_vector (119 downto 0);
+  signal n108 : std_logic_vector (127 downto 0);
+  signal n113 : std_logic_vector (3 downto 0);
+  signal n122 : std_logic_vector (127 downto 0);
+  signal n124 : std_logic_vector (7 downto 0);
+  signal n125 : std_logic_vector (7 downto 0);
+  signal n126 : std_logic_vector (119 downto 0);
+  signal n127 : std_logic_vector (127 downto 0);
+  signal n138 : std_logic_vector (3 downto 0);
+  signal n143 : std_logic_vector (3 downto 0);
+  signal n145 : std_logic_vector (7 downto 0);
+  signal n147 : std_logic_vector (127 downto 0);
+  signal n148 : std_logic_vector (127 downto 0);
+  signal n151 : std_logic_vector (3 downto 0);
+  signal n156 : std_logic_vector (3 downto 0);
+  signal n171 : std_logic;
+  signal n172 : std_logic_vector (8 downto 0);
+  signal n180 : std_logic;
+  signal n181 : std_logic_vector (7 downto 0);
+  signal n183 : std_logic_vector (7 downto 0);
+  signal n196 : std_logic_vector (7 downto 0);
+  signal n197 : std_logic_vector (7 downto 0);
+  signal n198 : std_logic_vector (7 downto 0);
+  signal n204 : std_logic_vector (127 downto 0);
+  signal n205 : std_logic_vector (127 downto 0) := "00000000000011010001101000100111001101000100000101001110010110110110100001110101100000101000111110011100101010011011011011000011";
+  signal n206 : std_logic_vector (127 downto 0) := "00000000000011010001101000100111001101000100000101001110010110110110100001110101100000101000111110011100101010011011011011000011";
+  signal n207 : std_logic_vector (127 downto 0) := "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+  signal n210 : std_logic_vector (3 downto 0) := "0000";
+  signal n214 : std_logic_vector (7 downto 0);
+  signal n215 : std_logic_vector (7 downto 0);
+  signal n216 : std_logic_vector (7 downto 0);
+  signal n222 : std_logic_vector (3 downto 0);
+  signal n223 : std_logic_vector (3 downto 0);
+  signal n224 : std_logic_vector (7 downto 0);
+  signal n230 : std_logic_vector (7 downto 0);
+  signal n232 : std_logic_vector (8 downto 0);
+  signal n236 : std_logic_vector (7 downto 0);
+  signal n237 : std_logic_vector (7 downto 0);
+  signal n238 : std_logic;
+  signal n239 : std_logic;
+  signal n240 : std_logic;
+  signal n241 : std_logic;
+  signal n242 : std_logic;
+  signal n243 : std_logic;
+  signal n244 : std_logic;
+  signal n245 : std_logic;
+  signal n246 : std_logic;
+  signal n247 : std_logic;
+  signal n248 : std_logic;
+  signal n249 : std_logic;
+  signal n250 : std_logic;
+  signal n251 : std_logic;
+  signal n252 : std_logic;
+  signal n253 : std_logic;
+  signal n254 : std_logic;
+  signal n255 : std_logic;
+  signal n256 : std_logic;
+  signal n257 : std_logic;
+  signal n258 : std_logic;
+  signal n259 : std_logic;
+  signal n260 : std_logic;
+  signal n261 : std_logic;
+  signal n262 : std_logic;
+  signal n263 : std_logic;
+  signal n264 : std_logic;
+  signal n265 : std_logic;
+  signal n266 : std_logic;
+  signal n267 : std_logic;
+  signal n268 : std_logic;
+  signal n269 : std_logic;
+  signal n270 : std_logic;
+  signal n271 : std_logic;
+  signal n272 : std_logic;
+  signal n273 : std_logic;
+  signal n274 : std_logic_vector (7 downto 0);
+  signal n275 : std_logic_vector (7 downto 0);
+  signal n276 : std_logic_vector (7 downto 0);
+  signal n277 : std_logic_vector (7 downto 0);
+  signal n278 : std_logic_vector (7 downto 0);
+  signal n279 : std_logic_vector (7 downto 0);
+  signal n280 : std_logic_vector (7 downto 0);
+  signal n281 : std_logic_vector (7 downto 0);
+  signal n282 : std_logic_vector (7 downto 0);
+  signal n283 : std_logic_vector (7 downto 0);
+  signal n284 : std_logic_vector (7 downto 0);
+  signal n285 : std_logic_vector (7 downto 0);
+  signal n286 : std_logic_vector (7 downto 0);
+  signal n287 : std_logic_vector (7 downto 0);
+  signal n288 : std_logic_vector (7 downto 0);
+  signal n289 : std_logic_vector (7 downto 0);
+  signal n290 : std_logic_vector (7 downto 0);
+  signal n291 : std_logic_vector (7 downto 0);
+  signal n292 : std_logic_vector (7 downto 0);
+  signal n293 : std_logic_vector (7 downto 0);
+  signal n294 : std_logic_vector (7 downto 0);
+  signal n295 : std_logic_vector (7 downto 0);
+  signal n296 : std_logic_vector (7 downto 0);
+  signal n297 : std_logic_vector (7 downto 0);
+  signal n298 : std_logic_vector (7 downto 0);
+  signal n299 : std_logic_vector (7 downto 0);
+  signal n300 : std_logic_vector (7 downto 0);
+  signal n301 : std_logic_vector (7 downto 0);
+  signal n302 : std_logic_vector (7 downto 0);
+  signal n303 : std_logic_vector (7 downto 0);
+  signal n304 : std_logic_vector (7 downto 0);
+  signal n305 : std_logic_vector (7 downto 0);
+  signal n306 : std_logic_vector (127 downto 0);
+  signal n307 : std_logic_vector (7 downto 0);
+  signal n308 : std_logic;
+  signal n309 : std_logic;
+  signal n310 : std_logic;
+  signal n311 : std_logic;
+  signal n312 : std_logic;
+  signal n313 : std_logic;
+  signal n314 : std_logic;
+  signal n315 : std_logic;
+  signal n316 : std_logic;
+  signal n317 : std_logic;
+  signal n318 : std_logic;
+  signal n319 : std_logic;
+  signal n320 : std_logic;
+  signal n321 : std_logic;
+  signal n322 : std_logic;
+  signal n323 : std_logic;
+  signal n324 : std_logic;
+  signal n325 : std_logic;
+  signal n326 : std_logic;
+  signal n327 : std_logic;
+  signal n328 : std_logic;
+  signal n329 : std_logic;
+  signal n330 : std_logic;
+  signal n331 : std_logic;
+  signal n332 : std_logic;
+  signal n333 : std_logic;
+  signal n334 : std_logic;
+  signal n335 : std_logic;
+  signal n336 : std_logic;
+  signal n337 : std_logic;
+  signal n338 : std_logic;
+  signal n339 : std_logic;
+  signal n340 : std_logic;
+  signal n341 : std_logic;
+  signal n342 : std_logic;
+  signal n343 : std_logic;
+  signal n344 : std_logic_vector (7 downto 0);
+  signal n345 : std_logic_vector (7 downto 0);
+  signal n346 : std_logic_vector (7 downto 0);
+  signal n347 : std_logic_vector (7 downto 0);
+  signal n348 : std_logic_vector (7 downto 0);
+  signal n349 : std_logic_vector (7 downto 0);
+  signal n350 : std_logic_vector (7 downto 0);
+  signal n351 : std_logic_vector (7 downto 0);
+  signal n352 : std_logic_vector (7 downto 0);
+  signal n353 : std_logic_vector (7 downto 0);
+  signal n354 : std_logic_vector (7 downto 0);
+  signal n355 : std_logic_vector (7 downto 0);
+  signal n356 : std_logic_vector (7 downto 0);
+  signal n357 : std_logic_vector (7 downto 0);
+  signal n358 : std_logic_vector (7 downto 0);
+  signal n359 : std_logic_vector (7 downto 0);
+  signal n360 : std_logic_vector (7 downto 0);
+  signal n361 : std_logic_vector (7 downto 0);
+  signal n362 : std_logic_vector (7 downto 0);
+  signal n363 : std_logic_vector (7 downto 0);
+  signal n364 : std_logic_vector (7 downto 0);
+  signal n365 : std_logic_vector (7 downto 0);
+  signal n366 : std_logic_vector (7 downto 0);
+  signal n367 : std_logic_vector (7 downto 0);
+  signal n368 : std_logic_vector (7 downto 0);
+  signal n369 : std_logic_vector (7 downto 0);
+  signal n370 : std_logic_vector (7 downto 0);
+  signal n371 : std_logic_vector (7 downto 0);
+  signal n372 : std_logic_vector (7 downto 0);
+  signal n373 : std_logic_vector (7 downto 0);
+  signal n374 : std_logic_vector (7 downto 0);
+  signal n375 : std_logic_vector (7 downto 0);
+  signal n376 : std_logic_vector (127 downto 0);
+  signal n377 : std_logic;
+  signal n378 : std_logic;
+  signal n379 : std_logic;
+  signal n380 : std_logic;
+  signal n381 : std_logic;
+  signal n382 : std_logic;
+  signal n383 : std_logic;
+  signal n384 : std_logic;
+  signal n385 : std_logic;
+  signal n386 : std_logic;
+  signal n387 : std_logic;
+  signal n388 : std_logic;
+  signal n389 : std_logic;
+  signal n390 : std_logic;
+  signal n391 : std_logic;
+  signal n392 : std_logic;
+  signal n393 : std_logic;
+  signal n394 : std_logic;
+  signal n395 : std_logic;
+  signal n396 : std_logic;
+  signal n397 : std_logic;
+  signal n398 : std_logic;
+  signal n399 : std_logic;
+  signal n400 : std_logic;
+  signal n401 : std_logic;
+  signal n402 : std_logic;
+  signal n403 : std_logic;
+  signal n404 : std_logic;
+  signal n405 : std_logic;
+  signal n406 : std_logic;
+  signal n407 : std_logic;
+  signal n408 : std_logic;
+  signal n409 : std_logic;
+  signal n410 : std_logic;
+  signal n411 : std_logic;
+  signal n412 : std_logic;
+  signal n413 : std_logic_vector (7 downto 0);
+  signal n414 : std_logic_vector (7 downto 0);
+  signal n415 : std_logic_vector (7 downto 0);
+  signal n416 : std_logic_vector (7 downto 0);
+  signal n417 : std_logic_vector (7 downto 0);
+  signal n418 : std_logic_vector (7 downto 0);
+  signal n419 : std_logic_vector (7 downto 0);
+  signal n420 : std_logic_vector (7 downto 0);
+  signal n421 : std_logic_vector (7 downto 0);
+  signal n422 : std_logic_vector (7 downto 0);
+  signal n423 : std_logic_vector (7 downto 0);
+  signal n424 : std_logic_vector (7 downto 0);
+  signal n425 : std_logic_vector (7 downto 0);
+  signal n426 : std_logic_vector (7 downto 0);
+  signal n427 : std_logic_vector (7 downto 0);
+  signal n428 : std_logic_vector (7 downto 0);
+  signal n429 : std_logic_vector (7 downto 0);
+  signal n430 : std_logic_vector (7 downto 0);
+  signal n431 : std_logic_vector (7 downto 0);
+  signal n432 : std_logic_vector (7 downto 0);
+  signal n433 : std_logic_vector (7 downto 0);
+  signal n434 : std_logic_vector (7 downto 0);
+  signal n435 : std_logic_vector (7 downto 0);
+  signal n436 : std_logic_vector (7 downto 0);
+  signal n437 : std_logic_vector (7 downto 0);
+  signal n438 : std_logic_vector (7 downto 0);
+  signal n439 : std_logic_vector (7 downto 0);
+  signal n440 : std_logic_vector (7 downto 0);
+  signal n441 : std_logic_vector (7 downto 0);
+  signal n442 : std_logic_vector (7 downto 0);
+  signal n443 : std_logic_vector (7 downto 0);
+  signal n444 : std_logic_vector (7 downto 0);
+  signal n445 : std_logic_vector (127 downto 0);
+  signal n446 : std_logic_vector (7 downto 0);
+  signal n447 : std_logic_vector (7 downto 0);
+begin
+  wrap_clk <= clk;
+  wrap_we <= we;
+  wrap_re <= re;
+  wrap_be <= typ_wrap_be(be);
+  wrap_wa <= typ_wrap_wa(wa);
+  wrap_ra <= typ_wrap_ra(ra);
+  wrap_d <= typ_wrap_d(d);
+  oldrd <= std_ulogic_vector(wrap_oldrd);
+  newrd <= std_ulogic_vector(wrap_newrd);
+  asyncrd <= std_ulogic_vector(wrap_asyncrd);
+  addrreg <= std_ulogic_vector(wrap_addrreg);
+  byterd <= std_ulogic_vector(wrap_byterd);
+  romrd <= std_ulogic_vector(wrap_romrd);
+  fifo <= std_ulogic_vector(wrap_fifo);
+  regrd <= std_ulogic_vector(wrap_regrd);
+  tdp0 <= std_ulogic_vector(wrap_tdp0);
+  tdp1 <= std_ulogic_vector(wrap_tdp1);
+  recrd <= std_ulogic_vector(wrap_recrd);
+  wrap_oldrd <= n216;
+  wrap_newrd <= n236;
+  wrap_asyncrd <= n215;
+  wrap_addrreg <= n214;
+  wrap_byterd <= n224;
+  wrap_romrd <= n230;
+  wrap_fifo <= n237;
+  wrap_regrd <= n307;
+  wrap_tdp0 <= n196;
+  wrap_tdp1 <= n197;
+  wrap_recrd <= n198;
+  -- top.vhd:44:19
+  s <= n205; -- (isignal)
+  -- top.vhd:45:10
+  r <= n206; -- (isignal)
+  -- top.vhd:46:10
+  t <= n207; -- (isignal)
+  -- top.vhd:48:10
+  ra_q <= n210; -- (isignal)
+  -- top.vhd:72:27
+  n70 <= wrap_be (0);
+  -- top.vhd:72:21
+  n71 <= n70 and wrap_we;
+  -- top.vhd:74:17
+  n76 <= wrap_d (3 downto 0);
+  -- top.vhd:72:27
+  n79 <= wrap_be (1);
+  -- top.vhd:72:21
+  n80 <= n79 and wrap_we;
+  -- top.vhd:74:17
+  n85 <= wrap_d (7 downto 4);
+  -- top.vhd:86:17
+  n107 <= s (127 downto 8);
+  -- top.vhd:86:14
+  n108 <= wrap_d & n107;
+  -- top.vhd:89:13
+  n113 <= std_logic_vector (unsigned'("1111") - unsigned (wrap_ra));
+  -- top.vhd:95:7
+  n122 <= r when wrap_we = '0' else n306;
+  -- top.vhd:45:10
+  n124 <= n122 (7 downto 0);
+  -- top.vhd:98:7
+  n125 <= n124 when wrap_re = '0' else "11111111";
+  -- top.vhd:45:10
+  n126 <= n122 (127 downto 8);
+  -- top.vhd:94:5
+  n127 <= n126 & n125;
+  -- top.vhd:110:11
+  n138 <= std_logic_vector (unsigned'("1111") - unsigned (wrap_wa));
+  -- top.vhd:112:11
+  n143 <= std_logic_vector (unsigned'("1111") - unsigned (wrap_ra));
+  -- top.vhd:112:40
+  n145 <= not wrap_d;
+  -- top.vhd:111:7
+  n147 <= t when wrap_re = '0' else n445;
+  -- top.vhd:109:7
+  n148 <= n147 when wrap_we = '0' else n376;
+  -- top.vhd:114:17
+  n151 <= std_logic_vector (unsigned'("1111") - unsigned (wrap_wa));
+  -- top.vhd:115:17
+  n156 <= std_logic_vector (unsigned'("1111") - unsigned (wrap_ra));
+  -- top.vhd:124:55
+  n171 <= wrap_be (0);
+  -- top.vhd:124:43
+  n172 <= wrap_d & n171;
+  -- top.vhd:127:12
+  n180 <= n232 (0);
+  -- top.vhd:128:20
+  n181 <= n232 (8 downto 1);
+  -- top.vhd:127:7
+  n183 <= "00000000" when n180 = '0' else n181;
+  -- top.vhd:108:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n196 <= n446;
+    end if;
+  end process;
+  -- top.vhd:108:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n197 <= n447;
+    end if;
+  end process;
+  -- top.vhd:122:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n198 <= n183;
+    end if;
+  end process;
+  -- top.vhd:85:5
+  n204 <= s when wrap_we = '0' else n108;
+  -- top.vhd:85:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n205 <= n204;
+    end if;
+  end process;
+  -- top.vhd:94:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n206 <= n127;
+    end if;
+  end process;
+  -- top.vhd:108:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n207 <= n148;
+    end if;
+  end process;
+  -- top.vhd:53:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n210 <= wrap_ra;
+    end if;
+  end process;
+  -- top.vhd:59:20
+  process (ra_q, wrap_ra, wrap_clk, wrap_clk) is
+    type mem_type is array (0 to 15)
+      of std_logic_vector (7 downto 0);
+    variable a : mem_type :=
+      (15 => "11000011",
+       14 => "10110110",
+       13 => "10101001",
+       12 => "10011100",
+       11 => "10001111",
+       10 => "10000010",
+       9 => "01110101",
+       8 => "01101000",
+       7 => "01011011",
+       6 => "01001110",
+       5 => "01000001",
+       4 => "00110100",
+       3 => "00100111",
+       2 => "00011010",
+       1 => "00001101",
+       0 => "00000000");
+  begin
+    n214 <= a(to_integer (unsigned (ra_q)));
+    n215 <= a(to_integer (unsigned (wrap_ra)));
+    if rising_edge (wrap_clk) and (wrap_re = '1') then
+      n216 <= a(to_integer (unsigned (wrap_ra)));
+    end if;
+    if rising_edge (wrap_clk) and (wrap_we = '1') then
+      a (to_integer (unsigned (wrap_wa))) := wrap_d;
+    end if;
+  end process;
+  -- top.vhd:66:16
+  -- top.vhd:65:16
+  -- top.vhd:53:5
+  -- top.vhd:55:11
+  -- top.vhd:73:13
+  process (wrap_clk, wrap_clk) is
+    type mem_type is array (0 to 15)
+      of std_logic_vector (3 downto 0);
+    variable b_n1 : mem_type :=
+      (15 => "0011",
+       14 => "0110",
+       13 => "1001",
+       12 => "1100",
+       11 => "1111",
+       10 => "0010",
+       9 => "0101",
+       8 => "1000",
+       7 => "1011",
+       6 => "1110",
+       5 => "0001",
+       4 => "0100",
+       3 => "0111",
+       2 => "1010",
+       1 => "1101",
+       0 => "0000");
+  begin
+    if rising_edge (wrap_clk) and (std_logic'('1') = '1') then
+      n222 <= b_n1(to_integer (unsigned (wrap_ra)));
+    end if;
+    if rising_edge (wrap_clk) and (n71 = '1') then
+      b_n1 (to_integer (unsigned (wrap_wa))) := n76;
+    end if;
+  end process;
+  -- top.vhd:73:13
+  process (wrap_clk, wrap_clk) is
+    type mem_type is array (0 to 15)
+      of std_logic_vector (3 downto 0);
+    variable b_n2 : mem_type :=
+      (15 => "1100",
+       14 => "1011",
+       13 => "1010",
+       12 => "1001",
+       11 => "1000",
+       10 => "1000",
+       9 => "0111",
+       8 => "0110",
+       7 => "0101",
+       6 => "0100",
+       5 => "0100",
+       4 => "0011",
+       3 => "0010",
+       2 => "0001",
+       1 => "0000",
+       0 => "0000");
+  begin
+    if rising_edge (wrap_clk) and (std_logic'('1') = '1') then
+      n223 <= b_n2(to_integer (unsigned (wrap_ra)));
+    end if;
+    if rising_edge (wrap_clk) and (n80 = '1') then
+      b_n2 (to_integer (unsigned (wrap_wa))) := n85;
+    end if;
+  end process;
+  -- top.vhd:73:13
+  -- top.vhd:44:10
+  -- top.vhd:77:18
+  n224 <= n223 & n222;
+  -- top.vhd:73:13
+  -- top.vhd:73:13
+  -- top.vhd:78:20
+  process (wrap_clk) is
+    type mem_type is array (0 to 15)
+      of std_logic_vector (7 downto 0);
+    variable n227 : mem_type :=
+      (15 => "11000011",
+       14 => "10110110",
+       13 => "10101001",
+       12 => "10011100",
+       11 => "10001111",
+       10 => "10000010",
+       9 => "01110101",
+       8 => "01101000",
+       7 => "01011011",
+       6 => "01001110",
+       5 => "01000001",
+       4 => "00110100",
+       3 => "00100111",
+       2 => "00011010",
+       1 => "00001101",
+       0 => "00000000");
+  begin
+    if rising_edge (wrap_clk) and (std_logic'('1') = '1') then
+      n230 <= n227(to_integer (unsigned (wrap_ra)));
+    end if;
+  end process;
+  -- top.vhd:44:13
+  -- top.vhd:126:17
+  process (wrap_ra, wrap_clk) is
+    type mem_type is array (0 to 15)
+      of std_logic_vector (8 downto 0);
+    variable ents : mem_type := (others => (others => '0'));
+  begin
+    n232 <= ents(to_integer (unsigned (wrap_ra)));
+    if rising_edge (wrap_clk) and (wrap_we = '1') then
+      ents (to_integer (unsigned (wrap_wa))) := n172;
+    end if;
+  end process;
+  -- top.vhd:126:17
+  -- top.vhd:124:14
+  -- top.vhd:60:20
+  process (wrap_clk, wrap_clk) is
+    type mem_type is array (0 to 15)
+      of std_logic_vector (7 downto 0);
+    variable n19_m : mem_type :=
+      (15 => "11000011",
+       14 => "10110110",
+       13 => "10101001",
+       12 => "10011100",
+       11 => "10001111",
+       10 => "10000010",
+       9 => "01110101",
+       8 => "01101000",
+       7 => "01011011",
+       6 => "01001110",
+       5 => "01000001",
+       4 => "00110100",
+       3 => "00100111",
+       2 => "00011010",
+       1 => "00001101",
+       0 => "00000000");
+  begin
+    if rising_edge (wrap_clk) and (wrap_we = '1') then
+      n19_m (to_integer (unsigned (wrap_wa))) := wrap_d;
+    end if;
+    if rising_edge (wrap_clk) and (wrap_re = '1') then
+      n236 <= n19_m(to_integer (unsigned (wrap_ra)));
+    end if;
+  end process;
+  -- top.vhd:56:11
+  -- top.vhd:53:5
+  -- top.vhd:89:13
+  n237 <= s (to_integer (unsigned (n113)) * 8 + 7 downto to_integer (unsigned (n113)) * 8);
+  -- top.vhd:96:9
+  n238 <= wrap_wa (3);
+  -- top.vhd:96:9
+  n239 <= not n238;
+  -- top.vhd:96:9
+  n240 <= wrap_wa (2);
+  -- top.vhd:96:9
+  n241 <= not n240;
+  -- top.vhd:96:9
+  n242 <= n239 and n241;
+  -- top.vhd:96:9
+  n243 <= n239 and n240;
+  -- top.vhd:96:9
+  n244 <= n238 and n241;
+  -- top.vhd:96:9
+  n245 <= n238 and n240;
+  -- top.vhd:96:9
+  n246 <= wrap_wa (1);
+  -- top.vhd:96:9
+  n247 <= not n246;
+  -- top.vhd:96:9
+  n248 <= n242 and n247;
+  -- top.vhd:96:9
+  n249 <= n242 and n246;
+  -- top.vhd:96:9
+  n250 <= n243 and n247;
+  -- top.vhd:96:9
+  n251 <= n243 and n246;
+  -- top.vhd:96:9
+  n252 <= n244 and n247;
+  -- top.vhd:96:9
+  n253 <= n244 and n246;
+  -- top.vhd:96:9
+  n254 <= n245 and n247;
+  -- top.vhd:96:9
+  n255 <= n245 and n246;
+  -- top.vhd:96:9
+  n256 <= wrap_wa (0);
+  -- top.vhd:96:9
+  n257 <= not n256;
+  -- top.vhd:96:9
+  n258 <= n248 and n257;
+  -- top.vhd:96:9
+  n259 <= n248 and n256;
+  -- top.vhd:96:9
+  n260 <= n249 and n257;
+  -- top.vhd:96:9
+  n261 <= n249 and n256;
+  -- top.vhd:96:9
+  n262 <= n250 and n257;
+  -- top.vhd:96:9
+  n263 <= n250 and n256;
+  -- top.vhd:96:9
+  n264 <= n251 and n257;
+  -- top.vhd:96:9
+  n265 <= n251 and n256;
+  -- top.vhd:96:9
+  n266 <= n252 and n257;
+  -- top.vhd:96:9
+  n267 <= n252 and n256;
+  -- top.vhd:96:9
+  n268 <= n253 and n257;
+  -- top.vhd:96:9
+  n269 <= n253 and n256;
+  -- top.vhd:96:9
+  n270 <= n254 and n257;
+  -- top.vhd:96:9
+  n271 <= n254 and n256;
+  -- top.vhd:96:9
+  n272 <= n255 and n257;
+  -- top.vhd:96:9
+  n273 <= n255 and n256;
+  -- top.vhd:96:9
+  n274 <= r (7 downto 0);
+  -- top.vhd:96:9
+  n275 <= n274 when n258 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n276 <= r (15 downto 8);
+  -- top.vhd:96:9
+  n277 <= n276 when n259 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n278 <= r (23 downto 16);
+  -- top.vhd:96:9
+  n279 <= n278 when n260 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n280 <= r (31 downto 24);
+  -- top.vhd:96:9
+  n281 <= n280 when n261 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n282 <= r (39 downto 32);
+  -- top.vhd:96:9
+  n283 <= n282 when n262 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n284 <= r (47 downto 40);
+  -- top.vhd:96:9
+  n285 <= n284 when n263 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n286 <= r (55 downto 48);
+  -- top.vhd:96:9
+  n287 <= n286 when n264 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n288 <= r (63 downto 56);
+  -- top.vhd:96:9
+  n289 <= n288 when n265 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n290 <= r (71 downto 64);
+  -- top.vhd:96:9
+  n291 <= n290 when n266 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n292 <= r (79 downto 72);
+  -- top.vhd:96:9
+  n293 <= n292 when n267 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n294 <= r (87 downto 80);
+  -- top.vhd:96:9
+  n295 <= n294 when n268 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n296 <= r (95 downto 88);
+  -- top.vhd:96:9
+  n297 <= n296 when n269 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n298 <= r (103 downto 96);
+  -- top.vhd:96:9
+  n299 <= n298 when n270 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n300 <= r (111 downto 104);
+  -- top.vhd:96:9
+  n301 <= n300 when n271 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n302 <= r (119 downto 112);
+  -- top.vhd:96:9
+  n303 <= n302 when n272 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n304 <= r (127 downto 120);
+  -- top.vhd:96:9
+  n305 <= n304 when n273 = '0' else wrap_d;
+  -- top.vhd:96:9
+  n306 <= n305 & n303 & n301 & n299 & n297 & n295 & n293 & n291 & n289 & n287 & n285 & n283 & n281 & n279 & n277 & n275;
+  -- top.vhd:103:14
+  n307 <= r (to_integer (unsigned (wrap_ra)) * 8 + 7 downto to_integer (unsigned (wrap_ra)) * 8);
+  -- top.vhd:110:9
+  n308 <= n138 (3);
+  -- top.vhd:110:9
+  n309 <= not n308;
+  -- top.vhd:110:9
+  n310 <= n138 (2);
+  -- top.vhd:110:9
+  n311 <= not n310;
+  -- top.vhd:110:9
+  n312 <= n309 and n311;
+  -- top.vhd:110:9
+  n313 <= n309 and n310;
+  -- top.vhd:110:9
+  n314 <= n308 and n311;
+  -- top.vhd:110:9
+  n315 <= n308 and n310;
+  -- top.vhd:110:9
+  n316 <= n138 (1);
+  -- top.vhd:110:9
+  n317 <= not n316;
+  -- top.vhd:110:9
+  n318 <= n312 and n317;
+  -- top.vhd:110:9
+  n319 <= n312 and n316;
+  -- top.vhd:110:9
+  n320 <= n313 and n317;
+  -- top.vhd:110:9
+  n321 <= n313 and n316;
+  -- top.vhd:110:9
+  n322 <= n314 and n317;
+  -- top.vhd:110:9
+  n323 <= n314 and n316;
+  -- top.vhd:110:9
+  n324 <= n315 and n317;
+  -- top.vhd:110:9
+  n325 <= n315 and n316;
+  -- top.vhd:110:9
+  n326 <= n138 (0);
+  -- top.vhd:110:9
+  n327 <= not n326;
+  -- top.vhd:110:9
+  n328 <= n318 and n327;
+  -- top.vhd:110:9
+  n329 <= n318 and n326;
+  -- top.vhd:110:9
+  n330 <= n319 and n327;
+  -- top.vhd:110:9
+  n331 <= n319 and n326;
+  -- top.vhd:110:9
+  n332 <= n320 and n327;
+  -- top.vhd:110:9
+  n333 <= n320 and n326;
+  -- top.vhd:110:9
+  n334 <= n321 and n327;
+  -- top.vhd:110:9
+  n335 <= n321 and n326;
+  -- top.vhd:110:9
+  n336 <= n322 and n327;
+  -- top.vhd:110:9
+  n337 <= n322 and n326;
+  -- top.vhd:110:9
+  n338 <= n323 and n327;
+  -- top.vhd:110:9
+  n339 <= n323 and n326;
+  -- top.vhd:110:9
+  n340 <= n324 and n327;
+  -- top.vhd:110:9
+  n341 <= n324 and n326;
+  -- top.vhd:110:9
+  n342 <= n325 and n327;
+  -- top.vhd:110:9
+  n343 <= n325 and n326;
+  -- top.vhd:110:9
+  n344 <= t (7 downto 0);
+  -- top.vhd:110:9
+  n345 <= n344 when n328 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n346 <= t (15 downto 8);
+  -- top.vhd:110:9
+  n347 <= n346 when n329 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n348 <= t (23 downto 16);
+  -- top.vhd:110:9
+  n349 <= n348 when n330 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n350 <= t (31 downto 24);
+  -- top.vhd:110:9
+  n351 <= n350 when n331 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n352 <= t (39 downto 32);
+  -- top.vhd:110:9
+  n353 <= n352 when n332 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n354 <= t (47 downto 40);
+  -- top.vhd:110:9
+  n355 <= n354 when n333 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n356 <= t (55 downto 48);
+  -- top.vhd:110:9
+  n357 <= n356 when n334 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n358 <= t (63 downto 56);
+  -- top.vhd:110:9
+  n359 <= n358 when n335 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n360 <= t (71 downto 64);
+  -- top.vhd:110:9
+  n361 <= n360 when n336 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n362 <= t (79 downto 72);
+  -- top.vhd:110:9
+  n363 <= n362 when n337 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n364 <= t (87 downto 80);
+  -- top.vhd:110:9
+  n365 <= n364 when n338 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n366 <= t (95 downto 88);
+  -- top.vhd:110:9
+  n367 <= n366 when n339 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n368 <= t (103 downto 96);
+  -- top.vhd:110:9
+  n369 <= n368 when n340 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n370 <= t (111 downto 104);
+  -- top.vhd:110:9
+  n371 <= n370 when n341 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n372 <= t (119 downto 112);
+  -- top.vhd:110:9
+  n373 <= n372 when n342 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n374 <= t (127 downto 120);
+  -- top.vhd:110:9
+  n375 <= n374 when n343 = '0' else wrap_d;
+  -- top.vhd:110:9
+  n376 <= n375 & n373 & n371 & n369 & n367 & n365 & n363 & n361 & n359 & n357 & n355 & n353 & n351 & n349 & n347 & n345;
+  -- top.vhd:112:9
+  n377 <= n143 (3);
+  -- top.vhd:112:9
+  n378 <= not n377;
+  -- top.vhd:112:9
+  n379 <= n143 (2);
+  -- top.vhd:112:9
+  n380 <= not n379;
+  -- top.vhd:112:9
+  n381 <= n378 and n380;
+  -- top.vhd:112:9
+  n382 <= n378 and n379;
+  -- top.vhd:112:9
+  n383 <= n377 and n380;
+  -- top.vhd:112:9
+  n384 <= n377 and n379;
+  -- top.vhd:112:9
+  n385 <= n143 (1);
+  -- top.vhd:112:9
+  n386 <= not n385;
+  -- top.vhd:112:9
+  n387 <= n381 and n386;
+  -- top.vhd:112:9
+  n388 <= n381 and n385;
+  -- top.vhd:112:9
+  n389 <= n382 and n386;
+  -- top.vhd:112:9
+  n390 <= n382 and n385;
+  -- top.vhd:112:9
+  n391 <= n383 and n386;
+  -- top.vhd:112:9
+  n392 <= n383 and n385;
+  -- top.vhd:112:9
+  n393 <= n384 and n386;
+  -- top.vhd:112:9
+  n394 <= n384 and n385;
+  -- top.vhd:112:9
+  n395 <= n143 (0);
+  -- top.vhd:112:9
+  n396 <= not n395;
+  -- top.vhd:112:9
+  n397 <= n387 and n396;
+  -- top.vhd:112:9
+  n398 <= n387 and n395;
+  -- top.vhd:112:9
+  n399 <= n388 and n396;
+  -- top.vhd:112:9
+  n400 <= n388 and n395;
+  -- top.vhd:112:9
+  n401 <= n389 and n396;
+  -- top.vhd:112:9
+  n402 <= n389 and n395;
+  -- top.vhd:112:9
+  n403 <= n390 and n396;
+  -- top.vhd:112:9
+  n404 <= n390 and n395;
+  -- top.vhd:112:9
+  n405 <= n391 and n396;
+  -- top.vhd:112:9
+  n406 <= n391 and n395;
+  -- top.vhd:112:9
+  n407 <= n392 and n396;
+  -- top.vhd:112:9
+  n408 <= n392 and n395;
+  -- top.vhd:112:9
+  n409 <= n393 and n396;
+  -- top.vhd:112:9
+  n410 <= n393 and n395;
+  -- top.vhd:112:9
+  n411 <= n394 and n396;
+  -- top.vhd:112:9
+  n412 <= n394 and n395;
+  -- top.vhd:112:9
+  n413 <= t (7 downto 0);
+  -- top.vhd:112:9
+  n414 <= n413 when n397 = '0' else n145;
+  -- top.vhd:112:9
+  n415 <= t (15 downto 8);
+  -- top.vhd:112:9
+  n416 <= n415 when n398 = '0' else n145;
+  -- top.vhd:112:9
+  n417 <= t (23 downto 16);
+  -- top.vhd:112:9
+  n418 <= n417 when n399 = '0' else n145;
+  -- top.vhd:112:9
+  n419 <= t (31 downto 24);
+  -- top.vhd:112:9
+  n420 <= n419 when n400 = '0' else n145;
+  -- top.vhd:112:9
+  n421 <= t (39 downto 32);
+  -- top.vhd:112:9
+  n422 <= n421 when n401 = '0' else n145;
+  -- top.vhd:112:9
+  n423 <= t (47 downto 40);
+  -- top.vhd:112:9
+  n424 <= n423 when n402 = '0' else n145;
+  -- top.vhd:112:9
+  n425 <= t (55 downto 48);
+  -- top.vhd:112:9
+  n426 <= n425 when n403 = '0' else n145;
+  -- top.vhd:112:9
+  n427 <= t (63 downto 56);
+  -- top.vhd:112:9
+  n428 <= n427 when n404 = '0' else n145;
+  -- top.vhd:112:9
+  n429 <= t (71 downto 64);
+  -- top.vhd:112:9
+  n430 <= n429 when n405 = '0' else n145;
+  -- top.vhd:112:9
+  n431 <= t (79 downto 72);
+  -- top.vhd:112:9
+  n432 <= n431 when n406 = '0' else n145;
+  -- top.vhd:112:9
+  n433 <= t (87 downto 80);
+  -- top.vhd:112:9
+  n434 <= n433 when n407 = '0' else n145;
+  -- top.vhd:112:9
+  n435 <= t (95 downto 88);
+  -- top.vhd:112:9
+  n436 <= n435 when n408 = '0' else n145;
+  -- top.vhd:112:9
+  n437 <= t (103 downto 96);
+  -- top.vhd:112:9
+  n438 <= n437 when n409 = '0' else n145;
+  -- top.vhd:112:9
+  n439 <= t (111 downto 104);
+  -- top.vhd:112:9
+  n440 <= n439 when n410 = '0' else n145;
+  -- top.vhd:112:9
+  n441 <= t (119 downto 112);
+  -- top.vhd:112:9
+  n442 <= n441 when n411 = '0' else n145;
+  -- top.vhd:112:9
+  n443 <= t (127 downto 120);
+  -- top.vhd:112:9
+  n444 <= n443 when n412 = '0' else n145;
+  -- top.vhd:112:9
+  n445 <= n444 & n442 & n440 & n438 & n436 & n434 & n432 & n430 & n428 & n426 & n424 & n422 & n420 & n418 & n416 & n414;
+  -- top.vhd:114:17
+  n446 <= t (to_integer (unsigned (n151)) * 8 + 7 downto to_integer (unsigned (n151)) * 8);
+  -- top.vhd:115:17
+  n447 <= t (to_integer (unsigned (n156)) * 8 + 7 downto to_integer (unsigned (n156)) * 8);
+end rtl;

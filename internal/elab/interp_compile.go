@@ -91,6 +91,9 @@ type program struct {
 	// concurrent statement): sens is waited on at the end of body.
 	sensitive bool
 	sens      []sim.Target
+	// actual makes the program one assignment to the port port.
+	actual *sema.Expr
+	port   sim.Target
 	// implicit are the implicit signals ('stable, 'quiet, 'delayed,
 	// 'transaction) of the attribute names in the process.
 	implicit map[*sema.Expr]sim.SigID // lookup only
@@ -482,6 +485,13 @@ func (w *world) program(p *Proc) (*program, error) {
 	prog := &program{path: p.Path, inst: p.Inst,
 		implicit: map[*sema.Expr]sim.SigID{}}
 	switch {
+	case p.Actual != nil:
+		prog.actual = p.Actual
+		prog.port = sim.Target{Sig: p.Port,
+			N: leaves(pc.d.Model.Signals[p.Port].Init)}
+		prog.body = []*node{{s: &sema.SeqStmt{Kind: sema.SeqVarAssign,
+			Node: p.Actual.Node, Value: p.Actual}}}
+		prog.sens = pc.reads(p, prog.body, nil)
 	case s.Kind == sema.StmtProcess:
 		prog.region = s.Region
 		body, err := pc.seq(p.File, s.Seq)

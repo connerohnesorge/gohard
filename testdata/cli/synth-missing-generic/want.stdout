@@ -1,0 +1,2 @@
+counter.vhd:6:35: error[synth/unsupported]: not synthesizable: the generic step of counter has no default in counter
+summary: 1 error, 0 warnings, 0 hints, 2 files

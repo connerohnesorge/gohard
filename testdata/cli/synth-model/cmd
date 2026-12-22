@@ -1,0 +1,3 @@
+# The simulation stand-in of an encrypted unit is never synthesized: the
+# unit is a black box.
+gohard synth

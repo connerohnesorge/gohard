@@ -1,0 +1,13 @@
+gohard-rtl 1
+file testdata/synth/edge-when-ok/top.vhd "09091bebbd8c74ae3878423d2b62e05a8864b4f910d2ee2047897303e731f66a"
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:51-54
+net clk 1 type=std_ulogic @1:71-74
+net d 1 type=std_ulogic @1:97-98
+net q 1 type=std_ulogic @1:123-124
+port in clk
+port in d
+port out q
+cell dff $dff$q clk=clk d=d y=q scope=_p0 @1:331-332
+end

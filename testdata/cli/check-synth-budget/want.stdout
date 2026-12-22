@@ -1,0 +1,2 @@
+gohard: error[synth/budget-exceeded]: synthesis stopped after 10 steps (synth.step_budget)
+summary: 1 error, 0 warnings, 0 hints, 1 file

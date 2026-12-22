@@ -833,12 +833,9 @@ func (m *machine) placeOf(e *sema.Expr) (place, error) {
 		if d == nil {
 			break
 		}
-		if d.Kind == sema.DeclAlias && d.Value != nil {
-			return m.placeOf(d.Value)
-		}
 		x := d.Denotes()
 		if x.Kind == sema.DeclAlias && x.Value != nil {
-			return m.placeOf(x.Value)
+			return m.aliasPlace(x)
 		}
 		if x.Kind == sema.DeclSharedVariable {
 			k := m.sharedKeyOf(x)
@@ -892,6 +889,27 @@ func (m *machine) placeOf(e *sema.Expr) (place, error) {
 	}
 	return place{}, errors.New("the target " + firstLine(e.Node.Text()) +
 		" is not a variable")
+}
+
+// aliasPlace is the place alias x denotes: with index ranges of its
+// own, the slice of the whole object with these.
+func (m *machine) aliasPlace(x *sema.Decl) (place, error) {
+	p, err := m.placeOf(x.Value)
+	if err != nil || x.Type == nil || x.Type == x.Value.Type {
+		return p, err
+	}
+	cur, err := m.placeValue(p)
+	if err != nil || cur.Kind() != eval.KindArray || len(cur.B) != 1 {
+		return p, err
+	}
+	v, err := aliasView(m.ev, x, cur, m.b)
+	if err != nil || v.B[0] == cur.B[0] {
+		return p, err
+	}
+	r := v.B[0]
+	p.path = append(slices.Clone(p.path),
+		step{slice: true, n: r.Len(), r: r})
+	return p, nil
 }
 
 // select1 is the step of an indexed name, slice or selection of the

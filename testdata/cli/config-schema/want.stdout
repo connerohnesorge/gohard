@@ -314,6 +314,29 @@
           }
         }
       }
+    },
+    "synth": {
+      "description": "Synthesis (`gohard synth`, `check --synth`; #75).",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "blackboxes": {
+          "description": "Entities that synthesis keeps as instances without contents. A component without an entity and an encrypted unit are such black boxes by themselves.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z](_?[A-Za-z0-9])*\\.[A-Za-z](_?[A-Za-z0-9])*$"
+          },
+          "default": []
+        },
+        "step_budget": {
+          "description": "Evaluation steps allowed per synthesized top.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807,
+          "default": 20000000
+        }
+      }
     }
   }
 }

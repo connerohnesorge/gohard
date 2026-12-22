@@ -42,12 +42,50 @@ func (d *Design) part(in *hier.Instance, e *sema.Expr, ix Indexer,
 		if x == nil {
 			return 0, 0, eval.Value{}, ErrNotSignal
 		}
-		id, ok := d.Signal(in, x.Denotes())
+		x = x.Denotes()
+		if x.Kind == sema.DeclAlias && x.Value != nil {
+			id, first, shape, err := d.part(in, x.Value, ix)
+			if err != nil {
+				return 0, 0, eval.Value{}, err
+			}
+			shape, err = aliasView(in.Evaluator(), x, shape, nil)
+			return id, first, shape, err
+		}
+		id, ok := d.Signal(in, x)
 		if !ok {
 			return 0, 0, eval.Value{}, ErrNotSignal
 		}
 		return id, 0, d.Model.Signals[id].Init, nil
 	})
+}
+
+// aliasView is the object v seen through its alias x: an alias with a
+// subtype of its own has the index ranges of that (LRM 6.6.2).
+func aliasView(ev *sema.Evaluator, x *sema.Decl, v eval.Value,
+	b *eval.Budget,
+) (eval.Value, error) {
+	if x.Type == nil || x.Value == nil || x.Type == x.Value.Type ||
+		v.Kind() != eval.KindArray {
+		return v, nil
+	}
+	var t *eval.Type
+	var err error
+	if b == nil {
+		t, err = ev.Layout(x.Type)
+	} else {
+		t, err = ev.LayoutIn(x.Type, b)
+	}
+	if err != nil || len(t.Bounds) != len(v.B) {
+		return v, err
+	}
+	for i, r := range t.Bounds {
+		if r.Len() != v.B[i].Len() {
+			return v, errors.New("alias " + x.Text + " has not the " +
+				"length of the object it denotes")
+		}
+	}
+	v.B, v.T = t.Bounds, t
+	return v, nil
 }
 
 // partFrom resolves the indexed, sliced and selected name e to its

@@ -233,3 +233,19 @@ exit 0
 gohard.yaml:3:11: warning[config/redundant-default]: simulation.env.vars is set to its default value {}
 summary: 0 errors, 1 warning, 0 hints, 1 file
 set simulation.env.vars = {}
+
+== synth.blackboxes
+| synth:
+|   blackboxes: []
+exit 0
+gohard.yaml:2:15: warning[config/redundant-default]: synth.blackboxes is set to its default value []
+summary: 0 errors, 1 warning, 0 hints, 1 file
+set synth.blackboxes = []
+
+== synth.step_budget
+| synth:
+|   step_budget: 20000000
+exit 0
+gohard.yaml:2:16: warning[config/redundant-default]: synth.step_budget is set to its default value 20000000
+summary: 0 errors, 1 warning, 0 hints, 1 file
+set synth.step_budget = 20000000

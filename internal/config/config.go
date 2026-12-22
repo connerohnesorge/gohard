@@ -51,6 +51,7 @@ type Config struct {
 	Lint       Lint
 	InlayHints InlayHints
 	Simulation Simulation
+	Synth      Synth
 	// Targets are the FPGA targets, sorted by name.
 	Targets []Target
 
@@ -102,6 +103,15 @@ type Simulation struct {
 	// Models maps lib.unit names to stand-in files, sorted by unit.
 	Models []Model
 	Env    SimEnv
+}
+
+// Synth holds the synth.* keys (#75).
+type Synth struct {
+	// BlackBoxes lists the lib.unit names of entities that synthesis
+	// keeps as instances without contents.
+	BlackBoxes []string
+	// StepBudget bounds the evaluation steps of one synthesis.
+	StepBudget int64
 }
 
 // SimEnv holds the simulation.env.* keys (validated since v1.0, in
@@ -204,6 +214,7 @@ func Defaults() Config {
 				Epoch: time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC),
 			},
 		},
+		Synth: Synth{StepBudget: 20000000},
 	}
 }
 

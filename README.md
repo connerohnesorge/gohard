@@ -94,6 +94,11 @@ go go1.27.2
   `gohard check --repro FILE` command that replays it. `gohard check --coverage` also writes their statement,
   branch and PSL cover coverage as lcov files under `.gohard/coverage/`
   (`genhtml` reads them); `gohard coverage merge` sums several runs.
+* `gohard check --synth` also checks that the design is synthesizable:
+  every design top, or `--top NAME` with `--generic NAME=VALUE`.
+  `gohard synth --top NAME -o FILE` writes the netlist of one top
+  ([docs/rtl-ir.md](docs/rtl-ir.md) is the format). The `synth/`
+  diagnostics follow [docs/synth-subset.md](docs/synth-subset.md).
 * `gohard trace export --format vcd|fst|ghw TRACE` converts a run's
   trace from `.gohard/traces/` for a waveform viewer.
 * `gohard impl --part NAME` builds a bitstream for iCE40, ECP5 or Gowin
