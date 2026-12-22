@@ -1,6 +1,8 @@
 package rtltest
 
 import (
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
@@ -37,8 +39,8 @@ func Raced(gold, gate *rtl.Design, seed uint64, steps int) (bool, error) {
 		x := stimulus(w.m, r, i)
 		in = append(in, x)
 		w.apply(a, x, nil)
-		for n, c := range x {
-			b.Set(g.Net(n), c)
+		for _, n := range slices.Sorted(maps.Keys(x)) {
+			b.Set(g.Net(n), x[n])
 		}
 		if a.Settle() != nil || b.Settle() != nil {
 			return false, nil

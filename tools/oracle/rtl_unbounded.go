@@ -64,8 +64,8 @@ func unboundedProofs(x *ctx) ([]unboundedProof, error) {
 // synthIR is gohard synth on a project.
 func synthIR(files map[string][]byte, top string) (*rtl.Design, error) {
 	all := map[string][]byte{"/w/gohard.yaml": nil}
-	for n, b := range files {
-		all["/w/"+n] = b
+	for _, n := range sortedKeys(files) {
+		all["/w/"+n] = files[n]
 	}
 	e := simenv.New(simenv.Options{Dir: "/w", Files: all}).Env()
 	var text, errs bytes.Buffer
@@ -778,7 +778,8 @@ func cutCells(text []byte, pins []string, data string,
 		return nil, nil, err
 	}
 	cut := map[string]yosysCell{}
-	for _, mod := range file.Modules {
+	for _, top := range sortedKeys(file.Modules) {
+		mod := file.Modules[top]
 		clk := mod.Ports["clk"].Bits
 		for _, id := range sortedKeys(mod.Cells) {
 			var c yosysCell
@@ -794,9 +795,9 @@ func cutCells(text []byte, pins []string, data string,
 			}
 			cut[n] = c
 			delete(mod.Cells, id)
-			for p, bits := range c.Connections {
+			for _, p := range sortedKeys(c.Connections) {
 				if strings.HasSuffix(p, "CLK") {
-					for _, b := range bits {
+					for _, b := range c.Connections[p] {
 						if len(clk) != 1 || b != clk[0] && b != "0" &&
 							b != "x" {
 							return nil, nil, fmt.Errorf("%s has another "+
