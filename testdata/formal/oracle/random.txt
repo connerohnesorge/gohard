@@ -71,16 +71,16 @@ c2 | at 0 | at 0 | at 0 | -
 a2 | at 0 | at 0 | at 0 | -
 c3 | at 0 | at 0 | at 0 | -
 a3 | at 0 | at 0 | at 0 | -
-design random7 d98b44e0f142bd39ed41042e7211b04732425906a9d0e3ccfa8ca685004a39ce
-p_ok | at 2 | at 2 | at 2 | -
-c0 | never | never | within 12 | -
-a0 | at 2 | at 2 | at 2 | -
-c1 | at 2 | at 2 | at 2 | -
-a1 | never | never | within 12 | -
+design random7 69f4ffbfa15d9374159c241cb9c88d5efbedcecd9c5be7cba1d653b119179fdb
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
 c2 | never | never | within 12 | -
 a2 | never | never | within 12 | -
-c3 | at 2 | at 2 | at 2 | -
-a3 | at 2 | at 2 | at 2 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
 design random8 0fa3e26ffcf6f186b9f074f18277d80f010d6f522c7c8a48bd69585802d9fd6b
 p_ok | at 3 | at 3 | at 3 | -
 c0 | at 3 | at 3 | at 3 | -
