@@ -73,7 +73,7 @@ architecture and one set of generic values.
   combination of other nets and costs nothing.
 * **Constants** have the digits `0 1 x z -`, most significant first.
 * **Origins**: every module, net, cell and memory port has a list of
-  byte spans of the VHDL source, sorted and without duplicates.
+  byte spans of the VHDL source, the primary one first.
 * **Attributes** are key and string pairs. They never change meaning.
 
 ## Cells
@@ -140,7 +140,8 @@ front end must know:
 
 `from` is one of:
 
-* `reset`: the declaration has the value the reset also gives.
+* `reset`: the declaration has the value the reset also gives. The
+  validator checks it, except for an asynchronous load.
 * `declaration`: only the declaration gives the value. This includes the
   implicit default of a type with no metavalue: an enumeration, integer,
   `bit` or `boolean` signal starts at its leftmost value in VHDL.
@@ -249,7 +250,8 @@ span    = FILE ":" START "-" END
   and has none of `"',{}[]=@|` or a backquote. Otherwise it is a Go
   string literal in ASCII.
 * Files, types, modules, nets, assigns, aliases, cells and notes are
-  sorted by name, in byte order. Ports, generics and memory ports keep
+  sorted by name, in byte order; aliases and notes of one name by their
+  text. Ports, generics and memory ports keep
   their order.
 * Fields have the fixed order of `Encode`; absent fields have their
   default.

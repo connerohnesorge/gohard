@@ -41,6 +41,6 @@
 // latches hold their power-up value. A z in a power-up value is x.
 // Logic in a combinational loop settles to the values that do not
 // depend on its history and is x where there are none; a loop never
-// hangs. A chain of registers that clock each other in a ring is cut
-// off with ErrUnsettled (P7).
+// hangs, and one that would take too long keeps more x (P7). A chain of registers that clock each other in a ring is cut
+// off with ErrUnsettled.
 package cycle

@@ -179,3 +179,56 @@ func TestMemoryDerivedClock(t *testing.T) {
 	want(t, m, "q1", "0001")
 	want(t, m, "q2", "0001")
 }
+
+// TestStorageLimit: a short text cannot ask for a lot of memory.
+func TestStorageLimit(t *testing.T) {
+	big := design(func(b *rtl.Builder, m *rtl.Module) {
+		q := b.Port("q", rtl.Out, 1)
+		b.Memory("mem", rtl.Memory{
+			Depth: rtl.MaxMemBits, Width: 1,
+			Reads: []rtl.ReadPort{{Addr: rtl.C("0"), Data: q}},
+		})
+	})
+	wide := design(func(b *rtl.Builder, _ *rtl.Module) {
+		b.Port("a", rtl.In, 64*100)
+	})
+	for _, x := range []struct {
+		d     *rtl.Design
+		limit int
+		ok    bool
+	}{{big, 0, false}, {wide, 99, false}, {wide, 100, true}} {
+		if err := rtl.Validate(x.d); err != nil {
+			t.Fatal(err)
+		}
+		_, err := cycle.Compile(x.d, "t", cycle.Options{Limit: x.limit})
+		if (err == nil) != x.ok {
+			t.Errorf("limit %d: %v", x.limit, err)
+		}
+	}
+}
+
+// TestWideLoop: a cycle that passes one bit on per evaluation settles
+// if it is of a sensible width, and is cut off with x if it is not.
+func TestWideLoop(t *testing.T) {
+	for _, x := range []struct {
+		width int
+		top   rtl.Const
+	}{{4096, "1"}, {rtl.MaxWidth, "x"}} {
+		d := design(func(b *rtl.Builder, m *rtl.Module) {
+			in, q := b.Port("d", rtl.In, 1), b.Net("q", x.width)
+			b.Cell(rtl.Cell{
+				Kind: rtl.Or, B: rtl.C(rtl.Fill(x.width, rtl.Zero)),
+				A: rtl.Cat(m.Sig(q).Slice(0, x.width-1), m.Sig(in)),
+			}, q, 0)
+		})
+		p := compile(t, d, cycle.Options{})
+		m := p.New()
+		m.SetUint(p.Net("d"), 1)
+		settle(t, m)
+		got := m.Get(p.Net("q"))
+		if got[:1] != x.top || got[len(got)-9:] != "111111111" {
+			t.Errorf("%d bits: %s...%s", x.width, got[:1],
+				got[len(got)-9:])
+		}
+	}
+}

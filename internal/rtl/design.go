@@ -335,7 +335,7 @@ type Memory struct {
 	Writes []WritePort
 	// Init holds the words with a power-up value, sorted by address.
 	Init     []Word
-	InitFrom InitFrom // InitNone if and only if Init is empty
+	InitFrom InitFrom // InitDecl, or InitNone if Init is empty
 }
 
 // A Word is the power-up value of one address.

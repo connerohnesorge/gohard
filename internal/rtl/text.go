@@ -2,6 +2,7 @@ package rtl
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"slices"
@@ -54,6 +55,24 @@ func sorted(n int, cmp func(i, j int) int) []int {
 	}
 	slices.SortStableFunc(out, cmp)
 	return out
+}
+
+// records writes n records sorted by name and, if names are equal, by
+// their text, so that the order they were added in does not show.
+func (e *encoder) records(n int, name func(i int) string, write func(i int)) {
+	text := make([]string, n)
+	start := e.b.Len()
+	for i := range text {
+		write(i)
+		text[i] = string(e.b.Bytes()[start:])
+		e.b.Truncate(start)
+	}
+	for _, i := range sorted(n, func(i, j int) int {
+		return cmp.Or(strings.Compare(name(i), name(j)),
+			strings.Compare(text[i], text[j]))
+	}) {
+		e.b.WriteString(text[i])
+	}
 }
 
 func shortHash(b []byte) string {
@@ -246,9 +265,9 @@ func (e *encoder) module(m *Module) {
 			e.line("assign", tok(n.Name), e.sig(n.Assign))
 		}
 	}
-	for _, i := range sorted(len(m.Aliases), func(i, j int) int {
-		return strings.Compare(m.Aliases[i].Path, m.Aliases[j].Path)
-	}) {
+	e.records(len(m.Aliases), func(i int) string {
+		return m.Aliases[i].Path
+	}, func(i int) {
 		a := &m.Aliases[i]
 		f := []string{"alias", tok(a.Path), e.sig(a.Sig)}
 		if a.Type != "" {
@@ -256,7 +275,7 @@ func (e *encoder) module(m *Module) {
 		}
 		e.line(e.srcs(f, a.Srcs)...)
 		e.attrs(a.Attrs)
-	}
+	})
 	for _, i := range sorted(len(m.Cells), func(i, j int) int {
 		return strings.Compare(m.Cells[i].Name, m.Cells[j].Name)
 	}) {
@@ -264,18 +283,15 @@ func (e *encoder) module(m *Module) {
 			e.cell(c)
 		}
 	}
-	for _, i := range sorted(len(m.Notes), func(i, j int) int {
-		a, b := &m.Notes[i], &m.Notes[j]
-		if c := strings.Compare(a.Kind, b.Kind); c != 0 {
-			return c
-		}
-		return strings.Compare(a.Subject, b.Subject)
-	}) {
+	// No kind contains the separator.
+	e.records(len(m.Notes), func(i int) string {
+		return m.Notes[i].Kind + "\x00" + m.Notes[i].Subject
+	}, func(i int) {
 		n := &m.Notes[i]
 		e.line(e.srcs(
 			[]string{"note", tok(n.Kind), tok(n.Subject)}, n.Srcs)...)
 		e.attrs(n.Attrs)
-	}
+	})
 	e.line("end")
 }
 

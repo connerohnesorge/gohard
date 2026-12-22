@@ -17,7 +17,10 @@ import (
 // are the settled ones: inout ports are compared, not driven.
 //
 // It fails when the trace has no such instance, a port has no signal,
-// or a type has no encoding. The caller judges a itself.
+// a type has no encoding, or a value does not fit its net. The trace
+// has a signal per field of a record, so a net of a record type has no
+// signal: as a port it is an error, inside it is not compared. The
+// caller judges a itself.
 func Replay(
 	t *trace.Trace, dut string, p *cycle.Program, a *rtl.Agreement,
 ) error {
@@ -54,8 +57,9 @@ func Replay(
 			if err != nil {
 				return fmt.Errorf("%s: %w", t.Signals[c.Signal].Path, err)
 			}
-			if now[c.Signal] = v; input[net] {
-				m.Set(net, v)
+			if now[c.Signal] = v; input[net] && !m.Set(net, v) {
+				return fmt.Errorf("%s: %d bits, but the IR has %d",
+					t.Signals[c.Signal].Path, len(v), x.Width)
 			}
 		}
 		if err := m.Settle(); err != nil {
@@ -89,6 +93,9 @@ func encode(
 			return rtl.Uint(1, uint64(v.Int)), nil
 		}
 	case trace.Integer:
+		if !fits(v.Int, as, width) {
+			return "", fmt.Errorf("%d does not fit %d bits", v.Int, width)
+		}
 		return rtl.Int(width, v.Int), nil
 	case trace.Array:
 		var b strings.Builder
@@ -107,4 +114,16 @@ func encode(
 		return rtl.Const(b.String()), nil
 	}
 	return "", fmt.Errorf("type %s has no encoding", ty.Name)
+}
+
+// fits reports whether v has a code in width bits: unsigned or two's
+// complement as the type says, or either if there is no type.
+func fits(v int64, as *rtl.Type, width int) bool {
+	if as != nil && as.Kind == rtl.IntType {
+		if as.Low >= 0 {
+			return v >= 0 && rtl.IntWidth(0, v) <= width
+		}
+		return rtl.IntWidth(min(v, -1), max(v, 0)) <= width
+	}
+	return rtl.IntWidth(min(v, 0), max(v, 0)) <= width
 }

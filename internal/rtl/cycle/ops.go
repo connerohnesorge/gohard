@@ -505,11 +505,12 @@ func (m *Machine) evalTri(o *op) bool {
 
 // evalGroup settles ops that depend on each other. Starting from x,
 // every op is monotone (a bit only ever goes from x to a value), so
-// this ends after at most one pass per bit, with the least fixpoint.
+// this ends after at most one pass per bit, with the least fixpoint. A
+// group that is too large for that keeps x where it was cut off, which
+// is less than could be known but not wrong.
 func (m *Machine) evalGroup(o *op) {
-	body := m.p.group[o.idx]
+	body := m.p.group[o.idx].ops
 	var old, hold [][]word
-	limit := 2
 	for i := range body {
 		y := &m.p.slots[body[i].y]
 		n := (y.width + 63) / 64
@@ -523,9 +524,8 @@ func (m *Machine) evalGroup(o *op) {
 			}
 		}
 		fillX(at, int(y.width))
-		limit += int(y.width)
 	}
-	for range limit {
+	for range m.p.group[o.idx].passes {
 		changed := false
 		for i := range body {
 			m.steps++
