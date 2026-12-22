@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
 	"github.com/connerohnesorge/gohard/v2/internal/techmap"
 	"github.com/connerohnesorge/gohard/v2/internal/techmap/ice40"
@@ -207,5 +208,52 @@ func TestBlackBox(t *testing.T) {
 	if n, unknown, err := same(d, out, 1, 50); err != nil || unknown > 0 ||
 		n == 0 {
 		t.Errorf("%d bits, %d unknown: %v", n, unknown, err)
+	}
+}
+
+// TestBlackBoxPorts: an output of a black box may drive a port, several
+// ports, a part of one, or nothing. Every bit has one driver after it.
+func TestBlackBoxPorts(t *testing.T) {
+	core := rtl.NewModule("core")
+	core.Kind = rtl.BlackBox
+	c := rtl.NewBuilder(&rtl.Design{}, core)
+	c.Port("a", rtl.In, 2)
+	for _, n := range []string{"one", "two", "part", "none", "left"} {
+		c.Port(n, rtl.Out, 2)
+	}
+	m := rtl.NewModule("top")
+	d := &rtl.Design{Top: "top", Modules: []*rtl.Module{core, m}}
+	b := rtl.NewBuilder(d, m)
+	a := m.Sig(b.Port("a", rtl.In, 2))
+	one, x := b.Port("one", rtl.Out, 2), b.Port("x", rtl.Out, 2)
+	y, part := b.Port("y", rtl.Out, 2), b.Port("part", rtl.Out, 4)
+	two, some := b.Net("two", 2), b.Net("some", 2)
+	none := b.Net("none", 2)
+	out := func(port string, s rtl.Sig) rtl.Conn {
+		return rtl.Conn{Port: port, Dir: rtl.Out, Sig: s}
+	}
+	b.Instance("u", rtl.Instance{Of: "core", Conns: []rtl.Conn{
+		{Port: "a", Sig: a}, out("none", m.Sig(none)), out("one", m.Sig(one)),
+		out("part", m.Sig(some)), out("two", m.Sig(two)),
+	}})
+	b.Assign(x, m.Sig(two))
+	b.Assign(y, m.Sig(two))
+	b.Assign(part, rtl.Cat(b.Not(a), m.Sig(some)))
+	if err := rtl.Validate(d); err != nil {
+		t.Fatal(err)
+	}
+	got, _, err := techmap.Map(d, techmap.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := rtl.Validate(got); err != nil {
+		t.Fatal(err)
+	}
+	json, err := export.JSON(got, export.Options{Mapped: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range export.CheckJSON(json) {
+		t.Error(bad)
 	}
 }
