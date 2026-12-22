@@ -91,6 +91,11 @@
         "command": "gohard.showOutput",
         "title": "Show Output",
         "category": "GoHard"
+      },
+      {
+        "command": "gohard.showStateMachine",
+        "title": "Show State Machine",
+        "category": "GoHard"
       }
     ],
     "configuration": {

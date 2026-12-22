@@ -41,10 +41,17 @@ The `gohard.inlay_hints.*` settings are the `inlay_hints` keys of
 In a workspace you have not trusted, `gohard.path` comes only from
 your user settings.
 
+## State machines
+
+"GoHard: Show State Machine" draws the state machine of the register at
+the cursor, or every one of the file, with its reset, unreachable and
+dead-end states and the condition of each transition.
+
 ## Commands
 
 * **GoHard: Restart Server** stops `gohard lsp` and starts it again.
 * **GoHard: Show Output** shows the server's log.
+* **GoHard: Show State Machine** draws the state machine at the cursor.
 
 The "Copy repro" lens copies the repro command of a run to the
 clipboard.

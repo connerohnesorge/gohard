@@ -12,6 +12,10 @@ import {
   serverCommand,
   serverSettings,
   showOutputCommand,
+  showStateMachineCommand,
+  StateMachine,
+  stateDiagram,
+  stateMachinePage,
 } from '../../src/gohard';
 
 // out/test/unit -> editors/vscode
@@ -105,5 +109,45 @@ test('package.json contributes the commands the extension registers', () => {
   const ids = manifest.contributes.commands.map(
     (c: { command: string }) => c.command,
   );
-  assert.deepEqual(ids, [restartServerCommand, showOutputCommand]);
+  assert.deepEqual(ids, [
+    restartServerCommand,
+    showOutputCommand,
+    showStateMachineCommand,
+  ]);
+});
+
+function count(s: string, re: RegExp): number {
+  return (s.match(re) ?? []).length;
+}
+
+test('the state machine view draws what the server answers', () => {
+  const want = join(
+    extDir, '..', '..', 'testdata', 'lsp', 'fsm', 'architecture',
+    'want.stdout',
+  );
+  const ms: StateMachine[] = JSON.parse(readFileSync(want, 'utf8'));
+  assert.ok(ms.length > 1);
+  for (const m of ms) {
+    const svg = stateDiagram(m);
+    assert.equal(count(svg, /<rect /g), m.states.length);
+    assert.equal(count(svg, /class="edge"/g), m.transitions.length);
+    assert.equal(count(svg, /class="state reset"/g), 1);
+    assert.doesNotMatch(svg, /NaN|Infinity|undefined/);
+  }
+  const page = stateMachinePage(ms);
+  assert.equal(count(page, /<h2>/g), ms.length);
+  assert.match(page, /<td>never<\/td><td><code>10<\/code><\/td><td>unreachable/);
+  assert.match(page, /<td>failure<\/td>.*?dead end/);
+});
+
+test('the state machine view escapes names and has no reset state', () => {
+  const m: StateMachine = {
+    name: '<b>', module: 'a&b', encoding: 'binary', reset: -1,
+    states: [{ name: '\\"x<\\', code: '0' }],
+    transitions: [{ from: 0, to: 0, when: [["c = '1'", 'a < b'], ['d']] }],
+  };
+  const page = stateMachinePage([m]);
+  assert.doesNotMatch(page, /<b>|x<\\|NaN|Infinity/);
+  assert.match(page, /a &lt; b or d/);
+  assert.doesNotMatch(page, /class="state reset"|<script/);
 });
