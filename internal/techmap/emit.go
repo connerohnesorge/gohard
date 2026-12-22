@@ -23,6 +23,7 @@ type emitter struct {
 	names    []string
 	next     []uint32 // the carry node that goes on from this one
 	made     map[lit]bool
+	leave    []bool // the last carry of a chain needs a LUT to leave it
 }
 
 var noBit = rtl.SigBit{Net: -1}
@@ -57,6 +58,7 @@ func emit(n *netlist, c *cover, lib *library40) *rtl.Design {
 	e.pos[0] = rtl.SigBit{Const: rtl.Zero}
 	e.neg[0] = rtl.SigBit{Const: rtl.One}
 	e.demand()
+	e.exits()
 	e.label()
 	e.inputs()
 	e.logic()
@@ -78,6 +80,34 @@ func (e *emitter) demand() {
 			need(n.b)
 			need(n.c)
 			e.next[n.c>>1] = uint32(i)
+		}
+	}
+}
+
+// exits finds the chain ends that a LUT of their own must bring out: a
+// carry reaches only one LUT, at I3. nextpnr would add it too, but its
+// net would have no source.
+func (e *emitter) exits() {
+	g := e.n.g
+	e.leave = make([]bool, len(g.n))
+	direct := make([]bool, len(g.n))
+	for i := range g.n {
+		if e.c.ref[i] == 0 || g.n[i].kind != kAnd {
+			continue
+		}
+		at3 := false
+		for _, l := range e.c.cuts[i][e.c.best[i]].leaves() {
+			if g.n[l].kind != kCarry {
+				continue
+			}
+			e.leave[l] = e.leave[l] || at3 || direct[l]
+			direct[l], at3 = true, true
+		}
+	}
+	for i := range e.leave {
+		if g.n[i].kind == kCarry {
+			e.leave[i] = e.next[i] == 0 && (e.leave[i] ||
+				e.hard[i]&1 != 0 || e.hard[i] != 0 && direct[i])
 		}
 	}
 }
@@ -410,6 +440,13 @@ func (e *emitter) carry(i uint32) {
 		e.made[n.c] = true
 	}
 	e.pos[i] = e.oneCarry(i, ci)
+	if e.leave[i] {
+		orgs := []int32{n.org}
+		e.pos[i] = e.cell("SB_LUT4", "lut", e.at(i, orgs), orgs,
+			lutInit(0xff00), rtl.Conn{Port: "O"}, zeroPin("I0"),
+			zeroPin("I1"), zeroPin("I2"),
+			rtl.Conn{Port: "I3", Sig: bitSig(e.pos[i])})
+	}
 }
 
 func (e *emitter) oneCarry(i uint32, ci rtl.SigBit) rtl.SigBit {

@@ -142,6 +142,17 @@ func (t *timer) net(b rtl.SigBit) int32 {
 }
 
 func estimate(d *rtl.Design, dev Device, w wireModel) (*Timing, error) {
+	t, err := newTimer(d, dev, w)
+	if err != nil {
+		return nil, err
+	}
+	if err := t.run(); err != nil {
+		return nil, err
+	}
+	return t.ends(), nil
+}
+
+func newTimer(d *rtl.Design, dev Device, w wireModel) (*timer, error) {
 	m := d.Module(d.Top)
 	if m == nil {
 		return nil, errors.New("no top module")
@@ -183,7 +194,7 @@ func estimate(d *rtl.Design, dev Device, w wireModel) (*Timing, error) {
 			}
 		}
 	}
-	return t.run()
+	return t, nil
 }
 
 func isFF(of string) bool { return strings.HasPrefix(of, "SB_DFF") }
@@ -346,7 +357,8 @@ func (t *timer) end(x load) (ps int32, ok bool) {
 	return 0, false
 }
 
-func (t *timer) run() (*Timing, error) {
+// run finds the latest arrival at every net.
+func (t *timer) run() error {
 	n := len(t.bit)
 	t.at, t.lev = make([]int32, n), make([]int32, n)
 	t.wire, t.from = make([]int32, n), make([]load, n)
@@ -386,7 +398,7 @@ func (t *timer) run() (*Timing, error) {
 				}
 			})
 			if loop {
-				return nil, errLoop
+				return errLoop
 			}
 			state[i] = 1
 			if !ready {
@@ -401,7 +413,7 @@ func (t *timer) run() (*Timing, error) {
 			stack = stack[:len(stack)-1]
 		}
 	}
-	return t.ends(), nil
+	return nil
 }
 
 func (t *timer) ends() *Timing {

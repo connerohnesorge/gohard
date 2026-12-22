@@ -1,0 +1,32 @@
+gohard-rtl 1
+file adder.vhd "5003a913e9f04e2869a1d56a863c414544026e84b10b87e36e70d4f2811baead"
+type ieee.numeric_std.unresolved_unsigned array 16 15 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector array 16 15 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$2 array 17 16 downto 0 std_ulogic
+type std_ulogic logic 1
+top work.adder(rtl)
+module work.adder(rtl) logic work adder rtl @1:118-123
+net $add$_p0_y 17 @1:703-758
+net $mux$_p0_y 17 @1:607-614
+net $sub$_p0_y 17 @1:628-683
+net a 16 type=ieee.std_logic_1164.std_ulogic_vector @1:167-168
+net b 16 type=ieee.std_logic_1164.std_ulogic_vector @1:214-215
+net clk 1 type=std_ulogic @1:140-143
+net m 1 type=std_ulogic @1:458-459
+net minus 1 type=std_ulogic @1:261-266
+net sum 17 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:288-291
+net x 16 type=ieee.numeric_std.unresolved_unsigned @1:386-387
+net y 16 type=ieee.numeric_std.unresolved_unsigned @1:422-423
+port in clk
+port in a
+port in b
+port in minus
+port out sum
+cell add $add$_p0 a={1'0,x} b={1'0,y} y=$add$_p0_y scope=_p0 @1:703-758
+cell dff $dff$m clk=clk d=minus y=m scope=_p0 @1:586-587
+cell dff $dff$sum clk=clk d=$mux$_p0_y y=sum scope=_p0 @1:628-631
+cell dff $dff$x clk=clk d=a y=x scope=_p0 @1:538-539
+cell dff $dff$y clk=clk d=b y=y scope=_p0 @1:562-563
+cell mux $mux$_p0 a=$add$_p0_y b=$sub$_p0_y s=m y=$mux$_p0_y scope=_p0 @1:607-614
+cell sub $sub$_p0 a={1'0,x} b={1'0,y} y=$sub$_p0_y scope=_p0 @1:628-683
+end
