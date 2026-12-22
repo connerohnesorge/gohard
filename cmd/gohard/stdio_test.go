@@ -4,6 +4,9 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"os"
+	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -49,5 +52,77 @@ func TestClientReadsAllBeforeEnd(t *testing.T) {
 	})
 	if left := c.drain(); len(left) > 0 {
 		t.Errorf("left after the last response: %v", left)
+	}
+}
+
+// TestLastAnswerWritten: gohard has written everything it answers when
+// it exits: the response to disconnect (terminate, shutdown) and the
+// events and responses before it. The client here sends the whole
+// session at once and reads nothing before the process is gone, so an
+// answer still queued at the exit would be missing.
+func TestLastAnswerWritten(t *testing.T) {
+	bin := buildGohard(t)
+	dir := copyDesign(t, "assert_fail")
+	debug := func(last string) []string {
+		return []string{
+			`{"seq":1,"type":"request","command":"initialize"}`,
+			`{"seq":2,"type":"request","command":"launch",` +
+				`"arguments":{"testbench":"assert_fail_tb"}}`,
+			`{"seq":3,"type":"request","command":"configurationDone"}`,
+			`{"seq":4,"type":"request","command":"` + last + `"}`,
+			// Never read.
+			`{"seq":5,"type":"request","command":"threads"}`,
+		}
+	}
+	// The run's report is two output events, after launch's own.
+	dapWant := func(last string) []string {
+		return []string{"initialize", "launch", "output", "initialized",
+			"configurationDone", "output", "output", "exited",
+			"terminated", last}
+	}
+	for _, tt := range []struct {
+		args, send, want []string
+	}{
+		{[]string{"dap"}, debug("disconnect"), dapWant("disconnect")},
+		{[]string{"dap"}, debug("terminate"), dapWant("terminate")},
+		{[]string{"lsp"}, []string{
+			`{"jsonrpc":"2.0","id":1,"method":"initialize",` +
+				`"params":{"capabilities":{}}}`,
+			`{"jsonrpc":"2.0","method":"initialized","params":{}}`,
+			`{"jsonrpc":"2.0","id":2,"method":"shutdown"}`,
+			`{"jsonrpc":"2.0","method":"exit"}`,
+		}, []string{"id 1", "id 2"}},
+	} {
+		t.Run(tt.args[0]+"/"+tt.want[len(tt.want)-1], func(t *testing.T) {
+			r, w, err := os.Pipe()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer r.Close()
+			cmd := exec.Command(bin, tt.args...)
+			cmd.Dir = dir
+			cmd.Stdin = strings.NewReader(framed(tt.send...))
+			cmd.Stdout = w
+			err = cmd.Run() // the output fits the pipe
+			w.Close()
+			if err != nil {
+				t.Fatal(err)
+			}
+			c := newLSPClient(t, nil, r)
+			var got []string
+			for _, m := range c.drain() {
+				switch {
+				case str(m, "type") == "event":
+					got = append(got, str(m, "event"))
+				case str(m, "type") == "response":
+					got = append(got, str(m, "command"))
+				case m["method"] == nil:
+					got = append(got, "id "+string(m["id"]))
+				}
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("got  %q\nwant %q", got, tt.want)
+			}
+		})
 	}
 }
