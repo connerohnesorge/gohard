@@ -312,6 +312,21 @@ func New(m *Model, o Options) (*Kernel, error) {
 	return k, nil
 }
 
+// Nets returns the net of each scalar subelement of every signal of m,
+// in the order of Signal.Init's leaves: a port that is associated with a
+// signal has that signal's nets. The nets are numbered from 0.
+func (m *Model) Nets() ([][]int32, error) {
+	k := Kernel{m: m}
+	if err := k.buildNets(); err != nil {
+		return nil, err
+	}
+	out := make([][]int32, len(k.sigs))
+	for i := range k.sigs {
+		out[i] = k.sigs[i].nets
+	}
+	return out, nil
+}
+
 func (k *Kernel) buildNets() error {
 	ss := k.m.Signals
 	k.sigs = make([]sigState, len(ss))

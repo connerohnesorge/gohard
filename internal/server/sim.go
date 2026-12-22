@@ -66,6 +66,9 @@ type SimResult struct {
 	Run []diag.Diagnostic
 	// Trace is the files of the trace, nil when the run gave none.
 	Trace *trace.Files
+	// Waves relates the signals of Trace to the source; nil when the
+	// run gave none.
+	Waves *Waves
 	// Write reports that the trace and repro file are written (no tool
 	// error), as gohard check --sim does.
 	Write bool
