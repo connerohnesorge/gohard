@@ -172,6 +172,11 @@ func (f *flow) run(ctx context.Context) (*Record, []diag.Diagnostic,
 	if err != nil {
 		return nil, ds, err
 	}
+	release, err := f.claim()
+	if err != nil {
+		return nil, ds, err
+	}
+	defer release()
 	var lock []byte
 	if f.Incremental {
 		var why string
@@ -427,13 +432,17 @@ func (f *flow) implement(ctx context.Context, s Step, lock []byte,
 		locked.Args = append(slices.Clone(s.Args), opts...)
 		n := len(f.commands)
 		res, err := f.step(ctx, locked)
-		if err == nil {
-			rec.Incremental.kept(append(slices.Clone(res.Stdout),
-				res.Stderr...))
-			return res, nil
-		}
 		msg, ok := failure(err)
-		if !ok {
+		if err == nil {
+			if msg, err = f.misrouted(); err != nil {
+				return res, err
+			}
+			if msg == "" {
+				rec.Incremental.kept(append(slices.Clone(res.Stdout),
+					res.Stderr...))
+				return res, nil
+			}
+		} else if !ok {
 			return res, err
 		}
 		f.Log("incremental run failed, running in full: %s", msg)

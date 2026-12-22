@@ -3,11 +3,14 @@ package impl_test
 import (
 	"bytes"
 	"context"
+	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/impl"
 )
@@ -179,5 +182,110 @@ func TestIncrementalTimeout(t *testing.T) {
 	rec, ds := impl.Run(context.Background(), o)
 	if rec != nil || codes(ds) != "impl/timeout" || n != 1 {
 		t.Errorf("%d runs, %v", n, ds)
+	}
+}
+
+// TestIncrementalMisrouted: a run that nextpnr was happy with, but whose
+// wires go through a cell, is thrown away for a full one.
+func TestIncrementalMisrouted(t *testing.T) {
+	e := world()
+	played := recording(t, "blinky/golden/up5k.replay.gz").Executor(e.FS)
+	e.Executor = played
+	o := blinky(t, e)
+	if rec, ds := impl.Run(context.Background(), o); rec == nil {
+		t.Fatal(ds)
+	}
+	n := 0
+	bel := regexp.MustCompile(`"NEXTPNR_BEL": "(X\d+/Y\d+)/lc(\d)"`)
+	route := regexp.MustCompile(`"ROUTING": "[^"]+"`)
+	e.Executor = wrap{played, func(name string, c env.Command) (
+		env.Result, error, bool,
+	) {
+		i := slices.Index(c.Args, "--pre-place")
+		if name != "nextpnr-ice40" || i < 0 {
+			return env.Result{}, nil, false
+		}
+		n++
+		c.Args = slices.Delete(slices.Clone(c.Args), i, i+4)
+		out, err := played.Run(context.Background(), c)
+		b, _ := e.FS.ReadFile(placedPath)
+		m := bel.FindSubmatch(b)
+		if m == nil {
+			t.Fatal("no logic cell")
+		}
+		pip := fmt.Sprintf("%s/lutff_%s:in_3_lut.->.lutff_%s:out", m[1],
+			m[2], m[2])
+		_ = e.FS.WriteFile(placedPath, route.ReplaceAll(b, []byte(
+			`"ROUTING": "w;`+pip+`;1"`)), 0o644)
+		return out, err, true
+	}}
+	o.Env, o.Incremental = e, true
+	rec, ds := impl.Run(context.Background(), o)
+	if rec == nil {
+		t.Fatal(ds)
+	}
+	if n != 1 || !strings.Contains(rec.Incremental.Full,
+		" goes through the used LUT ") || slices.ContainsFunc(
+		rec.Commands, func(c []string) bool {
+			return slices.Contains(c, "--pre-place")
+		}) {
+		t.Errorf("%d runs, %+v", n, *rec.Incremental)
+	}
+}
+
+// TestIncrementalSeed: another seed asks for another placement.
+func TestIncrementalSeed(t *testing.T) {
+	e := world()
+	e.Executor = recording(t, "blinky/golden/up5k.replay.gz").
+		Executor(e.FS)
+	o := blinky(t, e)
+	if rec, ds := impl.Run(context.Background(), o); rec == nil {
+		t.Fatal(ds)
+	}
+	b, _ := e.FS.ReadFile(recordPath)
+	_ = e.FS.WriteFile(recordPath, bytes.Replace(b, []byte(`"seed": 1`),
+		[]byte(`"seed": 2`), 1), 0o644)
+	o.Incremental = true
+	rec, ds := impl.Run(context.Background(), o)
+	if rec == nil || rec.Incremental.Full !=
+		"the build before has another seed" {
+		t.Errorf("%+v %v", rec, ds)
+	}
+}
+
+// TestTwoRuns: while one run builds a target another is refused and
+// leaves everything alone; afterwards nothing marks the folder.
+func TestTwoRuns(t *testing.T) {
+	e := world()
+	played := recording(t, "blinky/golden/up5k.replay.gz").Executor(e.FS)
+	var second []diag.Diagnostic
+	var o impl.Options
+	e.Executor = wrap{played, func(name string, c env.Command) (
+		env.Result, error, bool,
+	) {
+		if name == "icepack" && len(c.Args) > 1 && second == nil {
+			second = []diag.Diagnostic{}
+			var rec *impl.Record
+			if rec, second = impl.Run(context.Background(),
+				o); rec != nil {
+				t.Error("the second run has a record")
+			}
+		}
+		return env.Result{}, nil, false
+	}}
+	o = blinky(t, e)
+	rec, ds := impl.Run(context.Background(), o)
+	if rec == nil {
+		t.Fatal(ds)
+	}
+	if codes(second) != "cli/output-failed" || !strings.Contains(
+		second[0].Message, "another gohard impl builds there") {
+		t.Errorf("the second run: %v", second)
+	}
+	es, _ := e.FS.ReadDir("/w/.gohard/impl/up5k")
+	for _, x := range es {
+		if strings.HasPrefix(x.Name(), ".") {
+			t.Errorf("%s is left", x.Name())
+		}
 	}
 }

@@ -19,9 +19,10 @@ import (
 // and before it routes. Those programs, lock_place.py and lock_route.py,
 // bind each cell that has the name and type of a cell of the build
 // before to the same place, but for the neighbours of new cells, then
-// the wires between such cells. What is
-// bound is legal by nextpnr's own checks, and it places and routes the
-// rest around it. The function of the netlist is not touched: only the
+// the wires between such cells.
+// The programs ask nextpnr whether each place and wire is free, and it
+// places and routes the rest around them; misrouted looks at the result
+// once more. The function of the netlist is not touched: only the
 // place of a cell comes from the old build, never what it does.
 
 //go:embed lock_place.py
@@ -78,6 +79,9 @@ func (f *flow) base() (data []byte, inc *Incremental, why string) {
 	}
 	if r.Part != Describe(f.Part) {
 		return nil, nil, "the build before is for " + r.Part.Name
+	}
+	if r.Seed != f.Seed {
+		return nil, nil, "the build before has another seed"
 	}
 	placed, err := f.read(f.dir + "/placed.json")
 	if err != nil || hash(Normalize(placed)) != r.PlacedSHA256 {
@@ -205,6 +209,75 @@ func (inc *Incremental) kept(out []byte) {
 	if inc.CellsKept == 0 {
 		inc.Full = "too much of the netlist changed"
 	}
+}
+
+// lutPip is a pip through a LUT or to one of its inputs, as iCE40 and
+// ECP5 name them: tile, LUT, the input and where it goes.
+var lutPip = regexp.MustCompile(
+	`^(X\d+/Y\d+)/(?:[\d.]*lutff_([0-7]):in_([0-3])(?:_lut)?\.->\.` +
+		`[\d.]*lutff_[0-7]:(out|in_[0-3]_lut)|` +
+		`0_0_([A-D])([0-7])->0_0_([A-D])[0-7]_SLICE)$`)
+
+// misrouted looks for what the bound wires could break without nextpnr
+// noticing, since it takes a bound wire as it is: a net through a LUT
+// that a cell uses, and swapped inputs of a LUT that has a carry or is a
+// memory, which only some swaps leave as it was. lock_route.py binds no
+// such wire; the netlist would not show it, and for the ECP5 nothing
+// decodes the bitstream.
+func (f *flow) misrouted() (string, error) {
+	placed, err := f.read(f.dir + "/placed.json")
+	if err != nil {
+		return "", err
+	}
+	n, err := parseNetlist(placed)
+	if err != nil {
+		return "", nil // finish reports it
+	}
+	return n.misrouted(), nil
+}
+
+func (n *netlist) misrouted() string {
+	at := map[string]jsonCell{}
+	for _, c := range n.top.Cells {
+		if bel, _ := c.Attributes["NEXTPNR_BEL"].(string); bel != "" {
+			at[bel] = c
+		}
+	}
+	for _, name := range sortedKeys(n.top.Nets) {
+		route, _ := n.top.Nets[name].Attributes["ROUTING"].(string)
+		for i, pip := range strings.Split(route, ";") {
+			if i%3 != 1 || !strings.Contains(pip, "->") {
+				continue
+			}
+			m := lutPip.FindStringSubmatch(pip)
+			if m == nil {
+				continue
+			}
+			bel, in, out := m[1]+"/lc"+m[2], m[3], m[4]
+			if m[2] == "" {
+				z := m[6][0] - '0'
+				bel = fmt.Sprintf("%s/SLICE%c.K%d", m[1], 'A'+z/2, z%2)
+				in, out = m[5], m[7]
+			} else if out != "out" {
+				out = out[3:4]
+			}
+			c, used := at[bel]
+			if !used || in == out {
+				continue
+			}
+			carry, _ := c.Parameters["CARRY_ENABLE"].(string)
+			mode, _ := c.Parameters["MODE"].(string)
+			switch pair := min(in, out) + max(in, out); {
+			case out == "out":
+				return "net " + name + " goes through the used LUT " + bel
+			case strings.HasSuffix(carry, "1") && pair != "12",
+				mode == "CCU2" && pair != "AB" && pair != "CD",
+				mode != "" && mode != "LOGIC" && mode != "CCU2":
+				return "net " + name + " is at another input of " + bel
+			}
+		}
+	}
+	return ""
 }
 
 // failure is the message of a failed step; ok is false when the step was

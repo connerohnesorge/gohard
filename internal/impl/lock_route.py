@@ -12,6 +12,14 @@ def same(name):
         ctx.cells[name].bel == cells[name][1]
 
 
+# A route may go through a LUT that was free, or swap the inputs of one.
+# Where a new cell or a carry is now, that would change what the design
+# does, and bindPip does not look: it is asked for each step.
+def free(wire, pip):
+    return ctx.checkWireAvail(wire) and (
+        not pip or ctx.checkPipAvail(pip))
+
+
 for name, net in ctx.nets:
     old = nets.get(name)
     arcs += sum(1 for _ in net.users)
@@ -28,24 +36,26 @@ for name, net in ctx.nets:
         continue
     r = old[3].split(";")
     route, found = list(zip(r[0::3], r[1::3])), len(sinks)
-    if len(sinks) == len(before):
+    if len(sinks) == len(before) and all(free(w, p) for w, p in route):
         whole += 1
     else:
         # Only the branches to the sinks that are left.
         part += 1
         up, route, seen = dict(route), [], set()
         for cell, port in sinks:
-            branch = []
+            branch, ok = [], True
             wire = ctx.getBelPinWire(ctx.cells[cell].bel, port)
-            while wire in up and wire not in seen:
+            while ok and wire not in seen:
+                ok = wire in up and free(wire, up[wire])
+                if not ok:
+                    break
                 branch.append((wire, up[wire]))
                 if not up[wire]:
                     break
                 wire = ctx.getPipSrcWire(up[wire])
-            else:
-                if wire not in seen:
-                    found -= 1
-                    continue
+            if not ok:
+                found -= 1
+                continue
             seen.update(w for w, _ in branch)
             route += branch
     for wire, pip in route:

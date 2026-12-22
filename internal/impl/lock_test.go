@@ -98,6 +98,9 @@ func FuzzLockData(f *testing.F) {
 		`:"w;;1"}}}}}}`))
 	fields := map[string]int{"c": 4, "l": 5, "n": 6}
 	f.Fuzz(func(t *testing.T, placed []byte) {
+		if n, err := parseNetlist(placed); err == nil {
+			_ = n.misrouted()
+		}
 		data, err := lockData(placed, links[parts.ICE40])
 		if err != nil {
 			return
@@ -109,4 +112,54 @@ func FuzzLockData(f *testing.F) {
 			}
 		}
 	})
+}
+
+// TestMisrouted: a wire that was bound where it no longer can be is
+// found in the placed netlist; the routes of nextpnr itself are right.
+func TestMisrouted(t *testing.T) {
+	for _, b := range builds(t) {
+		n, err := parseNetlist(recorded(t, b, "placed.json"))
+		if err != nil {
+			t.Fatal(b, err)
+		}
+		if s := n.misrouted(); s != "" {
+			t.Errorf("%s: %s", b, s)
+		}
+	}
+	const (
+		ice   = "X6/Y20/6.20.lutff_6:in_"
+		icel  = ".->.6.20.lutff_6:"
+		ecp   = "X67/Y2/0_0_"
+		carry = `"CARRY_ENABLE":"00000000000000000000000000000001"`
+	)
+	for _, c := range []struct{ bel, param, pip, want string }{
+		{"X6/Y20/lc6", "", ice + "3_lut" + icel + "out",
+			"net n goes through the used LUT X6/Y20/lc6"},
+		{"X6/Y20/lc5", "", ice + "3_lut" + icel + "out", ""},
+		{"X6/Y20/lc6", carry, ice + "0" + icel + "in_1_lut",
+			"net n is at another input of X6/Y20/lc6"},
+		{"X6/Y20/lc6", carry, ice + "2" + icel + "in_1_lut", ""},
+		{"X6/Y20/lc6", "", ice + "0" + icel + "in_1_lut", ""},
+		{"X67/Y2/SLICEB.K1", `"MODE":"CCU2"`, ecp + "A3->0_0_C3_SLICE",
+			"net n is at another input of X67/Y2/SLICEB.K1"},
+		{"X67/Y2/SLICEB.K1", `"MODE":"CCU2"`, ecp + "A3->0_0_B3_SLICE",
+			""},
+		{"X67/Y2/SLICEB.K1", `"MODE":"DPRAM"`, ecp + "A3->0_0_B3_SLICE",
+			"net n is at another input of X67/Y2/SLICEB.K1"},
+		{"X67/Y2/SLICEB.K1", "", ecp + "A3->0_0_D3_SLICE", ""},
+	} {
+		n, err := parseNetlist(
+			[]byte(`{"modules":{"t":{"ports":{"q":{}},"cells":{"c":{` +
+				`"type":"L","parameters":{` + c.param + `},"attributes":{` +
+				`"NEXTPNR_BEL":"` + c.bel + `"}}},"netnames":{"n":{"bits":[2],` +
+				`"attributes":{"ROUTING":"w;` + c.pip + `;1"}}}}}}`),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := n.misrouted(); got != c.want {
+			t.Errorf("%s with %s: got %q, want %q", c.pip, c.bel, got,
+				c.want)
+		}
+	}
 }
