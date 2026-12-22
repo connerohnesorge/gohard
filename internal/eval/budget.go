@@ -220,7 +220,7 @@ func Check(v Value, t *Type) (Value, error) {
 	}
 	switch t.Kind {
 	case KindInteger, KindEnum, KindPhysical:
-		if !t.Range.Contains(v.I) {
+		if !t.Range.Contains(v.I) && v.F == 0 {
 			return v, RangeError(v, t)
 		}
 		v.T = t

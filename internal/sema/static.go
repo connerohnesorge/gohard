@@ -45,6 +45,8 @@ type Evaluator struct {
 	// dyn is the simulator's run-time context (dynamic.go); nil for
 	// static evaluation.
 	dyn Dynamic
+	// sym is dyn if it also evaluates symbolic values (synthesis).
+	sym eval.Symbolic
 	// memo enables the memoization of pure calls (memo.go).
 	memo bool
 	// std is the standard of the analysis: it picks the layout of
@@ -274,7 +276,7 @@ func (ev *Evaluator) value(e *Expr, b *eval.Budget) (eval.Value, error) {
 	if err != nil {
 		return eval.Value{}, err
 	}
-	m := &eval.Machine{Env: ev, Budget: b}
+	m := ev.Machine(b)
 	v, err := m.Eval(x)
 	return v, ev.simErr(err) // interp.go
 }
@@ -876,7 +878,7 @@ func (ev *Evaluator) attr(e *Expr, b *eval.Budget) (eval.Expr, error) {
 			return nil, err
 		}
 		if argIsDim {
-			m := &eval.Machine{Env: ev, Budget: b}
+			m := ev.Machine(b)
 			dv, err := m.Eval(ax)
 			if err != nil {
 				return nil, err
@@ -994,7 +996,7 @@ func (ev *Evaluator) rangeOf(rc *RangeCons, b *eval.Budget,
 	if err != nil {
 		return eval.Range{}, err
 	}
-	m := &eval.Machine{Env: ev, Budget: b}
+	m := ev.Machine(b)
 	return m.EvalRange(r)
 }
 

@@ -32,12 +32,14 @@ type Dynamic interface {
 		ok bool, err error)
 }
 
-// WithDynamic returns a copy of ev that evaluates through dy. The copy
+// WithDynamic returns a copy of ev that evaluates through dy, which
+// may also be an eval.Symbolic. The copy
 // shares ev's bindings and caches; values that read dy are never
 // cached. It memoizes pure calls (memo.go).
 func (ev *Evaluator) WithDynamic(dy Dynamic) *Evaluator {
 	c := *ev
 	c.dyn = dy
+	c.sym, _ = dy.(eval.Symbolic)
 	c.fr = nil
 	c.memo = true
 	return &c
@@ -60,7 +62,7 @@ func (ev *Evaluator) Lower(e *Expr, b *eval.Budget) (eval.Expr, error) {
 
 // Machine returns an evaluation machine over ev charging b.
 func (ev *Evaluator) Machine(b *eval.Budget) *eval.Machine {
-	return &eval.Machine{Env: ev, Budget: b}
+	return &eval.Machine{Env: ev, Budget: b, Sym: ev.sym}
 }
 
 // EvalRange evaluates the range constraint rc charging b.

@@ -1,0 +1,78 @@
+package eval
+
+// symbolic.go lets synthesis (internal/synth) evaluate expressions over
+// values that are only known in hardware. A symbolic scalar is an
+// ordinary leaf of a Value whose number is a handle: everything that
+// only moves leaves around (names, slices, concatenations, aggregates,
+// bounds, conversions between array types) is evaluated by the one
+// evaluator, and an operation that needs the number of a symbolic
+// scalar goes to the machine's Symbolic. Static evaluation and
+// simulation have no Symbolic and never see such a value.
+
+// Symbolic evaluates the operations that depend on a symbolic value.
+// At least one operand or index is, or holds, a symbolic scalar.
+type Symbolic interface {
+	// Operation is a predefined operation other than concatenation.
+	Operation(b *Budget, o Op, rt *Type, args ...Value) (Value, error)
+	// Index is a[idx...] where a is an opaque array or an index is
+	// symbolic; a may hold no symbolic scalar.
+	Index(b *Budget, a Value, idx []Value) (Value, error)
+	// Slice is a(left dir right) with a symbolic bound.
+	Slice(b *Budget, a Value, left, right Value, dir Dir) (Value, error)
+	// Attr is 'POS, 'VAL, 'SUCC, 'PRED, 'LEFTOF or 'RIGHTOF of type t
+	// with result type rt.
+	Attr(b *Budget, k AttrKind, t, rt *Type, arg Value) (Value, error)
+	// Choose is x if cond is true and y if it is false.
+	Choose(b *Budget, cond, x, y Value) (Value, error)
+}
+
+// SymbolicScalar returns the scalar of type t whose value is the
+// symbolic handle id of kind kind (not 0; the owner's own). With an
+// array type and bounds it is an opaque array, whose elements only
+// Symbolic.Index can reach.
+func SymbolicScalar(t *Type, kind int, id int64) Value {
+	return Value{T: t, I: id, F: float64(kind)}
+}
+
+// Symbolic returns the handle and its kind if v is a symbolic scalar;
+// the kind is 0 for every other value.
+func (v Value) Symbolic() (kind int, id int64) {
+	if v.F == 0 || v.T == nil || v.T.Kind == KindFloating {
+		return 0, 0
+	}
+	return int(v.F), v.I
+}
+
+// HasSymbolic reports whether v is or holds a symbolic scalar.
+func (v Value) HasSymbolic() bool {
+	if v.E == nil {
+		return v.F != 0 && v.T != nil && v.T.Kind != KindFloating
+	}
+	for i := range v.E {
+		if v.E[i].HasSymbolic() {
+			return true
+		}
+	}
+	return false
+}
+
+func anySymbolic(vs []Value) bool {
+	for i := range vs {
+		if vs[i].HasSymbolic() {
+			return true
+		}
+	}
+	return false
+}
+
+// apply is Apply for operands that may be symbolic. A concatenation
+// moves its operands' elements only.
+func (m *Machine) apply(o Op, rt *Type, args ...Value) (Value, error) {
+	if m.Sym != nil && o != OpConcat && anySymbolic(args) {
+		if err := m.Budget.Step(1); err != nil {
+			return Value{}, err
+		}
+		return m.Sym.Operation(m.Budget, o, rt, args...)
+	}
+	return Apply(m.Budget, o, rt, args...)
+}
