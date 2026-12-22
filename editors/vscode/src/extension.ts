@@ -21,6 +21,7 @@ import {
   serverCommand,
   serverSettings,
   showOutputCommand,
+  WaveformCursor,
   WaveformFollower,
 } from './gohard';
 
@@ -60,6 +61,15 @@ function newClient(out: vscode.LogOutputChannel): LanguageClient {
  * whose project it debugs, and lets its stops move the cursor of the
  * waveforms. */
 function registerDebugger(): vscode.Disposable {
+  const cursor = new WaveformCursor(async (arg) => {
+    const client = clients?.client();
+    if (client?.isRunning()) {
+      await client.sendRequest('workspace/executeCommand', {
+        command: cursorCommand,
+        arguments: [arg],
+      });
+    }
+  });
   return vscode.Disposable.from(
     vscode.debug.registerDebugConfigurationProvider(debugType, {
       resolveDebugConfiguration: (_folder, config) =>
@@ -87,15 +97,7 @@ function registerDebugger(): vscode.Disposable {
         if (on === false) {
           return undefined;
         }
-        const follower = new WaveformFollower(async (arg) => {
-          const client = clients?.client();
-          if (client?.isRunning()) {
-            await client.sendRequest('workspace/executeCommand', {
-              command: cursorCommand,
-              arguments: [arg],
-            });
-          }
-        });
+        const follower = new WaveformFollower(cursor);
         return {
           onDidSendMessage: (m) => void follower.message(m),
           onWillStopSession: () => void follower.end(),

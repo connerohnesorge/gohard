@@ -16,6 +16,7 @@ import {
   serverCommand,
   serverSettings,
   showOutputCommand,
+  WaveformCursor,
   WaveformFollower,
 } from '../../src/gohard';
 
@@ -165,7 +166,9 @@ function stop(arg: unknown) {
 test('a stop of the debugger moves the waveform cursor', async () => {
   assert.equal(cursorCommand, 'gohard.setWaveformCursor');
   const sent: unknown[] = [];
-  const f = new WaveformFollower(async (arg) => sent.push(arg));
+  const f = new WaveformFollower(
+    new WaveformCursor(async (arg) => sent.push(arg)),
+  );
   await f.message({ type: 'event', event: 'output', body: {} });
   await f.message({ type: 'event', event: 'stopped' });
   await f.message({ type: 'response', body: { gohardCursor: 1 } });
@@ -180,12 +183,13 @@ test('a stop of the debugger moves the waveform cursor', async () => {
 test('only the last of the stops during a command is sent', async () => {
   const sent: unknown[] = [];
   let release = () => {};
-  const f = new WaveformFollower((arg) => {
+  const cursor = new WaveformCursor((arg) => {
     sent.push(arg);
     return new Promise((_, reject) => {
       release = () => reject(new Error('no viewer'));
     });
   });
+  const f = new WaveformFollower(cursor);
   const done = f.message(stop('a'));
   await f.message(stop('b'));
   await f.message(stop('c'));
@@ -198,4 +202,18 @@ test('only the last of the stops during a command is sent', async () => {
   void f.message(stop('d'));
   assert.deepEqual(sent, ['a', 'c', 'd']);
   release();
+});
+
+test('the end of a session keeps the cursor of another one', async () => {
+  const sent: unknown[] = [];
+  const cursor = new WaveformCursor(async (arg) => sent.push(arg));
+  const run = new WaveformFollower(cursor);
+  const fork = new WaveformFollower(cursor);
+  await run.message(stop('run'));
+  await fork.message(stop('fork'));
+  await run.end();
+  assert.deepEqual(sent, ['run', 'fork']);
+  await fork.end();
+  await fork.end();
+  assert.deepEqual(sent, ['run', 'fork', {}]);
 });

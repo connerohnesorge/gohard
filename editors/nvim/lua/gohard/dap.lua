@@ -82,54 +82,83 @@ function M.command(text, fn)
   end)
 end
 
--- The cursor to send next, the id of the client that runs a command,
--- and whether the session set a cursor.
-local cursor = { next = nil, busy = nil, moved = false }
+-- By the id of a language client: its cursor to send next, whether it
+-- runs a command, and the debug session that set its cursor last.
+---@type table<integer, { next?: table, busy?: boolean, owner?: table }>
+local cursors = {}
 
--- move sends the language server its gohard.setWaveformCursor with arg.
--- One command runs at a time, and of the stops that come meanwhile only
--- the last one counts, so a held step key queues nothing. Errors are
--- dropped: the debugger works without a waveform.
-local function move(arg)
-  cursor.next = nil
-  local client = vim.lsp.get_clients({ name = 'gohard' })[1]
-  if not client then
-    return
+-- server is the language client of the project session debugs, the one
+-- with the innermost root around its folder, or else the only one.
+local function server(session)
+  local clients = vim.lsp.get_clients({ name = 'gohard' })
+  local dir = vim.fs.normalize(session.config.cwd or vim.fn.getcwd())
+  local best, len = nil, -1
+  for _, c in ipairs(clients) do
+    local root = c.root_dir and vim.fs.normalize(c.root_dir)
+    if root and #root > len and
+        vim.startswith(dir .. '/', (root:gsub('/*$', '/'))) then
+      best, len = c, #root
+    end
   end
-  if cursor.busy == client.id then
+  return best or #clients == 1 and clients[1] or nil
+end
+
+-- move sends the client gohard.setWaveformCursor with arg. One command
+-- runs at a time, and of the stops that come meanwhile only the last
+-- one counts, so a held step key queues nothing. Errors are dropped:
+-- the debugger works without a waveform.
+local function move(client, arg)
+  local cursor = cursors[client.id]
+  if cursor.busy then
     cursor.next = arg
     return
   end
-  cursor.busy = client.id
+  cursor.next, cursor.busy = nil, true
   local sent = compat.request(client, 'workspace/executeCommand', {
     command = 'gohard.setWaveformCursor',
     arguments = { arg },
   }, function()
-    cursor.busy = nil
+    cursor.busy = false
     if cursor.next then
-      move(cursor.next)
+      move(client, cursor.next)
     end
   end)
   if not sent then
-    cursor.busy = nil
+    cursor.busy = false
   end
 end
 
-local function follow(dap)
-  dap.listeners.after.event_stopped['gohard'] = function(session, body)
-    if session.config.type == 'gohard' and body and body.gohardCursor then
-      cursor.moved = true
-      move(body.gohardCursor)
+-- follow makes the stops move the cursor, or, when on is false, undoes
+-- that. The end of a session removes the cursor if it was the last to
+-- set it.
+local function follow(dap, on)
+  local function stopped(session, body)
+    if session.config.type ~= 'gohard' or not body or
+        not body.gohardCursor then
+      return
+    end
+    local client = server(session)
+    if client then
+      cursors[client.id] = cursors[client.id] or {}
+      cursors[client.id].owner = session
+      move(client, body.gohardCursor)
     end
   end
   local function finish(session)
-    if session.config.type == 'gohard' and cursor.moved then
-      cursor.moved = false
-      move(vim.empty_dict())
+    for id, cursor in pairs(cursors) do
+      local client = vim.lsp.get_client_by_id(id)
+      if not client then
+        cursors[id] = nil
+      elseif cursor.owner == session then
+        cursor.owner = nil
+        move(client, vim.empty_dict())
+      end
     end
   end
-  dap.listeners.after.event_terminated['gohard'] = finish
-  dap.listeners.after.disconnect['gohard'] = finish
+  local after = dap.listeners.after
+  after.event_stopped['gohard'] = on and stopped or nil
+  after.event_terminated['gohard'] = on and finish or nil
+  after.disconnect['gohard'] = on and finish or nil
 end
 
 ---@param opts? gohard.DapOptions
@@ -153,9 +182,7 @@ function M.setup(opts)
       },
     })
   end
-  if o.waveform_cursor then
-    follow(dap)
-  end
+  follow(dap, o.waveform_cursor)
   local testbench = o.testbench
   if testbench == nil then
     testbench = function()

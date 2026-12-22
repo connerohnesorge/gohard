@@ -118,41 +118,20 @@ export function debugConfiguration<
 export const cursorCommand = 'gohard.setWaveformCursor';
 
 /**
- * WaveformFollower moves the waveform cursor to where a debug session
- * stops (#74, #76). gohard dap puts the argument of cursorCommand in the
- * body of its stopped events. One command runs at a time, and of the
- * stops that come meanwhile only the last one counts, so a held step key
- * queues nothing. The end of the session removes the cursor it set.
+ * WaveformCursor is the one cursor that all debug sessions move. One
+ * command runs at a time, and of the stops that come meanwhile only the
+ * last one counts, so a held step key queues nothing.
  */
-export class WaveformFollower {
+export class WaveformCursor {
+  /** owner is the session that set the cursor last. */
+  owner: WaveformFollower | undefined;
   private next: { arg: unknown } | undefined;
   private busy = false;
-  private moved = false;
 
   /** send runs cursorCommand with an argument. */
   constructor(private readonly send: (arg: unknown) => Promise<unknown>) {}
 
-  /** message takes a message of the debug adapter. */
-  message(m: unknown): Promise<void> {
-    const e = m as {
-      type?: string;
-      event?: string;
-      body?: { gohardCursor?: unknown };
-    };
-    const arg = e?.body?.gohardCursor;
-    if (e?.type !== 'event' || e.event !== 'stopped' || arg === undefined) {
-      return Promise.resolve();
-    }
-    this.moved = true;
-    return this.push(arg);
-  }
-
-  /** end ends the session. */
-  end(): Promise<void> {
-    return this.moved ? this.push({}) : Promise.resolve();
-  }
-
-  private async push(arg: unknown): Promise<void> {
+  async push(arg: unknown): Promise<void> {
     this.next = { arg };
     if (this.busy) {
       return;
@@ -168,6 +147,40 @@ export class WaveformFollower {
       }
     }
     this.busy = false;
+  }
+}
+
+/**
+ * WaveformFollower moves the waveform cursor to where a debug session
+ * stops (#74, #76). gohard dap puts the argument of cursorCommand in the
+ * body of its stopped events. The end of the session removes the cursor
+ * if no other session has moved it since.
+ */
+export class WaveformFollower {
+  constructor(private readonly cursor: WaveformCursor) {}
+
+  /** message takes a message of the debug adapter. */
+  message(m: unknown): Promise<void> {
+    const e = m as {
+      type?: string;
+      event?: string;
+      body?: { gohardCursor?: unknown };
+    };
+    const arg = e?.body?.gohardCursor;
+    if (e?.type !== 'event' || e.event !== 'stopped' || arg === undefined) {
+      return Promise.resolve();
+    }
+    this.cursor.owner = this;
+    return this.cursor.push(arg);
+  }
+
+  /** end ends the session. */
+  end(): Promise<void> {
+    if (this.cursor.owner !== this) {
+      return Promise.resolve();
+    }
+    this.cursor.owner = undefined;
+    return this.cursor.push({});
   }
 }
 
