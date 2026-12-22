@@ -138,8 +138,13 @@ func runCores(gold *rtl.Design, mapped *rtl.Design, seed uint64,
 		set(p.rsp, idle)
 	}
 	for t := range cycles {
-		if t == 5 {
+		switch {
+		case t%600 == 5:
 			set("rstn_i", "1")
+		case t%600 == 0:
+			// Also in the middle of what the core does.
+			set("rstn_i", "0")
+			bus[0].wait, bus[1].wait = -1, -1
 		}
 		if t > 1000 && r.Bool(200) {
 			set([]string{"msi_i", "mei_i", "mti_i"}[r.Intn(3)],
@@ -169,7 +174,11 @@ func runCores(gold *rtl.Design, mapped *rtl.Design, seed uint64,
 			addr, _ := q[5:37].Uint64()
 			if p.wait--; q[73] == '1' {
 				p.wait = r.Intn(3) / 2
-				w := data[addr&0xffc]
+				w, ok := data[addr&0xffc]
+				if !ok {
+					w = uint32(r.Uint64())
+					data[addr&0xffc] = w
+				}
 				if i == 0 {
 					w = instruction(r, fetched)
 					fetched++
@@ -241,7 +250,7 @@ func TestNEORV32(t *testing.T) {
 	r := rtltest.NewRand(1)
 	for i := range all {
 		bad := inject(t, out, faults[i%6], r)
-		if _, _, err := runCores(d, bad, uint64(i%3), 1200); err != nil {
+		if _, _, err := runCores(d, bad, uint64(i%3), 2000); err != nil {
 			caught++
 		}
 	}

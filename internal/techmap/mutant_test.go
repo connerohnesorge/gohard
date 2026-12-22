@@ -126,8 +126,14 @@ func inject(t *testing.T, d *rtl.Design, f fault, r *rtltest.Rand,
 	m := d.Module(d.Top)
 	n := len(m.Cells)
 	from := r.Intn(n)
-	for k := range n {
-		x := m.Cells[(from+k)%n].Inst
+	for k := range 9 * n {
+		at := (from + k) % n
+		if k < 8*n {
+			// Cells of a kind stand side by side: the next one after a
+			// random place would mostly be the first of its kind.
+			at = r.Intn(n)
+		}
+		x := m.Cells[at].Inst
 		if x != nil && f.do(r, x) {
 			if d.Module(x.Of) == nil {
 				d.Modules = append(d.Modules, ice40.Primitive(x.Of))
