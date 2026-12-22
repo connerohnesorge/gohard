@@ -399,7 +399,7 @@ func (b *builder) componentBinding(s *sema.Stmt, sc scope,
 	}
 	bd := b.specBinding(s, sc)
 	if bd == nil {
-		bd = &binding{entity: b.defaultEntity(s)}
+		bd = &binding{entity: b.r.DefaultEntity(s)}
 	}
 	if inc != nil {
 		if len(inc.gmap) > 0 {
@@ -441,7 +441,7 @@ func (b *builder) specBinding(s *sema.Stmt, sc scope) *binding {
 		if specMatches(cf.Spec(), s, specs) {
 			bd := b.bindingOf(sc.unit, s, cf.Binding())
 			if bd.entity == nil && cf.Binding().Entity().IsZero() {
-				bd.entity = b.defaultEntity(s)
+				bd.entity = b.r.DefaultEntity(s)
 			}
 			bd.vunits = append(bd.vunits, b.vunitsOf(sc.unit,
 				cf.Node)...)
@@ -612,23 +612,4 @@ func (b *builder) exprAt(u *sema.Unit, n cst.Node) *sema.Expr {
 	}
 	sp := n.Span()
 	return idx[[2]int{sp.Start, sp.End}]
-}
-
-// defaultEntity is the default binding of a component instance (LRM
-// 7.3.3): the entity of the same simple name in the instantiating
-// unit's library.
-func (b *builder) defaultEntity(s *sema.Stmt) *sema.Decl {
-	if s.Label == nil || s.Label.Unit == nil || s.Component == nil {
-		return nil
-	}
-	u := s.Label.Unit
-	l, ok := b.r.Library(u.Library)
-	if !ok {
-		return nil
-	}
-	e, ok := l.Unit(s.Component.Name)
-	if !ok || e.Kind != sema.UnitEntity || e.Decl == nil {
-		return nil
-	}
-	return e.Decl
 }

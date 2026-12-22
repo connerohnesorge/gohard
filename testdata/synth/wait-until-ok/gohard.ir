@@ -1,0 +1,13 @@
+gohard-rtl 1
+file testdata/synth/wait-until-ok/top.vhd "61921821bcc93bd1f0145dd05f7e392275c81c79f637cdc79bcbebbe745c8c01"
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:51-54
+net clk 1 type=std_ulogic @1:71-74
+net d 1 type=std_ulogic @1:97-98
+net q 1 type=std_ulogic @1:123-124
+port in clk
+port in d
+port out q
+cell dff $dff$q clk=clk d=d y=q scope=reg @1:321-322
+end

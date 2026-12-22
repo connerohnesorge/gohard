@@ -519,6 +519,14 @@ var keys = []Key{
 			"The start of the run and the newest checkpoint always "+
 			"stay.",
 		func(c *Config) *int64 { return &c.Debug.CheckpointBytes }),
+	listKey("synth.blackboxes", ItemUnit, "list of `lib.unit`",
+		"Entities that synthesis keeps as instances without "+
+			"contents. A component without an entity and an "+
+			"encrypted unit are such black boxes by themselves.",
+		func(c *Config) *[]string { return &c.Synth.BlackBoxes }),
+	intKey("synth.step_budget", 1, "20000000",
+		"Evaluation steps allowed per synthesized top.",
+		func(c *Config) *int64 { return &c.Synth.StepBudget }),
 }
 
 func (p *parser) timestamp(key string, n *yaml.Node) (time.Time, bool) {
@@ -690,6 +698,7 @@ var groupDocs = map[string]string{
 	"simulation":     "Elaboration and simulation (#35).",
 	"simulation.env": "The deterministic `std.env` environment (v1.1).",
 	"debug":          "The simulation debugger (`gohard dap`, #74).",
+	"synth":          "Synthesis (`gohard synth`, `check --synth`; #75).",
 }
 
 // GroupDoc returns the description of a key group.

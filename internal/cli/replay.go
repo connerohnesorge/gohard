@@ -43,13 +43,6 @@ var replayFlags = []Flag{
 	},
 }
 
-// genericFlag sets a generic of the top of a replay, as `gohard impl`
-// has it.
-var genericFlag = Flag{
-	Name: "generic", Kind: Strings, Value: "NAME=VALUE",
-	Usage: "with --replay, set a generic of the top-level entity",
-}
-
 // replayInput is what a run replays: src for simrun and rec for the
 // repro file; both nil without --replay.
 type replayInput struct {
@@ -83,12 +76,18 @@ func loadReplay(inv *Invocation, in simInput) (replayInput,
 	} else {
 		if !inv.IsSet("replay") {
 			for _, f := range []string{"replay-gap", "replay-map",
-				"replay-setup", "generic"} {
+				"replay-setup"} {
 				if inv.IsSet(f) {
 					return usage("--" + f + " needs --replay")
 				}
 			}
 			return none, nil
+		}
+		if inv.IsSet("generic") && (inv.Bool("synth") ||
+			inv.IsSet("top")) {
+			return usage("--generic sets a generic of the replayed " +
+				"entity with --replay and of the --top unit without " +
+				"it; run --replay and --synth separately")
 		}
 		rec.Gaps = inv.String("replay-gap")
 		rec.Setup = inv.String("replay-setup")

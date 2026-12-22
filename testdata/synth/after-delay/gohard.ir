@@ -1,0 +1,18 @@
+gohard-rtl 1
+file testdata/synth/after-delay/top.vhd a38145009e5e2a23ff808d27d2635ed373724969ed0915b9ddac65307d5a33b1
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:51-54
+net $not$_p0_y 1 @1:335-367
+net clk 1 type=std_ulogic @1:71-74
+net d 1 type=std_ulogic @1:97-98
+net q 1 type=std_ulogic @1:123-124
+net y 1 type=std_ulogic @1:149-150
+port in clk
+port in d
+port out q
+port out y
+assign y $not$_p0_y
+cell dff $dff$q clk=clk d=d y=q scope=reg @1:286-287
+cell not $not$_p0 a=d y=$not$_p0_y scope=_p0 @1:335-367
+end

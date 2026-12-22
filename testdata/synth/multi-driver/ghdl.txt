@@ -1,0 +1,8 @@
+command: ghdl --synth --std=08 top.vhd -e top
+version: GHDL 6.1.0 (tarball) [Dunoon edition]
+exit: 1
+--- stderr
+top.vhd:6:35:error: multiple assignments for "q" offsets 0:0
+  port (clk, a, b : in std_logic; q : out std_logic);
+                                  ^
+--- stdout

@@ -1,0 +1,152 @@
+gohard-rtl 1
+file testdata/synth/hierarchy-ok/top.vhd "975d5acb2cd011d47795d9f7dfb36a2b2df72d57a40ce1268af85359622e92f9"
+type ieee.std_logic_1164.std_ulogic_vector array 4 3 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$2 array 2 1 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$3 array 8 7 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$4 array 3 2 downto 0 std_ulogic
+type std_ulogic logic 1
+top work.top(rtl)
+module work.leaf(rtl)#c531f2e4 logic work leaf rtl @1:147-151
+generic init 3'101
+generic inv "true"
+generic w 4
+net $not$_p0$2_y 4 @1:649-660
+net $reduce_xor$_p2_y 1 @1:741-754
+net a 4 type=ieee.std_logic_1164.std_ulogic_vector @1:274-275
+net b 1 type=std_ulogic @1:319-320
+net clk 1 type=std_ulogic @1:254-257
+net par 1 type=std_ulogic @1:394-397
+net r 4 type=ieee.std_logic_1164.std_ulogic_vector @1:465-466
+net y 4 type=ieee.std_logic_1164.std_ulogic_vector @1:348-349
+port in clk
+port in a
+port in b
+port out y
+port out par
+assign par $reduce_xor$_p2_y
+assign y r
+cell dff $dff$r clk=clk d=$not$_p0$2_y en=b init=4'0101 from=declaration y=r scope=_p0 @1:649-650
+cell not $not$_p0$2 a=a y=$not$_p0$2_y scope=_p0 @1:649-660
+cell reduce_xor $reduce_xor$_p2 a=r y=$reduce_xor$_p2_y scope=_p2 @1:741-754
+end
+module work.leaf(rtl)#c5843f80 logic work leaf rtl @1:147-151
+generic init 1'0
+generic inv "false"
+generic w 4
+net $reduce_xor$_p2_y 1 @1:741-754
+net a 4 type=ieee.std_logic_1164.std_ulogic_vector @1:274-275
+net b 1 type=std_ulogic @1:319-320
+net clk 1 type=std_ulogic @1:254-257
+net par 1 type=std_ulogic @1:394-397
+net r 4 type=ieee.std_logic_1164.std_ulogic_vector @1:465-466
+net y 4 type=ieee.std_logic_1164.std_ulogic_vector @1:348-349
+port in clk
+port in a
+port in b
+port out y
+port out par
+assign par $reduce_xor$_p2_y
+assign y r
+cell dff $dff$r clk=clk d=a en=b init=4'0000 from=declaration y=r scope=_p0 @1:680-681
+cell reduce_xor $reduce_xor$_p2 a=r y=$reduce_xor$_p2_y scope=_p2 @1:741-754
+end
+module work.leaf(rtl)#fbadab91 logic work leaf rtl @1:147-151
+generic init 1'0
+generic inv "false"
+generic w 2
+net $xor$_p2_y 1 @1:741-754
+net a 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:274-275
+net b 1 type=std_ulogic @1:319-320
+net clk 1 type=std_ulogic @1:254-257
+net par 1 type=std_ulogic @1:394-397
+net r 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:465-466
+net y 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:348-349
+port in clk
+port in a
+port in b
+port out y
+port out par
+assign par $xor$_p2_y
+assign y r
+cell dff $dff$r clk=clk d=a en=b init=2'00 from=declaration y=r scope=_p0 @1:680-681
+cell xor $xor$_p2 a=r[0] b=r[1] y=$xor$_p2_y scope=_p2 @1:741-754
+end
+module work.pad(rtl) logic work pad rtl @1:825-828
+net i 1 type=std_ulogic @1:862-863
+net o 1 type=std_ulogic @1:844-845
+net oe 1 type=std_ulogic @1:840-842
+net p 1 tri type=std_ulogic @1:881-882
+port in oe
+port in o
+port out i
+port inout p
+assign i p
+cell tribuf $tribuf$ a=o s=oe bus=p scope=_p0 @1:950-951
+end
+module work.top(rtl) logic work top rtl @1:1087-1090
+net $eq$_p1_y 1 @1:2580-2590
+net $eq$_p2_y 1 @1:2648-2658
+net $mux$_p3_y 4 @1:2707-2731
+net $not$_p4_y 1 @1:2827-2839
+net $or$_p3_y 1 @1:2707-2731
+net $or$lo_y 1 @1:1976-2235
+net $reduce_xor$g(1).small._p0_y 1 @1:2495-2509
+net busv 4 type=ieee.std_logic_1164.std_ulogic_vector @1:1313-1317
+net clk 1 type=std_ulogic @1:1107-1110
+net d 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:1133-1134
+net g(0).small.t 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:2323-2324
+net line 1 tri type=std_ulogic @1:1794-1798
+net lo.y 4 @1:1976-2235
+net mid 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:1821-1824
+net mid$inst 4 @1:1937-1952
+net p 3 type=ieee.std_logic_1164.std_ulogic_vector$4 @1:1268-1269
+net p$inst 1 @1:2464-2468
+net p$inst$2 1 @1:1967-1971
+net padi 1 type=std_ulogic @1:1358-1362
+net q 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:1223-1224
+net sel 2 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:1178-1181
+net shared_bus 4 tri type=ieee.std_logic_1164.std_ulogic_vector @1:1742-1752
+port in clk
+port in d
+port in sel
+port out q
+port out p
+port out busv
+port out padi
+assign busv $mux$_p3_y
+assign mid {mid$inst,lo.y[0],lo.y[1],lo.y[2],lo.y[3]}
+assign p {p$inst$2,$reduce_xor$g(1).small._p0_y,p$inst}
+assign q mid
+cell eq $eq$_p1 a={sel[0],sel[1]} b=2'10 y=$eq$_p1_y scope=_p1 @1:2580-2590
+cell eq $eq$_p2 a={sel[0],sel[1]} b=2'01 y=$eq$_p2_y scope=_p2 @1:2648-2658
+cell mux $mux$_p3 a=4'0000 b=shared_bus s=$or$_p3_y y=$mux$_p3_y scope=_p3 @1:2707-2731
+cell not $not$_p4 a=sel[0] y=$not$_p4_y scope=_p4 @1:2827-2839
+cell or $or$_p3 a=$eq$_p1_y b=$eq$_p2_y y=$or$_p3_y scope=_p3 @1:2707-2731
+cell or $or$lo a=d[7] b=sel[1] y=$or$lo_y @1:1976-2235
+cell reduce_xor $reduce_xor$g(1).small._p0 a=d y=$reduce_xor$g(1).small._p0_y scope=g(1).small._p0 @1:2495-2509
+cell tribuf $tribuf$ a=d[3:0] s=$eq$_p1_y bus=shared_bus scope=_p1 @1:2547-2557
+cell tribuf $tribuf$$2 a=d[7:4] s=$eq$_p2_y bus=shared_bus scope=_p2 @1:2615-2625
+cell tribuf $tribuf$$3 a=d[1] s=$not$_p4_y bus=line scope=_p4 @1:2809-2813
+cell inst g(0).small.u of=work.leaf(rtl)#fbadab91 @1:2373-2470
+  in a d[1:0]
+  in b sel[0]
+  in clk clk
+  out par p$inst
+  out y g(0).small.t
+cell inst hi of=work.leaf(rtl)#c5843f80 @1:1866-1973
+  in a d[7:4]
+  in b 1'1
+  in clk clk
+  out par p$inst$2
+  out y mid$inst
+cell inst lo of=work.leaf(rtl)#c531f2e4 @1:1976-2235
+  in a {d[2:0],sel[0]}
+  in b $or$lo_y
+  in clk clk
+  out y lo.y
+cell inst one of=work.pad(rtl) @1:2748-2806
+  out i padi
+  in o d[0]
+  in oe sel[0]
+  inout p line
+end

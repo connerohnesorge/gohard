@@ -72,6 +72,8 @@ that loads an invalid configuration exits 2.
 | [`simulation.env.epoch`](#simulationenvepoch) | RFC 3339 UTC time | `"2000-01-01T00:00:00Z"` |
 | [`simulation.env.vars`](#simulationenvvars) | map: name to string | `{}` |
 | [`debug.checkpoint_bytes`](#debugcheckpoint_bytes) | int >= 1 | `1073741824` |
+| [`synth.blackboxes`](#synthblackboxes) | list of `lib.unit` | `[]` |
+| [`synth.step_budget`](#synthstep_budget) | int >= 1 | `20000000` |
 
 ### `standard`
 
@@ -298,3 +300,17 @@ Memory `gohard dap` may use for the checkpoints it steps back from, one every 64
 
 * Type: int >= 1
 * Default: `1073741824`
+
+### `synth.blackboxes`
+
+Entities that synthesis keeps as instances without contents. A component without an entity and an encrypted unit are such black boxes by themselves.
+
+* Type: list of `lib.unit`
+* Default: `[]`
+
+### `synth.step_budget`
+
+Evaluation steps allowed per synthesized top.
+
+* Type: int >= 1
+* Default: `20000000`

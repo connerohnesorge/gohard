@@ -178,6 +178,13 @@ type Outcome struct {
 	unmatched int
 }
 
+// Constants are the interpreter options for the constants synthesis
+// evaluates (#75): the world a run of the design would see, and what
+// they write stays in memory.
+func Constants(o Options) elab.InterpOptions {
+	return interpOptions(o, env.NewOverlay(o.Env.FS, o.Env.Root))
+}
+
 // interpOptions are the interpreter options of a run with its own
 // overlay ov.
 func interpOptions(o Options, ov *env.Overlay) elab.InterpOptions {

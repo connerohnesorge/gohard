@@ -123,6 +123,15 @@ const (
 	SemaUnchecked         Code = "sema/unchecked-unit"
 	SemaUndefined         Code = "sema/undefined"
 
+	// synth: hardware from the design (#75, #77, #97).
+	SynthBudgetExceeded Code = "synth/budget-exceeded"
+	SynthCombLoop       Code = "synth/comb-loop"
+	SynthDelayIgnored   Code = "synth/delay-ignored"
+	SynthInitIgnored    Code = "synth/init-ignored"
+	SynthLatch          Code = "synth/latch"
+	SynthMultiDriver    Code = "synth/multi-driver"
+	SynthUnsupported    Code = "synth/unsupported"
+
 	// unsupported: legal VHDL GoHard does not implement (#20).
 	UnsupportedConstruct Code = "unsupported/construct"
 
@@ -889,6 +898,48 @@ var table = []Info{
 		Summary: "a UTF-8 comment under VHDL-1993",
 		Message: "non-ASCII text in a comment is not portable " +
 			"under VHDL-1993",
+	},
+	{
+		Code: SynthBudgetExceeded, Severity: Error, Class: Tool,
+		Owner:   75,
+		Summary: "synthesis passed its budget",
+		Message: "synthesis stopped after {limit}",
+	},
+	{
+		Code: SynthCombLoop, Severity: Error, Class: Design,
+		Owner:   97,
+		Summary: "logic depends on its own output without a register",
+		Message: "combinational loop through {signals}",
+	},
+	{
+		Code: SynthDelayIgnored, Severity: Warning, Class: Design,
+		Owner:   97,
+		Summary: "hardware has no delay of a given time",
+		Message: "synthesis ignores the delay of this assignment",
+	},
+	{
+		Code: SynthInitIgnored, Severity: Warning, Class: Design,
+		Owner:   97,
+		Summary: "the target cannot give a register its initial value",
+		Message: "the initial value of {signal} is lost: {reason}",
+	},
+	{
+		Code: SynthLatch, Severity: Warning, Class: Design,
+		Owner:   97,
+		Summary: "a signal keeps its value without a clock edge",
+		Message: "latch for {signal}: it is not assigned on every path",
+	},
+	{
+		Code: SynthMultiDriver, Severity: Error, Class: Design,
+		Owner:   97,
+		Summary: "a net has several drivers that are never 'Z'",
+		Message: "{signal} has more than one driver",
+	},
+	{
+		Code: SynthUnsupported, Severity: Error, Class: Design,
+		Owner:   75,
+		Summary: "the code describes no hardware",
+		Message: "not synthesizable: {reason}",
 	},
 	{
 		Code: TraceIncomparable, Severity: Error, Class: Tool,
