@@ -192,5 +192,7 @@ func TestRandom(t *testing.T) {
 		random(t, x.name, x.n**more, x.c, techmap.Options{})
 		random(t, x.name+" eager", x.n**more, x.c,
 			techmap.Eager(techmap.Options{}))
+		random(t, x.name+" folded", x.n/2**more, x.c,
+			techmap.Folded(techmap.Options{}))
 	}
 }
