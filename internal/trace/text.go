@@ -882,6 +882,17 @@ func (p *parser) proc() (int, error) {
 
 // parseValue parses the text FormatValue writes for a value of ty with
 // element type et.
+// ValueText writes v, a value of type ty whose element type is et (nil
+// for a scalar), as a native trace does.
+func ValueText(ty, et *Type, v Value) string {
+	return string(appendValue(nil, ty, et, v))
+}
+
+// ParseValue parses a ValueText.
+func ParseValue(ty, et *Type, s string) (Value, error) {
+	return parseValue(ty, et, s)
+}
+
 func parseValue(ty, et *Type, s string) (Value, error) {
 	p := &parser{line: 1}
 	if err := p.split(1, s); err != nil {

@@ -128,6 +128,13 @@ func (k *Kernel) beginTrace() error {
 	if w == nil {
 		return nil
 	}
+	return w.Begin(trace.Header{Testbench: k.m.Testbench,
+		Seed: k.opts.Seed, NonReproducible: k.opts.NonReproducible},
+		k.declareAll())
+}
+
+// declareAll fills traceSigs and returns the design that declares them.
+func (k *Kernel) declareAll() trace.Design {
 	var tt typeTable
 	var d trace.Design
 	d.Scopes = append(d.Scopes, k.m.Scopes...)
@@ -147,8 +154,7 @@ func (k *Kernel) beginTrace() error {
 		d.Processes = append(d.Processes, trace.Process{Path: p.Path,
 			Modeled: p.Modeled, Src: p.Src.traceSrc()})
 	}
-	return w.Begin(trace.Header{Testbench: k.m.Testbench,
-		Seed: k.opts.Seed, NonReproducible: k.opts.NonReproducible}, d)
+	return d
 }
 
 // declare adds the trace signals of the value shape v at leaf offset

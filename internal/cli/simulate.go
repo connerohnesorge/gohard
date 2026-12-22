@@ -18,6 +18,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/repro"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
+	"github.com/connerohnesorge/gohard/v2/internal/sim"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 	"github.com/connerohnesorge/gohard/v2/internal/workspace"
@@ -233,8 +234,9 @@ func simulate(inv *Invocation, r *diag.Report, in simInput) {
 		opts := simrun.Options{Result: in.res,
 			Sim: in.cfg.Simulation, Testbench: tb, Seed: seed, Env: w,
 			Cancelled: func() bool { return inv.Ctx.Err() != nil },
-			Coverage:  cover}
-		name := trace.FileName(strings.ToLower(tb), seed)
+			Coverage:  cover, Forces: forces(h)}
+		name := repro.ForkName(trace.FileName(strings.ToLower(tb),
+			seed), h.Fork)
 		file := trace.NewFileWriter(inv.Env.FS, filepath.Join(in.root,
 			filepath.FromSlash(name)),
 			trace.StreamOptions{DumpScope: opts.Sim.DumpScope})
@@ -250,7 +252,8 @@ func simulate(inv *Invocation, r *diag.Report, in simInput) {
 				herr)
 			run.Diagnostics = append(run.Diagnostics, wds...)
 			if len(wds) == 0 {
-				run.Repro = repro.FileName(out.Testbench, out.Seed)
+				run.Repro = repro.ForkName(repro.FileName(out.Testbench,
+					out.Seed), h.Fork)
 				if out.Coverage != nil {
 					covs = append(covs, *out.Coverage)
 				}
@@ -352,12 +355,15 @@ func writeRun(inv *Invocation, in simInput, out simrun.Outcome,
 	if ds := flushRun(inv, in.root, runDir, out); ds != nil {
 		return ds
 	}
+	name := repro.ForkName(trace.FileName(out.Testbench, out.Seed),
+		h.Fork)
+	reproName := repro.ForkName(repro.FileName(out.Testbench, out.Seed),
+		h.Fork)
 	if err := file.Err(); err != nil {
 		// A chunk could not be stored, which stopped the run.
-		return failed(trace.FileName(out.Testbench, out.Seed), err)
+		return failed(name, err)
 	}
 	if out.Recorded {
-		name := trace.FileName(out.Testbench, out.Seed)
 		abs := filepath.Join(in.root, filepath.FromSlash(name))
 		if in.repro.mismatch {
 			// Before Commit, which removes the chunks of the old one.
@@ -370,7 +376,8 @@ func writeRun(inv *Invocation, in simInput, out simrun.Outcome,
 		}
 	}
 	if out.Coverage != nil {
-		name := coverage.FileName(out.Testbench, out.Seed)
+		name := repro.ForkName(coverage.FileName(out.Testbench,
+			out.Seed), h.Fork)
 		abs := filepath.Join(in.root, filepath.FromSlash(name))
 		if err := trace.WriteFile(fsys, abs,
 			coverage.Encode(*out.Coverage)); err != nil {
@@ -378,10 +385,10 @@ func writeRun(inv *Invocation, in simInput, out simrun.Outcome,
 		}
 	}
 	if herr != nil {
-		return failed(repro.FileName(out.Testbench, out.Seed), herr)
+		return failed(reproName, herr)
 	}
 	if _, err := repro.Write(fsys, in.root, h); err != nil {
-		return failed(repro.FileName(out.Testbench, out.Seed), err)
+		return failed(reproName, err)
 	}
 	return nil
 }
@@ -459,6 +466,9 @@ func header(inv *Invocation, in simInput, tb string, seed uint64,
 		// They stay in it, so it can be replayed again.
 		h.Env = r.Env
 	}
+	if r := in.repro.header; r != nil {
+		h.Fork, h.Forces = r.Fork, r.Forces
+	}
 	h.Budgets.Time, h.Budgets.Delta, h.Budgets.Step = simrun.Budgets(s)
 	for _, d := range in.cfg.Defines {
 		h.Defines[d.Name] = d.Value
@@ -484,6 +494,18 @@ func header(inv *Invocation, in simInput, tb string, seed uint64,
 	}
 	h.Config, err = repro.HashConfig(inv.Env.FS, in.root)
 	return h, err
+}
+
+// forces are the forces of the run h records, for simrun. Validate
+// has checked their times.
+func forces(h repro.Header) []simrun.Force {
+	var out []simrun.Force
+	for _, f := range h.Forces {
+		at, _ := config.ParseTime(f.Time)
+		out = append(out, simrun.Force{At: sim.Time(at), Delta: f.Delta,
+			Signal: f.Signal, Value: f.Value})
+	}
+	return out
 }
 
 // diffTraces logs how the new trace differs from the recorded one in

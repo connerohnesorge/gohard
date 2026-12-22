@@ -32,6 +32,10 @@ type Running struct {
 	cov   *coverage.Collector
 	real  bool
 	done  bool
+	// forces are the forces still to come, decls the design that names
+	// their signals.
+	forces []Force
+	decls  *decls
 }
 
 // door is the overlay the interpreter's file door is, which the runs
@@ -126,6 +130,10 @@ func Start(o Options) *Running {
 	if o.Tap != nil {
 		w = o.Tap(w)
 	}
+	if len(o.Forces) > 0 {
+		r.forces, r.decls = o.Forces, &decls{Writer: w}
+		w = r.decls
+	}
 	r.d = d
 	out.Model = d.Model
 	so := sim.Options{Seed: o.Seed,
@@ -179,6 +187,15 @@ func (r *Running) Step(cycles int) bool {
 		return true
 	}
 	r.own()
+	for ; len(r.forces) > 0 && cycles > 0 && !r.done; cycles-- {
+		r.force()
+		if r.k.Run(1).Done() {
+			r.end()
+		}
+	}
+	if r.done || cycles == 0 {
+		return r.done
+	}
 	if st := r.k.Run(cycles); st.Done() {
 		r.end()
 	}

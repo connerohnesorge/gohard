@@ -70,6 +70,9 @@ type Options struct {
 	// Code is the interpreter; nil means the registered interpreter
 	// with Env (see DefaultCode).
 	Code CodeFunc
+	// Forces are forced from outside the design, in order of time: the
+	// run is a fork (#74).
+	Forces []Force
 	// Env is the world of the std.env natives and the design's files
 	// (#18); simulation.env.epoch and .vars come from Sim.
 	Env Env

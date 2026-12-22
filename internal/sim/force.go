@@ -1,6 +1,8 @@
 package sim
 
 import (
+	"errors"
+
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
@@ -84,3 +86,79 @@ func (c *Ctx) Forced(s SigID) bool {
 	}
 	return false
 }
+
+// ForceTraced forces from outside the run, between two cycles, trace
+// signal ti (its index in the design the trace writer was given), or
+// its element elem when elem is not -1, to v from the next delta on,
+// with a force of mode in. The debugger's forks do this (#74): no
+// process is named as its cause.
+func (k *Kernel) ForceTraced(ti, elem int, v trace.Value) error {
+	if len(k.traceSigs) == 0 {
+		k.declareAll() // a Clone of a kernel that had not started
+	}
+	if ti < 0 || ti >= len(k.traceSigs) || k.current >= 0 {
+		return errors.New("no such signal")
+	}
+	ts := &k.traceSigs[ti]
+	vs, first := []trace.Value{v}, ts.first
+	if ts.tmpl.T != nil && ts.tmpl.T.Kind == eval.KindArray {
+		if elem < 0 {
+			vs = v.Elems
+			if len(vs) != ts.n {
+				return eval.LengthError(int64(ts.n), int64(len(vs)))
+			}
+		} else {
+			first += elem
+		}
+	}
+	if elem >= ts.n {
+		return errors.New("no such element")
+	}
+	ops := make([]forceOp, len(vs))
+	for i, x := range vs {
+		leaf, _ := leafAt(k.m.Signals[ts.sig].Init, first+i)
+		e := eval.Value{T: leaf.T, I: x.Int}
+		if ts.real {
+			e = eval.Value{T: leaf.T, F: x.Real}
+		}
+		e, err := eval.Check(e, leafType(k.m.Signals[ts.sig].Type,
+			k.m.Signals[ts.sig].Init, first+i))
+		if err != nil {
+			return err
+		}
+		ops[i] = forceOp{net: k.sigs[ts.sig].nets[first+i], v: e,
+			proc: -1}
+	}
+	k.forces = append(k.forces, ops...)
+	return nil
+}
+
+// leafType is the subtype of leaf i of a signal of type t with the shape
+// v; the type of its value when t does not say.
+func leafType(t *eval.Type, v eval.Value, i int) *eval.Type {
+	for !isLeaf(v) && len(v.E) > 0 {
+		e := 0
+		for ; e < len(v.E)-1 && i >= leaves(v.E[e]); e++ {
+			i -= leaves(v.E[e])
+		}
+		var f *eval.Type
+		switch {
+		case t == nil:
+		case t.Kind == eval.KindArray:
+			f = t.Elem
+		case e < len(t.Fields):
+			f = t.Fields[e].Type
+		case e < len(t.BaseType().Fields):
+			f = t.BaseType().Fields[e].Type
+		}
+		t, v = f, v.E[e]
+	}
+	if t == nil {
+		return v.T
+	}
+	return t
+}
+
+// FailForce ends the run with sim/runtime-error: a force of a fork
+// cannot be made.
+func (k *Kernel) FailForce(err error) { k.runtime(-1, err) }
