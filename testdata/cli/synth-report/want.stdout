@@ -8,4 +8,4 @@ state: register, 4 bits (3 used), rising_edge(clk), synchronous reset rst to idl
 tail: counter, 5 bits, steps +1 (link.vhd:40:9)
 tail: register, 5 bits, rising_edge(clk), synchronous reset rst to "00000", enable (link.vhd:40:9)
 total: register, 24 bits, rising_edge(clk), synchronous reset rst to x"000000", enable (link.vhd:41:9)
-total <= total + word * gain;: multiply-accumulate 8x8, unsigned, a*b+c, accumulates, registers at p (link.vhd:52:13)
+total <= total + word * gain: multiply-accumulate 8x8, unsigned, a*b+c, accumulates, registers at p (link.vhd:52:13)

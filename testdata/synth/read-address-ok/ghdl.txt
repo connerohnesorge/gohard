@@ -1,0 +1,242 @@
+command: ghdl --synth --std=08 top.vhd -e top
+version: GHDL 6.1.0 (tarball) [Dunoon edition]
+exit: 0
+--- stderr
+top.vhd:24:10:note: found RAM "m0", width: 4 bits, depth: 8
+  signal m0, m1, m2, m3         : mem_t                := (others => x"0");
+         ^
+top.vhd:24:14:note: found RAM "m1", width: 4 bits, depth: 8
+  signal m0, m1, m2, m3         : mem_t                := (others => x"0");
+             ^
+top.vhd:24:18:note: found RAM "m2", width: 4 bits, depth: 8
+  signal m0, m1, m2, m3         : mem_t                := (others => x"0");
+                 ^
+top.vhd:24:22:note: found RAM "m3", width: 4 bits, depth: 8
+  signal m0, m1, m2, m3         : mem_t                := (others => x"0");
+                     ^
+top.vhd:22:12:note: found ROM "n105", width: 32 bits, depth: 8
+  constant table : rom_t := (x"31415926", x"53589793", x"23846264",
+           ^
+--- stdout
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+entity top is
+  port (
+    clk, clk2, rst, we, en: in std_ulogic;
+    addr: in unsigned (2 downto 0);
+    d: in std_ulogic_vector (3 downto 0);
+    q0, q1, q2, q3: out std_ulogic_vector (3 downto 0);
+    q4, q5: out std_ulogic_vector (31 downto 0);
+    pos: out unsigned (2 downto 0)
+  );
+end entity;
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+architecture rtl of top is
+  signal wrap_clk: std_logic;
+  signal wrap_clk2: std_logic;
+  signal wrap_rst: std_logic;
+  signal wrap_we: std_logic;
+  signal wrap_en: std_logic;
+  subtype typ_wrap_addr is std_logic_vector (2 downto 0);
+  signal wrap_addr: typ_wrap_addr;
+  subtype typ_wrap_d is std_logic_vector (3 downto 0);
+  signal wrap_d: typ_wrap_d;
+  subtype typ_wrap_q0 is std_logic_vector (3 downto 0);
+  signal wrap_q0: typ_wrap_q0;
+  subtype typ_wrap_q1 is std_logic_vector (3 downto 0);
+  signal wrap_q1: typ_wrap_q1;
+  subtype typ_wrap_q2 is std_logic_vector (3 downto 0);
+  signal wrap_q2: typ_wrap_q2;
+  subtype typ_wrap_q3 is std_logic_vector (3 downto 0);
+  signal wrap_q3: typ_wrap_q3;
+  subtype typ_wrap_q4 is std_logic_vector (31 downto 0);
+  signal wrap_q4: typ_wrap_q4;
+  subtype typ_wrap_q5 is std_logic_vector (31 downto 0);
+  signal wrap_q5: typ_wrap_q5;
+  subtype typ_wrap_pos is std_logic_vector (2 downto 0);
+  signal wrap_pos: typ_wrap_pos;
+  signal a0 : std_logic_vector (2 downto 0);
+  signal a2 : std_logic_vector (2 downto 0);
+  signal a3 : std_logic_vector (2 downto 0);
+  signal a4 : std_logic_vector (2 downto 0);
+  signal a5 : std_logic_vector (2 downto 0);
+  signal a1 : std_logic_vector (2 downto 0);
+  signal n39 : std_logic_vector (2 downto 0);
+  signal n41 : std_logic_vector (2 downto 0);
+  signal n120 : std_logic_vector (2 downto 0) := "010";
+  signal n121 : std_logic_vector (2 downto 0);
+  signal n122 : std_logic_vector (2 downto 0) := "010";
+  signal n123 : std_logic_vector (2 downto 0) := "010";
+  signal n124 : std_logic_vector (2 downto 0);
+  signal n125 : std_logic_vector (2 downto 0) := "010";
+  signal n126 : std_logic_vector (2 downto 0) := "010";
+  signal n127 : std_logic_vector (2 downto 0) := "101";
+  signal n129 : std_logic_vector (3 downto 0);
+  signal n132 : std_logic_vector (3 downto 0);
+  signal n135 : std_logic_vector (3 downto 0);
+  signal n138 : std_logic_vector (3 downto 0);
+  signal n142 : std_logic_vector (31 downto 0);
+  signal n143 : std_logic_vector (31 downto 0);
+begin
+  wrap_clk <= clk;
+  wrap_clk2 <= clk2;
+  wrap_rst <= rst;
+  wrap_we <= we;
+  wrap_en <= en;
+  wrap_addr <= typ_wrap_addr(addr);
+  wrap_d <= typ_wrap_d(d);
+  q0 <= std_ulogic_vector(wrap_q0);
+  q1 <= std_ulogic_vector(wrap_q1);
+  q2 <= std_ulogic_vector(wrap_q2);
+  q3 <= std_ulogic_vector(wrap_q3);
+  q4 <= std_ulogic_vector(wrap_q4);
+  q5 <= std_ulogic_vector(wrap_q5);
+  pos <= unsigned(wrap_pos);
+  wrap_q0 <= n129;
+  wrap_q1 <= n132;
+  wrap_q2 <= n135;
+  wrap_q3 <= n138;
+  wrap_q4 <= n143;
+  wrap_q5 <= n142;
+  wrap_pos <= a0;
+  -- top.vhd:25:10
+  a0 <= n120; -- (isignal)
+  -- top.vhd:25:14
+  a2 <= n122; -- (isignal)
+  -- top.vhd:25:18
+  a3 <= n123; -- (isignal)
+  -- top.vhd:25:22
+  a4 <= n125; -- (isignal)
+  -- top.vhd:25:26
+  a5 <= n126; -- (isignal)
+  -- top.vhd:26:10
+  a1 <= n127; -- (isignal)
+  -- top.vhd:40:20
+  n39 <= std_logic_vector (unsigned (wrap_addr) + unsigned'("001"));
+  -- top.vhd:37:7
+  n41 <= n39 when wrap_rst = '0' else "101";
+  -- top.vhd:30:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n120 <= wrap_addr;
+    end if;
+  end process;
+  -- top.vhd:30:5
+  n121 <= a2 when wrap_en = '0' else wrap_addr;
+  -- top.vhd:30:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n122 <= n121;
+    end if;
+  end process;
+  -- top.vhd:69:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n123 <= wrap_addr;
+    end if;
+  end process;
+  -- top.vhd:30:5
+  n124 <= a4 when wrap_en = '0' else wrap_addr;
+  -- top.vhd:30:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n125 <= n124;
+    end if;
+  end process;
+  -- top.vhd:62:5
+  process (wrap_clk, wrap_rst)
+  begin
+    if wrap_rst = '1' then
+      n126 <= "010";
+    elsif rising_edge (wrap_clk) then
+      n126 <= wrap_addr;
+    end if;
+  end process;
+  -- top.vhd:30:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n127 <= n41;
+    end if;
+  end process;
+  -- top.vhd:74:13
+  process (a0, wrap_clk) is
+    type mem_type is array (0 to 7)
+      of std_logic_vector (3 downto 0);
+    variable m0 : mem_type := (others => (others => '0'));
+  begin
+    n129 <= m0(to_integer (unsigned (a0)));
+    if rising_edge (wrap_clk) and (wrap_we = '1') then
+      m0 (to_integer (unsigned (wrap_addr))) := wrap_d;
+    end if;
+  end process;
+  -- top.vhd:74:13
+  -- top.vhd:32:12
+  -- top.vhd:75:13
+  process (a1, wrap_clk) is
+    type mem_type is array (0 to 7)
+      of std_logic_vector (3 downto 0);
+    variable m1 : mem_type := (others => (others => '0'));
+  begin
+    n132 <= m1(to_integer (unsigned (a1)));
+    if rising_edge (wrap_clk) and (wrap_we = '1') then
+      m1 (to_integer (unsigned (wrap_addr))) := wrap_d;
+    end if;
+  end process;
+  -- top.vhd:75:13
+  -- top.vhd:33:12
+  -- top.vhd:76:13
+  process (a2, wrap_clk) is
+    type mem_type is array (0 to 7)
+      of std_logic_vector (3 downto 0);
+    variable m2 : mem_type := (others => (others => '0'));
+  begin
+    n135 <= m2(to_integer (unsigned (a2)));
+    if rising_edge (wrap_clk) and (wrap_we = '1') then
+      m2 (to_integer (unsigned (wrap_addr))) := wrap_d;
+    end if;
+  end process;
+  -- top.vhd:76:13
+  -- top.vhd:34:12
+  -- top.vhd:77:13
+  process (a3, wrap_clk2) is
+    type mem_type is array (0 to 7)
+      of std_logic_vector (3 downto 0);
+    variable m3 : mem_type := (others => (others => '0'));
+  begin
+    n138 <= m3(to_integer (unsigned (a3)));
+    if rising_edge (wrap_clk2) and (wrap_we = '1') then
+      m3 (to_integer (unsigned (wrap_addr))) := wrap_d;
+    end if;
+  end process;
+  -- top.vhd:77:13
+  -- top.vhd:53:12
+  -- top.vhd:78:16
+  process (a5, a4) is
+    type mem_type is array (0 to 7)
+      of std_logic_vector (31 downto 0);
+    variable n140 : mem_type :=
+      (7 => "01110100100101000100010110010010",
+       6 => "01010001000001011000001000001001",
+       5 => "00010110100100111001100100110111",
+       4 => "00000010100010000100000110010111",
+       3 => "00110011100000110010011110010101",
+       2 => "00100011100001000110001001100100",
+       1 => "01010011010110001001011110010011",
+       0 => "00110001010000010101100100100110");
+  begin
+    n142 <= n140(to_integer (unsigned (a5)));
+    n143 <= n140(to_integer (unsigned (a4)));
+  end process;
+  -- top.vhd:79:16
+  -- top.vhd:78:16
+end rtl;
