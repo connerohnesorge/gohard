@@ -114,11 +114,21 @@ it. The Go type is `impl.Record`.
 | `cells` | `type` and `count` of the mapped cells |
 | `utilization` | `bel`, `used`, `available` per device resource |
 | `clocks` | `net`, `signal` (the VHDL name, or empty), `achieved_mhz`, `constraint_mhz` (nextpnr's 12 MHz when nothing sets it), `met` |
-| `critical_paths` | `from`, `to`, `delay_ns` and `hops` |
+| `critical_paths` | `from` and `to` (clock edges), `delay_ns`, `hops`; `clock`, `required_ns` and `slack_ns` when one constrained clock launches and captures the path; `start` and `end`, its registers |
+| `late_registers` | the registers that get their data too late, the worst first: a register, `clock`, `bits` (how many are late), `slack_ns` |
+| `instances` | `path`, `entity` and the `cells` in and below each instance; `partial` when cells of the netlist do not name their instance |
+| `signals` | each signal that is still a net: its path, `span` (the declaration), `fanout` of the widest bit, and `slack_ns` of a register |
+
+This is the list of critical paths for other programs too: a register has
+`cell`, `net`, `signal` (the hierarchical path of the VHDL signal below
+the top, or empty) and `spans`. The slack of `late_registers` and
+`signals` leaves out the setup time of the register, which nextpnr
+reports for the critical paths only.
+[Editors](editors.md#place-and-route) show all of it on the VHDL.
 
 A hop has `type` (`clk-to-q`, `source`, `routing`, `logic`, `setup`),
 `delay_ns`, `from` and `to` (`cell`, `port`, `x`, `y`), the `net` of a
-routing hop, and `spans`: the VHDL places it comes from (`path`,
+routing hop, `signal` (the VHDL signal that is named after) and `spans`: the VHDL places it comes from (`path`,
 one-based `line` and `column`, and an exclusive end when the tool gives
 one). `approximate` marks spans found by matching a net name to a
 signal, because the tools gave no source location.

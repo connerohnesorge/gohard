@@ -164,7 +164,7 @@ wording is locked when v1.0 ships. Codes are `area/kebab-name`:
 | `import/` | #2, #64 | `import/ignored`, `import/missing-file`, `import/standard`, `import/unresolved-dependency` |
 | `constraint/` | #82, #83 | `constraint/unknown-port`, `constraint/duplicate-pin`, `constraint/unconstrained-port`, `constraint/unknown-part` |
 | `coverage/` | #62 | `coverage/invalid` |
-| `impl/` | #84 | `impl/tool-missing`, `impl/rejected`, `impl/timing-failed`, `impl/unconstrained` |
+| `impl/` | #84, #87 | `impl/tool-missing`, `impl/rejected`, `impl/timing-failed`, `impl/late-register`, `impl/unconstrained` |
 | `repro/`, `trace/`, `lsp/`, `libs/`, `internal/` | #29, #36, #26, #1, #20 | `repro/source-changed`, `internal/crash` |
 
 A `Diagnostic` has a project-relative `/` path, one-based line and
@@ -717,7 +717,10 @@ bounded slices (plan, parse, analyze), reuses parse trees and results
 across snapshots without changing slice counts or values, and its
 `ide.Analysis` is the query layer of every feature. `ide` implements
 the interface `server` defines, so it imports `server`; `server` never
-imports it. `gohard lsp <action>` runs the action as an in-memory
+imports it. The implementation records (`.gohard/impl/*/record.json`) are
+documents of the snapshot like the VHDL, so what `ide` shows of them is
+as reproducible as the rest and is stale with the edit that makes it so
+(#87). `gohard lsp <action>` runs the action as an in-memory
 session on the same code path (`server.RunAction`).
 
 The waveform viewer (#76) is a second peer of the state machine. The
