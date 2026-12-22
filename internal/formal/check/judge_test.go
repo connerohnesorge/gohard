@@ -484,7 +484,9 @@ type verdict struct {
 	stale   bool // the list shows an old value
 	fight   bool // on the bus
 	depends bool // on the first h
-	loads   bool // something else than the first h can get into it
+	// Something else than the first h can get into it, and some edge
+	// keeps it.
+	loads, keeps bool
 }
 
 // judge visits everything.
@@ -521,7 +523,7 @@ func (x *random) judge() *verdict {
 	if x.f != nil {
 		v.stale = x.old()
 	}
-	if v.loads {
+	if v.loads && v.keeps {
 		v.depends = x.first()
 	}
 	return v
@@ -542,7 +544,10 @@ func (x *random) more(v *verdict, w *world) {
 		}
 		v.open = v.open || len(ends) > 1
 	}
-	v.loads = v.loads || x.loads != nil && x.loads(w)
+	if x.loads != nil {
+		on := x.loads(w)
+		v.loads, v.keeps = v.loads || on, v.keeps || !on
+	}
 	if x.bus != nil {
 		on, val := x.bus(w)
 		v.fight = v.fight || on[0] && on[1] && val[0] != val[1]
@@ -618,6 +623,10 @@ func (x *random) old() bool {
 		if to, ok := x.next(n.w); ok {
 			move(to)
 		}
+		// The reset comes back in between.
+		to := x.start
+		to.in = n.w.in
+		move(to)
 	}
 	return false
 }
@@ -660,6 +669,10 @@ func (x *random) first() bool {
 var stateFinding = regexp.MustCompile(
 	`the state (\w) of s is never (reached|left)`)
 
+// duringReset matches a run that a first value stops that the proof has
+// made up. The first clock edge is at 5 ns.
+var duringReset = regexp.MustCompile(` at (0 fs|5 ns)`)
+
 // compare returns what the findings say that the judge does not. loose
 // counts findings that are only less than what can be known.
 func (x *random) compare(v *verdict, ds []diag.Diagnostic, loose *int,
@@ -669,13 +682,15 @@ func (x *random) compare(v *verdict, ds []diag.Diagnostic, loose *int,
 		out = append(out, fmt.Sprintf(format, args...))
 	}
 	found := map[diag.Code][]diag.Diagnostic{}
-	lines := map[int]bool{}
+	lines, shown := map[int]bool{}, map[int]bool{}
 	never := map[string]bool{}
 	for _, d := range ds {
 		found[d.Code] = append(found[d.Code], d)
 		switch d.Code {
 		case diag.SynthRangeCheck:
 			lines[d.Line] = true
+			shown[d.Line] = shown[d.Line] || d.Severity == diag.Error ||
+				duringReset.MatchString(d.Message)
 			if d.Severity == diag.Error && !v.bad[d.Line] {
 				say("line %d: no value fails: %s", d.Line, d.Message)
 			} else if !v.bad[d.Line] {
@@ -696,6 +711,8 @@ func (x *random) compare(v *verdict, ds []diag.Diagnostic, loose *int,
 		if !lines[l] && !loop { // else the loop comes first
 
 			say("line %d: a value fails and nothing says so", l)
+		} else if len(v.bad) == 1 && !loop && !shown[l] {
+			say("line %d: a value fails and no run shows it", l)
 		}
 	}
 	if len(v.bad) == 0 && !loop && (x.moves() || len(never) > 0) {
@@ -730,7 +747,7 @@ func (x *random) compare(v *verdict, ds []diag.Diagnostic, loose *int,
 			say("two drivers fight: %v, but %q", v.fight, m)
 		}
 	}
-	if v.loads { // else it is a constant
+	if v.loads && v.keeps { // else it is a constant or forgets it
 		m, ok := has(diag.SynthInitialValue)
 		if v.depends && !ok {
 			say("an output shows the first h, and nothing says so")

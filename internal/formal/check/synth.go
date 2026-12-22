@@ -295,8 +295,15 @@ func (r *Running) fails(a *answer, x *diag.Diagnostic, in string) bool {
 	if !ok || !strings.Contains(x.Message, problem(a.Check.Args)) {
 		return false
 	}
-	return port || r.statement(a.first.Path, a.first.Line, a.first.Col) ==
-		r.statement(x.Path, x.Line, x.Col)
+	// The finding is at the process; the message starts with the place.
+	at := strings.SplitN(x.Message, ":", 4)
+	if port || len(at) < 4 {
+		return port
+	}
+	line, err := strconv.Atoi(at[1])
+	col, err2 := strconv.Atoi(at[2])
+	return err == nil && err2 == nil && r.statement(a.first.Path,
+		a.first.Line, a.first.Col) == r.statement(at[0], line, col)
 }
 
 // statement returns the span of the innermost statement at a place of

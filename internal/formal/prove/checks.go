@@ -327,7 +327,10 @@ func (r *Result) Stale(p *Property, w *Witness, out simrun.Outcome) bool {
 	}
 	// A run that a runtime error ends keeps its last values too.
 	if k, ok := out.Replay.Step(0, out.Trace.Header.End); !ok ||
-		w.StepOf(k) < w.Steps-1 {
+		w.StepOf(k) < w.Steps-1 || slices.ContainsFunc(out.Diagnostics,
+		func(d diag.Diagnostic) bool {
+			return d.Code == diag.SimRuntimeError
+		}) {
 		return false
 	}
 	settled := uint64(partRest)

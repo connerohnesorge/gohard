@@ -23,7 +23,8 @@ finding that is proved names the reset, as in `it is proved, after a reset
 by rst`. An input that clears registers at a clock edge is a reset only if
 its name says `rst` or `reset`. If no reset is found, a proof holds for
 every first state. What a run shows is repeated in the simulator before it
-is an error.
+is an error; one that stops during the reset, with a first value that the
+proof has chosen, stays a hint.
 
 The work for each question is bounded, and that for all of them together
 to ten times `formal.step_budget` (once more for the initial values). It counts
@@ -64,15 +65,15 @@ each, however many there are.
   them; a process in a `generate` that this top does not have, or one
   with nothing but assertions, keeps the lint rule. In a process that it
   does have, a branch that a generic switches off reads nothing.
-- **Loops.** Loops through a transparent latch, as of a ring oscillator,
-  or through an asynchronous load are not reported. Loops through a memory, a three-state bus, a unit without a
-  body or a vendor primitive are not decided, and a loop inside such a
-  unit is not seen. A stand-in model has the loops of the model. *Never
-  closes* means that each signal of the loop gets one value whatever value
-  the loop starts with. It says nothing about glitches on the way, nor
-  about the time before the reset. A loop that needs `x and not x = '0'`
-  to be harmless keeps its error. While one loop is left, the other
-  proofs of the design are not reported.
+- **Loops.** Loops through a transparent latch, as of a ring oscillator, or
+  through an asynchronous load are not reported. Loops through a memory, a
+  three-state bus, a unit without a body or a vendor primitive are not
+  decided, and a loop inside such a unit is not seen. A stand-in model has
+  the loops of the model. *Never closes* means that each signal of the loop
+  gets one value whatever value the loop starts with. It says nothing about
+  glitches on the way, nor about the time before the reset. A loop that
+  needs `x and not x = '0'` to be harmless keeps its error. While one loop
+  is left, the other proofs of the design are not reported.
 - **Widths.** Only conversions in units with generics whose text depends
   on one, directly or through a constant. A `resize` to a width that is
   written as a number is taken as intended. Assignments
@@ -127,4 +128,11 @@ one with the serial shifter of the `Zbb` extension
 The one finding is right: `serial_shifter_ctrl`
 (`neorv32_cpu_alu_bitmanip.vhd:336`) reads `shifter_cnt_max`, which its
 list omits.
+
+With `--formal` the state machines of the processor are at the limit of
+the budgets: of the 33 questions about them in `up5k`, 17 are answered (in
+2 minutes of CPU time) and none gives a finding. In `full` the common
+budget ends after 6 minutes, before 477 of 522 questions. A proof about a
+state machine is of use in the design of a unit, less so in that of a
+whole system.
 
