@@ -31,7 +31,8 @@ func TestFindCandidate(t *testing.T) {
 // TestDiffTraces: equal traces say so, also when the recorded one is of
 // before #73 (no process source references); a difference names the
 // first differing line with both sides; and the chunks of a recorded
-// long trace are still there to compare with.
+// long trace are still there to compare with. A damaged recorded trace is
+// no error: the new one must still replace it.
 func TestDiffTraces(t *testing.T) {
 	const name = "/w/t.trace"
 	record := func(fsys env.FS, src string, edges, inline int,
@@ -71,6 +72,25 @@ func TestDiffTraces(t *testing.T) {
 			t.Fatal(err)
 		}
 		return buf.String()
+	}
+	damaged := func() string {
+		t.Helper()
+		fsys := simenv.New(simenv.Options{Dir: "/w"}).FS
+		old := record(fsys, src, 50, -1)
+		err := errors.Join(old.Commit(), fsys.WriteFile("/w/objects/"+
+			old.Chunks()[6].Hash, nil, 0o644))
+		var buf bytes.Buffer
+		inv := &Invocation{stderr: &buf, Env: env.Env{FS: fsys}}
+		cur := record(fsys, src, 60, -1)
+		err = errors.Join(err, diffTraces(inv, "t.trace", name, cur),
+			cur.Commit())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return buf.String()
+	}
+	if got := damaged(); !strings.Contains(got, "is damaged") {
+		t.Errorf("a damaged recorded trace: %q", got)
 	}
 	for _, c := range []struct {
 		src                string
