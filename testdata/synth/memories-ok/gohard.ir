@@ -1,0 +1,285 @@
+gohard-rtl 1
+file testdata/synth/memories-ok/top.vhd "75a5e008d10e02930f012d280d9486f8166ed1e88b9faad0fc8e9b58b9cf312b"
+type ieee.numeric_std.unresolved_unsigned array 4 3 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector array 2 1 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$2 array 4 3 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$3 array 8 7 downto 0 std_ulogic
+type std_ulogic logic 1
+type work.rtl.mem_t array 128 0 to 15 ieee.std_logic_1164.std_ulogic_vector$3
+type work.rtl.mem_t$2 array 128 15 downto 0 ieee.std_logic_1164.std_ulogic_vector$3
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:129-132
+net $and$_p3$2_y 1 @1:2210-2234
+net $and$_p3_y 1 @1:2210-2234
+net $and$_p6$10_y 1 @1:2816-2824
+net $and$_p6$11_y 1 @1:2816-2824
+net $and$_p6$12_y 1 @1:2816-2824
+net $and$_p6$13_y 1 @1:2816-2824
+net $and$_p6$14_y 1 @1:2816-2824
+net $and$_p6$15_y 1 @1:2816-2824
+net $and$_p6$16_y 1 @1:2816-2824
+net $and$_p6$2_y 1 @1:2816-2824
+net $and$_p6$3_y 1 @1:2816-2824
+net $and$_p6$4_y 1 @1:2816-2824
+net $and$_p6$5_y 1 @1:2816-2824
+net $and$_p6$6_y 1 @1:2816-2824
+net $and$_p6$7_y 1 @1:2816-2824
+net $and$_p6$8_y 1 @1:2816-2824
+net $and$_p6$9_y 1 @1:2816-2824
+net $and$_p6_y 1 @1:2816-2824
+net $and$_p8_y 1 @1:3122-3130
+net $bmux$_p3_y 8 @1:2427-2466
+net $bmux$_p5_y 8 @1:2678-2714
+net $bmux$_p7_y 8 @1:2975-3012
+net $eq$_p6$10_y 1 @1:2838-2871
+net $eq$_p6$11_y 1 @1:2838-2871
+net $eq$_p6$12_y 1 @1:2838-2871
+net $eq$_p6$13_y 1 @1:2838-2871
+net $eq$_p6$14_y 1 @1:2838-2871
+net $eq$_p6$15_y 1 @1:2838-2871
+net $eq$_p6$16_y 1 @1:2838-2871
+net $eq$_p6$2_y 1 @1:2838-2871
+net $eq$_p6$3_y 1 @1:2838-2871
+net $eq$_p6$4_y 1 @1:2838-2871
+net $eq$_p6$5_y 1 @1:2838-2871
+net $eq$_p6$6_y 1 @1:2838-2871
+net $eq$_p6$7_y 1 @1:2838-2871
+net $eq$_p6$8_y 1 @1:2838-2871
+net $eq$_p6$9_y 1 @1:2838-2871
+net $eq$_p6_y 1 @1:2838-2871
+net $mux$_p8$2_y 8 @1:3062-3376
+net $mux$_p8_y 4 @1:3062-3376
+net $not$_p0_y 1 @1:1746-1754
+net $not$_p8_y 8 @1:3212-3249
+net $or$_p8_y 1 @1:3062-3376
+net $sub$_p6_y 4 @1:2838-2871
+net $sub$_p7_y 4 @1:2975-3012
+net a$rd 8 @1:1889-1926
+net a$rd$2 8 @1:2086-2117
+net addrreg 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:519-526
+net asyncrd 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:468-475
+net be 2 type=ieee.std_logic_1164.std_ulogic_vector @1:213-215
+net byterd 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:570-576
+net c 128 type=work.rtl.mem_t @1:1404-1405
+net clk 1 type=std_ulogic @1:149-152
+net d 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:315-316
+net ents$rd 9 @1:3571-3607
+net fifo 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:672-676
+net newrd 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:417-422
+net oldrd 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:366-371
+net r 128 type=work.rtl.mem_t$2 @1:1444-1445
+net r$part 8 @1:2838-2865
+net r$part$10 8 @1:2838-2865
+net r$part$11 8 @1:2838-2865
+net r$part$12 8 @1:2838-2865
+net r$part$13 8 @1:2838-2865
+net r$part$14 8 @1:2838-2865
+net r$part$15 8 @1:2838-2865
+net r$part$16 8 @1:2838-2865
+net r$part$2 8 @1:2838-2865
+net r$part$3 8 @1:2838-2865
+net r$part$4 8 @1:2838-2865
+net r$part$5 8 @1:2838-2865
+net r$part$6 8 @1:2838-2865
+net r$part$7 8 @1:2838-2865
+net r$part$8 8 @1:2838-2865
+net r$part$9 8 @1:2838-2865
+net ra 4 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:268-270
+net ra_q 4 type=ieee.numeric_std.unresolved_unsigned @1:1599-1603
+net re 1 type=std_ulogic @1:185-187
+net recrd 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:826-831
+net regrd 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:723-728
+net romrd 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:621-626
+net s 128 type=work.rtl.mem_t @1:1407-1408
+net tdp0 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:774-778
+net tdp1 8 type=ieee.std_logic_1164.std_ulogic_vector$3 @1:780-784
+net wa 4 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:264-266
+net we 1 type=std_ulogic @1:181-183
+port in clk
+port in we
+port in re
+port in be
+port in wa
+port in ra
+port in d
+port out oldrd
+port out newrd
+port out asyncrd
+port out addrreg
+port out byterd
+port out romrd
+port out fifo
+port out regrd
+port out tdp0
+port out tdp1
+port out recrd
+assign addrreg a$rd$2
+assign asyncrd a$rd
+assign c 128'00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+assign fifo $bmux$_p5_y
+assign r {r$part$16,r$part$15,r$part$14,r$part$13,r$part$12,r$part$11,r$part$10,r$part$9,r$part$8,r$part$7,r$part$6,r$part$5,r$part$4,r$part$3,r$part$2,r$part}
+assign regrd $bmux$_p7_y
+cell and $and$_p3 a=we b=be[0] y=$and$_p3_y scope=_p3 @1:2210-2234
+cell and $and$_p3$2 a=we b=be[1] y=$and$_p3$2_y scope=_p3 @1:2210-2234
+cell and $and$_p6 a=we b=$eq$_p6_y y=$and$_p6_y scope=_p6 @1:2816-2824
+cell and $and$_p6$10 a=we b=$eq$_p6$10_y y=$and$_p6$10_y scope=_p6 @1:2816-2824
+cell and $and$_p6$11 a=we b=$eq$_p6$11_y y=$and$_p6$11_y scope=_p6 @1:2816-2824
+cell and $and$_p6$12 a=we b=$eq$_p6$12_y y=$and$_p6$12_y scope=_p6 @1:2816-2824
+cell and $and$_p6$13 a=we b=$eq$_p6$13_y y=$and$_p6$13_y scope=_p6 @1:2816-2824
+cell and $and$_p6$14 a=we b=$eq$_p6$14_y y=$and$_p6$14_y scope=_p6 @1:2816-2824
+cell and $and$_p6$15 a=we b=$eq$_p6$15_y y=$and$_p6$15_y scope=_p6 @1:2816-2824
+cell and $and$_p6$16 a=we b=$eq$_p6$16_y y=$and$_p6$16_y scope=_p6 @1:2816-2824
+cell and $and$_p6$2 a=we b=$eq$_p6$2_y y=$and$_p6$2_y scope=_p6 @1:2816-2824
+cell and $and$_p6$3 a=we b=$eq$_p6$3_y y=$and$_p6$3_y scope=_p6 @1:2816-2824
+cell and $and$_p6$4 a=we b=$eq$_p6$4_y y=$and$_p6$4_y scope=_p6 @1:2816-2824
+cell and $and$_p6$5 a=we b=$eq$_p6$5_y y=$and$_p6$5_y scope=_p6 @1:2816-2824
+cell and $and$_p6$6 a=we b=$eq$_p6$6_y y=$and$_p6$6_y scope=_p6 @1:2816-2824
+cell and $and$_p6$7 a=we b=$eq$_p6$7_y y=$and$_p6$7_y scope=_p6 @1:2816-2824
+cell and $and$_p6$8 a=we b=$eq$_p6$8_y y=$and$_p6$8_y scope=_p6 @1:2816-2824
+cell and $and$_p6$9 a=we b=$eq$_p6$9_y y=$and$_p6$9_y scope=_p6 @1:2816-2824
+cell and $and$_p8 a=re b=$not$_p0_y y=$and$_p8_y scope=_p8 @1:3122-3130
+cell bmux $bmux$_p3 a=128'11000011101101101010100110011100100011111000001001110101011010000101101101001110010000010011010000100111000110100000110100000000 s=ra y=$bmux$_p3_y scope=_p3 @1:2427-2466
+cell bmux $bmux$_p5 a={s[7:0],s[15:8],s[23:16],s[31:24],s[39:32],s[47:40],s[55:48],s[63:56],s[71:64],s[79:72],s[87:80],s[95:88],s[103:96],s[111:104],s[119:112],s[127:120]} s=ra y=$bmux$_p5_y scope=_p5 @1:2678-2714
+cell bmux $bmux$_p7 a={r[7:0],r[15:8],r[23:16],r[31:24],r[39:32],r[47:40],r[55:48],r[63:56],r[71:64],r[79:72],r[87:80],r[95:88],r[103:96],r[111:104],r[119:112],r[127:120]} s=$sub$_p7_y y=$bmux$_p7_y scope=_p7 @1:2975-3012
+cell dff $dff$oldrd clk=clk d=a$rd en=re y=oldrd scope=_p0 @1:1889-1894
+cell dff $dff$r$part clk=clk d=d en=$and$_p6$16_y srst=re value=8'11111111 init=8'11000011 from=declaration y=r$part scope=_p6 @1:2838-2865
+cell dff $dff$r$part$10 clk=clk d=d en=$and$_p6$7_y init=8'01001110 from=declaration y=r$part$10 scope=_p6 @1:2838-2865
+cell dff $dff$r$part$11 clk=clk d=d en=$and$_p6$6_y init=8'01000001 from=declaration y=r$part$11 scope=_p6 @1:2838-2865
+cell dff $dff$r$part$12 clk=clk d=d en=$and$_p6$5_y init=8'00110100 from=declaration y=r$part$12 scope=_p6 @1:2838-2865
+cell dff $dff$r$part$13 clk=clk d=d en=$and$_p6$4_y init=8'00100111 from=declaration y=r$part$13 scope=_p6 @1:2838-2865
+cell dff $dff$r$part$14 clk=clk d=d en=$and$_p6$3_y init=8'00011010 from=declaration y=r$part$14 scope=_p6 @1:2838-2865
+cell dff $dff$r$part$15 clk=clk d=d en=$and$_p6$2_y init=8'00001101 from=declaration y=r$part$15 scope=_p6 @1:2838-2865
+cell dff $dff$r$part$16 clk=clk d=d en=$and$_p6_y init=8'00000000 from=declaration y=r$part$16 scope=_p6 @1:2838-2865
+cell dff $dff$r$part$2 clk=clk d=d en=$and$_p6$15_y init=8'10110110 from=declaration y=r$part$2 scope=_p6 @1:2838-2865
+cell dff $dff$r$part$3 clk=clk d=d en=$and$_p6$14_y init=8'10101001 from=declaration y=r$part$3 scope=_p6 @1:2838-2865
+cell dff $dff$r$part$4 clk=clk d=d en=$and$_p6$13_y init=8'10011100 from=declaration y=r$part$4 scope=_p6 @1:2838-2865
+cell dff $dff$r$part$5 clk=clk d=d en=$and$_p6$12_y init=8'10001111 from=declaration y=r$part$5 scope=_p6 @1:2838-2865
+cell dff $dff$r$part$6 clk=clk d=d en=$and$_p6$11_y init=8'10000010 from=declaration y=r$part$6 scope=_p6 @1:2838-2865
+cell dff $dff$r$part$7 clk=clk d=d en=$and$_p6$10_y init=8'01110101 from=declaration y=r$part$7 scope=_p6 @1:2838-2865
+cell dff $dff$r$part$8 clk=clk d=d en=$and$_p6$9_y init=8'01101000 from=declaration y=r$part$8 scope=_p6 @1:2838-2865
+cell dff $dff$r$part$9 clk=clk d=d en=$and$_p6$8_y init=8'01011011 from=declaration y=r$part$9 scope=_p6 @1:2838-2865
+cell dff $dff$ra_q clk=clk d=ra init=4'0000 from=declaration y=ra_q scope=_p0 @1:1993-1997
+cell dff $dff$recrd clk=clk d=ents$rd[7:0] srstn=ents$rd[8] value=8'00000000 y=recrd scope=_p9 @1:3644-3649
+cell dff $dff$romrd clk=clk d=$bmux$_p3_y y=romrd scope=_p3 @1:2427-2432
+cell dff $dff$s clk=clk d={d,s[127:8]} en=we init=128'00000000000011010001101000100111001101000100000101001110010110110110100001110101100000101000111110011100101010011011011011000011 from=declaration y=s scope=_p4 @1:2628-2629
+cell eq $eq$_p6 a=$sub$_p6_y b=4'0000 y=$eq$_p6_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$10 a=$sub$_p6_y b=4'1001 y=$eq$_p6$10_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$11 a=$sub$_p6_y b=4'1010 y=$eq$_p6$11_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$12 a=$sub$_p6_y b=4'1011 y=$eq$_p6$12_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$13 a=$sub$_p6_y b=4'1100 y=$eq$_p6$13_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$14 a=$sub$_p6_y b=4'1101 y=$eq$_p6$14_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$15 a=$sub$_p6_y b=4'1110 y=$eq$_p6$15_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$16 a=$sub$_p6_y b=4'1111 y=$eq$_p6$16_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$2 a=$sub$_p6_y b=4'0001 y=$eq$_p6$2_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$3 a=$sub$_p6_y b=4'0010 y=$eq$_p6$3_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$4 a=$sub$_p6_y b=4'0011 y=$eq$_p6$4_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$5 a=$sub$_p6_y b=4'0100 y=$eq$_p6$5_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$6 a=$sub$_p6_y b=4'0101 y=$eq$_p6$6_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$7 a=$sub$_p6_y b=4'0110 y=$eq$_p6$7_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$8 a=$sub$_p6_y b=4'0111 y=$eq$_p6$8_y scope=_p6 @1:2838-2871
+cell eq $eq$_p6$9 a=$sub$_p6_y b=4'1000 y=$eq$_p6$9_y scope=_p6 @1:2838-2871
+cell mux $mux$_p8 a=wa b=ra s=$and$_p8_y y=$mux$_p8_y scope=_p8 @1:3062-3376
+cell mux $mux$_p8$2 a=d b=$not$_p8_y s=$and$_p8_y y=$mux$_p8$2_y scope=_p8 @1:3062-3376
+cell not $not$_p0 a=we y=$not$_p0_y scope=_p0 @1:1746-1754
+cell not $not$_p8 a=d y=$not$_p8_y scope=_p8 @1:3212-3249
+cell or $or$_p8 a=we b=re y=$or$_p8_y scope=_p8 @1:3062-3376
+cell sub $sub$_p6 a=4'1111 b=wa y=$sub$_p6_y scope=_p6 @1:2838-2871
+cell sub $sub$_p7 a=4'1111 b=ra y=$sub$_p7_y scope=_p7 @1:2975-3012
+cell mem _p0.m depth=16 width=8 from=declaration scope=_p0 @1:1672-1673
+  read addr=ra data=newrd clk=clk en=re rdw=new @1:1935-1972|1:1935-1940
+  write addr=wa data=d en={we,we,we,we,we,we,we,we} clk=clk @1:1810-1843
+  word 0 8'00000000
+  word 1 8'00001101
+  word 2 8'00011010
+  word 3 8'00100111
+  word 4 8'00110100
+  word 5 8'01000001
+  word 6 8'01001110
+  word 7 8'01011011
+  word 8 8'01101000
+  word 9 8'01110101
+  word 10 8'10000010
+  word 11 8'10001111
+  word 12 8'10011100
+  word 13 8'10101001
+  word 14 8'10110110
+  word 15 8'11000011
+cell mem a depth=16 width=8 from=declaration @1:1398-1399
+  read addr=ra data=a$rd @1:1889-1926
+  read addr=ra_q data=a$rd$2 @1:2086-2117
+  write addr=wa data=d en={we,we,we,we,we,we,we,we} clk=clk @1:1768-1801
+  word 0 8'00000000
+  word 1 8'00001101
+  word 2 8'00011010
+  word 3 8'00100111
+  word 4 8'00110100
+  word 5 8'01000001
+  word 6 8'01001110
+  word 7 8'01011011
+  word 8 8'01101000
+  word 9 8'01110101
+  word 10 8'10000010
+  word 11 8'10001111
+  word 12 8'10011100
+  word 13 8'10101001
+  word 14 8'10110110
+  word 15 8'11000011
+cell mem b depth=16 width=8 from=declaration @1:1401-1402
+  read addr=ra data=byterd clk=clk rdw=old @1:2382-2420|1:2382-2388
+  write addr=wa data=d en={$and$_p3$2_y,$and$_p3$2_y,$and$_p3$2_y,$and$_p3$2_y,$and$_p3_y,$and$_p3_y,$and$_p3_y,$and$_p3_y} clk=clk @1:2250-2343
+  word 0 8'00000000
+  word 1 8'00001101
+  word 2 8'00011010
+  word 3 8'00100111
+  word 4 8'00110100
+  word 5 8'01000001
+  word 6 8'01001110
+  word 7 8'01011011
+  word 8 8'01101000
+  word 9 8'01110101
+  word 10 8'10000010
+  word 11 8'10001111
+  word 12 8'10011100
+  word 13 8'10101001
+  word 14 8'10110110
+  word 15 8'11000011
+cell mem ents depth=16 width=9 from=declaration @1:1543-1547
+  read addr=ra data=ents$rd @1:3571-3607
+  write addr=wa data={be[0],d} en={we,we,we,we,we,we,we,we,we} clk=clk @1:3488-3550
+  word 0 9'000000000
+  word 1 9'000000000
+  word 2 9'000000000
+  word 3 9'000000000
+  word 4 9'000000000
+  word 5 9'000000000
+  word 6 9'000000000
+  word 7 9'000000000
+  word 8 9'000000000
+  word 9 9'000000000
+  word 10 9'000000000
+  word 11 9'000000000
+  word 12 9'000000000
+  word 13 9'000000000
+  word 14 9'000000000
+  word 15 9'000000000
+cell mem t depth=16 width=8 from=declaration @1:1489-1490
+  read addr=wa data=tdp0 clk=clk rdw=old @1:3270-3306|1:3270-3274
+  read addr=ra data=tdp1 clk=clk rdw=old @1:3313-3349|1:3313-3317
+  write addr=$mux$_p8_y data=$mux$_p8$2_y en={$or$_p8_y,$or$_p8_y,$or$_p8_y,$or$_p8_y,$or$_p8_y,$or$_p8_y,$or$_p8_y,$or$_p8_y} clk=clk @1:3144-3177|1:3212-3249
+  word 0 8'00000000
+  word 1 8'00000000
+  word 2 8'00000000
+  word 3 8'00000000
+  word 4 8'00000000
+  word 5 8'00000000
+  word 6 8'00000000
+  word 7 8'00000000
+  word 8 8'00000000
+  word 9 8'00000000
+  word 10 8'00000000
+  word 11 8'00000000
+  word 12 8'00000000
+  word 13 8'00000000
+  word 14 8'00000000
+  word 15 8'00000000
+end

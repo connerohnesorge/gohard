@@ -1,0 +1,15 @@
+gohard-rtl 1
+file testdata/synth/file-init-ok/top.vhd "8161a5d8d6f7470bf0826434dc54414cabcedc98d21c3ee3f1e222f6e96929e7"
+type ieee.std_logic_1164.std_ulogic_vector array 8 7 downto 0 std_ulogic
+type std.standard.integer int 2 0 3
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:71-74
+net $bmux$_p0_y 4 @1:673-688
+net addr 2 type=std.standard.integer @1:91-95
+net q 8 type=ieee.std_logic_1164.std_ulogic_vector @1:128-129
+port in addr
+port out q
+assign q {4'0000,$bmux$_p0_y}
+cell bmux $bmux$_p0 a=16'1000010000100001 s=addr y=$bmux$_p0_y scope=_p0 @1:673-688
+end

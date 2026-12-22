@@ -1,0 +1,13 @@
+gohard-rtl 1
+file testdata/synth/latch/top.vhd "6eae71a6284cf55fa0ee813cf0be362a82ab66d46a6ff6fe5b2c22ecac874c79"
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:51-54
+net d 1 type=std_ulogic @1:96-97
+net en 1 type=std_ulogic @1:71-73
+net q 1 type=std_ulogic @1:121-122
+port in en
+port in d
+port out q
+cell latch $latch$q d=d en=en y=q scope=comb @1:315-316
+end

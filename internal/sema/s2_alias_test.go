@@ -46,3 +46,33 @@ end;
 		t.Errorf("2008: got\n%s", got)
 	}
 }
+
+// An alias of an alias has the index ranges it gives itself, and is a
+// signal if the object behind the chain is one.
+func TestAliasOfAlias(t *testing.T) {
+	src := `entity e is end entity;
+architecture a of e is
+  signal s : bit_vector(7 downto 0);
+  constant k : bit_vector(7 downto 0) := x"00";
+  alias s1 : bit_vector(3 downto 0) is s(5 downto 2);
+  alias s2 is s1;
+  alias s3 : bit_vector(10 to 13) is s2;
+  alias s4 is s3(11 to 12);
+  alias k1 is k(3 downto 0);
+  alias k2 is k1;
+  alias k3 is k2(1 downto 0);
+begin
+  process (s2, s4) begin s3(13) <= '1'; end process;
+  process (k3) begin end process;
+  process (s4) begin s3(3) <= '1'; end process;
+end architecture;
+`
+	r := analyze(t, map[string]string{"e.vhd": src}, nil)
+	want := "e.vhd:14:12: sema/error: k3 is a constant, not a signal, " +
+		"so it cannot be in a sensitivity list\n" +
+		"e.vhd:15:22: sema/static-error: assignment to s3(3): index 3 " +
+		"is out of range 10 to 13 in work.e(a)\n"
+	if got := diagText(r); got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+}

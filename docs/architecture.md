@@ -82,6 +82,8 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 6 | `internal/rtl/rtltest` | for tests: random valid designs, `Refines` to compare two, and `Replay` of a simulator trace on the IR under the agreement law | #72, #78 |
 | 6 | `internal/rtl/gates` | memories to registers and operators to single-bit gates, IR to IR | #92 |
 | 6 | `internal/rtl/export` | RTLIL, Yosys JSON and BLIF: writers, readers, name table, `CheckJSON` and `CheckBLIF`, and the `SBY` and `EQY` equivalence harnesses. See [export.md](export.md) | #92, #94 |
+| 6 | `internal/techmap` | the RTL IR to iCE40 primitives (and-inverter graph with carries, rewriting, cut covering, memories, multipliers, pads) and a timing estimate; `techmap/ice40` has the primitives, their models and delays (`tools/icetiming`), `techmap/ice40/icetest` compares the models with a recording. See [techmap.md](techmap.md) | #99 |
+| 6 | `internal/synth` | lowers an analyzed design to the RTL IR; see [Synthesis](#synthesis-75) | #75, #77 |
 | 6 | `internal/sim` | single-threaded discrete-event kernel ordered by (time, delta, process sequence) | #35 |
 | 6 | `internal/trace` | lossless native trace, a `Writer` fed by the kernel (`Recorder` in memory, `FileWriter` in chunks), a chunk-by-chunk `Reader`, canonical text form and storage (`doc.go`), value lookup; exports in `trace/vcd`, `trace/fst` and `trace/ghw` (pure Go, fixed bytes); `trace/waveform` is "Open waveform" | #36, #60, #73 |
 | 6 | `internal/trace/tracemap` | map files, which relate the signals of two traces or of a trace and a design, and the conversion of values between their types | #76, #100 |
@@ -158,6 +160,7 @@ wording is locked when v1.0 ships. Codes are `area/kebab-name`:
 | `unsupported/` | #20 | `unsupported/construct` ("please report") |
 | `format/` | #32 | `format/would-change` |
 | `sim/` | #35, #29 | `sim/budget-exceeded`, `sim/assert-error`, `sim/race` |
+| `synth/` | #75, #97 | `synth/unsupported`, `synth/latch`, `synth/comb-loop`, `synth/multi-driver`, `synth/delay-ignored`, `synth/budget-exceeded`; with `--map` also `synth/init-ignored`, `synth/memory-as-logic` (#99) |
 | `import/` | #2, #64 | `import/ignored`, `import/missing-file`, `import/standard`, `import/unresolved-dependency` |
 | `constraint/` | #82, #83 | `constraint/unknown-port`, `constraint/duplicate-pin`, `constraint/unconstrained-port`, `constraint/unknown-part` |
 | `coverage/` | #62 | `coverage/invalid` |
@@ -244,12 +247,13 @@ literal ones), and a directive whose instances expand to more than
 
 | Command | Purpose | Owner |
 | --- | --- | --- |
-| `gohard check [PATH...]` | parse and analyze; `--sim`, `--tb`, `--seed N\|random`, `--repro FILE`, `--strict`, `--define`, `--allow-empty`, `--env NAME=VALUE`, `--real-env`, `--coverage`, `--replay TRACE` (see [traces.md](traces.md)) | #20, #34, #35, #29, #18, #62, #100 |
+| `gohard check [PATH...]` | parse and analyze; `--sim`, `--tb`, `--seed N\|random`, `--repro FILE`, `--strict`, `--define`, `--allow-empty`, `--env NAME=VALUE`, `--real-env`, `--coverage`, `--replay TRACE` (see [traces.md](traces.md)), `--synth`, `--top`, `--generic` | #20, #34, #35, #29, #18, #62, #75, #100 |
 | `gohard fmt [--check] [PATH...]` | format in place (temp file + rename) or check; `gohard fmt [--check] -` formats stdin to stdout with the `gohard.yaml` of the current directory's project | #32, #42 |
 | `gohard parse --dump FILE` | stable tree dump | #31 |
 | `gohard config check\|schema` | config diagnostics; JSON schema | #28 |
 | `gohard lsp` | stdio LSP 3.17 server; `--record DIR` | #25 |
 | `gohard lsp <action> --at PATH:LINE:COL` | one LSP action on the server's code path; `lsp sim` (with `--env`, `--real-env`), `lsp replay FILE` | #26, #18 |
+| `gohard synth [PATH...]` | write the netlist of a design top: `--top`, `--generic NAME=VALUE`, `--format ir\|rtlil\|json\|blif`, `-o OUT`; `--map ice40 [--device up5k\|hx1k] [--dsp]` maps it first ([techmap.md](techmap.md)); see [Synthesis](#synthesis-75) | #75, #92, #99 |
 | `gohard trace export --format vcd\|fst\|ghw` | export a native trace; see [Trace exports](#trace-exports) | #36, #60 |
 | `gohard trace diff A B` | compare two traces; see [traces.md](traces.md) | #76 |
 | `gohard coverage merge FILE... [-o OUT]` | sum lcov coverage files; see [Coverage](#coverage) | #62 |
@@ -366,6 +370,51 @@ project-relative, so `genhtml --branch-coverage -o html
   form against hand-worked counts, and `TestGenhtml` (CI job `genhtml`)
   has lcov 2's `genhtml --branch-coverage` read the goldens without a
   warning.
+
+## Synthesis (#75)
+
+`internal/synth` turns the model of `internal/elab` into the RTL IR. It
+defines no operator of its own: the simulator's evaluator (`sema`,
+`eval`) runs each process once, with symbols for the values of signals
+(`eval.Symbolic`). An operation on known values folds as in simulation;
+one on a symbol becomes a cell (`ops.go`, `gates.go`), or runs the VHDL
+body of the function with symbolic arguments. A branch whose condition
+is a symbol runs both arms and joins them with multiplexers.
+
+* **Registers.** A clock edge condition opens a clock domain. What a
+  process assigns in it is held otherwise: a register with its enable,
+  its asynchronous resets and its declared initial value. Outside a
+  domain, what a path does not assign is held by a latch, with the
+  warning `synth/latch`.
+* **Memories.** An array that is indexed by a signal, written only in
+  clock domains and never used as a whole is one memory cell. A signal
+  is read as before the edge, a variable or shared variable as after
+  the writes that ran.
+* **Inference.** Passes over the IR of a module name shapes (`infer.go`):
+  a constant arm at the data input of a register is a synchronous
+  reset, and a register that alone reads a memory is the output of a
+  synchronous read port. FSMs, DSPs and shift registers are not
+  inferred yet (#77).
+* **Modules.** One module per entity, architecture and generic values
+  (and port shapes); instances share it. Encrypted units, components
+  without an entity and `synth.blackboxes` are black boxes; the
+  stand-ins of `simulation.models` are never synthesized.
+* **The world.** Text between synthesis-off pragmas is blanked before
+  analysis, keeping positions (`Strip`). Constants may read files, as
+  in simulation.
+* **Limits.** `synth.step_budget` bounds the evaluation, loops
+  included; past it the design gets `synth/budget-exceeded`.
+* **Diagnostics.** What is no hardware is `synth/unsupported` at the
+  statement or name to blame; a combinational loop is found on the
+  flattened IR and is an error, like two drivers of a net.
+
+The gate is agreement with the simulator ([semantics.md](semantics.md)):
+the tests simulate each `testdata/synth` design, random processes,
+`neorv32_cpu` running random programs and a NEORV32 system with random
+inputs, and replay the trace on the IR (`rtltest.Replay`). `TestGate`
+changes one cell at a time and expects a disagreement. `go test
+./internal/synth -run Survey -survey open-logic|poc|surf` lowers every
+entity of a library and prints what fails.
 
 ## Debugger (#68, #74)
 
@@ -810,8 +859,9 @@ with an NVC 1.23 recording where NVC supports it).
 | `testdata/libsguide/` | the `docs/libraries.md` examples as projects CI checks | #1 |
 | `internal/rtl/testdata/` | the examples of [rtl-ir.md](rtl-ir.md) as VHDL, canonical text (golden, `-update`) and RTLIL; `semantics/` holds those of [semantics.md](semantics.md) | #72, #78 |
 | `internal/rtl/export/testdata/` | those examples in every netlist format (golden, `-update`), what GHDL makes of them, and one netlist of `synth_ice40` | #92 |
-| `testdata/rtl/oracle/` | how the exports behave in Yosys, Icarus Verilog, SymbiYosys and nextpnr (`tools/oracle rtl`) | #92, #94 |
-| `testdata/synth/<rule>/` | the examples of the synthesizable-subset rule list ([synth-subset.md](synth-subset.md)): `top.vhd` and its `ghdl --synth` recording `ghdl.txt`; `neorv32/` holds the NEORV32 recordings; `record.sh` writes them all | #67 |
+| `testdata/rtl/oracle/` | how the exports behave in Yosys, Icarus Verilog, SymbiYosys and nextpnr (`tools/oracle rtl`), the iCE40 cells in Icarus Verilog, and what GoHard's own mapper makes of small designs | #92, #94, #99 |
+| `internal/techmap/testdata/` | small designs for the mapper and `neorv32_cpu` as IR, made by the synthesizer (#75), and inputs that `FuzzMap` found | #99 |
+| `testdata/synth/<rule>/` | the examples of the synthesizable-subset rule list ([synth-subset.md](synth-subset.md)): `top.vhd`, its `ghdl --synth` recording `ghdl.txt` and, if GoHard accepts it, its IR `gohard.ir` (golden, `-update`); `neorv32/` holds the NEORV32 recordings; `record.sh` writes them all | #67, #75 |
 
 `-update` refreshes goldens. CI (#30) runs build, vet, test, `gofmt`,
 `golines -m 80`, generated-file sync, `detlint`, fuzz-corpus replay and

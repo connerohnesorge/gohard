@@ -1,0 +1,1 @@
+gohard check --synth --replay cex.trace --replay-map m.map --generic limit=2

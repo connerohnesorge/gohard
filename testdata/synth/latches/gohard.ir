@@ -1,0 +1,33 @@
+gohard-rtl 1
+file testdata/synth/latches/top.vhd "094e617e5717991b7531b08923f083b5b565fabe7c96b57a54df07f7bf211647"
+type ieee.std_logic_1164.std_ulogic_vector array 8 7 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$2 array 4 3 downto 0 std_ulogic
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:116-119
+net $mux$_p1_y 4 @1:572-582
+net $mux$_p2_y 2 @1:767-777
+net $or$_p1_y 1 @1:572-582
+net arst 1 type=std_ulogic @1:140-144
+net d 8 type=ieee.std_logic_1164.std_ulogic_vector @1:172-173
+net en 1 type=std_ulogic @1:136-138
+net lat 4 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:227-230
+net latrst 4 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:282-288
+net load 1 type=std_ulogic @1:146-150
+net part 4 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:337-341
+net part$part 2 @1:725-741
+port in en
+port in arst
+port in load
+port in d
+port out lat
+port out latrst
+port out part
+assign part {$mux$_p2_y,part$part}
+cell latch $latch$lat d=d[3:0] en=en y=lat scope=_p0 @1:491-494
+cell latch $latch$latrst d=$mux$_p1_y en=$or$_p1_y y=latrst scope=_p1 @1:594-600
+cell latch $latch$part$part d=d[3:2] en=load y=part$part scope=_p2 @1:725-741
+cell mux $mux$_p1 a=d[7:4] b=4'0000 s=arst y=$mux$_p1_y scope=_p1 @1:572-582
+cell mux $mux$_p2 a=d[1:0] b=d[5:4] s=load y=$mux$_p2_y scope=_p2 @1:767-777
+cell or $or$_p1 a=arst b=load y=$or$_p1_y scope=_p1 @1:572-582
+end

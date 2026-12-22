@@ -1,0 +1,2 @@
+top.vhd:12:5: error[synth/unsupported]: not synthesizable: a wait statement other than one wait until a clock edge at the start of the process
+summary: 1 error, 0 warnings, 0 hints, 1 file

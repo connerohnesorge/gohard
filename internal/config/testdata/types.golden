@@ -2028,3 +2028,160 @@ summary: 1 error, 0 warnings, 0 hints, 1 file
 exit 2
 gohard.yaml:2:21: error[config/range]: debug.checkpoint_bytes must be between 1 and 9223372036854775807, not 9223372036854775808
 summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.blackboxes: {a: 1}
+| synth:
+|   blackboxes: {a: 1}
+exit 2
+gohard.yaml:2:15: error[config/type]: synth.blackboxes must be a list, not a mapping
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.blackboxes: [1, 2]
+| synth:
+|   blackboxes: [1, 2]
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.blackboxes[0] must be a lib.unit name, not the number 1
+gohard.yaml:2:19: error[config/type]: synth.blackboxes[1] must be a lib.unit name, not the number 2
+summary: 2 errors, 0 warnings, 0 hints, 1 file
+
+== synth.blackboxes: ~
+| synth:
+|   blackboxes: ~
+exit 2
+gohard.yaml:2:15: error[config/type]: synth.blackboxes must be a list, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.blackboxes: a
+| synth:
+|   blackboxes: a
+exit 2
+gohard.yaml:2:15: error[config/type]: synth.blackboxes must be a list, not the string a
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.blackboxes: [[a]]
+| synth:
+|   blackboxes: [[a]]
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.blackboxes[0] must be a string, not a list
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.blackboxes: [{a: 1}]
+| synth:
+|   blackboxes: [{a: 1}]
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.blackboxes[0] must be a string, not a mapping
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.blackboxes: [~]
+| synth:
+|   blackboxes: [~]
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.blackboxes[0] must be a string, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.blackboxes: [""]
+| synth:
+|   blackboxes: [""]
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.blackboxes[0] must be a lib.unit name, not the string ""
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.blackboxes: [1]
+| synth:
+|   blackboxes: [1]
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.blackboxes[0] must be a lib.unit name, not the number 1
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.step_budget: {a: 1}
+| synth:
+|   step_budget: {a: 1}
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.step_budget must be a decimal integer, not a mapping
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.step_budget: [1, 2]
+| synth:
+|   step_budget: [1, 2]
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.step_budget must be a decimal integer, not a list
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.step_budget: ~
+| synth:
+|   step_budget: ~
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.step_budget must be a decimal integer, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.step_budget: *x
+| x: &x 1
+| synth:
+|   step_budget: *x
+exit 2
+gohard.yaml:1:1: error[config/unknown-key]: unknown key x
+gohard.yaml:3:16: error[config/type]: synth.step_budget must be a decimal integer, not an alias (*x)
+summary: 2 errors, 0 warnings, 0 hints, 1 file
+
+== synth.step_budget: !!int 5
+| synth:
+|   step_budget: !!int 5
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.step_budget must be a decimal integer, not a value tagged !!int
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.step_budget: "5"
+| synth:
+|   step_budget: "5"
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.step_budget must be a decimal integer, not the string "5"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.step_budget: 1.5
+| synth:
+|   step_budget: 1.5
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.step_budget must be a decimal integer, not the number 1.5
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.step_budget: 0x10
+| synth:
+|   step_budget: 0x10
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.step_budget must be a decimal integer, not the number 0x10
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.step_budget: 012
+| synth:
+|   step_budget: 012
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.step_budget must be a decimal integer, not the number 012
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.step_budget: abc
+| synth:
+|   step_budget: abc
+exit 2
+gohard.yaml:2:16: error[config/type]: synth.step_budget must be a decimal integer, not the string abc
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.step_budget: 0
+| synth:
+|   step_budget: 0
+exit 2
+gohard.yaml:2:16: error[config/range]: synth.step_budget must be at least 1, not 0
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.step_budget: -1
+| synth:
+|   step_budget: -1
+exit 2
+gohard.yaml:2:16: error[config/range]: synth.step_budget must be at least 1, not -1
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.step_budget: 9223372036854775808
+| synth:
+|   step_budget: 9223372036854775808
+exit 2
+gohard.yaml:2:16: error[config/range]: synth.step_budget must be between 1 and 9223372036854775807, not 9223372036854775808
+summary: 1 error, 0 warnings, 0 hints, 1 file

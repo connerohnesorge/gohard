@@ -97,12 +97,15 @@ func runCheck(inv *Invocation) Result {
 	checkTargets(inv, r, cfg, res, l.Root, only, all)
 
 	in := simInput{root: l.Root, cfg: cfg, res: res, files: srcs,
-		repro: rp}
+		context: append(ctx, libs...), repro: rp}
 	switch {
 	case inv.analyzed != nil:
 		inv.analyzed(r, in)
 	case simRequested(inv):
 		simulate(inv, r, in)
+	}
+	if synthRequested(inv) {
+		checkSynth(inv, r, in)
 	}
 	return Result{Report: r}
 }
@@ -358,7 +361,7 @@ func searched(args []string) string {
 func simRequested(inv *Invocation) bool {
 	for _, f := range []string{"sim", "tb", "seed", "repro", "env",
 		"real-env", "coverage", "replay", "replay-gap", "replay-map",
-		"replay-setup", "generic"} {
+		"replay-setup"} {
 		if inv.IsSet(f) {
 			return true
 		}

@@ -2,13 +2,11 @@
 
 This is the list of constructs GoHard will report in RTL code because
 synthesis rejects them or builds hardware that does not behave like the
-simulation. It is research for v3: the rules are implemented there as
-the `synth/` diagnostics of #97, from real hardware inference, and this
-list is their test list. #103 adds the checks that need elaboration.
-v2 ships no code for it: nothing in `internal/`, no diagnostic codes.
-Rule names below name the example directories in `testdata/synth/`;
-they are not diagnostic codes. #97 names the codes and their
-severities.
+simulation. `gohard synth` and `gohard check --synth` report them
+while they infer the hardware ([architecture.md](architecture.md),
+Synthesis). Rule names below name the example directories in
+`testdata/synth/`; they are not diagnostic codes. [GoHard's
+verdicts](#gohards-verdicts) lists the codes.
 
 ## Sources
 
@@ -70,8 +68,9 @@ reported:
   `-- rtl_synthesis on` (1076.6 7.2), or between the GHDL-documented
   pragmas `-- pragma|synopsys|synthesis (synthesis|translate)( |_)(on|off)`
   (for example `-- pragma translate_off`), is not checked. Example:
-  `pragma-off-ok` (GHDL exit 0). GoHard does not track these regions
-  today; the lexer treats them as comments.
+  `pragma-off-ok` (GHDL exit 0). `gohard synth` and `check --synth` analyze
+  the project without these regions; everything else treats them as
+  comments.
 - **Synthesis elaboration.** Checks that need elaboration (#103) start
   from a synthesis top, with synthesis-off regions removed before
   analysis. NEORV32 depends on this: `is_simulation_c` in
@@ -207,8 +206,9 @@ elaboration-only `clog2` (see [Scope](#scope)).
 
 A shared variable outside a testbench. Under VHDL-2008 it has a
 protected type; GHDL rejects the protected type. The VHDL-93 form
-without a protected type, which vendor RAM templates use, is not
-recorded here: `--std=08` rejects it at analysis.
+without a protected type, which vendor RAM templates use, is accepted
+as a memory if it is an array that processes access at clock edges
+only (`shared-ram`; `--std=08` rejects it at analysis).
 
 ### init-as-reset
 
@@ -298,6 +298,32 @@ range with an `exit` that reads the input; `static-while-ok`, a
 and a `clog2` helper with a `while` loop; and loops in
 elaboration-only subprograms (see [Scope](#scope)).
 
+## GoHard's verdicts
+
+`synth/unsupported` is an error at the statement or name to blame, with
+"not synthesizable" and the reason. `internal/synth`'s `TestCorpus`
+holds the exact message of every example.
+
+| Rule | GoHard |
+| --- | --- |
+| `wait-for`, `wait-forms`, `multi-waveform`, `time-now`, `sim-control`, `access-type`, `file-io`, `real-signal`, `shared-variable`, `guarded`, `history-attr`, `edge-else`, `two-edges`, `dynamic-loop` | error `synth/unsupported` |
+| `after-delay` | warning `synth/delay-ignored`; the delay is dropped |
+| `latch` | warning `synth/latch` for each signal or variable |
+| `init-as-reset` | accepted, the initial value is the register's; `synth/init-ignored` if the target of `--map` cannot load it: a latch on iCE40 |
+| `comb-loop` | error `synth/comb-loop` with the nets of the loop |
+| `multi-driver` | error `synth/multi-driver` for a resolved signal with two drivers that are not three-state |
+| `sensitivity` | accepted; `lint/sensitivity-list` reports it |
+
+`wait until rising_edge(clk)` as the first statement of a process is
+accepted (`wait-until-ok`), as is `clk'event and clk = '1'`
+(`edge-event-ok`); `'stable` is not.
+
+The other examples are not of the 1076.6 list: `operators`, `flow-ok`,
+`registers-ok`, `memories-ok`, `hierarchy-ok`, `fsm-ok`, `latches` and
+`shared-ram` cover what the lowering supports, and GHDL 6.1.0 recorded
+them. GHDL rejects `operators` (a rotation of a vector whose length is
+no power of two), `latches` and `shared-ram`.
+
 ## Left out
 
 - **Incomplete sensitivity lists.** The code is inside the subset:
@@ -385,4 +411,5 @@ there, and the default and full configurations stay clean.
 - Approval of this list by Conner (#67 "Done when").
 - A second reading of the clause numbers against a copy of 1076.6-2004
   (P8: a second review of every LRM-derived table).
-- #97 and #103 link here as their test list.
+- #97 and #103 link here as their test list: `synth/init-ignored`, and
+  the checks that need more than one top.

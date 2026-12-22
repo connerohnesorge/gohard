@@ -54,6 +54,7 @@ type Config struct {
 	Debug      Debug
 	// Targets are the FPGA targets, sorted by name.
 	Targets []Target
+	Synth   Synth
 
 	// set records the position of every key the file set validly.
 	set map[string]Pos
@@ -108,6 +109,15 @@ type Simulation struct {
 // Debug holds the debug.* keys (#74).
 type Debug struct {
 	CheckpointBytes int64
+}
+
+// Synth holds the synth.* keys (#75).
+type Synth struct {
+	// BlackBoxes lists the lib.unit names of entities that synthesis
+	// keeps as instances without contents.
+	BlackBoxes []string
+	// StepBudget bounds the evaluation steps of one synthesis.
+	StepBudget int64
 }
 
 // SimEnv holds the simulation.env.* keys (validated since v1.0, in
@@ -211,6 +221,7 @@ func Defaults() Config {
 			},
 		},
 		Debug: Debug{CheckpointBytes: 1 << 30},
+		Synth: Synth{StepBudget: 20000000},
 	}
 }
 

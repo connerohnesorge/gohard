@@ -1,5 +1,7 @@
 package cli
 
+import "strings"
+
 // Command is one gohard subcommand.
 type Command struct {
 	Name    string
@@ -59,6 +61,24 @@ var realEnvFlag = Flag{
 		"the run is marked non-reproducible",
 }
 
+// topFlag and genericFlag choose the design to synthesize (#75). With
+// check --replay, genericFlag is for the replayed entity (#100).
+var topFlag = Flag{
+	Name: "top", Kind: String, Value: "NAME",
+	Usage: "the entity or configuration to synthesize",
+}
+
+var genericFlag = Flag{
+	Name: "generic", Kind: Strings, Value: "NAME=VALUE",
+	Usage: "set a generic of the --top unit",
+}
+
+var checkGenericFlag = Flag{
+	Name: "generic", Kind: Strings, Value: "NAME=VALUE",
+	Usage: "set a generic of the --top unit or, with --replay, of " +
+		"the replayed entity",
+}
+
 var tbFlag = Flag{
 	Name: "tb", Kind: String, Value: "NAME",
 	Usage: "run only the testbench NAME",
@@ -83,7 +103,7 @@ var commands = []Command{
 			defineFlag,
 			envFlag,
 			checkFormatFlag,
-			genericFlag,
+			checkGenericFlag,
 			realEnvFlag,
 			replayFlags[0], replayFlags[1], replayFlags[2],
 			replayFlags[3],
@@ -98,7 +118,12 @@ var commands = []Command{
 				Usage: "also elaborate and simulate testbenches",
 			},
 			strictFlag,
+			{
+				Name: "synth", Kind: Bool,
+				Usage: "also check that the design is synthesizable",
+			},
 			tbFlag,
+			topFlag,
 		},
 	},
 	{
@@ -293,6 +318,46 @@ var commands = []Command{
 				Usage: "print the concrete syntax tree in its stable " +
 					"text form before the errors",
 			},
+		},
+	},
+	{
+		Name: "synth", Args: "[PATH...]",
+		Summary: "synthesize a design and write its netlist",
+		Flags: []Flag{
+			defineFlag,
+			{
+				Name: "device", Kind: String, Value: "DEVICE",
+				Default: synthDeviceNames()[0],
+				Enum:    synthDeviceNames(),
+				Usage: "the part for --map: " +
+					strings.Join(synthDeviceNames(), ", "),
+			},
+			{
+				Name: "dsp", Kind: Bool,
+				Usage: "map multiplications to DSP blocks (up5k)",
+			},
+			{
+				Name: "format", Kind: String, Value: "FORMAT",
+				Default: synthFormats[0].Name,
+				Enum:    synthFormatNames(),
+				Usage: "netlist format: " +
+					strings.Join(synthFormatNames(), ", "),
+			},
+			genericFlag,
+			{
+				Name: "map", Kind: String, Value: "FAMILY",
+				Enum: []string{"ice40"},
+				Usage: "map the netlist to the primitives of a " +
+					"family: ice40",
+			},
+			{
+				Name: "out", Short: "o", Kind: String,
+				Value: "FILE",
+				Usage: "write the netlist to FILE (a temp file, " +
+					"then rename) instead of standard output",
+			},
+			strictFlag,
+			topFlag,
 		},
 	},
 	{

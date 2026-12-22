@@ -1,0 +1,13 @@
+gohard-rtl 1
+file testdata/synth/pragma-off-ok/top.vhd af7d23beacb08fdabe77e7d4015f5e988213a07a7fe80b21b1e9e6eb9084a775
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:118-121
+net clk 1 type=std_ulogic @1:138-141
+net d 1 type=std_ulogic @1:164-165
+net q 1 type=std_ulogic @1:190-191
+port in clk
+port in d
+port out q
+cell dff $dff$q clk=clk d=d y=q scope=reg @1:327-328
+end

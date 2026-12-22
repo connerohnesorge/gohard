@@ -1,0 +1,1 @@
+gohard synth --top counter --generic step=1 --generic WIDTH=2 -o counter.ir

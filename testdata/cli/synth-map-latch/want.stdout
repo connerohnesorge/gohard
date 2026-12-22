@@ -1,0 +1,3 @@
+top.vhd:18:7: warning[synth/init-ignored]: the initial value of keep is lost: a latch of the up5k powers up at any value
+top.vhd:18:7: warning[synth/latch]: latch for keep: it is not assigned on every path
+summary: 0 errors, 2 warnings, 0 hints, 1 file

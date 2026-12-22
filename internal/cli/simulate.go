@@ -154,7 +154,9 @@ type simInput struct {
 	cfg   config.Config
 	res   *sema.Result
 	files []workspace.Source
-	repro reproRun
+	// context are the sources names resolve in besides files.
+	context []workspace.Source
+	repro   reproRun
 	// replay is the trace of --replay.
 	replay replayInput
 }

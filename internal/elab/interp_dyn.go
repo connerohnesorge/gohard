@@ -685,12 +685,14 @@ func (m *machine) sigPart(ev *sema.Evaluator, e *sema.Expr,
 			}
 			return sigPart{}, ErrNotSignal
 		}
-		if d.Kind == sema.DeclAlias && d.Value != nil {
-			return m.sigPart(ev, d.Value, b)
-		}
 		x := d.Denotes()
 		if x.Kind == sema.DeclAlias && x.Value != nil {
-			return m.sigPart(ev, x.Value, b)
+			p, err := m.sigPart(ev, x.Value, b)
+			if err != nil {
+				return p, err
+			}
+			p.shape, err = aliasView(ev, x, p.shape, b)
+			return p, err
 		}
 		if x.Kind == sema.DeclParameter && x.Class == sema.ClassSignal {
 			if r, ok := m.varOf(x); ok {

@@ -1,0 +1,16 @@
+gohard-rtl 1
+file testdata/synth/init-as-reset/top.vhd c9298a6672dd68a38ff56a53fbe2c18659f21f8320c123d03aa8bf4afdda372b
+type ieee.numeric_std.unresolved_unsigned array 4 3 downto 0 std_ulogic
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:77-80
+net $add$reg_y 4 @1:363-382
+net clk 1 type=std_ulogic @1:97-100
+net count 4 type=ieee.numeric_std.unresolved_unsigned @1:252-257
+net q 4 type=ieee.numeric_std.unresolved_unsigned @1:123-124
+port in clk
+port out q
+assign q count
+cell add $add$reg a=count b=4'0001 y=$add$reg_y scope=reg @1:363-382
+cell dff $dff$count clk=clk d=$add$reg_y init=4'0101 from=declaration y=count scope=reg @1:363-368
+end
