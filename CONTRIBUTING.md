@@ -16,6 +16,27 @@ Signed-off-by: Your Name <you@example.com>
 
 Add your name to [AUTHORS.md](AUTHORS.md) in your first pull request.
 
+## Checks
+
+Every pull request runs the checks in
+[scripts/ci](scripts/ci/README.md). Before you push, run at least:
+
+```
+bash scripts/ci/lint.sh
+bash scripts/ci/format.sh
+go test ./...
+```
+
+`lint.sh` runs golangci-lint with nearly all of its linters
+(`.golangci.yml` says which are off, and why). Fix what it reports. When
+a finding is wrong, add `//nolint:<linter> // <reason>` to that line.
+
+Claude Code runs the linters and all the tests by itself: the Stop hook in
+`.claude/settings.json` keeps it from ending its turn while one fails.
+The first run after a change takes minutes, later ones only test the
+packages that changed. To switch it off for yourself, put
+`"disableAllHooks": true` in `.claude/settings.local.json`.
+
 ## Developer Certificate of Origin
 
 ```
