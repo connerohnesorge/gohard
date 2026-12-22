@@ -169,15 +169,21 @@ func simulate(t testing.TB, p project, tb string) *trace.Trace {
 	t.Helper()
 	p.files = append(slices.Clone(p.files), sema.Source{
 		Path: "synth_tb.vhd", Text: []byte(tb)})
+	return simulateTop(t, p, "synth_tb")
+}
+
+// simulateTop runs the testbench top of p.
+func simulateTop(t testing.TB, p project, top string) *trace.Trace {
+	t.Helper()
 	cfg := config.Defaults()
 	cfg.Standard = "2008"
 	cfg.Simulation.StopLevel = "failure"
 	r := simrun.Run(simrun.Options{Result: analyze(t, p),
-		Sim: cfg.Simulation, Testbench: "synth_tb",
+		Sim: cfg.Simulation, Testbench: top,
 		Env: simrun.Env{FS: p.fs()}})
 	if r.Trace == nil || r.Status != sim.Quiet && !p.survey {
-		t.Fatalf("%v: %s\n%s", r.Status,
-			show(r.Diagnostics), tb)
+		text := p.files[len(p.files)-1].Text
+		t.Fatalf("%v: %s\n%s", r.Status, show(r.Diagnostics), text)
 	}
 	if r.Status != sim.Quiet {
 		t.Logf("%v: %s", r.Status, show(r.Diagnostics))

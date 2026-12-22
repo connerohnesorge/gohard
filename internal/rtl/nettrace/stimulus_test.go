@@ -1,4 +1,4 @@
-package rtltest
+package nettrace
 
 import (
 	"testing"

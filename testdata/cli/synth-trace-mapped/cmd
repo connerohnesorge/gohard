@@ -1,0 +1,1 @@
+gohard synth --top top --map ice40 --format trace --tb tb --dut tb.dut -o net.trace
