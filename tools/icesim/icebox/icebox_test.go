@@ -1,9 +1,12 @@
 package icebox
 
 import (
+	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"path"
+	"slices"
 	"strings"
 	"testing"
 
@@ -146,15 +149,19 @@ func TestVectors(t *testing.T) {
 		t.Errorf("%+v", v)
 	}
 	b := string(v.Bench("top"))
-	for _, want := range []string{"top dut (\n  .clk(clk)",
-		`.\d[1] (in[1])`, ".done(out[0])",
-		"in = 3'b010; want = 3'b001; care = 3'b111;",
-		"in = 3'b100; want = 3'b000; care = 3'b000;"} {
+	for _, want := range []string{"top dut (\n  .clk(clk[g])",
+		`.\d[1] (in[g][1])`, ".done(outs[g][0])",
+		"RUNS = 1, ROWS = 2, NI = 3, NO = 3;", "0: start(0, 2);"} {
 		if !strings.Contains(b, want) {
 			t.Errorf("the bench lacks %q", want)
 		}
 	}
+	if got := string(v.RowBits()); got != "100_000_000\n"+
+		"010_001_111\n" {
+		t.Errorf("rows:\n%s", got)
+	}
 	for _, bad := range []string{"", "clock c\nout q\n",
+		"clock c\nout q\n| 0\nrun\n", "clock c\nout q\nrun 2\n| 0\n",
 		"clock c\nclock d\nout q\n| 0\n", "clock c\nin a\nout q\n0 0\n",
 		"clock c\nin a\nout q\n00 | 0\n", "clock c\nin a\nout q\n0 | 2\n",
 		"clock c\nin a\n0 |\n", "clock c\nout q\n| 1\nin a\n",
@@ -181,6 +188,10 @@ func world(t *testing.T, vvp string, exit map[string]int) env.Env {
 		) {
 			res := env.Result{ExitCode: exit[path.Base(c.Path)],
 				Stderr: []byte("why\n")}
+			cycles := 0
+			if i := strings.Index(vvp, "icesim: "); i >= 0 {
+				fmt.Sscanf(vvp[i:], "icesim: %d", &cycles)
+			}
 			switch path.Base(c.Path) {
 			case "iceunpack":
 				return res, e.FS.WriteFile("/w/in.asc",
@@ -189,6 +200,8 @@ func world(t *testing.T, vvp string, exit map[string]int) env.Env {
 				res.Stdout = file(t, "mac.v")
 			case "vvp":
 				res.Stdout = []byte(vvp)
+				return res, e.FS.WriteFile("/w/"+OutFile, []byte(
+					strings.Repeat("0x\n", cycles)), 0o644)
 			}
 			return res, nil
 		}
@@ -211,7 +224,7 @@ func TestRun(t *testing.T) {
 		"icesim: 2 cycles, 1 mismatches\n"
 	res, err := Run(ctx, world(t, bad, nil), job)
 	if err != nil || res.Cycles != 2 || res.Mismatches != 1 ||
-		len(res.Report) != 1 {
+		len(res.Report) != 1 || len(res.Out) != 2 || res.Out[1] != "0x" {
 		t.Errorf("%+v, %v", res, err)
 	}
 	for name, e := range map[string]env.Env{
@@ -240,6 +253,208 @@ func TestRun(t *testing.T) {
 		!strings.Contains(err.Error(), "not found on PATH") {
 		t.Errorf("no tools: %v", err)
 	}
+}
+
+// TestRuns: each run has a copy of the design of its own.
+func TestRuns(t *testing.T) {
+	v, err := ParseVectors([]byte("clock c\nin a\nout q\nrun\n0 | 1\n" +
+		"1 | -\nrun\n0 | 1\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(v.Runs, []int{0, 2}) {
+		t.Errorf("runs at %v", v.Runs)
+	}
+	b := string(v.Bench("top"))
+	for _, want := range []string{"RUNS = 2, ROWS = 3,",
+		"0: start(0, 2);", "1: start(2, 1);"} {
+		if !strings.Contains(b, want) {
+			t.Errorf("the bench lacks %q", want)
+		}
+	}
+	if _, err := ParseVectors([]byte("clock c\nout q\n" +
+		strings.Repeat("run\n| 1\n", maxRuns+1))); err == nil {
+		t.Error("too many runs were accepted")
+	}
+}
+
+// TestAsyncStart: the model looks at an asynchronous reset once at the
+// start, not only at its edge.
+func TestAsyncStart(t *testing.T) {
+	got := string(asyncStart([]byte("/* FF 9 */ always @(posedge clk, " +
+		"posedge n1) if (n1) \\r[0] <= 1'b1; else if (1'b1) \\r[0] <= " +
+		"n8;\n/* FF */ always @(negedge clk) if (1'b1) n7 <= n9;\n" +
+		"always @(negedge clk, posedge a) if (a) s <= 1'b0; else if " +
+		"(n) s <= d;\n")))
+	if got != "initial #0 if (n1 === 1'b1) \\r[0] <= 1'b1;\n"+
+		"initial #0 if (a === 1'b1) s <= 1'b0;\n" {
+		t.Error(got)
+	}
+}
+
+func TestText(t *testing.T) {
+	v := &Vectors{Out: []string{"led", "tx"}}
+	send := func(text string, stop byte) (rows []string) {
+		bit := func(b byte) {
+			for range 4 {
+				rows = append(rows, "0"+string(b))
+			}
+		}
+		bit('1')
+		for _, c := range []byte(text) {
+			bit('0')
+			for i := range 8 {
+				bit('0' + c>>i&1)
+			}
+			bit(stop)
+		}
+		bit('1')
+		return rows
+	}
+	all := send("Hi\r\x00\xff", '1')
+	if got, err := v.Text(all, "tx", 4); err != nil ||
+		got != "Hi\r\x00\xff" {
+		t.Errorf("%q, %v", got, err)
+	}
+	// The last character is cut off.
+	if got, err := v.Text(all[:len(all)-12], "tx", 4); err != nil ||
+		got != "Hi\r\x00" {
+		t.Errorf("%q, %v", got, err)
+	}
+	if _, err := v.Text(send("a", '0'), "tx", 4); err == nil {
+		t.Error("a character without a stop bit was accepted")
+	}
+	all[6] = "0x"
+	if _, err := v.Text(all, "tx", 4); err == nil {
+		t.Error("an unknown bit was accepted")
+	}
+	for _, p := range []string{"rx", "tx"} {
+		if _, err := v.Text(all, p, 0); err == nil {
+			t.Errorf("%s with no clocks was accepted", p)
+		}
+	}
+	v.Rows = []Row{{Out: "1-"}}
+	if got := v.Wanted(); len(got) != 1 || got[0] != "1-" {
+		t.Errorf("wanted %v", got)
+	}
+}
+
+// tiles is a text bitstream with two LUTs, a block RAM in use and one
+// that is not; tilesModel is what icebox_vlog says about it.
+var tiles = func() string {
+	row := strings.Repeat("0", 36) + "10000001" + "0011110000"
+	return ".device 1k\n\n.logic_tile 1 2\n" +
+		strings.Repeat(row+"\n", 16) + "\n.ram_data 3 1\n" +
+		strings.Repeat(strings.Repeat("0a", 32)+"\n", 16) +
+		"\n.ram_data 3 3\n" + strings.Repeat(strings.Repeat("0", 64)+
+		"\n", 16) + "\n"
+}()
+
+const tilesModel = `module t (input a, output q, output reg r);
+wire n1;
+wire n2;
+// (1, 2, 'lutff_7/out')
+assign n1 = /* LUT    1  2  0 */ !a;
+assign n2 = /* LUT    1  2  3 */ 1'b0;
+assign n3 = n2;
+assign q = n1;
+/* FF  1  2  7 */ always @(posedge c) if (1'b1) r <= n4;
+assign n4 = /* LUT    1  2  7 */ a;
+// RAM TILE 3 1
+SB_RAM40_4K ram ();
+endmodule
+`
+
+// TestFaults: a fault is made of what the model has and something reads,
+// and changes only that.
+func TestFaults(t *testing.T) {
+	fs, err := Faults([]byte(tiles), nil, []byte(tilesModel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, f := range fs {
+		names = append(names, f.Name)
+	}
+	if got := strings.Join(names, ", "); got !=
+		"lut 1 2 0, lut 1 2 7, ram 3 1" {
+		t.Fatal(got)
+	}
+	was := strings.Split(tiles, "\n")
+	for i, want := range []map[int]string{
+		{3: "01111110", 4: "01111110"}, {17: "01111110", 18: "01111110"},
+		nil,
+	} {
+		now := strings.Split(string(fs[i].Apply([]byte(tiles))), "\n")
+		for k := range was {
+			old := was[k]
+			if w := want[k]; w != "" {
+				old = old[:36] + w + old[44:]
+			}
+			if i == 2 && k > 20 && k < 37 {
+				old = strings.Repeat("f5", 32)
+			}
+			if now[k] != old {
+				t.Errorf("%s: line %d is %s, want %s", names[i], k,
+					now[k], old)
+			}
+		}
+	}
+	mac, err := Faults(file(t, "mac.asc"), file(t, "chipdb-5k.txt"),
+		file(t, "mac.v"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	names = nil
+	for _, f := range mac {
+		names = append(names, f.Name)
+		if bytes.Equal(f.Apply(file(t, "mac.asc")), file(t, "mac.asc")) {
+			t.Errorf("%s changes nothing", f.Name)
+		}
+	}
+	if len(mac) == 0 || !strings.HasPrefix(names[0], "dsp 0 5 ") {
+		t.Errorf("faults of a DSP block: %v", names)
+	}
+	for _, bad := range []string{
+		".logic_tile 1 2\n01\n01\n", ".ram_data 3 1\n01\n",
+	} {
+		if _, err := Faults([]byte(bad), nil,
+			[]byte(tilesModel)); err == nil {
+			t.Errorf("%q was accepted", bad)
+		}
+	}
+}
+
+// TestRunFaults: a fault that no output shows is reported by name.
+func TestRunFaults(t *testing.T) {
+	v, err := ParseVectors([]byte("clock clk\nout q:16\n| " +
+		strings.Repeat("0", 16) + "\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	j := Job{Dir: "/w", PCF: file(t, "mac.pcf"), Device: "5k",
+		Package: "sg48", Top: "mac", Vectors: v}
+	ctx := context.Background()
+	for mismatches, missed := range map[int]int{0: 3, 1: 0} {
+		in, err := RunFaults(ctx, world(t, fmt.Sprintf("icesim: 1 "+
+			"cycles, %d mismatches\n", mismatches), nil), j, 3)
+		if err != nil || in.All != 3 || len(in.Missed) != missed {
+			t.Errorf("%+v, %v", in, err)
+		}
+	}
+	if _, err := RunFaults(ctx, world(t, "", nil), j, 3); err == nil {
+		t.Error("no error")
+	}
+}
+
+func FuzzFaults(f *testing.F) {
+	f.Add([]byte(tiles), []byte(tilesModel))
+	f.Fuzz(func(t *testing.T, asc, model []byte) {
+		fs, _ := Faults(asc, nil, model)
+		for _, x := range fs {
+			x.Apply(asc)
+		}
+	})
 }
 
 func FuzzVectors(f *testing.F) {

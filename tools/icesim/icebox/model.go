@@ -9,6 +9,9 @@
 //   - It declares a registered output twice, as a port and again as a
 //     reg, and a port such as a[0] a second time as a wire, which no
 //     simulator accepts.
+//   - Its registers take an asynchronous set or reset at the edge only,
+//     so one that is active from power-up on would do nothing. Model
+//     looks at the level once at the start.
 //   - It does not model the DSP blocks of the UP5K: it names their
 //     inputs, leaves their outputs undriven and does not print the
 //     configuration. Model adds an SB_MAC16 for each used block, wired
@@ -63,7 +66,7 @@ func Model(in Input) ([]byte, error) {
 	if end < 0 {
 		return nil, fmt.Errorf("the Verilog has no endmodule")
 	}
-	v = slices.Concat(v[:end], []byte(macs), v[end:])
+	v = slices.Concat(v[:end], []byte(macs), asyncStart(v), v[end:])
 	if bytes.Contains(v, []byte("SB_PLL40")) {
 		return nil, fmt.Errorf("the bitstream uses a PLL, which has no " +
 			"simulation model")
@@ -118,6 +121,20 @@ func fixRegs(v []byte) ([]byte, error) {
 		return line
 	})
 	return slices.Concat(v[:start], []byte(head), body), nil
+}
+
+var asyncReg = regexp.MustCompile(`(?m)always @\((?:pos|neg)edge \S+, ` +
+	`posedge ([^)]+)\) if \([^)]+\) (.+?) <= (1'b[01]); else`)
+
+// asyncStart gives each register with an asynchronous set or reset that
+// is active at time 0 its value then.
+func asyncStart(v []byte) []byte {
+	var out []byte
+	for _, m := range asyncReg.FindAllSubmatch(v, -1) {
+		out = fmt.Appendf(out, "initial #0 if (%s === 1'b1) %s <= %s;\n",
+			m[1], m[2], m[3])
+	}
+	return out
 }
 
 // seg is a wire segment of the chip: a tile and a name in it.
