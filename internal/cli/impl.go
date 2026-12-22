@@ -296,6 +296,7 @@ func implAnalyze(inv *Invocation, r *diag.Report, l config.Loaded,
 	add(stdlib.InternalErrors(inv.Ctx)...)
 	found := workspace.Discover(inv.Env.FS, workspace.Options{
 		Root: l.Root, Dir: cwd, Paths: inv.Args,
+		Exclude: l.Config.Exclude,
 	})
 	add(found.Diagnostics...)
 	r.Files = len(found.Files)
@@ -309,7 +310,8 @@ func implAnalyze(inv *Invocation, r *diag.Report, l config.Loaded,
 	if hasTool(r.Diagnostics) {
 		return in
 	}
-	ctx := contextSources(inv, l.Root, cwd, found.Files)
+	ctx := contextSources(inv, l.Root, cwd, l.Config.Exclude,
+		found.Files)
 	cfg, libs := libraryFolders(inv, l.Root, l.Config, found.Files, ctx)
 	in = simInput{root: l.Root, cfg: cfg, files: srcs,
 		context: append(ctx, libs...)}

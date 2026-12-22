@@ -300,6 +300,60 @@ exit 2
 gohard.yaml:1:11: error[config/type]: a key under targets must be a string, not a list
 summary: 1 error, 0 warnings, 0 hints, 1 file
 
+== exclude: {a: 1}
+| exclude: {a: 1}
+exit 2
+gohard.yaml:1:10: error[config/type]: exclude must be a list, not a mapping
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== exclude: [1, 2]
+| exclude: [1, 2]
+exit 0
+summary: 0 errors, 0 warnings, 0 hints, 1 file
+set exclude = ["1", "2"]
+
+== exclude: ~
+| exclude: ~
+exit 2
+gohard.yaml:1:10: error[config/type]: exclude must be a list, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== exclude: a
+| exclude: a
+exit 2
+gohard.yaml:1:10: error[config/type]: exclude must be a list, not the string a
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== exclude: [[a]]
+| exclude: [[a]]
+exit 2
+gohard.yaml:1:11: error[config/type]: exclude[0] must be a string, not a list
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== exclude: [{a: 1}]
+| exclude: [{a: 1}]
+exit 2
+gohard.yaml:1:11: error[config/type]: exclude[0] must be a string, not a mapping
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== exclude: [~]
+| exclude: [~]
+exit 2
+gohard.yaml:1:11: error[config/type]: exclude[0] must be a string, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== exclude: [""]
+| exclude: [""]
+exit 2
+gohard.yaml:1:11: error[config/type]: exclude[0] must be a non-empty string, not the string ""
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== exclude: [1]
+| exclude: [1]
+exit 0
+summary: 0 errors, 0 warnings, 0 hints, 1 file
+set exclude = ["1"]
+
 == allow_opaque: {a: 1}
 | allow_opaque: {a: 1}
 exit 2

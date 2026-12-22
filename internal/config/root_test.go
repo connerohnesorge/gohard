@@ -192,6 +192,26 @@ func TestFindRoot(t *testing.T) {
 		{"unreadable gohard.yaml still marks the root",
 			map[string]string{"/p/gohard.yaml": "\x00unreadable"},
 			[]string{"/p/a"}, "/p/a", "/p", FoundConfig},
+		{"excluded folder is its own project", map[string]string{
+			"/p/gohard.yaml": "exclude: [lib, ./gen/]"},
+			[]string{"/p/.git", "/p/lib/a/b"}, "/p/lib/a/b",
+			"/p/lib/a/b", FoundStart},
+		{"excluded folder itself", map[string]string{
+			"/p/gohard.yaml": "exclude: [lib, ./gen/]"},
+			[]string{"/p/.git", "/p/gen"}, "/p/gen", "/p/gen",
+			FoundStart},
+		{"excluded submodule", map[string]string{
+			"/p/gohard.yaml": "exclude: [lib]",
+			"/p/lib/m/.git":  "gitdir: elsewhere"},
+			[]string{"/p/.git", "/p/lib/m/src"}, "/p/lib/m/src",
+			"/p/lib/m", FoundGit},
+		{"gohard.yaml in an excluded folder", map[string]string{
+			"/p/gohard.yaml":     "exclude: [lib]",
+			"/p/lib/gohard.yaml": ""}, []string{"/p/lib/a"},
+			"/p/lib/a", "/p/lib", FoundConfig},
+		{"folder that is not excluded", map[string]string{
+			"/p/gohard.yaml": "exclude: [lib, '.']"},
+			[]string{"/p/library"}, "/p/library", "/p", FoundConfig},
 		{"a directory called gohard.yaml counts", nil,
 			[]string{"/p/gohard.yaml", "/p/a"}, "/p/a", "/p",
 			FoundConfig},

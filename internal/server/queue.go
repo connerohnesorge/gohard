@@ -144,6 +144,9 @@ type LoadWorkspace struct {
 	// gohard.yaml below the root (#82), as root-relative slash paths,
 	// sorted. They are read too, and missing ones left out.
 	Constraints []string
+	// Exclude are the exclude: paths of gohard.yaml (see
+	// workspace.Options).
+	Exclude []string
 }
 
 // Exit ends the session with Code (0 after shutdown, else 1).
