@@ -90,6 +90,10 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 6 | `internal/coverage` | the coverage of a simulation run: the coverable statements of the design's units, the collector the run installs as its `sema.StmtHook`, lcov encode, parse and merge | #62 |
 | 6 | `internal/repro` | repro files and session headers (`"schema":1`) | #29 |
 | 6 | `internal/impl` | `gohard impl`: the open FPGA flow (GHDL, Yosys, nextpnr, the packers) through `env.Executor` behind the `impl.Frontend` interface (VHDL, RTLIL or an already mapped netlist), and the implementation record; `impl/replay` records and replays the tool runs for tests; see [impl.md](impl.md) | #84 |
+| 1 | `internal/formal/aig` | and-inverter graphs with latches and properties, their simulation, and AIGER 1.9 files; see [formal-engine.md](formal-engine.md) | #85, #93 |
+| 1 | `internal/formal/sat` | the deterministic, budgeted, incremental CDCL solver of the formal engine | #85 |
+| 2 | `internal/formal/proof` | proof certificates and the checker that validates them without trusting the engine or the solver; imports `aig` and `sat` | #85 |
+| 3 | `internal/formal/mc` | the model checker: BMC, k-induction and IC3/PDR as a portfolio of pure jobs | #85 |
 | 7 | `internal/simdbg` | the simulation debugger: breakpoints, stepping forward and back by replay from `simrun.Checkpoint`s, the state at each stop; see [Debugger](#debugger-68) | #68 |
 | 7 | `internal/dap` | the Debug Adapter Protocol state machine of `gohard dap` over a `simdbg.Session` | #68 |
 | 7 | `internal/ide` | LSP features as pure functions of a snapshot | #25 |
@@ -111,6 +115,8 @@ the homes for #35, #36 and #29. Tools live under `tools/`: `tools/detlint`
 (#30) and the developer-only `tools/oracle` (#8, #88),
 `tools/constraintoracle` (#82) and `tools/icesim` (#94, #107: does an
 iCE40 bitstream do what the simulator says), plus generators.
+(#30) and the developer-only `tools/oracle` (#8) and `tools/formalbench`
+(#85), plus generators.
 
 ## The env doors (#29)
 
@@ -808,6 +814,7 @@ with an NVC 1.23 recording where NVC supports it).
 | `testdata/conformance/<feature>/` | the #18 VHDL-2019 cases: `<case>.vhd`, `.want`, optional `.nvc.txt` (see its README) | #18 |
 | `testdata/fuzz/<Target>/` | saved inputs for `FuzzParse`, `FuzzFormat`, `FuzzLSPReplay`, `FuzzConfig`; `FuzzElab`, `FuzzSim` and `FuzzImplResults` keep theirs under `internal/elab`, `internal/simrun` and `internal/impl` (#58, #84) | #30 |
 | `testdata/fpga/<name>/` | the designs of `tools/oracle`'s FPGA sections (the `fpga` list of `corpus.yaml`): VHDL, constraint files, and under `golden/` the implementation records, replayable tool runs and verdicts | #84, #88 |
+| `testdata/fuzz/<Target>/` | saved inputs for `FuzzParse`, `FuzzFormat`, `FuzzLSPReplay`, `FuzzConfig`; `FuzzElab` and `FuzzSim` keep theirs under `internal/elab` and `internal/simrun` (#58), `FuzzAIGER`, `FuzzSAT`, `FuzzModelCheck` and `FuzzProof` under `internal/formal` (#85) | #30 |
 | `testdata/seeds/<pkg>/` | committed generator failures and LSP sessions, replayed by `go test` | #29 |
 | `testdata/libs/` | pinned real libraries (OSVVM, UVVM, VUnit, regression sources) as submodules | #1, #8 |
 | `testdata/stubs/` | CI-only vendor stub packages | #1 |
