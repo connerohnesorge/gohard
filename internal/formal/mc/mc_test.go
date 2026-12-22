@@ -563,14 +563,23 @@ func TestCorrespond(t *testing.T) {
 
 // TestGroups: BMC that checks frames in groups from the start still
 // finds a shortest trace, in one run or in slices, and none beyond its
-// limit.
+// limit or that breaks a constraint.
 func TestGroups(t *testing.T) {
 	long := 0
 	for seed := range count(t, 600) {
 		g := randomModel(seed+20000, 1+int(seed%8))
 		want := enumerate(g, 0).steps()
 		small, m := prepare(g, 0)
-		if want == 0 || small.Props[0].Lit == aig.False {
+		if small.Props[0].Lit == aig.False {
+			continue
+		}
+		if want == 0 {
+			// A constraint may fail only at the last frame of a group.
+			b := newBMC(small, 12)
+			b.grow = 0
+			if st := b.run(1 << 40); st != sat.Unknown || !b.stuck() {
+				t.Fatalf("seed %d: %v, but no trace exists", seed, st)
+			}
 			continue
 		}
 		if want > 3 {
