@@ -1,0 +1,1 @@
+gohard trace diff --all --mode sampled --clock tb.clk --format json a.trace b.trace

@@ -1,0 +1,1 @@
+gohard trace diff --mode gold --clock tb.clk a.trace b.trace

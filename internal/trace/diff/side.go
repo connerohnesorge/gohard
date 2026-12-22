@@ -70,7 +70,8 @@ func (s *side) process(p int) (path, src string) {
 // side describes the change c of signal sig, shown with value v.
 func (s *side) side(sig int, c *trace.Change, v trace.Value) Side {
 	x := Side{Signal: s.t.Signals[sig].Path, Time: c.Time, Delta: c.Delta,
-		Value: s.t.FormatValue(s.t.SignalType(sig), v)}
+		Modeled: c.Modeled,
+		Value:   s.t.FormatValue(s.t.SignalType(sig), v)}
 	x.Process, x.Src = s.process(c.Process)
 	return x
 }

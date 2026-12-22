@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 	"github.com/connerohnesorge/gohard/v2/internal/trace/fst"
 	"github.com/connerohnesorge/gohard/v2/internal/trace/tracemap"
@@ -432,5 +433,61 @@ func TestCombine(t *testing.T) {
 	}
 	if _, err := (fst.Exporter{}).ExportSteps(c, steps); err != nil {
 		t.Error(err)
+	}
+}
+
+// TestChunks: traces in many chunks are read one chunk at a time, and
+// the difference at their very end is found.
+func TestChunks(t *testing.T) {
+	const steps = 200_000
+	read := func(last int64) *trace.Reader {
+		fsys := simenv.New(simenv.Options{Dir: "/w"}).FS
+		w := trace.NewFileWriter(fsys, "/w/t.trace", trace.StreamOptions{})
+		err := w.Begin(trace.Header{Testbench: "tb"}, trace.Design{
+			Types: []trace.Type{{Name: "bit", Kind: trace.Enum,
+				Literals: []string{"'0'", "'1'"}}},
+			Signals: []trace.Signal{{Path: "tb.s", Type: "bit",
+				Dir: trace.Internal}}})
+		for i := range int64(steps) {
+			v := i % 2
+			if i == steps-1 {
+				v = last
+			}
+			if err == nil {
+				err = w.Change(trace.Change{Time: trace.Time(i),
+					Value: trace.Int(v)})
+			}
+		}
+		if err == nil {
+			err = w.End(steps)
+		}
+		if err == nil {
+			err = w.Commit()
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := trace.Open(fsys, "/w/t.trace")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(r.Chunks()) < 4 {
+			t.Fatalf("%d chunks", len(r.Chunks()))
+		}
+		return r
+	}
+	a := read(1)
+	b := read(1)
+	c := read(0)
+	for _, o := range []Options{{Mode: Exact}, {Mode: Settled},
+		{Mode: Sampled, Clock: "tb.s"}} {
+		r, err := Run(a, b, o)
+		if err != nil || !r.Same() {
+			t.Fatalf("%s: %+v, %v", o.Mode, r, err)
+		}
+		r, err = Run(a, c, o)
+		if err != nil || r.Same() || r.Divergences[0].Time < steps-1 {
+			t.Fatalf("%s: %+v, %v", o.Mode, r, err)
+		}
 	}
 }

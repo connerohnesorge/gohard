@@ -1,0 +1,101 @@
+# Comparing and replaying traces
+
+`gohard check --sim` stores the trace of each run as
+`.gohard/traces/<tb>-<seed>.trace`. Two commands work on such traces and
+on the captures and counterexamples other tools write in the same
+format.
+
+## Compare: `gohard trace diff A B`
+
+It prints the first difference, or with `--all` every one, and exits 0
+when the traces are the same, 1 when they differ and 2 when they cannot
+be compared. `--format json` gives the report for programs.
+
+| `--mode` | Compares |
+| --- | --- |
+| `exact` (default) | every change and event of every delta cycle, with its process |
+| `settled` | the value each signal has at the end of each time step |
+| `sampled` | the values just before each edge of `--clock SIGNAL`, which are the ones a register loads; edge 1 of A against edge 1 of B, whatever their times |
+| `gold` | as `settled`, or as `sampled` with a `--clock`, but an unknown bit (`U`, `X`, `W`, `-`) in A matches anything |
+| `gate` | the same for an unknown bit in B |
+
+`gold` and `gate` are `-sim-gold` and `-sim-gate` of the Yosys pass
+`sim`, with A as the simulation; they also read `L` as `0` and `H` as
+`1`. `--falling` samples at falling edges. A value that a capture did
+not observe is not compared, and one capture may cover fewer edges than
+the other trace has. Signals that only one trace has are listed; in
+`exact` they are differences.
+
+`-o OUT.fst` writes both traces to one FST file, below the scopes `a` and
+`b`, to look at them together in a waveform viewer.
+
+### Map files
+
+`--map FILE` relates names that are not the same:
+
+```text
+gohard-map 1
+# every signal below top is the one below tb.dut
+scope top tb.dut
+# one bit of a register that synthesis split
+name top.q_1 tb.dut.q slice 1 downto 1
+# an FSM that synthesis encoded
+name top.st tb.dut.st code 001 idle code 010 run
+```
+
+`approx` after the slice marks a name that is a best effort; the report
+repeats it. The traces may be in either order. Relate named nets and
+registers, not cells: Yosys makes up the names of mapped cells. A trace
+may hold `name` records itself, which then apply without a file.
+
+## Replay: `gohard check --sim --replay TRACE`
+
+It drives the inputs of a design from a trace instead of a test bench:
+
+```sh
+gohard check --sim --tb uart_rx --replay captures/field.trace
+```
+
+`--tb` names any entity of the project; without it, it is the one the
+trace names. `--generic NAME=VALUE` sets its generics. The trace can be
+
+* a run of a larger design: the signals of the only instance of the
+  entity drive its ports. If it has several, choose one with a `scope`
+  record in `--replay-map FILE`;
+* a hardware capture, which is sampled: at each sample the inputs change,
+  and the clock edge follows after `--replay-setup TIME`, by default half
+  a period;
+* a formal counterexample or cover witness, which also sets the initial
+  values the engine chose.
+
+The new trace is `.gohard/traces/<tb>-<seed>.replay.trace`, next to its
+repro file, which records the hashes of the trace and the map:
+`--repro` runs the same replay again and refuses a changed capture. Both
+files must be in the project. Values that the replay drives are marked
+`modeled`.
+
+### Gaps
+
+Nothing is guessed. When the trace has no known value for an input
+(`U`, `X`, `W`, `-`, not observed, or no such signal), the run stops with
+`sim/replay-gap`, which names the first one. `--replay-gap` chooses
+another policy:
+
+| Policy | Drives |
+| --- | --- |
+| `fail` | nothing; the default |
+| `hold` | the last known value |
+| `x` | `X` |
+| `keep` | `U`, `X`, `W` and `-` as they are; a value that was not observed is still an error |
+
+Traces of simulations often start with `U`: replay them with `keep`.
+
+### More records of a map file
+
+| Record | Meaning |
+| --- | --- |
+| `clock STREAM NET [falling]` | the sample clock STREAM of the trace drives NET |
+| `edge SIGNAL` | SIGNAL, of a stream that is no clock, is itself a clock or a reset: it changes at the sample, other inputs after the setup time |
+| `name SIGNAL NET` | drives NET, an internal one too: it is cut from its own drivers |
+| `init SIGNAL NET` | sets the initial value of NET, until the design drives it |
+| `only` | drives nothing but what the map names |

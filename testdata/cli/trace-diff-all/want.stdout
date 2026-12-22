@@ -1,0 +1,9 @@
+differs (settled): 2 differences
+10 ns: tb.q
+  a: 01 from tb.count since 10 ns delta 1
+  b: 0X from tb.count since 10 ns delta 1
+30 ns: tb.q
+  a: 10 from tb.count since 30 ns delta 1
+  b: 11 from tb.count since 30 ns delta 1
+a is a.trace
+b is b.trace

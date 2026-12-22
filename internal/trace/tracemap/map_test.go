@@ -279,6 +279,11 @@ func FuzzConv(f *testing.F) {
 			len(v.Elems) != d.Signals[i].Len() {
 			return
 		}
+		if same, err := NewConv(d, i, d, i, nil); err != nil {
+			t.Fatal(err)
+		} else if _, ok := same.Value(v); !ok {
+			return // out of the range of its type
+		}
 		c, err := NewConv(d, i, d, k, nil)
 		if err != nil {
 			return

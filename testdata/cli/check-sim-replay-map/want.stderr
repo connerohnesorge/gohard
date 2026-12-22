@@ -1,0 +1,2 @@
+gohard: simulated cnt (seed 0): halted
+gohard: repro: gohard check --repro .gohard/traces/cnt-0.replay.repro.json

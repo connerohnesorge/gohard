@@ -139,7 +139,9 @@ const (
 	ReproVersionMismatch Code = "repro/version-mismatch"
 
 	// trace: trace files and exports (#36).
+	TraceIncomparable  Code = "trace/incomparable"
 	TraceInvalid       Code = "trace/invalid"
+	TraceMapInvalid    Code = "trace/map-invalid"
 	TraceUnknownFormat Code = "trace/unknown-format"
 
 	// lsp: `gohard lsp` actions and replay (#26).
@@ -710,9 +712,21 @@ var table = []Info{
 			"under VHDL-1993",
 	},
 	{
+		Code: TraceIncomparable, Severity: Error, Class: Tool,
+		Owner:   76,
+		Summary: "two traces cannot be compared",
+		Message: "cannot compare {a} and {b}: {reason}",
+	},
+	{
 		Code: TraceInvalid, Severity: Error, Class: Tool, Owner: 36,
 		Summary: "a trace file cannot be read",
 		Message: "invalid trace {path}: {reason}",
+	},
+	{
+		Code: TraceMapInvalid, Severity: Error, Class: Tool,
+		Owner:   76,
+		Summary: "a name map file cannot be read",
+		Message: "invalid map file {path}: {reason}",
 	},
 	{
 		Code: TraceUnknownFormat, Severity: Error, Class: Tool,

@@ -112,7 +112,7 @@ func (d *differ) changes(at trace.Time, delta uint32, a, b *cycle) error {
 			(!ca.Value.Observed() || d.equal(p, ca.Value, cb.Value)) {
 			pa, _ := d.a.process(ca.Process)
 			pb, _ := d.b.process(cb.Process)
-			if pa == pb && ca.Modeled == cb.Modeled &&
+			if d.sameProcess(pa, pb) && ca.Modeled == cb.Modeled &&
 				ca.DontCare == cb.DontCare {
 				continue
 			}
@@ -147,6 +147,13 @@ func (d *differ) changes(at trace.Time, delta uint32, a, b *cycle) error {
 	return nil
 }
 
+// sameProcess compares process paths of a and b, after the scopes of the
+// map.
+func (d *differ) sameProcess(a, b string) bool {
+	m := d.o.Map
+	return a == b || m.Path(b) == a || m.Path(a) == b
+}
+
 // events compares the events of one cycle, one by one.
 func (d *differ) events(at trace.Time, delta uint32, a, b []trace.Event,
 ) error {
@@ -165,7 +172,7 @@ func (d *differ) events(at trace.Time, delta uint32, a, b []trace.Event,
 	for i := range max(len(a), len(b)) {
 		x, y := show(d.a, a, i), show(d.b, b, i)
 		if i < len(a) && i < len(b) && x.Value == y.Value &&
-			x.Process == y.Process {
+			d.sameProcess(x.Process, y.Process) {
 			continue
 		}
 		if err := d.report(Divergence{Kind: Event, Time: at, Delta: delta,

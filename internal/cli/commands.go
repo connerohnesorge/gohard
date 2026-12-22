@@ -83,7 +83,10 @@ var commands = []Command{
 			defineFlag,
 			envFlag,
 			checkFormatFlag,
+			genericFlag,
 			realEnvFlag,
+			replayFlags[0], replayFlags[1], replayFlags[2],
+			replayFlags[3],
 			{
 				Name: "repro", Kind: String, Value: "FILE",
 				Usage: "rerun the simulation recorded in a " +
@@ -222,21 +225,11 @@ var commands = []Command{
 		},
 	},
 	{
-		Name: "trace", Args: "export TRACE",
-		Summary: "export a simulation trace to VCD, FST or GHW",
-		Subs:    []string{"export"},
-		Flags: []Flag{
-			{
-				Name: "format", Kind: String, Value: "vcd|fst|ghw",
-				Usage: "export format (required)",
-			},
-			{
-				Name: "out", Short: "o", Kind: String,
-				Value: "FILE",
-				Usage: "write the export to FILE (a temp file, " +
-					"then rename) instead of standard output",
-			},
-		},
+		Name: "trace", Args: "export TRACE | diff A B",
+		Summary: "export a simulation trace to VCD, FST or GHW, or " +
+			"compare two traces",
+		Subs:  []string{"export", "diff"},
+		Flags: traceFlags,
 	},
 	{
 		Name: "version", Summary: "print the version, commit, IEEE " +

@@ -74,6 +74,9 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 6 | `internal/elab` | lowers a resolved design to a compact model; instance paths like `tb.dut.u0` | #35 |
 | 6 | `internal/sim` | single-threaded discrete-event kernel ordered by (time, delta, process sequence) | #35 |
 | 6 | `internal/trace` | lossless native trace, a `Writer` fed by the kernel (`Recorder` in memory, `FileWriter` in chunks), a chunk-by-chunk `Reader`, canonical text form and storage (`doc.go`), value lookup; exports in `trace/vcd`, `trace/fst` and `trace/ghw` (pure Go, fixed bytes); `trace/waveform` is "Open waveform" | #36, #60, #73 |
+| 6 | `internal/trace/tracemap` | map files, which relate the signals of two traces or of a trace and a design, and the conversion of values between their types | #76, #100 |
+| 6 | `internal/trace/diff` | `gohard trace diff`: a pure, streaming comparison of two traces (`diff.Run`), its text and JSON reports, and the combined trace of both | #76 |
+| 6 | `internal/replay` | drives a model from a recorded trace (`replay.Source`): one process with overrides (`sim.Override`) of the inputs and cut points; `simrun.Options.Replay` runs it | #100 |
 | 6 | `internal/coverage` | the coverage of a simulation run: the coverable statements of the design's units, the collector the run installs as its `sema.StmtHook`, lcov encode, parse and merge | #62 |
 | 6 | `internal/repro` | repro files and session headers (`"schema":1`) | #29 |
 | 7 | `internal/simdbg` | the simulation debugger: breakpoints, stepping forward and back by replay from `simrun.Checkpoint`s, the state at each stop; see [Debugger](#debugger-68) | #68 |
@@ -218,13 +221,14 @@ literal ones), and a directive whose instances expand to more than
 
 | Command | Purpose | Owner |
 | --- | --- | --- |
-| `gohard check [PATH...]` | parse and analyze; `--sim`, `--tb`, `--seed N\|random`, `--repro FILE`, `--strict`, `--define`, `--allow-empty`, `--env NAME=VALUE`, `--real-env`, `--coverage` | #20, #34, #35, #29, #18, #62 |
+| `gohard check [PATH...]` | parse and analyze; `--sim`, `--tb`, `--seed N\|random`, `--repro FILE`, `--strict`, `--define`, `--allow-empty`, `--env NAME=VALUE`, `--real-env`, `--coverage`, `--replay TRACE` (see [traces.md](traces.md)) | #20, #34, #35, #29, #18, #62, #100 |
 | `gohard fmt [--check] [PATH...]` | format in place (temp file + rename) or check; `gohard fmt [--check] -` formats stdin to stdout with the `gohard.yaml` of the current directory's project | #32, #42 |
 | `gohard parse --dump FILE` | stable tree dump | #31 |
 | `gohard config check\|schema` | config diagnostics; JSON schema | #28 |
 | `gohard lsp` | stdio LSP 3.17 server; `--record DIR` | #25 |
 | `gohard lsp <action> --at PATH:LINE:COL` | one LSP action on the server's code path; `lsp sim` (with `--env`, `--real-env`), `lsp replay FILE` | #26, #18 |
 | `gohard trace export --format vcd\|fst\|ghw` | export a native trace; see [Trace exports](#trace-exports) | #36, #60 |
+| `gohard trace diff A B` | compare two traces; see [traces.md](traces.md) | #76 |
 | `gohard coverage merge FILE... [-o OUT]` | sum lcov coverage files; see [Coverage](#coverage) | #62 |
 | `gohard dap` | the simulation debugger over the Debug Adapter Protocol on stdio (prototype); see [Debugger](#debugger-68) | #68 |
 | `gohard import FILE [CORE...]` | write `gohard.yaml` from a ModelSim `.do`, Vivado `.xpr`, Quartus `.qsf`, FuseSoC `.core` or OSVVM `.pro` file (`--dir`, `--format`; CORE: more `.core` files a `depend:` may resolve to) | #2, #64 |
@@ -452,7 +456,9 @@ folder.
   left out), or `""` for one that did not exist. `--repro` refuses a
   recording whose inputs or listings differ (`repro/source-changed`)
   or that was made with `--real-env` or with variables
-  (`repro/non-reproducible`). The values of variables are never written,
+  (`repro/non-reproducible`). A replay (#100) has `replay`: the paths
+  and sha256 of the trace and map, the gap policy, the setup time and the
+  generics; its files are named `<tb>-<seed>.replay.*`. The values of variables are never written,
   because one may be a secret (#138). A `--real-env` trace has the header line
   `reproducible no` after `end` (it needs no `gohard-trace 2`), and
   `corpus`/`tools/oracle` refuse it as an answer key.

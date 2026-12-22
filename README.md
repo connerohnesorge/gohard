@@ -96,6 +96,9 @@ go go1.27.2
   (`genhtml` reads them); `gohard coverage merge` sums several runs.
 * `gohard trace export --format vcd|fst|ghw TRACE` converts a run's
   trace from `.gohard/traces/` for a waveform viewer.
+* `gohard trace diff A B` finds where two runs differ, and `gohard check
+  --sim --replay TRACE` drives a design from a recorded trace
+  ([docs/traces.md](docs/traces.md)).
 * `gohard lsp` is the language server over stdio.
 * `gohard dap` debugs a testbench over the Debug Adapter Protocol
   (prototype, Neovim through nvim-dap): breakpoints on statements,

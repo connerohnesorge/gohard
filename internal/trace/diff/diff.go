@@ -121,6 +121,9 @@ type Side struct {
 	Time         trace.Time
 	Delta        uint32
 	Process, Src string
+	// Modeled is the mark of the change: a stand-in or a replay drives
+	// the value.
+	Modeled bool
 }
 
 // Divergence is one difference.

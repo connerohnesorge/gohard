@@ -1,0 +1,1 @@
+gohard trace diff --all --mode settled a.trace b.trace
