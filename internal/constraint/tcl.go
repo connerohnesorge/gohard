@@ -311,6 +311,10 @@ func (f *File) qsfAssignment(c tcl.Command, st Span) {
 	if len(to) == 0 || len(value) == 0 {
 		return
 	}
+	if t := to[0].Text; strings.HasPrefix(t, "~") ||
+		strings.HasSuffix(t, "(n)") {
+		return // a pin Quartus reserves, or the other half of a pair
+	}
 	out := Constraint{Kind: IO, Span: st}
 	for _, n := range to {
 		// a|b|c is a node inside the design.

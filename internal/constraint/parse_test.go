@@ -306,6 +306,17 @@ func TestParseErrorBudget(t *testing.T) {
 	}
 }
 
+// TestQuartusPins: the reserved pins and the negative half of a
+// differential pair, which Quartus writes itself, are no ports.
+func TestQuartusPins(t *testing.T) {
+	f := Parse("a.qsf", QSF, []byte("set_location_assignment PIN_A1 "+
+		"-to \"rx(n)\"\nset_location_assignment PIN_A2 -to "+
+		"~ALTERA_DATA0~\nset_location_assignment PIN_A3 -to rx\n"))
+	if len(f.Constraints) != 1 || f.Constraints[0].Port.Text != "rx" {
+		t.Errorf("%+v", f.Constraints)
+	}
+}
+
 // TestFrequency: the values nextpnr-ice40 and nextpnr-ecp5 0.11.1 used
 // for each word (std::stof), and the words they crash on.
 func TestFrequency(t *testing.T) {
