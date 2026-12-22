@@ -1,0 +1,6 @@
+set_global_assignment -name DEVICE 5CSEMA5F31C6
+set_global_assignment -name TOP_LEVEL_ENTITY vtop
+set_global_assignment -name VERILOG_FILE vtop.v
+set_global_assignment -name VHDL_FILE sub.vhd
+set_location_assignment PIN_AF14 -to clk
+set_location_assignment PIN_AF15 -to "rx(n)"

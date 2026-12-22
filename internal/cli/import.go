@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"path"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strconv"
@@ -147,6 +148,14 @@ func runImport(inv *Invocation) Result {
 			diag.ImportNoFiles, name).At(name, 1, 1))
 		return Result{Report: r}
 	}
+	if t := p.Target; t != nil && !declaresEntity(fsys, root, cfg,
+		t.Top) {
+		// A Verilog or IP top: the target could not be checked.
+		r.Diagnostics = append(r.Diagnostics, diag.New(
+			diag.ImportIgnored, "target "+t.Name, "no imported VHDL "+
+				"file declares its top "+t.Top).At(name, 1, 1))
+		p.Target = nil
+	}
 	cfg.Target = resolveTarget(fsys, r, p.Target, root, dir)
 	text := importer.Render(name, cfg)
 	if _, ds := config.Parse(config.FileName, text); hasTool(ds) {
@@ -165,6 +174,25 @@ func runImport(inv *Invocation) Result {
 		plural(cfg.Files, "file", "files"),
 		plural(len(cfg.Libraries), "library", "libraries"))
 	return Result{Report: r}
+}
+
+// declaresEntity reports whether a file of c seems to declare the entity
+// name.
+func declaresEntity(fsys env.FS, root string, c importer.Config,
+	name string,
+) bool {
+	re := regexp.MustCompile(`(?i)\bentity\s+` +
+		regexp.QuoteMeta(name) + `\s+is\b`)
+	for _, l := range c.Libraries {
+		for _, f := range l.Files {
+			src, err := readCapped(fsys, env.Abs(root,
+				filepath.FromSlash(f)))
+			if err == nil && re.Match(src) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // resolveTarget makes the constraint paths of t root-relative; a file
