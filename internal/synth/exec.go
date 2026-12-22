@@ -3,6 +3,7 @@ package synth
 import (
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
@@ -117,6 +118,7 @@ type proc struct {
 	// wrote are the first assignments of each object.
 	wrote map[slot]write
 	n     int
+	nest  int // the forks we are in
 }
 
 type write struct {
@@ -293,9 +295,14 @@ func (p *proc) pending(id int) (slot, eval.Value, error) {
 
 // fork runs f on a state of its own.
 func (p *proc) fork(f func() error) (*state, error) {
+	if p.nest >= maxNest {
+		return nil, errNest
+	}
 	s := &state{up: p.st, objs: len(p.m.objs)}
 	p.st = s
+	p.nest++
 	err := f()
+	p.nest--
 	p.st = s.up
 	return s, err
 }
@@ -400,6 +407,8 @@ var (
 		"edge")
 	errWait = errors.New("a wait statement other than one wait until " +
 		"a clock edge at the start of the process")
+	errInitial = errors.New("an initial value that reads a signal: " +
+		"a process computes it only once, at the start")
 	errLoop = errors.New("a loop whose number of iterations depends " +
 		"on a signal")
 )
@@ -765,10 +774,12 @@ type cover struct {
 	total uint64 // 0: too many
 	seen  uint64
 	wild  bool
+	// lo and hi bound a number: a choice outside counts for nothing.
+	lo, hi int64
 }
 
 func newCover(p *proc, v eval.Value) *cover {
-	c := &cover{p: p}
+	c := &cover{p: p, lo: math.MinInt64, hi: math.MaxInt64}
 	if composite(v) {
 		if w, err := widthOf(v); err == nil && w < 32 {
 			c.total = 1 << w
@@ -778,7 +789,7 @@ func newCover(p *proc, v eval.Value) *cover {
 	if k := v.Kind(); k == eval.KindEnum && !isStd(v.T) {
 		c.total = uint64(len(v.T.BaseType().Literals))
 	} else if w, err := p.asWord(v); err == nil {
-		c.total = uint64(w.hi-w.lo) + 1
+		c.total, c.lo, c.hi = uint64(w.hi-w.lo)+1, w.lo, w.hi
 	}
 	return c
 }
@@ -797,12 +808,16 @@ func (c *cover) add(w eval.Value) {
 		b, ok := c.p.oneBit(v)
 		return !ok || b.known()
 	}
-	if known(w) {
+	if known(w) && (composite(w) || w.I >= c.lo && w.I <= c.hi) {
 		c.seen++
 	}
 }
 
-func (c *cover) addRange(r eval.Range) { c.seen += uint64(r.Len()) }
+func (c *cover) addRange(r eval.Range) {
+	if lo, hi := max(r.Low(), c.lo), min(r.High(), c.hi); lo <= hi {
+		c.seen += uint64(hi-lo) + 1
+	}
+}
 
 // all reports whether every value has a choice, so others stands for
 // metavalues only.
@@ -971,6 +986,9 @@ func (p *proc) declare(r *sema.Region) error {
 		t, v, err := p.object(d)
 		if err != nil {
 			return p.located(fmt.Errorf("%s: %w", d.Text, err), d.Node)
+		}
+		if len(p.frames) == 1 && v.HasSymbolic() {
+			return p.located(errInitial, d.Node)
 		}
 		if len(p.frames) == 1 && d.Kind == sema.DeclVariable {
 			id, err := p.m.variable(p, d, v)

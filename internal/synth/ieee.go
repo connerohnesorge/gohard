@@ -1,6 +1,8 @@
 package synth
 
 import (
+	"math"
+
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
@@ -436,12 +438,19 @@ func (c *ieeeCall) numeric() (eval.Value, bool, error) {
 			w = n
 		}
 		r := g.div(k, at(0, wide), at(1, wide), signed)
-		if k != rtl.Div || c.kinds[0] == 'i' || c.kinds[1] == 'i' {
+		if k != rtl.Div || c.kinds[0] == 'i' {
 			r = resizeBits(r, w, signed)
 		}
-		return c.vec(extend(r, w, signed), downto(w))
+		r = extend(r, w, signed)
+		if k == rtl.Div && signed && len(c.kinds) == 2 {
+			r = c.intQuotient(r, ns)
+		}
+		return c.vec(r, downto(w))
 	case "=", "/=", "<", "<=", ">", ">=", "?<", "?<=", "?>", "?>=",
 		"minimum", "maximum":
+		if c.name[0] == '?' {
+			wide = n // these cut the integer to the vector's length
+		}
 		x, y := at(0, wide), at(1, wide)
 		var r bit
 		switch c.name {
@@ -470,6 +479,34 @@ func (c *ieeeCall) numeric() (eval.Value, bool, error) {
 		return c.one(r)
 	}
 	return no, false, nil
+}
+
+// intQuotient corrects r, the quotient of a signed vector and an
+// integer, where numeric_std computes in fewer bits than the exact
+// quotient takes: only the most negative number has such cases.
+func (c *ieeeCall) intQuotient(r []bit, ns [2]word) []bit {
+	vs, g, w := c.vs, c.vs.g, len(r)
+	if w > 32 {
+		return r // the vector holds every integer
+	}
+	least := int64(-1) << (w - 1)
+	switch {
+	case c.kinds[1] == 'i':
+		// A divisor that takes more bits than the vector gives 0, also
+		// for -8 / 8 in four bits.
+		return g.muxv(vs.lessWord(ns[1], number(-least), false), r,
+			fill(b0, w))
+	case c.kinds[0] == 'i':
+		// -2**k / -1 is -2**k in the bits of the dividend.
+		wraps := b0
+		for p := least; p >= ns[0].lo && p >= math.MinInt32; p *= 2 {
+			x, y, _ := sameWidth(ns[0], number(p))
+			wraps = g.or(wraps, g.eq(x, y))
+		}
+		wraps = g.and(wraps, g.reduce(rtl.ReduceAnd, ns[1].bits))
+		return g.muxv(wraps, constBits(uint64(least), w), r)
+	}
+	return r
 }
 
 // matchBits is the equality of two vectors in which '-' matches
