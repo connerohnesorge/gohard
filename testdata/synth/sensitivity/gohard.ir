@@ -1,0 +1,15 @@
+gohard-rtl 1
+file testdata/synth/sensitivity/top.vhd db129cea7bbaedc95e6770503e997ea03e41e7094bbf02c13f6f0b0faea2451f
+type std_ulogic logic 1
+top work.top(rtl)
+module work.top(rtl) logic work top rtl @1:51-54
+net $and$comb_y 1 @1:276-289
+net a 1 type=std_ulogic @1:71-72
+net b 1 type=std_ulogic @1:95-96
+net y 1 type=std_ulogic @1:119-120
+port in a
+port in b
+port out y
+assign y $and$comb_y
+cell and $and$comb a=a b=b y=$and$comb_y scope=comb @1:276-289
+end

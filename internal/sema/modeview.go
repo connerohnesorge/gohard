@@ -547,11 +547,15 @@ func actualObject(e *Expr) *Decl {
 			if e.Decl == nil {
 				return nil
 			}
+			d := e.Decl.Denotes()
 			if e.Decl.Kind == DeclAlias && e.Decl.Value != nil {
-				e = e.Decl.Value
+				d = e.Decl
+			}
+			if d.Kind == DeclAlias && d.Value != nil {
+				e = d.Value
 				continue
 			}
-			return e.Decl.Denotes()
+			return d
 		}
 		return nil
 	}

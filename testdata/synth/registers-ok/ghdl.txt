@@ -1,0 +1,359 @@
+command: ghdl --synth --std=08 top.vhd -e top
+version: GHDL 6.1.0 (tarball) [Dunoon edition]
+exit: 0
+--- stderr
+--- stdout
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+entity top is
+  port (
+    clk, clkb: in std_logic;
+    arst, srst, en, load: in std_logic;
+    d: in std_logic_vector (7 downto 0);
+    plain, sync, async, falling, enrst: out std_logic_vector (7 downto 0);
+    aload: out std_logic_vector (7 downto 0);
+    part: out std_logic_vector (7 downto 0);
+    vars: out std_logic_vector (7 downto 0);
+    vard: out std_logic_vector (7 downto 0);
+    cross: out std_logic_vector (7 downto 0);
+    cnt: out natural range 0 to 9;
+    bits: out std_logic_vector (3 downto 0)
+  );
+end entity;
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+architecture rtl of top is
+  signal wrap_clk: std_logic;
+  signal wrap_clkb: std_logic;
+  signal wrap_arst: std_logic;
+  signal wrap_srst: std_logic;
+  signal wrap_en: std_logic;
+  signal wrap_load: std_logic;
+  subtype typ_wrap_d is std_logic_vector (7 downto 0);
+  signal wrap_d: typ_wrap_d;
+  subtype typ_wrap_plain is std_logic_vector (7 downto 0);
+  signal wrap_plain: typ_wrap_plain;
+  subtype typ_wrap_sync is std_logic_vector (7 downto 0);
+  signal wrap_sync: typ_wrap_sync;
+  subtype typ_wrap_async is std_logic_vector (7 downto 0);
+  signal wrap_async: typ_wrap_async;
+  subtype typ_wrap_falling is std_logic_vector (7 downto 0);
+  signal wrap_falling: typ_wrap_falling;
+  subtype typ_wrap_enrst is std_logic_vector (7 downto 0);
+  signal wrap_enrst: typ_wrap_enrst;
+  subtype typ_wrap_aload is std_logic_vector (7 downto 0);
+  signal wrap_aload: typ_wrap_aload;
+  subtype typ_wrap_part is std_logic_vector (7 downto 0);
+  signal wrap_part: typ_wrap_part;
+  subtype typ_wrap_vars is std_logic_vector (7 downto 0);
+  signal wrap_vars: typ_wrap_vars;
+  subtype typ_wrap_vard is std_logic_vector (7 downto 0);
+  signal wrap_vard: typ_wrap_vard;
+  subtype typ_wrap_cross is std_logic_vector (7 downto 0);
+  signal wrap_cross: typ_wrap_cross;
+  subtype typ_wrap_cnt is std_logic_vector (3 downto 0);
+  signal wrap_cnt: typ_wrap_cnt;
+  subtype typ_wrap_bits is std_logic_vector (3 downto 0);
+  signal wrap_bits: typ_wrap_bits;
+  signal x : std_logic_vector (7 downto 0);
+  signal c : std_logic_vector (3 downto 0);
+  signal b : std_logic_vector (3 downto 0);
+  signal n19 : std_logic_vector (7 downto 0);
+  signal n21 : std_logic_vector (7 downto 0);
+  signal n27 : std_logic_vector (3 downto 0);
+  signal n28 : std_logic_vector (31 downto 0);
+  signal n30 : std_logic;
+  signal n31 : std_logic_vector (31 downto 0);
+  signal n33 : std_logic_vector (31 downto 0);
+  signal n34 : std_logic_vector (3 downto 0);
+  signal n36 : std_logic_vector (3 downto 0);
+  signal n38 : std_logic_vector (3 downto 0);
+  signal n39 : std_logic_vector (3 downto 0);
+  signal n41 : std_logic_vector (2 downto 0);
+  signal n42 : std_logic;
+  signal n43 : std_logic;
+  signal n44 : std_logic;
+  signal n47 : std_logic_vector (7 downto 0);
+  signal n68 : std_logic_vector (7 downto 0);
+  signal n76 : std_logic_vector (7 downto 0);
+  signal n80_v : std_logic_vector (7 downto 0);
+  signal n85 : std_logic_vector (6 downto 0);
+  signal n86 : std_logic;
+  signal n87 : std_logic_vector (7 downto 0);
+  signal n88 : std_logic_vector (7 downto 0);
+  signal n102 : std_logic;
+  signal n103 : std_logic;
+  signal n104 : std_logic;
+  signal n111 : std_logic;
+  signal n112 : std_logic;
+  signal n113 : std_logic;
+  signal n120 : std_logic;
+  signal n121 : std_logic;
+  signal n122 : std_logic;
+  signal n129 : std_logic;
+  signal n130 : std_logic;
+  signal n131 : std_logic;
+  signal n135 : std_logic_vector (3 downto 0);
+  signal n136 : std_logic_vector (7 downto 0);
+  signal n137 : std_logic_vector (7 downto 0);
+  signal n138 : std_logic_vector (7 downto 0);
+  signal n139 : std_logic_vector (7 downto 0);
+  signal n140 : std_logic_vector (7 downto 0);
+  signal n141 : std_logic_vector (7 downto 0);
+  signal n142 : std_logic_vector (7 downto 0);
+  signal n143 : std_logic_vector (7 downto 0);
+  signal n144 : std_logic_vector (7 downto 0);
+  signal n145 : std_logic_vector (7 downto 0);
+  signal n146 : std_logic_vector (7 downto 0);
+  signal n147 : std_logic_vector (7 downto 0);
+  signal n148 : std_logic_vector (7 downto 0) := "01011010";
+  signal n149 : std_logic_vector (3 downto 0);
+  signal n150 : std_logic_vector (3 downto 0) := "0011";
+  signal n151 : std_logic;
+  signal n152 : std_logic;
+  signal n153 : std_logic;
+  signal n154 : std_logic;
+  signal n155 : std_logic_vector (7 downto 0) := "00000001";
+begin
+  wrap_clk <= clk;
+  wrap_clkb <= clkb;
+  wrap_arst <= arst;
+  wrap_srst <= srst;
+  wrap_en <= en;
+  wrap_load <= load;
+  wrap_d <= typ_wrap_d(d);
+  plain <= std_logic_vector(wrap_plain);
+  sync <= std_logic_vector(wrap_sync);
+  async <= std_logic_vector(wrap_async);
+  falling <= std_logic_vector(wrap_falling);
+  enrst <= std_logic_vector(wrap_enrst);
+  aload <= std_logic_vector(wrap_aload);
+  part <= std_logic_vector(wrap_part);
+  vars <= std_logic_vector(wrap_vars);
+  vard <= std_logic_vector(wrap_vard);
+  cross <= std_logic_vector(wrap_cross);
+  cnt <= to_integer (unsigned (wrap_cnt));
+  bits <= std_logic_vector(wrap_bits);
+  wrap_plain <= n136;
+  wrap_sync <= n137;
+  wrap_async <= n139;
+  wrap_falling <= n141;
+  wrap_enrst <= n143;
+  wrap_aload <= n144;
+  wrap_part <= n145;
+  wrap_vars <= n146;
+  wrap_vard <= n147;
+  wrap_cross <= x;
+  wrap_cnt <= c;
+  wrap_bits <= b;
+  -- top.vhd:23:10
+  x <= n148; -- (isignal)
+  -- top.vhd:24:10
+  c <= n150; -- (isignal)
+  -- top.vhd:25:10
+  b <= n135; -- (signal)
+  -- top.vhd:34:7
+  n19 <= n137 when wrap_en = '0' else wrap_d;
+  -- top.vhd:32:7
+  n21 <= n19 when wrap_srst = '0' else "00001111";
+  -- top.vhd:49:30
+  n27 <= wrap_d (3 downto 0);
+  -- top.vhd:50:14
+  n28 <= "0000000000000000000000000000" & c;  --  uext
+  -- top.vhd:50:14
+  n30 <= '1' when n28 = "00000000000000000000000000001001" else '0';
+  -- top.vhd:53:18
+  n31 <= "0000000000000000000000000000" & c;  --  uext
+  -- top.vhd:53:18
+  n33 <= std_logic_vector (unsigned (n31) + unsigned'("00000000000000000000000000000001"));
+  -- top.vhd:53:16
+  n34 <= n33 (3 downto 0);  --  trunc
+  -- top.vhd:50:9
+  n36 <= n34 when n30 = '0' else "0000";
+  -- top.vhd:13:5
+  n38 <= n145 (3 downto 0);
+  -- top.vhd:47:7
+  n39 <= n38 when wrap_en = '0' else n27;
+  -- top.vhd:56:28
+  n41 <= wrap_d (6 downto 4);
+  -- top.vhd:57:19
+  n42 <= wrap_d (7);
+  -- top.vhd:57:31
+  n43 <= n145 (7);
+  -- top.vhd:57:23
+  n44 <= n42 xor n43;
+  -- top.vhd:46:5
+  n47 <= n44 & n41 & n39;
+  -- top.vhd:74:9
+  n68 <= wrap_d when wrap_srst = '0' else "00000000";
+  -- top.vhd:86:16
+  n76 <= not wrap_d;
+  -- top.vhd:94:14
+  n80_v <= n155; -- (isignal)
+  -- top.vhd:98:13
+  n85 <= n80_v (6 downto 0);
+  -- top.vhd:98:29
+  n86 <= wrap_d (0);
+  -- top.vhd:98:26
+  n87 <= n85 & n86;
+  -- top.vhd:99:14
+  n88 <= wrap_d xor n87;
+  -- top.vhd:115:18
+  n102 <= wrap_d (3);
+  -- top.vhd:115:27
+  n103 <= wrap_d (7);
+  -- top.vhd:115:22
+  n104 <= n102 xor n103;
+  -- top.vhd:115:18
+  n111 <= wrap_d (2);
+  -- top.vhd:115:27
+  n112 <= wrap_d (6);
+  -- top.vhd:115:22
+  n113 <= n111 xor n112;
+  -- top.vhd:115:18
+  n120 <= wrap_d (1);
+  -- top.vhd:115:27
+  n121 <= wrap_d (5);
+  -- top.vhd:115:22
+  n122 <= n120 xor n121;
+  -- top.vhd:115:18
+  n129 <= wrap_d (0);
+  -- top.vhd:115:27
+  n130 <= wrap_d (4);
+  -- top.vhd:115:22
+  n131 <= n129 xor n130;
+  -- top.vhd:25:10
+  n135 <= n151 & n152 & n153 & n154;
+  -- top.vhd:27:3
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n136 <= wrap_d;
+    end if;
+  end process;
+  -- top.vhd:31:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n137 <= n21;
+    end if;
+  end process;
+  -- top.vhd:46:5
+  n138 <= n139 when wrap_en = '0' else wrap_d;
+  -- top.vhd:46:5
+  process (wrap_clk, wrap_arst)
+  begin
+    if wrap_arst = '1' then
+      n139 <= "10100101";
+    elsif rising_edge (wrap_clk) then
+      n139 <= n138;
+    end if;
+  end process;
+  -- top.vhd:64:5
+  n140 <= n141 when wrap_en = '0' else wrap_d;
+  -- top.vhd:64:5
+  process (wrap_clk)
+  begin
+    if falling_edge (wrap_clk) then
+      n141 <= n140;
+    end if;
+  end process;
+  -- top.vhd:72:5
+  n142 <= n143 when wrap_en = '0' else n68;
+  -- top.vhd:72:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n143 <= n142;
+    end if;
+  end process;
+  -- top.vhd:85:5
+  process (wrap_clk, wrap_load, wrap_d)
+  begin
+    if wrap_load = '1' then
+      n144 <= wrap_d;
+    elsif rising_edge (wrap_clk) then
+      n144 <= n76;
+    end if;
+  end process;
+  -- top.vhd:46:5
+  process (wrap_clk, wrap_arst)
+  begin
+    if wrap_arst = '1' then
+      n145 <= "00000000";
+    elsif rising_edge (wrap_clk) then
+      n145 <= n47;
+    end if;
+  end process;
+  -- top.vhd:96:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n146 <= n80_v;
+    end if;
+  end process;
+  -- top.vhd:96:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n147 <= n88;
+    end if;
+  end process;
+  -- top.vhd:106:5
+  process (wrap_clkb)
+  begin
+    if rising_edge (wrap_clkb) then
+      n148 <= wrap_d;
+    end if;
+  end process;
+  -- top.vhd:46:5
+  n149 <= c when wrap_en = '0' else n36;
+  -- top.vhd:46:5
+  process (wrap_clk, wrap_arst)
+  begin
+    if wrap_arst = '1' then
+      n150 <= "0000";
+    elsif rising_edge (wrap_clk) then
+      n150 <= n149;
+    end if;
+  end process;
+  -- top.vhd:114:7
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n151 <= n104;
+    end if;
+  end process;
+  -- top.vhd:114:7
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n152 <= n113;
+    end if;
+  end process;
+  -- top.vhd:114:7
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n153 <= n122;
+    end if;
+  end process;
+  -- top.vhd:114:7
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n154 <= n131;
+    end if;
+  end process;
+  -- top.vhd:96:5
+  process (wrap_clk)
+  begin
+    if rising_edge (wrap_clk) then
+      n155 <= n87;
+    end if;
+  end process;
+end rtl;

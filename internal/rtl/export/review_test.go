@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
 )
 
 // boxed is a design m with one instance of the black box bb, which has
@@ -245,5 +247,104 @@ parameter \OFFSET 0
 		if c.want == "" && err != nil {
 			t.Errorf("%s: %v", c.name, err)
 		}
+	}
+}
+
+// TestSignedShift: $shift and $shiftx with a signed amount, for every
+// amount, against what Yosys's simlib.v says: a negative amount shifts to
+// the left.
+func TestSignedShift(t *testing.T) {
+	for _, c := range []struct{ a, b, y, signed int }{
+		{8, 4, 4, 0}, {8, 3, 8, 0}, {5, 1, 1, 0}, {5, 1, 3, 1},
+		{6, 6, 1, 0}, {3, 6, 5, 1}, {9, 7, 2, 0}, {1, 5, 4, 1},
+		{4, 2, 9, 1},
+	} {
+		for _, kind := range []string{"$shift", "$shiftx"} {
+			src := fmt.Sprintf(`module \m
+wire width %d input 1 \a
+wire width %d input 2 \b
+wire width %d output 3 \y
+cell %s \c
+parameter \A_SIGNED %d
+parameter \B_SIGNED 1
+parameter \A_WIDTH %d
+parameter \B_WIDTH %d
+parameter \Y_WIDTH %d
+connect \A \a
+connect \B \b
+connect \Y \y
+end
+end
+`, c.a, c.b, c.y, kind, c.signed, c.a, c.b, c.y)
+			n, err := export.ReadRTLIL([]byte(src))
+			fatal(t, err)
+			d, err := n.Design("", export.ReadOptions{})
+			fatal(t, err)
+			fatal(t, rtl.Validate(d))
+			p, err := cycle.Compile(d, d.Top, cycle.Options{})
+			fatal(t, err)
+			m, r := p.New(), rtltest.NewRand(uint64(c.a))
+			for at := -1 << (c.b - 1); at < 1<<(c.b-1); at++ {
+				a := r.Const(c.a, "01")
+				m.Set(p.Net("a"), a)
+				m.Set(p.Net("b"), rtl.Int(c.b, int64(at)))
+				fatal(t, m.Settle())
+				want := make([]byte, c.y)
+				for i := range want {
+					v := rtl.X
+					switch k := at + i; {
+					case k >= 0 && k < c.a:
+						v = a.Bit(k)
+					case kind == "$shiftx":
+					case k >= c.a && k < c.y && c.signed == 1:
+						v = a.Bit(c.a - 1)
+					default:
+						v = rtl.Zero
+					}
+					want[c.y-1-i] = v.String()[0]
+				}
+				if y := m.Get(p.Net("y")); y != rtl.Const(want) {
+					t.Errorf("%s %+v: %s by %d is %s, want %s", kind,
+						c, a, at, y, want)
+				}
+			}
+		}
+	}
+}
+
+// TestTwines reads a table of names in which some start with later ones,
+// as Yosys 0.72 writes them.
+func TestTwines(t *testing.T) {
+	const module = "module $pub@1\nwire $priv@2\nend\n"
+	table := func(s string) string {
+		return "metadata\ntwines\n" + s + "end\nend\n" + module
+	}
+	n, err := export.ReadRTLIL([]byte(table("suffix 2 3 \".y\"\n" +
+		"root 1 \"top\"\nsuffix 3 4 \"$add\"\nroot 4 \"$x\"\n")))
+	fatal(t, err)
+	if m := n.Module(`\top`); m == nil || m.Wires[1].ID != "$x$add.y" {
+		t.Errorf("read %+v", n.Modules)
+	}
+	for _, c := range []struct{ table, want string }{
+		{"root 1 \"a\"\nsuffix 2 9 \"b\"\n", "no name 9"},
+		{"root 1 \"a\"\nsuffix 2 3 \"b\"\nsuffix 3 2 \"c\"\n",
+			"starts with itself"},
+		{"suffix 1 1 \"a\"\n", "starts with itself"},
+		{"root 1 \"a\"\nroot 1 \"b\"\n", "two names 1"},
+		{"root 1 \"a\"\nsuffix 2\n", "bad name"},
+	} {
+		_, err := export.ReadRTLIL([]byte(table(c.table)))
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%q: %v, want %s", c.table, err, c.want)
+		}
+	}
+	// Long chains of names stay within the budget and the time.
+	var b strings.Builder
+	for i := 1; i < 40000; i++ {
+		fmt.Fprintf(&b, "suffix %d %d \"0123456789\"\n", i, i+1)
+	}
+	b.WriteString("root 40000 \"a\"\n")
+	if _, err := export.ReadRTLIL([]byte(table(b.String()))); err == nil {
+		t.Error("a chain of names of 8 GB in all: no error")
 	}
 }

@@ -425,7 +425,10 @@ func (a *analyzer) aliasDecl(ad cst.AliasDecl) {
 	case r.expr != nil && r.expr.Kind != ExprUnknown &&
 		len(r.decls) <= 1 && (len(r.decls) == 0 ||
 		r.decls[0].Denotes().Kind.IsObject() ||
-		r.decls[0].Denotes().Kind == DeclElement):
+		r.decls[0].Denotes().Kind == DeclElement ||
+		// With a subtype of its own, an alias of an alias is another
+		// view of the object, not another name of the alias.
+		!ad.Subtype().IsZero() && aliasesObject(r.decls)):
 		// An object alias: it denotes the (sub)element named (a
 		// selected record element is an object name, LRM 6.6.2).
 		d.Value = r.expr

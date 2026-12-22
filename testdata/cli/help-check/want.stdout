@@ -9,7 +9,7 @@ Flags:
       --define NAME=VALUE   define a conditional-analysis identifier (overrides defines:); repeatable
       --env NAME=VALUE      set a variable GETENV sees in simulation (overrides simulation.env.vars); repeatable
       --format FORMAT       diagnostic output format: text, json, sarif or junit (default text)
-      --generic NAME=VALUE  with --replay, set a generic of the top-level entity; repeatable
+      --generic NAME=VALUE  set a generic of the --top unit or, with --replay, of the replayed entity; repeatable
       --real-env            let simulation read the real clock and environment; the run is marked non-reproducible
       --replay TRACE        drive the inputs of the entity --tb from a recorded trace
       --replay-gap POLICY   what to drive where the trace has no known value: fail, hold, x, keep (default fail)
@@ -19,7 +19,9 @@ Flags:
       --seed N|random       simulation seed; 0 keeps declaration order
       --sim                 also elaborate and simulate testbenches
       --strict              exit 1 on any warning (hints never fail a run)
+      --synth               also check that the design is synthesizable
       --tb NAME             run only the testbench NAME
+      --top NAME            the entity or configuration to synthesize
 
 Global flags:
   -h, --help         show help

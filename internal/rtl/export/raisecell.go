@@ -3,6 +3,7 @@ package export
 import (
 	"errors"
 	"fmt"
+	mathbits "math/bits"
 	"slices"
 	"strings"
 
@@ -150,7 +151,15 @@ func (r *raiser) cell(c *Cell, attrs []rtl.Attr) error {
 			return err
 		}
 		if bs {
-			return errors.New("a signed shift amount")
+			fill := rtl.X
+			if t == "$shift" {
+				a, fill = a.Extend(max(w, a.Width()), as), rtl.Zero
+			}
+			v, err := r.shiftBoth(a, b, w, fill)
+			if err != nil {
+				return err
+			}
+			return r.connect(y, v)
 		}
 		if t == "$shiftx" {
 			return add(rtl.Cell{Kind: rtl.Shiftx, A: a, B: b}, w)
@@ -235,6 +244,45 @@ func (r *raiser) cell(c *Cell, attrs []rtl.Attr) error {
 		return errors.New("an unknown kind of cell")
 	}
 	return r.instance(c, name, attrs)
+}
+
+// shiftBoth returns w bits of a from the signed number by on. The bits
+// outside a are fill.
+func (r *raiser) shiftBoth(a, by rtl.Sig, w int, fill rtl.Bit) (
+	rtl.Sig, error,
+) {
+	k := by.Width() - 1 // the sign
+	n := min(k, mathbits.Len(uint(w-1)))
+	// Down to -1<<n some bits of a may be left.
+	below := rtl.C(rtl.Fill(1<<n, fill))
+	if a.Width()+w+1<<n > rtl.MaxWidth {
+		return nil, errors.New("a signed shift of too many bits")
+	}
+	shift := func(a, by rtl.Sig) rtl.Sig {
+		if fill == rtl.X {
+			return r.b.Shiftx(w, a, by)
+		}
+		a = a.Extend(max(w, a.Width()), false)
+		return r.b.Binary(rtl.Shr, a, by, false).Slice(0, w)
+	}
+	neg := by.Slice(k, 1)
+	if n == k {
+		// With the sign inverted it counts from the least it can be.
+		at := r.b.Not(neg)
+		if k > 0 {
+			at = rtl.Cat(at, by.Slice(0, k))
+		}
+		return shift(rtl.Cat(a, below), at), nil
+	}
+	at := rtl.C("0")
+	if n > 0 {
+		at = by.Slice(0, n)
+	}
+	near := r.b.Unary(rtl.ReduceAnd, by.Slice(n, k-n))
+	far := rtl.C(rtl.Fill(w, fill))
+	return r.b.Mux(neg,
+		r.b.Mux(near, shift(rtl.Cat(a, below), at), far),
+		shift(a, by.Slice(0, k))), nil
 }
 
 // cut calls f with the net for a result of n bits, of which y takes the

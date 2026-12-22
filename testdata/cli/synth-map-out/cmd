@@ -1,0 +1,1 @@
+gohard synth --top counter --generic STEP=3 --map ice40 --format json -o counter.json

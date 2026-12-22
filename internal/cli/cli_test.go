@@ -124,7 +124,8 @@ func TestParseArgs(t *testing.T) {
 
 func TestCommandTable(t *testing.T) {
 	want := []string{"check", "config", "coverage", "dap", "fmt", "help",
-		"impl", "import", "libs", "lsp", "parse", "trace", "version"}
+		"impl", "import", "libs", "lsp", "parse", "synth", "trace",
+		"version"}
 	var got []string
 	for _, c := range commands {
 		got = append(got, c.Name)

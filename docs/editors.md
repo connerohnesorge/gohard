@@ -619,8 +619,9 @@ waveform", the server offers four actions that write VHDL (#57). The
 | Create testbench NAME_tb.vhd | `source` | in an entity's design unit, when the entity has ports | creates `NAME_tb.vhd` next to the entity's file |
 
 Declare component is not offered for an entity of another library:
-the default binding of a component instance looks for the entity in
-the unit's own library only, so the instance would stay unbound; use
+the default binding of a component instance looks for an entity that a
+use clause makes visible, else in the library that declares the
+component (here the unit's own), so the instance would stay unbound; use
 Instantiate entity there. Nor is it offered when a name the generic
 and port declarations use denotes something else at the end of the
 architecture's declarative part.

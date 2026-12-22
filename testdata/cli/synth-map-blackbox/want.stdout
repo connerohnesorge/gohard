@@ -1,0 +1,100 @@
+{
+  "creator": "gohard",
+  "modules": {
+    "top": {
+      "attributes": {
+        "gohard.module": "work.top(rtl)",
+        "gohard.unit": "work top rtl",
+        "src": "top.vhd:20.8-20.11",
+        "top": "00000000000000000000000000000001"
+      },
+      "ports": {
+        "a": {
+          "direction": "input",
+          "bits": [ 2 ]
+        },
+        "y": {
+          "direction": "output",
+          "bits": [ 3 ]
+        }
+      },
+      "cells": {
+        "u": {
+          "hide_name": 0,
+          "type": "work.core",
+          "parameters": {
+          },
+          "attributes": {
+            "src": "top.vhd:26.3-26.50"
+          },
+          "port_directions": {
+            "a": "input",
+            "y": "output"
+          },
+          "connections": {
+            "a": [ 2 ],
+            "y": [ 3 ]
+          }
+        }
+      },
+      "netnames": {
+        "a": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "gohard.path": "a",
+            "gohard.type": "std_ulogic",
+            "src": "top.vhd:21.9-21.10"
+          }
+        },
+        "y": {
+          "hide_name": 0,
+          "bits": [ 3 ],
+          "attributes": {
+            "gohard.path": "y",
+            "gohard.type": "std_ulogic",
+            "src": "top.vhd:21.27-21.28"
+          }
+        }
+      }
+    },
+    "work.core": {
+      "attributes": {
+        "blackbox": "00000000000000000000000000000001",
+        "gohard.kind": "blackbox",
+        "gohard.module": "work.core",
+        "gohard.unit": "work core "
+      },
+      "ports": {
+        "a": {
+          "direction": "input",
+          "bits": [ 2 ]
+        },
+        "y": {
+          "direction": "output",
+          "bits": [ 3 ]
+        }
+      },
+      "cells": {
+      },
+      "netnames": {
+        "a": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "gohard.path": "a",
+            "gohard.type": "std_ulogic"
+          }
+        },
+        "y": {
+          "hide_name": 0,
+          "bits": [ 3 ],
+          "attributes": {
+            "gohard.path": "y",
+            "gohard.type": "std_ulogic"
+          }
+        }
+      }
+    }
+  }
+}

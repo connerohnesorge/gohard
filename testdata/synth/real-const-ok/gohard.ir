@@ -1,0 +1,19 @@
+gohard-rtl 1
+file testdata/synth/real-const-ok/top.vhd cf103a234cb6ec9ee55ca108b36c543dcfe08bb22d025d1d73885a22c6562e1c
+type ieee.numeric_std.unresolved_unsigned array 7 6 downto 0 std_ulogic
+type std_ulogic logic 1
+top work.top(rtl)#0772c5b0
+module work.top(rtl)#0772c5b0 logic work top rtl @1:101-104
+generic depth 100
+net $add$reg_y 7 @1:650-669
+net clk 1 type=std_ulogic @1:166-169
+net count 7 type=ieee.numeric_std.unresolved_unsigned @1:474-479
+net q 7 type=ieee.numeric_std.unresolved_unsigned @1:218-219
+net rst 1 type=std_ulogic @1:192-195
+port in clk
+port in rst
+port out q
+assign q count
+cell add $add$reg a=count b=7'0000001 y=$add$reg_y scope=reg @1:650-669
+cell dff $dff$count clk=clk d=$add$reg_y srst=rst value=7'0000000 y=count scope=reg @1:605-610
+end

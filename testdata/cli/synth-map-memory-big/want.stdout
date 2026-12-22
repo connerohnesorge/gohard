@@ -1,0 +1,2 @@
+top.vhd:17:10: error[synth/unsupported]: not synthesizable: map work.top(rtl): ram: 4096 by 8 bits cannot be in block RAM, because a read port has no register, and the up5k has only 5280 registers
+summary: 1 error, 0 warnings, 0 hints, 1 file

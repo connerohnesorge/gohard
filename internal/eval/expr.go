@@ -213,6 +213,9 @@ type Attr struct {
 type Machine struct {
 	Env    Env
 	Budget *Budget
+	// Sym evaluates what depends on symbolic values; nil when there
+	// are none (symbolic.go).
+	Sym Symbolic
 }
 
 // Eval evaluates e. Every node costs one step.
@@ -245,7 +248,7 @@ func (o *Operation) eval(m *Machine) (Value, error) {
 		if err != nil {
 			return Value{}, err
 		}
-		if x.Kind() == KindEnum {
+		if x.Kind() == KindEnum && x.F == 0 {
 			// and/nand stop on '0', or/nor stop on '1'.
 			stop := o.Op == OpOr || o.Op == OpNor
 			if (x.I != 0) == stop {
@@ -260,7 +263,7 @@ func (o *Operation) eval(m *Machine) (Value, error) {
 		if err != nil {
 			return Value{}, err
 		}
-		return Apply(m.Budget, o.Op, o.T, x, y)
+		return m.apply(o.Op, o.T, x, y)
 	}
 	args := make([]Value, len(o.Args))
 	for i, a := range o.Args {
@@ -270,7 +273,7 @@ func (o *Operation) eval(m *Machine) (Value, error) {
 		}
 		args[i] = v
 	}
-	return Apply(m.Budget, o.Op, o.T, args...)
+	return m.apply(o.Op, o.T, args...)
 }
 
 func shortCircuit(o Op) bool {
@@ -311,6 +314,9 @@ func (x *Index) eval(m *Machine) (Value, error) {
 		if err != nil {
 			return Value{}, err
 		}
+		if (iv.F != 0 || a.F != 0) && m.Sym != nil {
+			return m.symIndex(x, a, d, iv)
+		}
 		r := dim(a, d)
 		if !r.Contains(iv.I) {
 			return Value{}, IndexError(iv.I, r)
@@ -321,6 +327,26 @@ func (x *Index) eval(m *Machine) (Value, error) {
 		return Value{}, errf(ErrCodeIndex, "index out of range")
 	}
 	return a.E[off], nil
+}
+
+// symIndex is x whose prefix is a and whose index d is iv, where a or
+// iv is symbolic.
+func (m *Machine) symIndex(x *Index, a Value, d int, iv Value) (Value,
+	error,
+) {
+	idx := make([]Value, len(x.Idx))
+	for i, ie := range x.Idx {
+		if i == d {
+			idx[i] = iv
+			continue
+		}
+		v, err := m.Eval(ie)
+		if err != nil {
+			return Value{}, err
+		}
+		idx[i] = v
+	}
+	return m.Sym.Index(m.Budget, a, idx)
 }
 
 // dim returns the index range of dimension d of the array value a.
@@ -340,9 +366,12 @@ func (s *Slice) eval(m *Machine) (Value, error) {
 		return Value{}, errf(ErrCodeType, "slicing a "+
 			a.Kind().String()+" value")
 	}
-	r, err := m.evalRange(s.R)
+	r, l, h, err := m.bounds(s.R)
 	if err != nil {
 		return Value{}, err
+	}
+	if m.Sym != nil && (l.F != 0 || h.F != 0 || a.F != 0) {
+		return m.Sym.Slice(m.Budget, a, l, h, r.Dir)
 	}
 	ar := dim(a, 0)
 	if r.Null() {
@@ -391,6 +420,9 @@ func (c *Convert) eval(m *Machine) (Value, error) {
 	}
 	t := c.T
 	switch {
+	case v.F != 0 && v.Kind() != KindFloating &&
+		t.Kind == KindFloating:
+		return Value{}, NotStatic("a real number made of signals")
 	case t.Kind == KindInteger && v.Kind() == KindFloating:
 		r := math.Round(v.F) // ties away from zero (LRM 9.3.6)
 		if r >= math.MaxInt64 || r < math.MinInt64 || math.IsNaN(r) {
@@ -441,6 +473,19 @@ func (c *Cond) eval(m *Machine) (Value, error) {
 		if err != nil {
 			return Value{}, err
 		}
+		if b.F != 0 && m.Sym != nil {
+			x, err := m.Eval(c.Values[i])
+			if err != nil {
+				return Value{}, err
+			}
+			rest := &Cond{Conds: c.Conds[i+1:], Values: c.Values[i+1:],
+				Else: c.Else}
+			y, err := rest.eval(m)
+			if err != nil {
+				return Value{}, err
+			}
+			return m.Sym.Choose(m.Budget, b, x, y)
+		}
 		if b.I != 0 {
 			return m.Eval(c.Values[i])
 		}
@@ -457,31 +502,38 @@ func (m *Machine) EvalRange(r RangeExpr) (Range, error) {
 }
 
 func (m *Machine) evalRange(r RangeExpr) (Range, error) {
-	var out Range
+	out, l, h, err := m.bounds(r)
+	if err == nil && (l.F != 0 || h.F != 0) {
+		return Range{}, NotStatic("a range whose bounds are signals")
+	}
+	return out, err
+}
+
+// bounds evaluates r. For a range written with bounds l and h are
+// their values: out holds no numbers if one of them is symbolic.
+func (m *Machine) bounds(r RangeExpr) (out Range, l, h Value, err error) {
 	switch {
 	case r.Type != nil:
 		out = r.Type.Range
 	case r.Of != nil:
 		a, err := m.Eval(r.Of)
 		if err != nil {
-			return Range{}, err
+			return Range{}, l, h, err
 		}
 		out = dim(a, r.Dim)
 	default:
-		l, err := m.Eval(r.Left)
-		if err != nil {
-			return Range{}, err
+		if l, err = m.Eval(r.Left); err != nil {
+			return Range{}, l, h, err
 		}
-		h, err := m.Eval(r.Right)
-		if err != nil {
-			return Range{}, err
+		if h, err = m.Eval(r.Right); err != nil {
+			return Range{}, l, h, err
 		}
 		out = Range{Left: l.I, Right: h.I, Dir: r.Dir}
 	}
 	if r.Reverse {
 		out = Range{Left: out.Right, Right: out.Left, Dir: 1 - out.Dir}
 	}
-	return out, nil
+	return out, l, h, nil
 }
 
 func (a *Aggregate) eval(m *Machine) (Value, error) {
@@ -581,6 +633,10 @@ func (m *Machine) arrayAggregate(a *Aggregate) (Value, error) {
 				if err != nil {
 					return Value{}, err
 				}
+				if iv.F != 0 {
+					return Value{}, NotStatic("an aggregate choice " +
+						"that is a signal")
+				}
 				items = append(items, item{lo: iv.I, hi: iv.I, v: v})
 				named = true
 			case ChoiceRange:
@@ -621,7 +677,12 @@ func (m *Machine) arrayAggregate(a *Aggregate) (Value, error) {
 				lo, hi = min(lo, it.lo), max(hi, it.hi)
 			}
 		}
-		if idx.Dir == Downto {
+		// The direction is that of the context's constraint, if any.
+		dir := idx.Dir
+		if t.Bounds != nil {
+			dir = t.Bounds[0].Dir
+		}
+		if dir == Downto {
 			r = Range{Left: hi, Right: lo, Dir: Downto}
 		} else {
 			r = Range{Left: lo, Right: hi, Dir: To}
@@ -759,6 +820,13 @@ func (a *Attr) eval(m *Machine) (Value, error) {
 				" of an unconstrained array type")
 		}
 		return arrayAttr(a, t.Bounds[a.Dim])
+	}
+	if arg.HasSymbolic() && m.Sym != nil {
+		rt := a.T
+		if rt == nil {
+			rt = t
+		}
+		return m.Sym.Attr(m.Budget, a.Kind, t, rt, arg)
 	}
 	return scalarAttr(a, t, arg)
 }
