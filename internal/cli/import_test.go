@@ -3,6 +3,7 @@ package cli_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,13 +26,14 @@ func TestImportThenCheck(t *testing.T) {
 	for _, tc := range []struct {
 		fixture string
 		args    []string
+		files   int // checked: the VHDL and constraint files
 	}{
-		{"import-do", []string{"--dir", "sim", "sim/compile.do"}},
-		{"import-do-glob", []string{"scripts/compile.do"}},
-		{"import-xpr", []string{"proj/counter.xpr"}},
-		{"import-qsf", []string{"counter.qsf"}},
-		{"import-pro", []string{"build.pro"}},
-		{"import-core", []string{"rtl/top.core"}},
+		{"import-do", []string{"--dir", "sim", "sim/compile.do"}, 3},
+		{"import-do-glob", []string{"scripts/compile.do"}, 3},
+		{"import-xpr", []string{"proj/counter.xpr"}, 3},
+		{"import-qsf", []string{"counter.qsf"}, 4},
+		{"import-pro", []string{"build.pro"}, 3},
+		{"import-core", []string{"rtl/top.core"}, 3},
 	} {
 		t.Run(tc.fixture, func(t *testing.T) {
 			dir := t.TempDir()
@@ -50,7 +52,8 @@ func TestImportThenCheck(t *testing.T) {
 			}
 			code, out := run("check")
 			if code != 0 || !strings.Contains(out,
-				"summary: 0 errors, 0 warnings, 0 hints, 3 files") {
+				fmt.Sprintf("summary: 0 errors, 0 warnings, 0 hints, "+
+					"%d files", tc.files)) {
 				t.Errorf("gohard check: exit %d\n%s", code, out)
 			}
 			// Without the imported mapping the same project fails.

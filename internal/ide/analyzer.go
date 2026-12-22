@@ -186,9 +186,12 @@ func Files(snap *server.Snapshot) []*server.Document {
 		if d.Rel == "" {
 			continue
 		}
-		if workspace.IsVHDL(d.Path) || constraint.FormatOf(d.Path) ==
-			constraint.FormatNone && (!d.Open ||
-			d.LanguageID == "vhdl") {
+		// A client may send any language for the files GoHard knows
+		// by their names.
+		other := d.Rel == workspace.ConfigName ||
+			constraint.FormatOf(d.Path) != constraint.FormatNone
+		if workspace.IsVHDL(d.Path) || !other &&
+			(!d.Open || d.LanguageID == "vhdl") {
 			out = append(out, d)
 		}
 	}
