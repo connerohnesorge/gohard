@@ -60,6 +60,9 @@ type Options struct {
 	// Known returns an earlier certificate of a property, nil if there
 	// is none. It is checked and not trusted.
 	Known func(name string) []byte
+	// Only, if set, selects the properties to decide. The others are
+	// Unknown without a Reason.
+	Only func(p *Property) bool
 }
 
 // Result is about a whole design.
@@ -181,6 +184,9 @@ func (r *Running) Len() int {
 // Decide does step i. Different steps may be done at once.
 func (r *Running) Decide(i int) error {
 	p := &r.out.Props[i]
+	if r.c.o.Only != nil && !r.c.o.Only(p) {
+		return nil
+	}
 	switch {
 	case i == r.settles:
 		return nil

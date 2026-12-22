@@ -109,6 +109,8 @@ func runCheck(inv *Invocation) Result {
 	}
 	if formalRequested(inv) {
 		checkFormal(inv, r, in)
+	} else {
+		closeCovers(inv, r, in)
 	}
 	return Result{Report: r}
 }

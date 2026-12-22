@@ -384,6 +384,24 @@ gohard.yaml:3:3: error[config/duplicate-key]: duplicate key formal.initial_value
 summary: 1 error, 1 warning, 0 hints, 1 file
 set formal.initial_values = "free"
 
+== duplicate formal.on_save
+| formal:
+|   on_save: true
+|   on_save: true
+exit 2
+gohard.yaml:3:3: error[config/duplicate-key]: duplicate key formal.on_save (first set on line 2)
+summary: 1 error, 0 warnings, 0 hints, 1 file
+set formal.on_save = true
+
+== duplicate formal.on_save_depth
+| formal:
+|   on_save_depth: 50
+|   on_save_depth: 50
+exit 2
+gohard.yaml:3:3: error[config/duplicate-key]: duplicate key formal.on_save_depth (first set on line 2)
+summary: 1 error, 0 warnings, 0 hints, 1 file
+set formal.on_save_depth = 50
+
 == duplicate formal.reset
 | formal:
 |   reset: "once"

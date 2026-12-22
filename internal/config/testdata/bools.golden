@@ -1325,3 +1325,172 @@ summary: 1 error, 0 warnings, 0 hints, 1 file
 exit 2
 gohard.yaml:2:21: error[config/bad-bool]: simulation.auto_run_on_save must be true or false, not 1
 summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: y
+| formal:
+|   on_save: y
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not y
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: Y
+| formal:
+|   on_save: Y
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not Y
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: yes
+| formal:
+|   on_save: yes
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not yes
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: Yes
+| formal:
+|   on_save: Yes
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not Yes
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: YES
+| formal:
+|   on_save: YES
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not YES
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: n
+| formal:
+|   on_save: n
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not n
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: N
+| formal:
+|   on_save: N
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not N
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: no
+| formal:
+|   on_save: no
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not no
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: No
+| formal:
+|   on_save: No
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not No
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: NO
+| formal:
+|   on_save: NO
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not NO
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: true
+| formal:
+|   on_save: true
+exit 0
+summary: 0 errors, 0 warnings, 0 hints, 1 file
+set formal.on_save = true
+
+== formal.on_save: True
+| formal:
+|   on_save: True
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not True
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: TRUE
+| formal:
+|   on_save: TRUE
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not TRUE
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: false
+| formal:
+|   on_save: false
+exit 0
+gohard.yaml:2:12: warning[config/redundant-default]: formal.on_save is set to its default value false
+summary: 0 errors, 1 warning, 0 hints, 1 file
+set formal.on_save = false
+
+== formal.on_save: False
+| formal:
+|   on_save: False
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not False
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: FALSE
+| formal:
+|   on_save: FALSE
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not FALSE
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: on
+| formal:
+|   on_save: on
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not on
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: On
+| formal:
+|   on_save: On
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not On
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: ON
+| formal:
+|   on_save: ON
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not ON
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: off
+| formal:
+|   on_save: off
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not off
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: Off
+| formal:
+|   on_save: Off
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not Off
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: OFF
+| formal:
+|   on_save: OFF
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not OFF
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: quoted
+| formal:
+|   on_save: "true"
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not "true"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: number
+| formal:
+|   on_save: 1
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not 1
+summary: 1 error, 0 warnings, 0 hints, 1 file

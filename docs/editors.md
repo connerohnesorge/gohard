@@ -666,6 +666,15 @@ When Surfer is missing, refuses, exits or owes an answer for 15 seconds,
 the command fails with a message that names the exported FST file, and
 the next command connects again.
 
+## Proofs
+
+A design with assertions or cover directives has the code lens "Prove
+properties of", and after a run each property has one with the outcome,
+which opens a counterexample as a waveform. The commands are
+`gohard.proveProperties` and `gohard.openCounterexample`, with one object
+of `unit` and `property`, or `uri` and `position`. See
+[formal.md](formal.md).
+
 ## Platform notes
 
 * **Linux:** the plugin and the Helix snippet work as shown. To open

@@ -28,6 +28,8 @@ type Analysis struct {
 	// libs is the host the "library not found" quick fix searches
 	// (Options.Libraries).
 	libs libs.Host
+	// tops is shared by the copies of the analysis (proof.go).
+	tops *topsOnce
 }
 
 // at returns the analysis for another snapshot of the same content.

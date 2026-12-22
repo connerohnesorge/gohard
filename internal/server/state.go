@@ -107,6 +107,7 @@ type State struct {
 	// of the auto_run_on_save debounce, and whether the client takes
 	// workspace/codeLens/refresh.
 	runs        map[string]simRun
+	proofs      map[string]proofRun // by top; copy on write (proof.go)
 	anDiags     []FileDiagnostics
 	saves       uint64
 	lensRefresh bool

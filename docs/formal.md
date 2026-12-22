@@ -73,17 +73,34 @@ The rules are in [semantics.md](semantics.md). In short:
 * Assumptions that contradict each other from the start are found. A set
   that only later leaves no way to go on is not.
 
-`formal.depth` and `formal.step_budget` bound the search. The budget
-counts work and not time, so a verdict is the same on every machine and
+`formal.depth` bounds one of the engines and `formal.step_budget` the
+work of each. The budget counts work and not time, so a verdict is the same on every machine and
 at every `-p`.
 
 ## Covers
 
-`gohard check --sim --formal` answers each `sim/cover-miss`: the warning
-becomes a hint with a trace that hits the cover, or
-`formal/cover-unreachable`. `gohard formal gen-tests --out tests` writes
+`gohard check --sim` asks the engines about each cover that no testbench
+hit, with a small budget: `sim/cover-miss` becomes a hint with a trace
+that hits the cover, or `formal/cover-unreachable`. Without an answer, or
+in a design that cannot be synthesized, it stays a warning. A trace may
+start in a state that the declarations do not give (see above). `gohard formal gen-tests --out tests` writes
 the traces of all covers that can be hit, to be committed and run with
 `--replay`.
+
+## In the editor
+
+A design top with something to prove has the lens "Prove properties of".
+Then each property has one: "proved", "refuted: open counterexample",
+"covered: open witness", "unreachable (proved)", or how many steps are
+known to be safe. Opening runs the counterexample in the simulator and
+hands all signals to the waveform viewer. The outcomes are diagnostics
+with the source `gohard-formal`, a proof as a hint. The editor allows a
+twentieth of the default step budget for each property.
+
+`formal.on_save: true` proves the changed tops on every save,
+`formal.on_save_depth` steps deep; what is left undecided then is only in
+the lens. `gohard lsp prove` and `gohard lsp counterexample` do the same
+from a shell.
 
 ## Other tools
 

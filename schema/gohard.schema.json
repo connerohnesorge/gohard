@@ -344,7 +344,7 @@
       "additionalProperties": false,
       "properties": {
         "depth": {
-          "description": "Steps (clock cycles) in which `check --formal` looks for a violation; 0 is no bound. A proof covers all steps whatever this says.",
+          "description": "Steps (clock cycles) that the bounded search of `check --formal` looks at; 0 is no bound. The engines that prove may find a later violation, and a proof covers all steps.",
           "type": "integer",
           "minimum": 0,
           "maximum": 9223372036854775807,
@@ -355,6 +355,18 @@
           "type": "string",
           "enum": ["declared", "free"],
           "default": "free"
+        },
+        "on_save": {
+          "description": "When on, the editor proves the properties of the design tops that changed after a short debounce on save, to `formal.on_save_depth`. The code lens and the CLI always prove.",
+          "type": "boolean",
+          "default": false
+        },
+        "on_save_depth": {
+          "description": "`formal.depth` for `formal.on_save`.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807,
+          "default": 10
         },
         "reset": {
           "description": "The reset inputs that were found: active `first` and then like any other input, active only `once` at the start, or `free` all the time.",

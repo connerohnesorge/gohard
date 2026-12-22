@@ -126,6 +126,9 @@ type Formal struct {
 	Reset string
 	// InitialValues is "free" or "declared".
 	InitialValues string
+	// OnSave proves in the editor on save, OnSaveDepth steps deep.
+	OnSave      bool
+	OnSaveDepth int64
 }
 
 // SimEnv holds the simulation.env.* keys (validated since v1.0, in
@@ -230,7 +233,7 @@ func Defaults() Config {
 		},
 		Synth: Synth{StepBudget: 20000000},
 		Formal: Formal{StepBudget: 200000000, Reset: "first",
-			InitialValues: "free"},
+			InitialValues: "free", OnSaveDepth: 10},
 	}
 }
 

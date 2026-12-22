@@ -75,6 +75,8 @@ that loads an invalid configuration exits 2.
 | [`synth.step_budget`](#synthstep_budget) | int >= 1 | `20000000` |
 | [`formal.depth`](#formaldepth) | int >= 0 | `0` |
 | [`formal.initial_values`](#formalinitial_values) | "declared"\|"free" | `"free"` |
+| [`formal.on_save`](#formalon_save) | bool | `false` |
+| [`formal.on_save_depth`](#formalon_save_depth) | int >= 1 | `10` |
 | [`formal.reset`](#formalreset) | "first"\|"free"\|"once" | `"first"` |
 | [`formal.step_budget`](#formalstep_budget) | int >= 1 | `200000000` |
 
@@ -313,7 +315,7 @@ Evaluation steps allowed per synthesized top.
 
 ### `formal.depth`
 
-Steps (clock cycles) in which `check --formal` looks for a violation; 0 is no bound. A proof covers all steps whatever this says.
+Steps (clock cycles) that the bounded search of `check --formal` looks at; 0 is no bound. The engines that prove may find a later violation, and a proof covers all steps.
 
 * Type: int >= 0
 * Default: `0`
@@ -324,6 +326,20 @@ The first values of registers without a reset: any value, or the one in the decl
 
 * Type: "declared"|"free"
 * Default: `"free"`
+
+### `formal.on_save`
+
+When on, the editor proves the properties of the design tops that changed after a short debounce on save, to `formal.on_save_depth`. The code lens and the CLI always prove.
+
+* Type: bool
+* Default: `false`
+
+### `formal.on_save_depth`
+
+`formal.depth` for `formal.on_save`.
+
+* Type: int >= 1
+* Default: `10`
 
 ### `formal.reset`
 

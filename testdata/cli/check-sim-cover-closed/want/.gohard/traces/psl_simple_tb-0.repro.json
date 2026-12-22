@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "version": "0.0.0-dev",
+  "commit": "unknown",
+  "ieee": "1076-2019 16a012320947d378611cc7457f64ed76cb52bac4",
+  "go": "unknown",
+  "standard": "2008",
+  "testbench": "psl_simple_tb",
+  "seed": 0,
+  "defines": {},
+  "budgets": {
+    "time": "1 ms",
+    "delta": 10000,
+    "step": 50000000
+  },
+  "models": {},
+  "config": {
+    "path": "gohard.yaml",
+    "sha256": "7e11320f53c43453ba406a1e2e06210b309a8c87277359b80c77e08a6a6845d2"
+  },
+  "sources": [
+    {
+      "path": "psl_simple.vhd",
+      "sha256": "0db7a5269ace30df46cad21d99bc954af2c58b0b442330a7601eb0c3016e77e9"
+    },
+    {
+      "path": "psl_simple_tb.vhd",
+      "sha256": "b08043ce71d13c03f691ec4a25ac7d3a745d85c2f94df6c7ee62679cdfed93ae"
+    }
+  ],
+  "env": {
+    "epoch": "2000-01-01T00:00:00Z",
+    "vars": {},
+    "real": false
+  }
+}

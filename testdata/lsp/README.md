@@ -191,6 +191,11 @@ result; positions are zero-based UTF-8.
 | `values/delta` | the values after delta cycle 0 of 20 ns, and the changes in the delta cycles of 20 ns |
 | `values/bad-time`, `values/no-time` | a time without a unit, and none: exit 2 |
 | `repro/default` | `gohard lsp repro`: Copy repro, the `gohard check --repro FILE` command |
+| `prove/properties` | `gohard lsp prove` (#85): the verdict of every property of the design at the position |
+| `prove/no-design` | a design without properties: exit 2 |
+| `counterexample/refuted`, `counterexample/covered` | `gohard lsp counterexample` (#96): the run of the property at the position as a waveform |
+| `counterexample/proved` | a proved property has no run: exit 2 |
+| `codelens/properties` | the "▶ Prove properties of arb" lens; those of the properties after a proof are in `internal/ide` (`TestProofLenses`) |
 | `codelens/testbench` | the "▶ Run sev_tb" lens on a portless entity |
 | `semantic-tokens/full` | `gohard lsp semantic-tokens --at PATH:1:1`: the semantic tokens of the whole file (#55): names typed by what they denote, with declaration, readonly, static and defaultLibrary modifiers, keywords, literals and comments |
 | `semantic-tokens/range` | `range 24:1-27:1`: the slice of the full result that overlaps the range |

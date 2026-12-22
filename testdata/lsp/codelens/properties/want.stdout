@@ -1,0 +1,1 @@
+[{"range":{"start":{"line":4,"character":7},"end":{"line":4,"character":10}},"command":{"title":"▶ Prove properties of arb","command":"gohard.proveProperties","arguments":[{"unit":"arb","uri":"file://$WORK/arb.vhd"}]}}]

@@ -521,15 +521,25 @@ var keys = []Key{
 		"Evaluation steps allowed per synthesized top.",
 		func(c *Config) *int64 { return &c.Synth.StepBudget }),
 	intKey("formal.depth", 0, "0",
-		"Steps (clock cycles) in which `check --formal` looks for a "+
-			"violation; 0 is no bound. A proof covers all steps "+
-			"whatever this says.",
+		"Steps (clock cycles) that the bounded search of `check "+
+			"--formal` looks at; 0 is no bound. The engines that "+
+			"prove may find a later violation, and a proof covers "+
+			"all steps.",
 		func(c *Config) *int64 { return &c.Formal.Depth }),
 	enumKey("formal.initial_values", []string{"declared", "free"},
 		`"free"`,
 		"The first values of registers without a reset: any value, or "+
 			"the one in the declaration, for a target that loads it.",
 		func(c *Config) *string { return &c.Formal.InitialValues }),
+	boolKey("formal.on_save", "false",
+		"When on, the editor proves the properties of the design tops "+
+			"that changed after a short debounce on save, to "+
+			"`formal.on_save_depth`. The code lens and the CLI always "+
+			"prove.",
+		func(c *Config) *bool { return &c.Formal.OnSave }),
+	intKey("formal.on_save_depth", 1, "10",
+		"`formal.depth` for `formal.on_save`.",
+		func(c *Config) *int64 { return &c.Formal.OnSaveDepth }),
 	enumKey("formal.reset", []string{"first", "free", "once"},
 		`"first"`,
 		"The reset inputs that were found: active `first` and then "+

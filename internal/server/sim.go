@@ -216,7 +216,9 @@ type SimArgs struct {
 // simJob marks work that simulates: its slices have PrioritySim.
 type simJob struct {
 	tb   string // the testbench, once known
-	auto bool   // started by simulation.auto_run_on_save
+	auto bool   // started on save
+	// proof: it proves (proof.go).
+	proof bool
 }
 
 // simRun is the last finished run of a testbench.
@@ -324,6 +326,9 @@ func (s *State) features() Features {
 	f.Set |= FeatureCodeLens | FeatureCodeActions | FeatureCommands
 	f.Commands = append(slices.Clone(f.Commands), SimCommands...)
 	f.Commands = append(f.Commands, WaveCommands...)
+	if s.prover() != nil {
+		f.Commands = append(f.Commands, ProofCommands...)
+	}
 	slices.Sort(f.Commands)
 	f.Commands = slices.Compact(f.Commands)
 	return f
@@ -479,7 +484,7 @@ func (s *State) simFinished(o *out, w work, res any) bool {
 	case wavePick:
 		s.wavePicked(o, w, r)
 	default:
-		return false
+		return s.proofFinished(o, w, res)
 	}
 	return true
 }
@@ -626,11 +631,12 @@ func (s *State) reproHeader(tb string, seed uint64) repro.Header {
 	return h
 }
 
-// didSaveSim starts the auto_run_on_save debounce for a saved VHDL
-// file.
+// didSaveSim starts the debounce of simulation.auto_run_on_save and
+// formal.on_save for a saved VHDL file.
 func (s *State) didSaveSim(path string) {
 	if s.opts.Simulator == nil || !s.loaded ||
-		!s.snap.Config.Simulation.AutoRunOnSave || !workspace.IsVHDL(path) {
+		!s.snap.Config.Simulation.AutoRunOnSave &&
+			!s.snap.Config.Formal.OnSave || !workspace.IsVHDL(path) {
 		return
 	}
 	s.saves++
@@ -641,6 +647,16 @@ func (s *State) didSaveSim(path string) {
 // autoRun plans the runs of the latest save once the debounce passed.
 func (s *State) autoRun(gen uint64) {
 	if gen != s.saves || s.phase != phaseRunning || !s.loaded {
+		return
+	}
+	if p := s.prover(); p != nil && s.snap.Config.Formal.OnSave {
+		t := mapTask(p.Provable(s.snap),
+			func(ts []Testbench) any { return proofPlan{ts} })
+		s.startWork(work{method: "gohard/autoProve",
+			sim: &simJob{auto: true, proof: true},
+			run: runTask(t, func(v any) any { return v })})
+	}
+	if !s.snap.Config.Simulation.AutoRunOnSave {
 		return
 	}
 	t := mapTask(s.opts.Simulator.Testbenches(s.snap),
@@ -779,8 +795,8 @@ func (t thenRunner) step(budget int) (runner, any, bool, *Report) {
 	return t.f(res), nil, false, rep
 }
 
-// simDiagnostics are the gohard-sim diagnostics of the last runs, by
-// URI, converted for publishing.
+// simDiagnostics are the gohard-sim and gohard-formal diagnostics of the
+// last runs and proofs, by URI, converted for publishing.
 func (s *State) simDiagnostics() map[string][]lspDiagnostic {
 	byRel := map[string]*Document{}
 	for _, d := range s.snap.Documents() {
@@ -789,21 +805,26 @@ func (s *State) simDiagnostics() map[string][]lspDiagnostic {
 		}
 	}
 	out := map[string][]lspDiagnostic{}
-	for _, tb := range sortedKeys(s.runs) {
-		r := s.runs[tb]
-		for _, dg := range r.diags {
+	add := func(uri, source string, ds []diag.Diagnostic) {
+		for _, dg := range ds {
 			d := byRel[dg.Path]
 			if dg.Path == "" {
-				d, _ = s.snap.Document(r.uri)
+				d, _ = s.snap.Document(uri)
 				dg.Line = 0
 			}
 			if d == nil {
 				continue
 			}
 			l := s.toLSPDiagnostic(d.index, dg)
-			l.Source = "gohard-sim"
+			l.Source = source
 			out[d.URI] = append(out[d.URI], l)
 		}
+	}
+	for _, tb := range sortedKeys(s.runs) {
+		add(s.runs[tb].uri, "gohard-sim", s.runs[tb].diags)
+	}
+	for _, top := range sortedKeys(s.proofs) {
+		add(s.proofs[top].uri, "gohard-formal", s.proofs[top].diags)
 	}
 	return out
 }

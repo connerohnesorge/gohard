@@ -51,20 +51,24 @@ type Options struct {
 	// configuration's.
 	Depth  int
 	Budget int64
+	// Only, if set, selects the properties to look at.
+	Only func(p *prove.Property, at rtl.SrcLoc) bool
 }
 
-// Texts returns the line index of the files of D.
+// Texts returns the line index of the files of D. Several jobs may use
+// it at once.
 func Texts(d *rtl.Design, text func(path string) []byte) rtl.Texts {
-	known := map[span.FileID]*span.Index{}
-	return func(id span.FileID) *span.Index {
-		x, ok := known[id]
-		if !ok {
-			if t := text(d.FilePath(id)); t != nil {
-				x = span.NewIndex(t)
-			}
-			known[id] = x
+	known := make([]*span.Index, len(d.Files)+1)
+	for i, f := range d.Files {
+		if t := text(f.Path); t != nil {
+			known[i+1] = span.NewIndex(t)
 		}
-		return x
+	}
+	return func(id span.FileID) *span.Index {
+		if int(id) >= len(known) {
+			return nil
+		}
+		return known[id]
 	}
 }
 
@@ -96,6 +100,8 @@ type Finding struct {
 	Trace     string
 	Witness   *prove.Witness
 	Confirmed bool
+	// Replayed is the trace of that simulation, nil if there is none.
+	Replayed *trace.Trace
 	// Diagnostic is nil for a property that is as it should be.
 	Diagnostic *diag.Diagnostic
 }
@@ -121,6 +127,14 @@ func (r *Report) Diagnostics() []diag.Diagnostic {
 			cmp.Compare(a.Line, b.Line), cmp.Compare(a.Col, b.Col))
 	})
 	return out
+}
+
+func (o Options) only(p *prove.Property, texts rtl.Texts) bool {
+	if o.Only == nil {
+		return true
+	}
+	at, ok := prove.Place(o.D, p.Srcs, texts)
+	return ok && o.Only(p, at)
 }
 
 // Run checks every property. The error is one of the engines.
@@ -166,11 +180,17 @@ func Start(o Options) (*Running, error) {
 			return o.Kept(ProofDir + "/" + FileName(o.Top, name, ".proof"))
 		}
 	}
+	texts := Texts(o.D, o.Text)
+	if o.Only != nil {
+		po.Only = func(p *prove.Property) bool {
+			return o.only(p, texts)
+		}
+	}
 	r, err := prove.Start(o.D, po)
 	if err != nil {
 		return nil, err
 	}
-	return &Running{r, o, Texts(o.D, o.Text)}, nil
+	return &Running{r, o, texts}, nil
 }
 
 // Report repeats the runs that were found in the simulator and returns
@@ -181,6 +201,9 @@ func (r *Running) Report() (*Report, error) {
 	count := map[prove.Status]int{}
 	for i := range res.Props {
 		p := &res.Props[i]
+		if !r.o.only(p, r.texts) {
+			continue
+		}
 		count[p.Status]++
 		f := Finding{Property: p}
 		f.At, f.Placed = prove.Place(r.o.D, p.Srcs, r.texts)
@@ -249,7 +272,7 @@ func (r *Running) finding(res *prove.Result, f *Finding,
 	if err != nil {
 		return err
 	}
-	f.Witness, f.Confirmed = w, c.OK
+	f.Witness, f.Confirmed, f.Replayed = w, c.OK, c.Outcome.Trace
 	f.Trace = keep(WitnessDir, p.Name, ".trace", trace.Encode(w.Trace))
 	if !c.OK && !c.Excused {
 		say(diag.FormalReplayMismatch, p.Name, f.Trace, c.Why)

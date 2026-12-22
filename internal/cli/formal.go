@@ -102,6 +102,9 @@ func runFormal(inv *Invocation) Result {
 // formal is a project whose properties are looked at.
 type formal struct {
 	synthesis
+	// closing and only are for closeCovers.
+	closing bool
+	only    func(p *prove.Property, at rtl.SrcLoc) bool
 }
 
 func newFormal(inv *Invocation, r *diag.Report, in simInput) (
@@ -109,7 +112,7 @@ func newFormal(inv *Invocation, r *diag.Report, in simInput) (
 ) {
 	s, ok := newSynthesis(inv, r, in)
 	s.properties = true
-	return formal{s}, ok
+	return formal{synthesis: s}, ok
 }
 
 // pick returns the --top unit or every design top.
@@ -201,6 +204,48 @@ func checkFormal(inv *Invocation, r *diag.Report, in simInput) {
 	}
 }
 
+// coverBudget bounds the work for each cover that a simulation missed.
+const coverBudget = 20_000_000
+
+// closeCovers asks the engines about the covers that check --sim missed
+// (#96), in the designs that can be synthesized. Where that gives no
+// answer the report stays as it is.
+func closeCovers(inv *Invocation, r *diag.Report, in simInput) {
+	open := slices.ContainsFunc(r.Diagnostics,
+		func(x diag.Diagnostic) bool { return x.Code == diag.SimCoverMiss })
+	if !open || inv.IsSet("generic") {
+		return
+	}
+	quiet := &diag.Report{}
+	f, ok := newFormal(inv, quiet, in)
+	if !ok {
+		return
+	}
+	f.closing = true
+	f.only = func(p *prove.Property, at rtl.SrcLoc) bool {
+		return p.Cover && slices.ContainsFunc(r.Diagnostics,
+			func(x diag.Diagnostic) bool { return missed(x, at) })
+	}
+	tops := f.tops()
+	if t := inv.String("top"); t != "" {
+		tops = []string{t}
+	}
+	for _, t := range tops {
+		quiet.Diagnostics = nil
+		out := f.decide(quiet, t)
+		if out == nil {
+			continue
+		}
+		f.keep(r, t, out)
+		for _, x := range out.Findings {
+			if x.Status == prove.Unreachable ||
+				x.Status == prove.Covered && x.Diagnostic != nil {
+				r.Diagnostics = append(r.Diagnostics, *x.Diagnostic)
+			}
+		}
+	}
+}
+
 // decide checks one top; the report is nil after an error.
 func (f formal) decide(r *diag.Report, top string) *check.Report {
 	d := f.run(r, top)
@@ -209,7 +254,12 @@ func (f formal) decide(r *diag.Report, top string) *check.Report {
 	}
 	inv := f.inv
 	stop := func() bool { return inv.Ctx.Err() != nil }
+	budget := int64(0)
+	if f.closing {
+		budget = min(coverBudget, f.in.cfg.Formal.StepBudget)
+	}
 	out, err := check.Run(check.Options{D: d, Top: top,
+		Only: f.only, Budget: budget,
 		Config: f.in.cfg, Text: f.text, Jobs: inv.Env.Jobs,
 		Limit: inv.Jobs, Stop: stop,
 		Sim: simrun.Options{Result: f.res, Sim: f.in.cfg.Simulation,
@@ -239,12 +289,9 @@ func (f formal) write(r *diag.Report, name, path string, data []byte,
 	return err == nil
 }
 
-// check decides one top and returns the number of its properties.
-func (f formal) check(r *diag.Report, top string) int {
-	out := f.decide(r, top)
-	if out == nil {
-		return 0
-	}
+// keep writes the files of a check and answers the covers that a
+// simulation missed.
+func (f formal) keep(r *diag.Report, top string, out *check.Report) {
 	for _, x := range out.Files {
 		if !f.write(r, x.Name, check.Path(f.in.root, x.Name), x.Data) {
 			break
@@ -260,6 +307,15 @@ func (f formal) check(r *diag.Report, top string) int {
 					".trace")))
 		}
 	}
+}
+
+// check decides one top and returns the number of its properties.
+func (f formal) check(r *diag.Report, top string) int {
+	out := f.decide(r, top)
+	if out == nil {
+		return 0
+	}
+	f.keep(r, top, out)
 	r.Diagnostics = append(r.Diagnostics, out.Diagnostics()...)
 	if out.Summary != "" {
 		f.inv.Logf("formal %s: %s", top, out.Summary)

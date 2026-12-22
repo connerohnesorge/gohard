@@ -143,6 +143,7 @@ const (
 	// formal: proofs of properties (#85, #96).
 	FormalCoverUnreachable Code = "formal/cover-unreachable"
 	FormalInternal         Code = "formal/internal"
+	FormalProved           Code = "formal/proved"
 	FormalRefuted          Code = "formal/refuted"
 	FormalReplayMismatch   Code = "formal/replay-mismatch"
 	FormalUnknown          Code = "formal/unknown"
@@ -449,6 +450,11 @@ var table = []Info{
 		Code: FormalInternal, Severity: Error, Class: Tool, Owner: 85,
 		Summary: "a proof engine gave an answer that does not check",
 		Message: "internal error in the proofs of {top}: {reason}",
+	},
+	{
+		Code: FormalProved, Severity: Hint, Class: Design, Owner: 85,
+		Summary: "an assertion cannot fail (in the editor)",
+		Message: "{property} is proved",
 	},
 	{
 		Code: FormalRefuted, Severity: Error, Class: Design, Owner: 85,
