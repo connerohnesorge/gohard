@@ -94,6 +94,7 @@ func dapLaunch(inv *Invocation, a dap.LaunchArgs) (*dap.Launched,
 			run.Repro = n
 		}
 	}
+	l.Seed, l.NoRun = traceSeed(inv, run, r.Header())
 	post, err := simdbg.Open(r, func() (*simdbg.Session, error) {
 		if run.Repro == "" && r.Header().Source == trace.Replay {
 			return nil, errors.New("the repro file of the replay, " +
@@ -103,7 +104,8 @@ func dapLaunch(inv *Invocation, a dap.LaunchArgs) (*dap.Launched,
 		if err != nil {
 			return nil, err
 		}
-		l.Fork, l.Seed = x.Fork, x.Seed
+		// The run made this very trace, so its seed is known now.
+		l.Fork, l.Seed, l.NoRun = x.Fork, x.Seed, false
 		return s, nil
 	})
 	if err != nil {
@@ -112,6 +114,34 @@ func dapLaunch(inv *Invocation, a dap.LaunchArgs) (*dap.Launched,
 	}
 	l.Session = post
 	return l, nil
+}
+
+// traceSeed is the seed of the finished trace that run simulates again,
+// which its repro file or the launch says: a trace does not have it.
+// noRun is true when neither does, or when no simulation made the trace.
+func traceSeed(inv *Invocation, run dap.LaunchArgs, h trace.Header,
+) (seed uint64, noRun bool) {
+	if h.Source != trace.Sim && h.Source != trace.Replay {
+		return 0, true
+	}
+	if run.Repro != "" {
+		b, err := inv.Env.FS.ReadFile(run.Repro)
+		if err != nil {
+			return 0, true
+		}
+		r, err := repro.Unmarshal(b)
+		return r.Seed, err != nil ||
+			!strings.EqualFold(r.Testbench, h.Testbench)
+	}
+	if err := json.Unmarshal(run.Seed, &seed); err == nil {
+		return seed, string(run.Seed) == "null"
+	}
+	var s string
+	if json.Unmarshal(run.Seed, &s) != nil {
+		return 0, true
+	}
+	seed, err := strconv.ParseUint(s, 10, 64)
+	return seed, err != nil // "random" is no seed yet
 }
 
 // dapRun analyzes the project of the current directory as `gohard

@@ -115,6 +115,10 @@ type Launched struct {
 	// Testbench and Seed name the run.
 	Testbench string
 	Seed      uint64
+	// NoRun says that they do not name a run of the project: the seed
+	// of the trace is not known, or no simulation made it. The stops
+	// then have no gohardCursor.
+	NoRun bool
 	// Trace is the trace file opened; "" for a run.
 	Trace string
 	// Fork runs the testbench with more forces and writes the trace and
@@ -647,9 +651,13 @@ func (s *Server) stopped(o *out, r simdbg.Result) {
 		"description": stopText(r.Stop),
 		"threadId":    r.Stop.Process + 1, "allThreadsStopped": true}
 	// The place as the argument of the language server's command
-	// gohard.setWaveformCursor, which the editor sends it (#76).
-	body["gohardCursor"] = cursor{s.l.Testbench, s.l.Seed,
-		config.Time(r.Stop.Time).String(), r.Stop.Delta, true}
+	// gohard.setWaveformCursor, which the editor sends it (#76). An
+	// editor reads numbers as float64, so a greater seed would become
+	// that of another run.
+	if !s.l.NoRun && s.l.Seed <= 1<<53 {
+		body["gohardCursor"] = cursor{s.l.Testbench, s.l.Seed,
+			config.Time(r.Stop.Time).String(), r.Stop.Delta, true}
+	}
 	if r.Text != "" {
 		body["text"] = r.Text
 		body["description"] = r.Text + ", " + stopText(r.Stop)

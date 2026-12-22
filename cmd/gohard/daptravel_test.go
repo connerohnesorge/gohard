@@ -515,3 +515,67 @@ func TestDAPReplayedRun(t *testing.T) {
 	d.move("stepBack", st, "step", "statement")
 	done()
 }
+
+// TestDAPTraceCursor: a stop in a finished trace names the seed of its
+// repro file or of the launch for the editor's waveform cursor (#76),
+// and a trace whose run is not known has none.
+func TestDAPTraceCursor(t *testing.T) {
+	bin := buildGohard(t)
+	dir := copyDesign(t, "assert_fail")
+	const big = "9007199254740993" // no float64
+	for _, seed := range []string{"3", big} {
+		cmd := exec.Command(bin, "check", "--sim", "--seed", seed)
+		cmd.Dir = dir
+		_ = cmd.Run() // the testbench fails
+	}
+	const run = ".gohard/traces/assert_fail_tb-"
+	b, err := os.ReadFile(filepath.Join(dir, run+"3.trace"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{
+		"alone.trace": string(b),
+		"capture.trace": "gohard-trace 2\ntestbench assert_fail_tb\n" +
+			"end 20\nsource hardware\ninput capture a.cap " +
+			strings.Repeat("0", 64) + "\nstream 0 clk 10 0\n" +
+			"type std_logic logic\nsignal top.d std_logic in\n" +
+			"0 0 top.d 0 -\n10 0 top.d 1 -\n",
+	} {
+		err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []struct {
+		name, trace string
+		seed        any
+		want        string
+	}{
+		{"with its repro file", run + "3.trace", nil, "3"},
+		{"alone", "alone.trace", nil, ""},
+		{"a random seed", "alone.trace", "random", ""},
+		{"with a seed", "alone.trace", 3, "3"},
+		{"with a seed in text", "alone.trace", "3", "3"},
+		{"a capture", "capture.trace", 3, ""},
+		{"a seed no editor can read", run + big + ".trace", nil, ""},
+	} {
+		d, done := editors[0].open(t, bin, dir, map[string]any{
+			"trace": c.trace, "seed": c.seed}, "warning")
+		var s struct {
+			Cursor struct {
+				Testbench string          `json:"testbench"`
+				Seed      json.RawMessage `json:"seed"`
+			} `json:"gohardCursor"`
+		}
+		err := json.Unmarshal(d.event("stopped", nil)["body"], &s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(s.Cursor.Seed) != c.want || c.want != "" &&
+			s.Cursor.Testbench != "assert_fail_tb" {
+			t.Errorf("%s: the cursor is %+v, want seed %q", c.name,
+				s.Cursor, c.want)
+		}
+		done()
+	}
+}

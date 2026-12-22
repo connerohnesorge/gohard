@@ -260,7 +260,8 @@ arguments:
   from its records alone. The first step into code, or a breakpoint on
   a statement, simulates the whole run again from the project; if the
   sources no longer give that trace, or the trace is cut short, the
-  debugger says so and stays with the records. Glitch and race breakpoints need that simulation.
+  debugger says so and stays with the records. Glitch and race
+  breakpoints need that simulation.
 * A replayed run (`check --sim --replay`) opens by its `.replay.trace`
   or `.replay.repro.json` like any other, forks included; `why` names
   the replay as what set a replayed signal.
@@ -269,7 +270,11 @@ arguments:
   does [Surfer](#waveforms-in-surfer) when it is connected. That needs a
   run of the testbench at the same seed in the editor, on the current
   text ("▶ Run", or "Show in waveform"); a stop never starts one. The
-  waveform of a fork is that of the run it came from. Turn it off with
+  waveform of a fork is that of the run it came from. A finished trace
+  does not have its seed: the repro file next to it or `seed` in the
+  configuration gives it, and without either its stops do not move the
+  cursor; nor do those of a capture or at a seed above 2^53, which an
+  editor cannot read. Turn it off with
   `waveform_cursor = false` in Neovim and
   `gohard.debug.moveWaveformCursor` in VS Code. In another DAP client,
   send the `gohardCursor` object of a stopped event as the argument of
