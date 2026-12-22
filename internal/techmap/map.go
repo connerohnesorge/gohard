@@ -1,6 +1,7 @@
 package techmap
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -166,9 +167,11 @@ func mapFlat(d *rtl.Design, o Options) (*rtl.Design, *Report, error) {
 		return nil, nil, err
 	}
 	if !o.tune.keep {
-		best, err = best.unfold(d, o, lib, rep)
+		if best, err = best.unfold(d, o, lib, rep); err != nil {
+			return nil, nil, err
+		}
 	}
-	return best.out, &best.rep, err
+	return best.out, &best.rep, nil
 }
 
 // A trial is the netlist for one choice of registers without an enable.
@@ -237,8 +240,11 @@ func (t *trial) unfold(d *rtl.Design, o Options, lib *library40,
 				fold[b] = true
 			}
 			x, err := try(d, o, lib, rep, fold)
+			if errors.Is(err, errLimit) {
+				return t, nil // t itself is within the limit
+			}
 			if err != nil {
-				return t, err
+				return nil, err
 			}
 			better = x.rep.Timing.Period < t.rep.Timing.Period &&
 				x.rep.LUTs <= t.rep.LUTs &&

@@ -65,3 +65,25 @@ func TestFolded(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// TestFoldLimit: a design that the limit allows is mapped, also when a
+// netlist tried for a late enable has too many gates.
+func TestFoldLimit(t *testing.T) {
+	d := design(t, "blinky_fsm")
+	fit := 0
+	for limit := 8; limit < 52; limit += 2 { // 44 and 46 stop a trial
+		_, _, before := techmap.Map(d, techmap.Enabled(
+			techmap.Options{Limit: limit}))
+		_, _, after := techmap.Map(d, techmap.Options{Limit: limit})
+		if (before == nil) != (after == nil) {
+			t.Errorf("limit %d: %v, but %v without trials", limit, after,
+				before)
+		}
+		if after == nil {
+			fit++
+		}
+	}
+	if fit == 0 || fit == 22 {
+		t.Errorf("%d of 22 limits are enough", fit)
+	}
+}
