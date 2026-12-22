@@ -1,0 +1,13 @@
+# NVC output of testdata/conformance/initial_values/unbound_width.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a unbound_width.vhd -e unbound_width_tb -r
+# source sha256: 33d7f6cbc004b7c2354ee0f6f12ea639b6a4c108577b41ca9b1d51a5d9054f77
+# exit: 0
+** Warning: (init): cannot find entity for component C without binding indication
+    > unbound_width.vhd:25
+    |
+ 25 |   u : c generic map ((3, 4), "abc") port map (a, b);
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+** Note: 0ms+0: 1111 UUU
+   Process :unbound_width_tb:_p0 at unbound_width.vhd:26

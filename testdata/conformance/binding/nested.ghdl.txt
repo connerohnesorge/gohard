@@ -1,0 +1,21 @@
+# GHDL output of testdata/conformance/binding/nested.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 nested.vhd -r nested_cfg
+# source sha256: 5f32dd7f58229474ebe5eb123bd8dea9abe5aa686b1ea83f670ddfe611bcdff2
+# exit: 0
+nested.vhd:44:5:warning: instance "u" of component "c" is not bound [-Wbinding]
+    u : c generic map (n => i + g) port map (p => x, q => q(i));
+    ^
+nested.vhd:76:15:warning: (in configuration "nested_cfg")
+nested.vhd:17:5:@0ms:(report note): g0 one w=4 a=1 b=40
+nested.vhd:25:5:@0ms:(report note): g12 two w=6 a=1 b=60
+nested.vhd:25:5:@0ms:(report note): g12 two w=7 a=1 b=70
+nested.vhd:17:5:@0ms:(report note): none one w=14 a=-1 b=140
+nested.vhd:17:5:@0ms:(report note): blk one w=3 a=1 b=30
+nested.vhd:51:7:@0ms:(report note): outside 30
+nested.vhd:56:5:@0ms:(report note): outside 40 60 70 140
+nested.vhd:17:5:@20ns:(report note): blk one w=3 a=5 b=30
+nested.vhd:25:5:@20ns:(report note): g12 two w=7 a=5 b=70
+nested.vhd:25:5:@20ns:(report note): g12 two w=6 a=5 b=60
+nested.vhd:17:5:@20ns:(report note): g0 one w=4 a=5 b=40

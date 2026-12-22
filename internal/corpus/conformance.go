@@ -15,9 +15,10 @@ import (
 // The conformance cases (#18 Done when): one VHDL file per case under
 // ConformanceDir/<feature>/<case>.vhd with the exact gohard output in
 // <case>.want and an optional recording of NVC in <case>.nvc.txt and
-// of GHDL in <case>.ghdl.txt. The format is described in testdata/conformance/README.md. This file
-// holds the pure parts shared by the internal/cli test that runs the
-// cases and the tools/oracle conformance section that records the tools.
+// of GHDL in <case>.ghdl.txt. The format is described in
+// testdata/conformance/README.md. This file holds the pure parts shared
+// by the internal/cli test that runs the cases and the tools/oracle
+// conformance section that records the tools.
 
 // ConformanceDir is the repository-relative root of the cases.
 const ConformanceDir = "testdata/conformance"

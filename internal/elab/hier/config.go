@@ -574,9 +574,10 @@ func (b *builder) genericMap(bd *binding, u *sema.Unit, s *sema.Stmt,
 			continue
 		}
 		e := b.exprAt(u, v)
-		if u.Kind == sema.UnitConfiguration &&
-			(e == nil || e.Type.Unknown()) {
-			// Its names may be those of the block s stands in (#130).
+		if u.Kind == sema.UnitConfiguration && (e == nil ||
+			e.Type.Unknown() || f != nil && f.Kind == sema.DeclGeneric) {
+			// Its names may be those of the block s stands in (#130),
+			// also if they are only a part of it, as in n + 1.
 			var want *sema.Type
 			if f != nil {
 				want = f.Type

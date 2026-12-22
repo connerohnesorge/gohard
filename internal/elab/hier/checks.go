@@ -6,6 +6,7 @@ package hier
 // unit's and sema reports it once; the others name the instance.
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 
@@ -195,8 +196,9 @@ func genericActuals(s *sema.Stmt) (actual func(*sema.Decl) *sema.Expr,
 
 // component binds the generics of the component that s instantiates, if
 // it does. The evaluator is for the actuals of a binding indication and
-// the ports of the component. Without an entity only the scalar generics
-// matter, for the widths of the ports, and not the contents of a memory.
+// the ports of the component. Without an entity the arrays among them
+// matter only if a port or another generic names them, and not the
+// contents of a memory.
 func (b *builder) component(in *Instance, s *sema.Stmt,
 	parent *sema.Evaluator,
 ) (map[sema.Key]Generic, *sema.Evaluator) {
@@ -221,7 +223,8 @@ func (b *builder) component(in *Instance, s *sema.Stmt,
 					bindEv = bindEv.BindType(g, a.Type)
 				}
 			case g.Kind != sema.DeclGeneric:
-			case in.Kind == KindUnbound && !g.Type.IsScalar():
+			case in.Kind == KindUnbound && !g.Type.IsScalar() &&
+				!namedInside(s.Component, g):
 				gen.Err = eval.NotStatic("generic " + g.Text)
 			case isPartial(g):
 				gen.Err = eval.NotStatic("generic " + g.Text)
@@ -240,6 +243,29 @@ func (b *builder) component(in *Instance, s *sema.Stmt,
 		}
 	}
 	return comp, bindEv
+}
+
+// namedInside reports whether the declaration of the component comp
+// names its generic g elsewhere than where it declares it.
+func namedInside(comp, g *sema.Decl) bool {
+	if comp.Unit == nil {
+		return false
+	}
+	in := comp.Region.Span
+	refs := comp.Unit.Refs // sorted
+	i, _ := slices.BinarySearchFunc(refs, in.Start,
+		func(x sema.Ref, at int) int {
+			return cmp.Compare(x.Span.Start, at)
+		})
+	for _, x := range refs[i:] {
+		if x.Span.Start >= in.End {
+			break
+		}
+		if x.Decl == g && x.Span != g.Span {
+			return true
+		}
+	}
+	return false
 }
 
 // value evaluates the actual e of the generic gen with ev and checks
@@ -392,7 +418,8 @@ func (b *builder) portMapOf(in, to *Instance, ass []PortAssoc) {
 
 // unmatched reports the generics, or the ports, of the component of in
 // that have none of the same name in its entity: the default binding
-// associates each with one (LRM 7.3.3).
+// associates each with one (LRM 7.3.3). A stand-in (simulation.models)
+// may leave out generics of the unit that it stands in for.
 func (b *builder) unmatched(in *Instance, generics bool) {
 	formals := interfaceDecls(in.Entity.Region, generics)
 	for _, d := range interfaceDecls(in.Component.Region, generics) {
@@ -401,16 +428,35 @@ func (b *builder) unmatched(in *Instance, generics bool) {
 		}) {
 			continue
 		}
+		if generics && Original(b.r, in.Entity) != nil {
+			return
+		}
 		kind := d.Kind.String()
-		what := "the default binding of component " + in.Component.Text +
-			" has no " + kind + " of entity " + in.Entity.Text +
-			" for its " + kind + " " + d.Text + " (LRM 7.3.3)"
+		what := "component " + in.Component.Text + " has the " + kind +
+			" " + d.Text + ", but entity " + in.Entity.Text +
+			" has no " + kind + " of that name (LRM 7.3.3)"
 		dg := diag.New(diag.SemaStaticError, what, in.Describe())
 		if b.r.Lenient {
 			dg = diag.New(diag.SemaRelaxed, what+" in "+in.Describe())
 		}
 		b.out.Diagnostics = append(b.out.Diagnostics, b.at(in.Stmt, dg))
 	}
+}
+
+// Original returns the opaque unit that the entity e stands in for, or
+// nil.
+func Original(r *sema.Result, e *sema.Decl) *sema.Unit {
+	if e == nil || e.Unit == nil || r == nil {
+		return nil
+	}
+	u := e.Unit
+	for _, o := range r.Units {
+		if o != u && o.Modeled && o.Kind == u.Kind &&
+			o.Library == u.Library && o.Name == u.Name {
+			return o
+		}
+	}
+	return nil
 }
 
 // entityPort returns the port of the entity of in that the port f of the

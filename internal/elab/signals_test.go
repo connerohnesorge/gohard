@@ -187,6 +187,19 @@ func TestExternalGenerate(t *testing.T) {
 
 func standinResult(t *testing.T, model string) *sema.Result {
 	t.Helper()
+	return standinEdited(t, func(name, text string) string {
+		if name == "models/crypt_core_model.vhd" && model != "" {
+			return model
+		}
+		return text
+	})
+}
+
+// standinEdited analyzes the standin_model design with what edit makes
+// of each file.
+func standinEdited(t *testing.T, edit func(name, text string) string,
+) *sema.Result {
+	t.Helper()
 	dir := "../../testdata/corpus/standin_model"
 	var srcs []sema.Source
 	for _, n := range []string{"crypt_core.vhd", "standin_model.vhd",
@@ -195,10 +208,8 @@ func standinResult(t *testing.T, model string) *sema.Result {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if n == "models/crypt_core_model.vhd" && model != "" {
-			b = []byte(model)
-		}
-		srcs = append(srcs, sema.Source{Path: n, Text: b})
+		srcs = append(srcs, sema.Source{Path: n,
+			Text: []byte(edit(n, string(b)))})
 	}
 	cfg := config.Defaults()
 	cfg.AllowOpaque = []string{"work.crypt_core"}
@@ -291,5 +302,28 @@ func TestStandInPorts(t *testing.T) {
 		if !found {
 			t.Errorf("%s: diagnostics %v", c.to, diags)
 		}
+	}
+}
+
+// TestStandInGenerics: a stand-in may leave out a generic of the unit
+// that it stands in for, which the component has.
+func TestStandInGenerics(t *testing.T) {
+	const at = "component crypt_core is\n"
+	r := standinEdited(t, func(name, text string) string {
+		if name != "standin_model.vhd" {
+			return text
+		}
+		if !strings.Contains(text, at) {
+			t.Fatalf("no %q in %s", at, name)
+		}
+		return strings.Replace(text, at,
+			at+"generic (family : string := \"7\");\n", 1)
+	})
+	_, diags := Elaborate(r, Options{Top: "standin_model_tb",
+		Code: func(*Design, *Proc) (sim.Code, error) {
+			return inert{}, nil
+		}})
+	if len(diags) > 0 {
+		t.Errorf("diagnostics %v", diags)
 	}
 }

@@ -1,0 +1,11 @@
+# GHDL output of testdata/conformance/initial_values/unbound_width.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 unbound_width.vhd -r unbound_width_tb
+# source sha256: 33d7f6cbc004b7c2354ee0f6f12ea639b6a4c108577b41ca9b1d51a5d9054f77
+# exit: 0
+unbound_width.vhd:25:3:warning: instance "u" of component "c" is not bound [-Wbinding]
+  u : c generic map ((3, 4), "abc") port map (a, b);
+  ^
+unbound_width.vhd:14:14:warning: (in default configuration of unbound_width_tb(sim))
+unbound_width.vhd:27:5:@0ms:(report note): 1111 UUU
