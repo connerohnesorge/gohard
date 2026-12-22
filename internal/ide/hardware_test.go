@@ -32,7 +32,7 @@ func hardwareText(t *testing.T, h *Hardware, uris []string) string {
 		}
 	}
 	for _, u := range uris {
-		for _, v := range []any{h.lenses(h.Analysis, u),
+		for _, v := range []any{h.lenses(h.Analysis, u, nil),
 			h.machines(server.Query{Snap: h.Snap, URI: u, Offset: -1})} {
 			if err := e.Encode(v); err != nil {
 				t.Fatal(err)

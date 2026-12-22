@@ -154,6 +154,10 @@ func (s *State) slice(o *out, id uint64) {
 			s.respond(o, w.reqID, res)
 		} else if r, ok := res.(*Synthesis); ok {
 			s.synthesized(o, r)
+		} else if r, ok := res.(estimated); ok {
+			if r {
+				s.refreshLenses(o)
+			}
 		} else {
 			s.publishResults(o, res)
 			s.startSynthesis()

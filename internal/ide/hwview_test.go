@@ -44,7 +44,7 @@ func TestHardwareViews(t *testing.T) {
 				checkMachine(t, name, m)
 			}
 		}
-		ls := h.lenses(h.Analysis, q.URI)
+		ls := h.lenses(h.Analysis, q.URI, nil)
 		if len(h.Tops) != 1 || h.Tops[0].Design == nil ||
 			len(h.Tops[0].Design.Modules) != 1 {
 			continue

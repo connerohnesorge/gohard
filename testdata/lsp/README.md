@@ -200,6 +200,7 @@ result; positions are zero-based UTF-8.
 | `fsm/architecture` | elsewhere: every state machine of the file, with an unreachable state and a dead end |
 | `fsm/none` | a design without a state machine: `[]` |
 | `codelens/hardware` | what the architecture and each process with state became (#97) |
+| `codelens/estimate` | a target with an iCE40 part (#99): the lenses also have the mapper's estimate, a range over the instances of a module |
 | `codelens/testbench` | the "▶ Run sev_tb" lens on a portless entity |
 | `semantic-tokens/full` | `gohard lsp semantic-tokens --at PATH:1:1`: the semantic tokens of the whole file (#55): names typed by what they denote, with declaration, readonly, static and defaultLibrary modifiers, keywords, literals and comments |
 | `semantic-tokens/range` | `range 24:1-27:1`: the slice of the full result that overlaps the range |

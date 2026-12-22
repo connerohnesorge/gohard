@@ -23,6 +23,10 @@ type Synthesizer interface {
 	// HardwareLenses returns the lenses of the document uri of snap,
 	// sorted by position.
 	HardwareLenses(snap, hw *Snapshot, uri string) Task[[]Lens]
+	// Estimate estimates what the hardware of the snapshot hw takes on
+	// the device of a target, for the lenses. It reports whether they
+	// changed.
+	Estimate(hw *Snapshot) Task[bool]
 	// StateMachines returns the state machines at q, or all of the
 	// document if q.Offset is negative.
 	// It answers from q.Snap itself.
@@ -70,13 +74,20 @@ type Transition struct {
 // methodSynthesis names the work in the log and marks it.
 const methodSynthesis = "gohard/synthesis"
 
+// methodEstimate names the work after the synthesis (#99).
+const methodEstimate = "gohard/estimate"
+
+// estimated is the result of that work.
+type estimated bool
+
 // methodFSM is the request for the state machines (#97), with the
 // parameters textDocument and, optionally, position.
 const methodFSM = "gohard/fsm"
 
 // background reports whether w gives way to the editor's requests.
 func (w work) background() bool {
-	return w.sim != nil || w.method == methodSynthesis
+	return w.sim != nil || w.method == methodSynthesis ||
+		w.method == methodEstimate
 }
 
 func (s *State) wantSynthesis(path string) {
@@ -111,6 +122,10 @@ func (s *State) synthesized(o *out, r *Synthesis) {
 		s.publishResults(o, r.Diagnostics)
 	}
 	s.refreshLenses(o)
+	// The estimates are for the lenses and come after all of it.
+	s.startWork(work{method: methodEstimate,
+		run: runTask(s.opts.Synthesizer.Estimate(s.snap),
+			func(ok bool) any { return estimated(ok) })})
 }
 
 // hardwareHover adds what the hardware says to a hover.
@@ -143,6 +158,11 @@ func (s *State) hardwareLenses(snap *Snapshot, uri string,
 		return l
 	}
 	z := s.opts.Synthesizer
+	if s.opts.SynthesizeNow {
+		sim := l
+		l = Chain(z.Estimate(hw),
+			func(bool) Task[[]Lens] { return sim })
+	}
 	return Chain(l, func(ls []Lens) Task[[]Lens] {
 		return mapTask(z.HardwareLenses(snap, hw, uri),
 			func(more []Lens) []Lens { return append(ls, more...) })

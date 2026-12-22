@@ -319,8 +319,8 @@ func (s spread) count(i int, one, many string) string {
 }
 
 // parts words what there is. The lens is made of parts so that the
-// mapper's estimates (#99) and implementation results (#87) can join
-// it: one lens for all of them.
+// mapper's estimates (#99) join it, and implementation results (#87)
+// can: one lens for all of them.
 func (s spread) parts() []string {
 	var out []string
 	if s.hi[aRegisters] > 0 {
@@ -351,13 +351,17 @@ func (a *Analyzer) HardwareLenses(snap, hw *server.Snapshot, uri string,
 ) server.Task[[]server.Lens] {
 	return both(a, snap, hw, func(an *Analysis, h *Hardware,
 	) []server.Lens {
-		return h.lenses(an, uri)
+		a.mu.Lock()
+		es := a.estimates
+		a.mu.Unlock()
+		return h.lenses(an, uri, es)
 	})
 }
 
 // lenses are a summary above each architecture, its instances included,
 // and one above each process that holds state.
-func (h *Hardware) lenses(an *Analysis, uri string) []server.Lens {
+func (h *Hardware) lenses(an *Analysis, uri string, es []estimate,
+) []server.Lens {
 	path, ok := an.Path(uri)
 	if !ok || an.Result == nil {
 		return nil
@@ -385,10 +389,13 @@ func (h *Hardware) lenses(an *Analysis, uri string) []server.Lens {
 		if len(ms) == 0 {
 			continue
 		}
-		lens := func(at cst.Range, as []amounts, none string) {
+		lens := func(at cst.Range, as []amounts, none, more string) {
 			ps := spreadOf(as).parts()
 			if len(ps) == 0 && none != "" {
 				ps = []string{none}
+			}
+			if more != "" {
+				ps = append(ps, more)
 			}
 			if len(ps) > 0 {
 				out = append(out, server.Lens{Span: Span(at),
@@ -399,7 +406,8 @@ func (h *Hardware) lenses(an *Analysis, uri string) []server.Lens {
 		for _, p := range ms {
 			as = append(as, below(p.d, p.m, seen))
 		}
-		lens(u.Decl.Span, as, "no registers or memories")
+		lens(u.Decl.Span, as, "no registers or memories",
+			estimated(es, ms))
 		now, before := processes(u), processes(old)
 		if len(now) != len(before) {
 			continue // the processes of an edited unit pair up in order
@@ -409,7 +417,7 @@ func (h *Hardware) lenses(an *Analysis, uri string) []server.Lens {
 			for _, p := range ms {
 				as = append(as, cells(p.m, p.within(old.File.Path, n)))
 			}
-			lens(now[i], as, "")
+			lens(now[i], as, "", "")
 		}
 	}
 	slices.SortStableFunc(out, func(a, b server.Lens) int {

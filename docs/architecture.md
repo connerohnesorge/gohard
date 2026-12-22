@@ -418,9 +418,11 @@ while the units it reaches are the same objects in the new analysis
 (sema reuses unchanged units) and the configuration is equal; a design
 that read a file is made again. `TestIncrementalHardware` compares it
 with a fresh analyzer after each of a run of edits, and the server's
-quiescence fuzzer its diagnostics with `gohard check --synth`. Later
-work plugs in here: the estimates of #99 and coverage marks of #87 as
-parts of `amounts` in `hwview.go`, the proofs of #103 as one more source
+quiescence fuzzer its diagnostics with `gohard check --synth`. After the diagnostics are out, `Estimate` maps the tops of iCE40
+targets as more background work, one `techmap.Mapping` step per slice
+(`estimate.go`); each cell counts for the instances its scope names.
+Later work plugs in here: implementation results (#87) as parts of the
+lens in `hwview.go`, the proofs of #103 as one more source
 in `Hardware.Check` (on the command line only, not on save).
 
 The gate is agreement with the simulator ([semantics.md](semantics.md)):

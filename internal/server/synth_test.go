@@ -52,6 +52,11 @@ func (f fakeSynth) HardwareLenses(_, hw *Snapshot, _ string,
 	return Done([]Lens{{Title: fmt.Sprintf("lens of %d", hw.ID)}})
 }
 
+func (f fakeSynth) Estimate(*Snapshot) Task[bool] {
+	*f.log = append(*f.log, "estimate")
+	return Done(true)
+}
+
 func (f fakeSynth) StateMachines(q Query) Task[[]StateMachine] {
 	return Done([]StateMachine{{Name: fmt.Sprintf("s@%d", q.Offset),
 		Reset: -1}})
@@ -160,6 +165,37 @@ func TestSynthesisCut(t *testing.T) {
 	}
 	if cut < 5 {
 		t.Fatalf("only %d syntheses cut short", cut)
+	}
+}
+
+// TestEstimateAfterSynthesis: the estimates come after the diagnostics
+// of the save are published, and the lenses are asked for again.
+func TestEstimateAfterSynthesis(t *testing.T) {
+	h := newSynthHarness(t, 3)
+	h.start(`{"workspace":{"codeLens":{"refreshSupport":true}}}`)
+	h.open(uri, "one")
+	h.drain()
+	h.log = nil
+	n := len(h.sent)
+	h.save()
+	for count(h.log, "estimate") == 0 && h.step() {
+	}
+	if got := h.synthesized(n); !slices.Equal(got, []string{"one"}) {
+		t.Fatalf("published before the estimate: %q", got)
+	}
+	refreshes := func() (k int) {
+		for _, s := range h.sent[n:] {
+			if r, ok := s.msg.(*jsonrpc2.Request); ok &&
+				r.Method == "workspace/codeLens/refresh" {
+				k++
+			}
+		}
+		return k
+	}
+	before := refreshes()
+	h.drain()
+	if count(h.log, "estimate") != 1 || refreshes() != before+1 {
+		t.Fatalf("%v, %d and %d refreshes", h.log, before, refreshes())
 	}
 }
 

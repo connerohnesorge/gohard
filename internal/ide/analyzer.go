@@ -84,6 +84,8 @@ type Analyzer struct {
 	// is made from.
 	hardware *Hardware
 	stripped strippedWorld
+	// estimates are what the tops of the targets map to (#99).
+	estimates []estimate
 	// loader keeps the chip databases of the targets (#83).
 	loader target.Loader
 }

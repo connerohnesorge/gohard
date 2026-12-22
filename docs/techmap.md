@@ -17,6 +17,9 @@ nextpnr-ice40 --up5k --package sg48 --json soc.json --asc soc.asc
 counts, the estimate and the memories that got no block are on standard
 error.
 
+The language server shows the counts as estimates in its lenses
+([editors.md](editors.md#synthesis)); it maps in steps (`Start`, `Step`).
+
 ## Passes
 
 1. **Pads.** A tri-state port gets an `SB_IO` per bit, and so does an
