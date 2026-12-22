@@ -162,7 +162,9 @@ and the design settles; there are no delta cycles and no delays.
   `rising_edge`. A change from x is none.
 * Registers and memory ports take their inputs from before the instant.
   An input that changes together with the clock is seen at the next
-  edge.
+  edge. VHDL agrees if the input is assigned in answer to the edge, one
+  delta later. If a testbench assigns both in one delta cycle, the VHDL
+  register loads the new value: the law reports a mismatch.
 * An asynchronous reset is taken from after the change. If it is
   released together with the edge, the register loads D, as the VHDL
   process does (measured in GoHard and GHDL). Yosys's `async2sync`
