@@ -18,6 +18,7 @@ import {
   forwardedKeys,
   Lifecycle,
   launchOf,
+  pathLocations,
   restartServerCommand,
   serverCommand,
   serverSettings,
@@ -63,10 +64,45 @@ function newClient(out: vscode.LogOutputChannel): LanguageClient {
             launch,
           );
         }
+        await showPath(command, result);
         return result;
       },
     },
   });
+}
+
+/** showPath peeks at the places of the critical path that a command
+ * answered, in the order of the path. */
+async function showPath(command: string, result: unknown): Promise<void> {
+  const places = pathLocations(command, result)?.map(
+    ({ uri, range: { start, end } }) =>
+      new vscode.Location(
+        vscode.Uri.parse(uri),
+        new vscode.Range(
+          start.line,
+          start.character,
+          end.line,
+          end.character,
+        ),
+      ),
+  );
+  if (places === undefined) {
+    return;
+  }
+  if (places.length === 0) {
+    void vscode.window.showInformationMessage(
+      'GoHard: no step of the critical path has a place in the VHDL.',
+    );
+    return;
+  }
+  const ed = vscode.window.activeTextEditor;
+  await vscode.commands.executeCommand(
+    'editor.action.goToLocations',
+    ed?.document.uri ?? places[0].uri,
+    ed?.selection.active ?? places[0].range.start,
+    places,
+    'peek',
+  );
 }
 
 /** showStateMachines draws the state machine at the cursor, or those of

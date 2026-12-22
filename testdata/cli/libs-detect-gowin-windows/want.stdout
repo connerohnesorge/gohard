@@ -1,0 +1,4 @@
+libraries:
+  # Gowin EDA 1.9.11_x64 at C:\Gowin\Gowin_V1.9.11_x64 (found via the usual install folder)
+  gw1n: ['C:\Gowin\Gowin_V1.9.11_x64\IDE\simlib\gw1n']
+  gw2a: ['C:\Gowin\Gowin_V1.9.11_x64\IDE\simlib\gw2a']

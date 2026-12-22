@@ -52,6 +52,10 @@ type Analyzer interface {
 	// Features.Commands (for example running a testbench, #35).
 	Command(snap *Snapshot, name string,
 		args []json.RawMessage) Task[json.RawMessage]
+	// CriticalPaths returns the critical paths of the implementation
+	// records of snap, those of target only unless it is "" (#87). An
+	// analyzer that has them lists CmdCriticalPath in Features.Commands.
+	CriticalPaths(snap *Snapshot, target string) Task[[]TimingPath]
 	// CodeActions returns the code actions of the range r of the
 	// document q.URI (q.Offset is r.Start): the quick fixes of its
 	// diagnostics (add a missing use, map an unmapped library, #25,
@@ -235,6 +239,10 @@ type CodeAction struct {
 	Kind      string
 	Preferred bool
 	Edits     []FileEdit
+	// Command, when set, makes the action run it with Args instead of
+	// making Edits.
+	Command string
+	Args    []json.RawMessage
 }
 
 // The code action kinds of CodeAction.Kind; the server advertises
@@ -366,6 +374,11 @@ func (Nop) Command(*Snapshot, string,
 	[]json.RawMessage,
 ) Task[json.RawMessage] {
 	return Done[json.RawMessage](nil)
+}
+
+// CriticalPaths implements Analyzer.
+func (Nop) CriticalPaths(*Snapshot, string) Task[[]TimingPath] {
+	return Done[[]TimingPath](nil)
 }
 
 // CodeActions implements Analyzer.

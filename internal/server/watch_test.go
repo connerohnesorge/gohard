@@ -39,6 +39,20 @@ func TestServeRecordsDiskChanges(t *testing.T) {
 		}, "/work/pins/b.pcf", []byte("set_io y 11\n"), "/work/b.vhd",
 			"constraint/unconstrained-port")
 	})
+	// The record of a new build (#87).
+	t.Run("implementation", func(t *testing.T) {
+		record := func(slack string) []byte {
+			return []byte(`{"schema":1,"target":"t","inputs":[],` +
+				`"clocks":[{"net":"c"}],"critical_paths":[{"clock":"c",` +
+				`"slack_ns":` + slack + `,"hops":[{"spans":[{"path":` +
+				`"b.vhd","line":1,"column":8}]}]}]}`)
+		}
+		testDiskChange(t, map[string][]byte{
+			"/work/b.vhd":                      []byte("entity b is end;\n"),
+			"/work/.gohard/impl/t/record.json": record("-1"),
+		}, "/work/.gohard/impl/t/record.json", record("1"),
+			"/work/b.vhd", "impl/timing-failed")
+	})
 }
 
 // testDiskChange runs a session over files in which path becomes

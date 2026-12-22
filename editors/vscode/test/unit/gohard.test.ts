@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import {
   copyReproCommand,
   copyText,
+  criticalPathCommand,
   cursorCommand,
   debugRunCommand,
   debugCommand,
@@ -14,6 +15,7 @@ import {
   forwardedKeys,
   launchOf,
   Inspected,
+  pathLocations,
   restartServerCommand,
   serverCommand,
   serverSettings,
@@ -112,6 +114,25 @@ test('launchOf starts only the debugger of a property', () => {
   assert.equal(launchOf(debugRunCommand, null), undefined);
   assert.equal(launchOf(debugRunCommand, { ...launch, type: 'x' }), undefined);
   assert.equal(launchOf(copyReproCommand, launch), undefined);
+});
+
+test('pathLocations lists the places of critical paths once', () => {
+  const at = (line: number) => ({
+    uri: 'file:///w/a.vhd',
+    range: { start: { line, character: 0 }, end: { line, character: 4 } },
+  });
+  const paths = [
+    { hops: [{ location: at(3) }, {}, { location: at(1) }] },
+    { hops: [{ location: at(3) }, { location: at(2) }] },
+  ];
+  assert.deepEqual(pathLocations(criticalPathCommand, paths), [
+    at(3),
+    at(1),
+    at(2),
+  ]);
+  assert.deepEqual(pathLocations(criticalPathCommand, []), []);
+  assert.equal(pathLocations(criticalPathCommand, null), undefined);
+  assert.equal(pathLocations(copyReproCommand, paths), undefined);
 });
 
 test('package.json forwards exactly the forwarded keys', () => {

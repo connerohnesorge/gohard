@@ -26,8 +26,9 @@ func init() { provide(server.FeatureCodeActions) }
 func (a *Analyzer) CodeActions(q server.Query, r server.Span, create bool,
 ) server.Task[[]server.CodeAction] {
 	refactors := func(an *Analysis) []server.CodeAction {
-		return an.Refactors(q.URI, r, Generate{
-			ToolVersion: a.opts.ToolVersion, Create: create})
+		return append(an.Refactors(q.URI, r, Generate{
+			ToolVersion: a.opts.ToolVersion, Create: create}),
+			a.pathActions(an, q.URI, r)...)
 	}
 	if q.Hardware == nil || q.Hardware != q.Snap {
 		return Query(a, q.Snap, func(an *Analysis) []server.CodeAction {

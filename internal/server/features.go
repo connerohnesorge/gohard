@@ -136,6 +136,8 @@ func (s *State) begin(o *out, m call, id uint64) {
 		} else if r, j, ok := s.proofCommand(p.Command,
 			p.Arguments); ok {
 			run, job = r, j
+		} else if r, ok := s.implCommand(p.Command, p.Arguments, c); ok {
+			run = r
 		}
 	}
 	run = s.decorateWave(m.method, q, p, run)

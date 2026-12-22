@@ -1,0 +1,3 @@
+gohard: warning[libs/unreadable]: polarfire at /usr/local/microchip/Libero_SoC_v2024.2/Libero/lib/vlog is a folder with Verilog sources only and cannot be read
+gohard: warning[libs/unreadable]: rtg4 at /usr/local/microchip/Libero_SoC_v2024.2/Libero/lib/vlog is a folder with Verilog sources only and cannot be read
+gohard: warning[libs/unreadable]: smartfusion2 at /usr/local/microchip/Libero_SoC_v2024.2/Libero/lib/vlog is a folder with Verilog sources only and cannot be read

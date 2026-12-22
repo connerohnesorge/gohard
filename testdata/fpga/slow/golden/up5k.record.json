@@ -1,0 +1,3739 @@
+{
+  "schema": 1,
+  "gohard": "oracle",
+  "target": "up5k",
+  "top": "slow",
+  "generics": [],
+  "part": {
+    "name": "ice40-up5k-sg48",
+    "family": "ice40",
+    "device": "up5k",
+    "package": "sg48"
+  },
+  "frontend": "mapped",
+  "seed": 1,
+  "threads": 1,
+  "inputs": [
+    {
+      "path": "mixer.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "f60195605387824dd0f2182aa8b65d8dadc56d65c2339a10d08cee4d98a9fbf6"
+    },
+    {
+      "path": "slow.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "0c37be6346344e1685cf3c9c199fa2dc02c03cc867b338330e84bdeef5a27fa7"
+    },
+    {
+      "path": "up5k.pcf",
+      "role": "constraints",
+      "sha256": "8f0505bc7aff6ace84641724d8538dfd21608b6b3217b5d12295593cd4722ee1"
+    }
+  ],
+  "tools": [
+    {
+      "name": "icepack",
+      "version": "icestorm-0-unstable-2025-06-03"
+    },
+    {
+      "name": "nextpnr-ice40",
+      "version": "0.11.1"
+    }
+  ],
+  "commands": [
+    [
+      "nextpnr-ice40",
+      "--up5k",
+      "--package",
+      "sg48",
+      "--pcf",
+      "up5k.pcf",
+      "--asc",
+      ".gohard/impl/up5k/design.asc",
+      "--json",
+      ".gohard/impl/up5k/netlist.json",
+      "--write",
+      ".gohard/impl/up5k/placed.json",
+      "--report",
+      ".gohard/impl/up5k/report.json",
+      "--detailed-timing-report",
+      "--seed",
+      "1",
+      "--threads",
+      "1",
+      "--timing-allow-fail"
+    ],
+    [
+      "icepack",
+      ".gohard/impl/up5k/design.asc",
+      ".gohard/impl/up5k/design.bin"
+    ]
+  ],
+  "bitstream": {
+    "path": "design.bin",
+    "size": 104090,
+    "sha256": "d7172aec7efe1c9996ee6ee7a07d1efc6570d0e91e2ab00ef3eeac08c382258f"
+  },
+  "netlist_sha256": "d28e6a970536483449d307b7e4f9268df795641430d5ff2ee8af64dfec925998",
+  "report_sha256": "6ff25fc85d9a5ed07f9091143d08c33dc769f00d5cede52fbe07d14d4beb906d",
+  "placed_sha256": "5f007ad51dd4c8fd4b3af8212dd33628b305a80ece44a3342c910c61d4bcbe36",
+  "placement_sha256": "2b8413f5be3674a8b2c7aa3ff7e74012dd7ef02008b72f1f2d49400bb259311d",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "d",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "q",
+      "direction": "output",
+      "width": 1
+    }
+  ],
+  "cells": [
+    {
+      "type": "SB_CARRY",
+      "count": 75
+    },
+    {
+      "type": "SB_DFF",
+      "count": 49
+    },
+    {
+      "type": "SB_LUT4",
+      "count": 141
+    }
+  ],
+  "utilization": [
+    {
+      "bel": "ICESTORM_DSP",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "ICESTORM_HFOSC",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_LC",
+      "used": 161,
+      "available": 5280
+    },
+    {
+      "bel": "ICESTORM_LFOSC",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_PLL",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_RAM",
+      "used": 0,
+      "available": 30
+    },
+    {
+      "bel": "ICESTORM_SPRAM",
+      "used": 0,
+      "available": 4
+    },
+    {
+      "bel": "IO_I3C",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_GB",
+      "used": 1,
+      "available": 8
+    },
+    {
+      "bel": "SB_I2C",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_IO",
+      "used": 3,
+      "available": 39
+    },
+    {
+      "bel": "SB_LEDDA_IP",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "SB_RGBA_DRV",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "SB_SPI",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_WARMBOOT",
+      "used": 0,
+      "available": 1
+    }
+  ],
+  "clocks": [
+    {
+      "net": "clk$SB_IO_IN_$glb_clk",
+      "signal": "clk",
+      "achieved_mhz": 26.099,
+      "constraint_mhz": 100,
+      "met": false
+    }
+  ],
+  "critical_paths": [
+    {
+      "from": "posedge clk$SB_IO_IN_$glb_clk",
+      "to": "posedge clk$SB_IO_IN_$glb_clk",
+      "delay_ns": 38.316,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "required_ns": 10,
+      "slack_ns": -28.316,
+      "start": {
+        "cell": "$cell$dff$digest%5B1%5D",
+        "net": "u_mixer.state[1]",
+        "signal": "u_mixer.state",
+        "spans": [
+          {
+            "path": "mixer.vhd",
+            "line": 30,
+            "column": 7,
+            "end_line": 30,
+            "end_column": 12
+          }
+        ]
+      },
+      "end": {
+        "cell": "$cell$dff$digest%5B15%5D",
+        "net": "u_mixer.state[15]",
+        "signal": "u_mixer.state",
+        "spans": [
+          {
+            "path": "mixer.vhd",
+            "line": 30,
+            "column": 7,
+            "end_line": 30,
+            "end_column": 12
+          }
+        ]
+      },
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 1.39,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B1%5D_LC",
+            "port": "O",
+            "x": 7,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B1%5D_LC",
+            "port": "O",
+            "x": 7,
+            "y": 28
+          },
+          "signal": "digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            },
+            {
+              "path": "slow.vhd",
+              "line": 16,
+              "column": 10,
+              "end_line": 16,
+              "end_column": 16
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 2.952,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B1%5D_LC",
+            "port": "O",
+            "x": 7,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$xor$rounds_y%5B1%5D_LC",
+            "port": "I3",
+            "x": 10,
+            "y": 26
+          },
+          "net": "digest[1]",
+          "signal": "digest",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 14,
+              "column": 10,
+              "end_line": 14,
+              "end_column": 15
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            },
+            {
+              "path": "slow.vhd",
+              "line": 16,
+              "column": 10,
+              "end_line": 16,
+              "end_column": 16
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.874,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$xor$rounds_y%5B1%5D_LC",
+            "port": "I3",
+            "x": 10,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$xor$rounds_y%5B1%5D_LC",
+            "port": "O",
+            "x": 10,
+            "y": 26
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$xor$rounds_y%5B1%5D_LC",
+            "port": "O",
+            "x": 10,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B1%5D_LC",
+            "port": "I2",
+            "x": 10,
+            "y": 27
+          },
+          "net": "$lut$u_mixer.$xor$rounds_y%5B1%5D",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.609,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B1%5D_LC",
+            "port": "I2",
+            "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B1%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B1%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B2%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$2",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B2%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B2%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B2%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B3%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$3",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B3%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B3%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B3%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B4%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$4",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B4%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B4%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B4%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B5%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$5",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B5%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B5%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B5%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B6%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$6",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B6%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B6%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B6%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B7%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$7",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B7%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B7%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.556,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B7%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B8%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "net": "$carry$u_mixer.$add$rounds$8",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B8%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B8%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B8%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B9%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "net": "$carry$u_mixer.$add$rounds$9",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B9%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B9%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B9%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B10%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "net": "$carry$u_mixer.$add$rounds$10",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B10%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B10%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B10%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B11%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "net": "$carry$u_mixer.$add$rounds$11",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B11%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B11%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B11%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$nextpnr_ICESTORM_LC_0",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "net": "$nextpnr_ICESTORM_LC_0$I3",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$nextpnr_ICESTORM_LC_0",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$nextpnr_ICESTORM_LC_0",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "spans": []
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$nextpnr_ICESTORM_LC_0",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B12%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "net": "$nextpnr_ICESTORM_LC_0$COUT",
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B12%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B12%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B12%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B13%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "net": "$carry$u_mixer.$add$rounds$13",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B13%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B13%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B13%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B14%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "net": "$carry$u_mixer.$add$rounds$14",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B14%5D_LC",
+            "port": "CIN",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B14%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.218,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B14%5D_LC",
+            "port": "COUT",
+            "x": 10,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B15%5D_LC",
+            "port": "I3",
+            "x": 10,
+            "y": 29
+          },
+          "net": "$carry$u_mixer.$add$rounds$15",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.874,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B15%5D_LC",
+            "port": "I3",
+            "x": 10,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B15%5D_LC",
+            "port": "O",
+            "x": 10,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 2.409,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds_y%5B15%5D_LC",
+            "port": "O",
+            "x": 10,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B2%5D_LC",
+            "port": "I1",
+            "x": 9,
+            "y": 26
+          },
+          "net": "$.u_mixer.$add$rounds_y[15]",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.675,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B2%5D_LC",
+            "port": "I1",
+            "x": 9,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B2%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 26
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B2%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B3%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 26
+          },
+          "net": "$carry$u_mixer.$add$rounds$2$4",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B3%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B3%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 26
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B3%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B4%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 26
+          },
+          "net": "$carry$u_mixer.$add$rounds$2$5",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B4%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B4%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 26
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B4%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B5%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 26
+          },
+          "net": "$carry$u_mixer.$add$rounds$2$6",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B5%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B5%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 26
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B5%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B6%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 26
+          },
+          "net": "$carry$u_mixer.$add$rounds$2$7",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B6%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B6%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 26
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B6%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B7%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 26
+          },
+          "net": "$carry$u_mixer.$add$rounds$2$8",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B7%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B7%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 26
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.556,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B7%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B8%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$2$9",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B8%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B8%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B8%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B9%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$2$10",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B9%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B9%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B9%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B10%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$2$11",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B10%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B10%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B10%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B11%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$2$12",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B11%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B11%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B11%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B12%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$2$13",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B12%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B12%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B12%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B13%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$2$14",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B13%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B13%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B13%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B14%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$2$15",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B14%5D_LC",
+            "port": "CIN",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B14%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.662,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B14%5D_LC",
+            "port": "COUT",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B15%5D_LC",
+            "port": "I3",
+            "x": 9,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$2$16",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.874,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B15%5D_LC",
+            "port": "I3",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B15%5D_LC",
+            "port": "O",
+            "x": 9,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$2_y%5B15%5D_LC",
+            "port": "O",
+            "x": 9,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B2%5D_LC",
+            "port": "I1",
+            "x": 8,
+            "y": 26
+          },
+          "net": "$.u_mixer.$add$rounds$2_y[15]",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.675,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B2%5D_LC",
+            "port": "I1",
+            "x": 8,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B2%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 26
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B2%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B3%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 26
+          },
+          "net": "$carry$u_mixer.$add$rounds$3$4",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B3%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B3%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 26
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B3%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B4%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 26
+          },
+          "net": "$carry$u_mixer.$add$rounds$3$5",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B4%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B4%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 26
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B4%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B5%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 26
+          },
+          "net": "$carry$u_mixer.$add$rounds$3$6",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B5%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B5%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 26
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B5%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B6%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 26
+          },
+          "net": "$carry$u_mixer.$add$rounds$3$7",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B6%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B6%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 26
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B6%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B7%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 26
+          },
+          "net": "$carry$u_mixer.$add$rounds$3$8",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B7%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B7%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 26
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.556,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B7%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 26
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B8%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$3$9",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B8%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B8%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B8%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B9%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$3$10",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B9%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B9%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B9%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B10%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$3$11",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B10%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B10%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B10%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B11%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$3$12",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B11%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B11%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B11%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B12%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$3$13",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B12%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B12%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B12%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B13%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$3$14",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B13%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B13%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B13%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B14%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$3$15",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B14%5D_LC",
+            "port": "CIN",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B14%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.662,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B14%5D_LC",
+            "port": "COUT",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B15%5D_LC",
+            "port": "I3",
+            "x": 8,
+            "y": 27
+          },
+          "net": "$carry$u_mixer.$add$rounds$3$16",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.874,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B15%5D_LC",
+            "port": "I3",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B15%5D_LC",
+            "port": "O",
+            "x": 8,
+            "y": 27
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "$cell$lut$u_mixer.$add$rounds$3_y%5B15%5D_LC",
+            "port": "O",
+            "x": 8,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B2%5D_LC",
+            "port": "I1",
+            "x": 7,
+            "y": 28
+          },
+          "net": "$.u_mixer.$add$rounds$3_y[15]",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.675,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B2%5D_LC",
+            "port": "I1",
+            "x": 7,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B2%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B2%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B3%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 28
+          },
+          "net": "$carry$u_mixer.$add$rounds$4$4",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B3%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B3%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B3%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B4%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 28
+          },
+          "net": "$carry$u_mixer.$add$rounds$4$5",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B4%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B4%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B4%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B5%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 28
+          },
+          "net": "$carry$u_mixer.$add$rounds$4$6",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B5%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B5%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B5%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B6%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 28
+          },
+          "net": "$carry$u_mixer.$add$rounds$4$7",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B6%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B6%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B6%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B7%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 28
+          },
+          "net": "$carry$u_mixer.$add$rounds$4$8",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B7%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B7%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.556,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B7%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B8%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 29
+          },
+          "net": "$carry$u_mixer.$add$rounds$4$9",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B8%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B8%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B8%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B9%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 29
+          },
+          "net": "$carry$u_mixer.$add$rounds$4$10",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B9%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B9%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B9%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B10%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 29
+          },
+          "net": "$carry$u_mixer.$add$rounds$4$11",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B10%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B10%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B10%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B11%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 29
+          },
+          "net": "$carry$u_mixer.$add$rounds$4$12",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B11%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B11%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B11%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B12%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 29
+          },
+          "net": "$carry$u_mixer.$add$rounds$4$13",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B12%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B12%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B12%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B13%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 29
+          },
+          "net": "$carry$u_mixer.$add$rounds$4$14",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B13%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B13%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B13%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B14%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 29
+          },
+          "net": "$carry$u_mixer.$add$rounds$4$15",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B14%5D_LC",
+            "port": "CIN",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B14%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.662,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B14%5D_LC",
+            "port": "COUT",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B15%5D_LC",
+            "port": "I3",
+            "x": 7,
+            "y": 29
+          },
+          "net": "$carry$u_mixer.$add$rounds$4$16",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0.824,
+          "from": {
+            "cell": "$cell$lut$u_mixer.mixed%5B15%5D_LC",
+            "port": "I3",
+            "x": 7,
+            "y": 29
+          },
+          "to": {
+            "cell": "$cell$lut$u_mixer.mixed%5B15%5D_LC",
+            "port": "I3",
+            "x": 7,
+            "y": 29
+          },
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 22,
+              "column": 7,
+              "end_line": 22,
+              "end_column": 55
+            },
+            {
+              "path": "mixer.vhd",
+              "line": 30,
+              "column": 7,
+              "end_line": 30,
+              "end_column": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "<async>",
+      "to": "posedge clk$SB_IO_IN_$glb_clk",
+      "delay_ns": 4.927,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "end": {
+        "cell": "$cell$dff$taps%5B0%5D",
+        "net": "taps[0]",
+        "signal": "taps",
+        "spans": [
+          {
+            "path": "slow.vhd",
+            "line": 21,
+            "column": 7,
+            "end_line": 21,
+            "end_column": 11
+          }
+        ]
+      },
+      "hops": [
+        {
+          "type": "source",
+          "delay_ns": 0,
+          "from": {
+            "cell": "d$sb_io",
+            "port": "D_IN_0",
+            "x": 17,
+            "y": 31
+          },
+          "to": {
+            "cell": "d$sb_io",
+            "port": "D_IN_0",
+            "x": 17,
+            "y": 31
+          },
+          "signal": "d",
+          "spans": [
+            {
+              "path": "slow.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 6
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 3.693,
+          "from": {
+            "cell": "d$sb_io",
+            "port": "D_IN_0",
+            "x": 17,
+            "y": 31
+          },
+          "to": {
+            "cell": "$cell$dff$taps%5B0%5D_DFFLC",
+            "port": "I0",
+            "x": 11,
+            "y": 28
+          },
+          "net": "d$SB_IO_IN",
+          "signal": "d",
+          "spans": [
+            {
+              "path": "slow.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 6
+            }
+          ]
+        },
+        {
+          "type": "setup",
+          "delay_ns": 1.234,
+          "from": {
+            "cell": "$cell$dff$taps%5B0%5D_DFFLC",
+            "port": "I0",
+            "x": 11,
+            "y": 28
+          },
+          "to": {
+            "cell": "$cell$dff$taps%5B0%5D_DFFLC",
+            "port": "I0",
+            "x": 11,
+            "y": 28
+          },
+          "spans": [
+            {
+              "path": "slow.vhd",
+              "line": 21,
+              "column": 7,
+              "end_line": 21,
+              "end_column": 11
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "posedge clk$SB_IO_IN_$glb_clk",
+      "to": "<async>",
+      "delay_ns": 4.447,
+      "start": {
+        "cell": "$cell$dff$q",
+        "net": "q",
+        "signal": "q",
+        "spans": [
+          {
+            "path": "slow.vhd",
+            "line": 32,
+            "column": 7,
+            "end_line": 32,
+            "end_column": 8
+          }
+        ]
+      },
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 1.39,
+          "from": {
+            "cell": "$cell$lut$$xor$answer_y_LC",
+            "port": "O",
+            "x": 7,
+            "y": 27
+          },
+          "to": {
+            "cell": "$cell$lut$$xor$answer_y_LC",
+            "port": "O",
+            "x": 7,
+            "y": 27
+          },
+          "signal": "q",
+          "spans": [
+            {
+              "path": "slow.vhd",
+              "line": 11,
+              "column": 5,
+              "end_line": 11,
+              "end_column": 6
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 3.057,
+          "from": {
+            "cell": "$cell$lut$$xor$answer_y_LC",
+            "port": "O",
+            "x": 7,
+            "y": 27
+          },
+          "to": {
+            "cell": "q$sb_io",
+            "port": "D_OUT_0",
+            "x": 8,
+            "y": 31
+          },
+          "net": "q$SB_IO_OUT",
+          "signal": "q",
+          "spans": [
+            {
+              "path": "slow.vhd",
+              "line": 11,
+              "column": 5,
+              "end_line": 11,
+              "end_column": 6
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "late_registers": [
+    {
+      "cell": "$cell$dff$digest%5B15%5D",
+      "net": "u_mixer.state[15]",
+      "signal": "u_mixer.state",
+      "spans": [
+        {
+          "path": "mixer.vhd",
+          "line": 30,
+          "column": 7,
+          "end_line": 30,
+          "end_column": 12
+        }
+      ],
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "bits": 16,
+      "slack_ns": -28.316
+    },
+    {
+      "cell": "$cell$dff$answer.sum%5B15%5D",
+      "net": "$q$answer.sum%5B15%5D",
+      "signal": "",
+      "spans": [
+        {
+          "path": "slow.vhd",
+          "line": 33,
+          "column": 7,
+          "end_line": 33,
+          "end_column": 10
+        }
+      ],
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "bits": 1,
+      "slack_ns": -0.061
+    }
+  ],
+  "instances": [
+    {
+      "path": "slow",
+      "entity": "work.slow",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 75
+        },
+        {
+          "type": "SB_DFF",
+          "count": 49
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 141
+        }
+      ]
+    },
+    {
+      "path": "slow.u_mixer",
+      "entity": "work.mixer",
+      "cells": [
+        {
+          "type": "SB_CARRY",
+          "count": 60
+        },
+        {
+          "type": "SB_DFF",
+          "count": 16
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 124
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "signal": "clk",
+      "span": {
+        "path": "slow.vhd",
+        "line": 9,
+        "column": 5,
+        "end_line": 9,
+        "end_column": 8
+      },
+      "fanout": 49
+    },
+    {
+      "signal": "d",
+      "span": {
+        "path": "slow.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 6
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "digest",
+      "span": {
+        "path": "slow.vhd",
+        "line": 16,
+        "column": 10,
+        "end_line": 16,
+        "end_column": 16
+      },
+      "fanout": 8,
+      "slack_ns": -28.316
+    },
+    {
+      "signal": "q",
+      "span": {
+        "path": "slow.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 6
+      },
+      "fanout": 1,
+      "slack_ns": 6.849
+    },
+    {
+      "signal": "taps",
+      "span": {
+        "path": "slow.vhd",
+        "line": 15,
+        "column": 10,
+        "end_line": 15,
+        "end_column": 14
+      },
+      "fanout": 5,
+      "slack_ns": 5.618
+    },
+    {
+      "signal": "u_mixer.clk",
+      "span": {
+        "path": "mixer.vhd",
+        "line": 8,
+        "column": 5,
+        "end_line": 8,
+        "end_column": 8
+      },
+      "fanout": 49
+    },
+    {
+      "signal": "u_mixer.digest",
+      "span": {
+        "path": "mixer.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 11
+      },
+      "fanout": 8,
+      "slack_ns": -28.316
+    },
+    {
+      "signal": "u_mixer.mixed",
+      "span": {
+        "path": "mixer.vhd",
+        "line": 15,
+        "column": 10,
+        "end_line": 15,
+        "end_column": 15
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "u_mixer.seed",
+      "span": {
+        "path": "mixer.vhd",
+        "line": 9,
+        "column": 5,
+        "end_line": 9,
+        "end_column": 9
+      },
+      "fanout": 5,
+      "slack_ns": 5.618
+    },
+    {
+      "signal": "u_mixer.state",
+      "span": {
+        "path": "mixer.vhd",
+        "line": 14,
+        "column": 10,
+        "end_line": 14,
+        "end_column": 15
+      },
+      "fanout": 8,
+      "slack_ns": -28.316
+    }
+  ]
+}

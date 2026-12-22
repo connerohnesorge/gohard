@@ -109,7 +109,7 @@ func (c *editor) formal() []string {
 	return out
 }
 
-func same(t *testing.T, what string, got, want []string) {
+func sameAs(t *testing.T, what string, got, want []string) {
 	t.Helper()
 	if !slices.Equal(got, want) {
 		t.Errorf("%s:\n%s\nwant\n%s", what, strings.Join(got, "\n"),
@@ -128,7 +128,7 @@ func TestProofLenses(t *testing.T) {
 	c.open(topURI, proofText)
 	before := []string{
 		"4 ▶ Prove properties of top [gohard.proveProperties]"}
-	same(t, "before", c.lenses(topURI), before)
+	sameAs(t, "before", c.lenses(topURI), before)
 	var rep server.ProofReport
 	if e := c.prove(server.CmdProve, server.ProofArgs{Unit: "Top"},
 		&rep); e != "" {
@@ -142,13 +142,13 @@ func TestProofLenses(t *testing.T) {
 	}
 	const open = " [gohard.openCounterexample]"
 	const debug = " ▶ Debug this run [gohard.debugCounterexample]"
-	same(t, "after", c.lenses(topURI), append(before,
+	sameAs(t, "after", c.lenses(topURI), append(before,
 		"19 ✓ proved []",
 		"23 ✗ refuted: open counterexample"+open, "23"+debug,
 		"24 ✗ refuted: open counterexample"+open, "24"+debug,
 		"25 ✓ covered: open witness"+open, "25"+debug,
 		"26 unreachable (proved) []"))
-	same(t, "diagnostics", c.formal(), []string{"19 formal/proved 4",
+	sameAs(t, "diagnostics", c.formal(), []string{"19 formal/proved 4",
 		"23 formal/refuted 1", "24 formal/refuted 1",
 		"26 formal/cover-unreachable 2"})
 	for _, f := range []string{"proofs/top-low.proof",
@@ -187,8 +187,8 @@ func TestProofLenses(t *testing.T) {
 		`"contentChanges":[{"text":` +
 		string(mustJSON(strings.ReplaceAll(proofText, "n < 12",
 			"n < 11"))) + `}]}}`)
-	same(t, "after an edit", c.lenses(topURI), before)
-	same(t, "diagnostics after an edit", c.formal(), nil)
+	sameAs(t, "after an edit", c.lenses(topURI), before)
+	sameAs(t, "diagnostics after an edit", c.formal(), nil)
 	c.deliver(`{"jsonrpc":"2.0","method":"textDocument/didChange",` +
 		`"params":{"textDocument":{"uri":"` + topURI + `","version":3},` +
 		`"contentChanges":[{"text":"entity top is"}]}}`)
@@ -222,7 +222,7 @@ func TestCounterexampleCursor(t *testing.T) {
 		}
 		want := []string{"top.a", "top.clk", "top.n", "top.q", "top.rst"}
 		slices.Sort(got.Signals)
-		same(t, "signals", got.Signals, want)
+		sameAs(t, "signals", got.Signals, want)
 		r, err := trace.Open(sim.Env().FS, "/work/"+file+".trace")
 		if err != nil {
 			t.Fatal(err)
