@@ -298,6 +298,22 @@ func matchSub(d *Decl, acts []actual, want *Type, proc bool,
 	return c
 }
 
+// reason returns s, as one string for all candidates of the unit that
+// fail for this reason: each operator has dozens.
+func (a *analyzer) reason(s string) string {
+	if s == "" {
+		return s
+	}
+	r, ok := a.reasons[s]
+	if !ok {
+		if a.reasons == nil {
+			a.reasons = map[string]string{}
+		}
+		a.reasons[s], r = s, s
+	}
+	return r
+}
+
 // choose resolves an overloaded call or operator among cands and
 // returns the editor-mode result and the chosen candidate (nil when
 // none or several fit).
@@ -315,7 +331,8 @@ func (a *analyzer) choose(name string, cands []*Decl, acts []actual,
 	for _, d := range cands {
 		c := matchSub(d, acts, want, proc, sub)
 		all = append(all, c)
-		cd := Candidate{Decl: d, Fits: c.score > 0, Reason: c.reason}
+		cd := Candidate{Decl: d, Fits: c.score > 0,
+			Reason: a.reason(c.reason)}
 		if !cd.Fits {
 			cd.Near = c.near
 		}
