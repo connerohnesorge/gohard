@@ -68,12 +68,12 @@
   "bitstream": {
     "path": "design.bin",
     "size": 104090,
-    "sha256": "b8dab906f88535c9c18bdb8ffbbc44591f6be835bad91e8924a3cfa0fb135b8f"
+    "sha256": "e3b7ed369fb46c3b6f5b4f82ba18daeab522b8737a654a112b8ce693af8ee73c"
   },
-  "netlist_sha256": "46f1410ea960252ee43f8c3c3ad0d0e2aa8e36dfdf1ef4d0f4729bc106ee2e63",
-  "report_sha256": "b8a033698386c45a8f1711adb425875d0fffa07a980fecd3cf59710e2ae8c8f6",
-  "placed_sha256": "542d51d48f4320cadcc95e3e910f9697ea0c4d58b418480c14f665a97f602b36",
-  "placement_sha256": "ed4700c92d50f538d5a04ebf3e5588106fc7cccba7ed0c769ba3371e00aac3e9",
+  "netlist_sha256": "ee9fba585986372ca7e28608fb8ac83e17d42eb296287047f34ee8ba086f38a3",
+  "report_sha256": "6548fae11165a3814539954a8f8478ec2b3f01d1b6ad057520e6c03469973c64",
+  "placed_sha256": "36561266917c961d158ec3bc35163be8bfaaa86b1ac1e7ee4173a7e1a5659a88",
+  "placement_sha256": "717ce58ab1687a9e7991313745652b4dbb342d275691f905f5020a7d1c0c3289",
   "ports": [
     {
       "name": "a",
@@ -219,13 +219,13 @@
             "cell": "$cell$dff$clr_DFFLC",
             "port": "O",
             "x": 7,
-            "y": 3
+            "y": 4
           },
           "to": {
             "cell": "$cell$dff$clr_DFFLC",
             "port": "O",
             "x": 7,
-            "y": 3
+            "y": 4
           },
           "object": "clr",
           "spans": [
@@ -252,10 +252,10 @@
             "cell": "$cell$dff$clr_DFFLC",
             "port": "O",
             "x": 7,
-            "y": 3
+            "y": 4
           },
           "to": {
-            "cell": "$cell$lut$$and$$mul$_p0_y$n_LC",
+            "cell": "$cell$lut$$and$$add$_p0_y$n_LC",
             "port": "I2",
             "x": 7,
             "y": 3
@@ -283,13 +283,13 @@
           "type": "logic",
           "delay_ns": 1.205,
           "from": {
-            "cell": "$cell$lut$$and$$mul$_p0_y$n_LC",
+            "cell": "$cell$lut$$and$$add$_p0_y$n_LC",
             "port": "I2",
             "x": 7,
             "y": 3
           },
           "to": {
-            "cell": "$cell$lut$$and$$mul$_p0_y$n_LC",
+            "cell": "$cell$lut$$and$$add$_p0_y$n_LC",
             "port": "O",
             "x": 7,
             "y": 3
@@ -309,18 +309,18 @@
           "type": "routing",
           "delay_ns": 3.534,
           "from": {
-            "cell": "$cell$lut$$and$$mul$_p0_y$n_LC",
+            "cell": "$cell$lut$$and$$add$_p0_y$n_LC",
             "port": "O",
             "x": 7,
             "y": 3
           },
           "to": {
-            "cell": "$mul$_p0$mac16_DSP",
+            "cell": "$add$_p0$mac16_DSP",
             "port": "CE",
             "x": 0,
             "y": 5
           },
-          "net": "$not$$mul$_p0$3_y",
+          "net": "$not$$add$_p0$3_y",
           "object": "_p0",
           "spans": [
             {
@@ -336,13 +336,13 @@
           "type": "setup",
           "delay_ns": 0.1,
           "from": {
-            "cell": "$mul$_p0$mac16_DSP",
+            "cell": "$add$_p0$mac16_DSP",
             "port": "CE",
             "x": 0,
             "y": 5
           },
           "to": {
-            "cell": "$mul$_p0$mac16_DSP",
+            "cell": "$add$_p0$mac16_DSP",
             "port": "CE",
             "x": 0,
             "y": 5
@@ -439,7 +439,7 @@
     {
       "from": "posedge clk$SB_IO_IN_$glb_clk",
       "to": "<async>",
-      "delay_ns": 9.57,
+      "delay_ns": 9.425,
       "hops": [
         {
           "type": "clk-to-q",
@@ -447,13 +447,13 @@
           "from": {
             "cell": "$cell$dff$acc%5B0%5D_DFFLC",
             "port": "O",
-            "x": 1,
+            "x": 2,
             "y": 5
           },
           "to": {
             "cell": "$cell$dff$acc%5B0%5D_DFFLC",
             "port": "O",
-            "x": 1,
+            "x": 2,
             "y": 5
           },
           "spans": [
@@ -469,11 +469,11 @@
         },
         {
           "type": "routing",
-          "delay_ns": 8.18,
+          "delay_ns": 8.035,
           "from": {
             "cell": "$cell$dff$acc%5B0%5D_DFFLC",
             "port": "O",
-            "x": 1,
+            "x": 2,
             "y": 5
           },
           "to": {

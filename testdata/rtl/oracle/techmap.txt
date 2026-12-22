@@ -5,7 +5,7 @@
 # critical-path nets with src, three equal bitstreams,
 # proof of the netlist, proof of a wrong one
 counter hx1k b540dca1ffb1cee7536fecea72ed2de82cee9d17881a62b009d7501a5ae5d19a 5/4/2/0/0 5/4/2/0/0 474.6/447.8 5/5 same PASS FAIL
-fsm hx1k cc9efc96270b35768ff68871620520ffef808308df59442203507df625c3cce4 3/2/0/0/0 4/2/0/0/0 655.3/226.9 4/4 same PASS FAIL
+fsm hx1k 0f74cb5e9e266388fe0fa23d388f95fcf207ebe9b05e0be368487206fc4372a5 3/2/0/0/0 4/2/0/0/0 655.3/226.9 4/4 same PASS FAIL
 ram hx1k e54c0e938da62d791d8d8bbe153f0ea55827789efd1c36a6f115a7994b543b65 11/22/0/1/0 13/22/0/1/0 388.7/390.3 5/5 same PASS FAIL
 blinky_fsm hx1k f403c208ad1909129ae5f15f0f2396ea564583b4694406609d1454f64b9dd3da 9/6/2/0/0 10/6/2/0/0 324.9/260.4 6/6 same PASS FAIL
 blinky_fsm up5k 12a86a8089d84d2d0096ef5c2fd3eb76894970b82546f78efe47ef1b1bc8b158 9/6/2/0/0 10/6/2/0/0 142.5/95.8 6/6 same PASS FAIL

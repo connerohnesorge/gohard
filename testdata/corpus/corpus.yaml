@@ -3921,11 +3921,11 @@ fpga:
     path: testdata/fpga/macc
     vectors: macc_tb
     top: macc
-    fmax_sha256: 8bfda83b3009e3115627a15d22a6faab1c690178d152868c10fbee7e636425f9
-    icesim_sha256: 2222dac7382001d437f083b3ccab7c944410eaf9b02d99f58370d7fe4685ff85
+    fmax_sha256: cd7740d53b9c49e4cd4910a98c1027a04c8ba984d37a124c5bfea37f81f00dc2
+    icesim_sha256: 12ba1084da044a1c43f285cd46f8ad42d59a8e1df6e43986d7bb4338181ded85
     ports_sha256: 18e1e9abd0c1fcc7b063dd6660db0a59c870a9c38928def62cadf50464fb6654
-    bitstream_sha256: 35289355328d6225e707bdbb9c80a83a0467f1d375972bdef9bdd30db39e9636
-    impl_sha256: 2920643610aea4cf2fc5b1ecc7b4d0d115a8206d483a6f10fa40028dfb38597d
+    bitstream_sha256: 525b7e24baecc5fca53c666768869dde49042579e13073744e90eb54926414fc
+    impl_sha256: 528b6bdbf3c23856222abc4193ddbe8d17791cbdb08ecc7ecc23fbbc1b7d53ee
     frontend: gohard
     placements: 5
     faults: 100

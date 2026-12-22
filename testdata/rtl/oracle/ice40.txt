@@ -3,5 +3,5 @@
 # design, sha256, cells with src, critical-path nets with src,
 # three equal runs, netlist written again
 counter 2ad3f29f093d3425902b5a0f4e6e06d289a086689ac8708a91d197cfef1a694d 9/11 5/7 same placed,PASS
-fsm ee439f738e227967c1c3607bf78f684d1b7d0d563d83c27fe9f54d2f8450da94 2/6 3/7 same placed,PASS
+fsm bc24a8d1723c8b2ac728836d118e30d23310dfb6b6cbf501b06fc55f03e1e475 2/6 3/7 same placed,PASS
 ram 51c72ae87fb99d20dc3ddeb6168cdaad14bd62082ec2d183eac854dd115345cc 0/36 1/6 same placed,PASS
