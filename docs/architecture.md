@@ -72,6 +72,9 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 5 | `internal/lint` | lint rules over a sema result, run by `gohard check` and the language server after `hier`; each unit's lint runs under a budget of 1,000,000 steps, past which the unit gets `sema/eval-limit` in place of its findings; `lint/clock-edge-style` looks at every unit, so when a unit over budget leaves it undecided, each other unit with a `'event` edge test gets `sema/eval-limit` for that rule | #54 |
 | 5 | `internal/cache` | the on-disk analysis cache `.gohard/cache` (#37): whole-cache key, file format and versioning, recovery; sema stores and restores the entries (`sema.Cache`) | #37 |
 | 6 | `internal/elab` | lowers a resolved design to a compact model; instance paths like `tb.dut.u0` | #35 |
+| 6 | `internal/rtl` | the RTL IR of the synthesis and formal tools: types, builder, validator, canonical text, flattening, topological order and loops, Yosys `src` conversion; the std_ulogic table and the agreement law. Specs (proposed, awaiting approval): [rtl-ir.md](rtl-ir.md), [semantics.md](semantics.md) | #72, #78 |
+| 6 | `internal/rtl/cycle` | the cycle-level evaluator of the IR over 0, 1, x and z: registers, resets, latches, memories, several clocks | #72, #78 |
+| 6 | `internal/rtl/rtltest` | for tests: random valid designs, and `Replay` of a simulator trace on the IR under the agreement law | #72, #78 |
 | 6 | `internal/sim` | single-threaded discrete-event kernel ordered by (time, delta, process sequence) | #35 |
 | 6 | `internal/trace` | lossless native trace, `Writer`/`Recorder` fed by the kernel, canonical text form (grammar in `doc.go`), value lookup; exports in `trace/vcd`, `trace/fst` and `trace/ghw` (pure Go, fixed bytes); `trace/waveform` is "Open waveform" | #36, #60 |
 | 6 | `internal/coverage` | the coverage of a simulation run: the coverable statements of the design's units, the collector the run installs as its `sema.StmtHook`, lcov encode, parse and merge | #62 |
@@ -759,6 +762,7 @@ with an NVC 1.23 recording where NVC supports it).
 | `testdata/libs/` | pinned real libraries (OSVVM, UVVM, VUnit, regression sources) as submodules | #1, #8 |
 | `testdata/stubs/` | CI-only vendor stub packages | #1 |
 | `testdata/libsguide/` | the `docs/libraries.md` examples as projects CI checks | #1 |
+| `internal/rtl/testdata/` | the examples of [rtl-ir.md](rtl-ir.md) as VHDL, canonical text (golden, `-update`) and RTLIL; `semantics/` holds those of [semantics.md](semantics.md) | #72, #78 |
 | `testdata/synth/<rule>/` | the examples of the synthesizable-subset rule list ([synth-subset.md](synth-subset.md)): `top.vhd` and its `ghdl --synth` recording `ghdl.txt`; `neorv32/` holds the NEORV32 recordings; `record.sh` writes them all | #67 |
 
 `-update` refreshes goldens. CI (#30) runs build, vet, test, `gofmt`,

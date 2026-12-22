@@ -1,0 +1,18 @@
+gohard-rtl 1
+type work.q3_init(rtl).state_t enum 1 idle=1'0 run=1'1
+top q3_init
+module q3_init logic work q3_init rtl
+net clk 1
+net hold 3
+net load 1
+net state 1 type=work.q3_init(rtl).state_t
+net with_default 1
+net without 1
+port in clk
+port in load
+port out hold
+assign hold {with_default,without,state}
+cell dff $dff$state clk=clk d=1'0 en=load init=1'0 from=declaration y=state
+cell dff $dff$with_default clk=clk d=1'1 en=load init=1'1 from=declaration y=with_default
+cell dff $dff$without clk=clk d=1'1 en=load y=without
+end

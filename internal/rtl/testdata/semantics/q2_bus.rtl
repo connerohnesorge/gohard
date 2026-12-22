@@ -1,0 +1,20 @@
+gohard-rtl 1
+top q2_bus
+module q2_bus logic work q2_bus rtl
+net a 1
+net b 1
+net clk 1
+net en_a 1
+net en_b 1
+net wires 1 tri
+net y 1
+port in clk
+port in en_a
+port in en_b
+port in a
+port in b
+port out y
+cell dff $dff$y clk=clk d=wires y=y
+cell tribuf $tribuf$wires a=a s=en_a bus=wires
+cell tribuf $tribuf$wires$2 a=b s=en_b bus=wires
+end
