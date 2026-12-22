@@ -156,6 +156,7 @@ func TestCorpus(t *testing.T) {
 				t.Fatal(err)
 			}
 			golden(t, name, d)
+			located(t, d)
 			equal, wrong := int64(0), int64(0)
 			for seed := range uint64(4) {
 				a, err := agree(t, p, d, seed, 150, warmUp)
@@ -179,6 +180,23 @@ func TestCorpus(t *testing.T) {
 	for name := range maps.Keys(rejects) {
 		if !slices.Contains(corpus(t), name) {
 			t.Errorf("no corpus design %s", name)
+		}
+	}
+}
+
+// located checks that every cell and named net has a source span.
+func located(t *testing.T, d *rtl.Design) {
+	t.Helper()
+	for _, m := range d.Modules {
+		for _, c := range m.Cells {
+			if c.Name != "" && len(c.Srcs) == 0 {
+				t.Errorf("%s: cell %s has no source span", m.Name, c.Name)
+			}
+		}
+		for _, n := range m.Nets {
+			if n.Name != "" && n.Name[0] != '$' && len(n.Srcs) == 0 {
+				t.Errorf("%s: net %s has no source span", m.Name, n.Name)
+			}
 		}
 	}
 }

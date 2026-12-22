@@ -228,6 +228,7 @@ func TestNEORV32System(t *testing.T) {
 			if err := rtl.Validate(d); err != nil {
 				t.Fatal(err)
 			}
+			located(t, d)
 			if testing.Short() {
 				return
 			}

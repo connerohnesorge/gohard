@@ -247,6 +247,8 @@ func (m *lowering) process(ep *elab.Proc, by int) {
 	at := site{ep.File, ep.Stmt.Node}
 	m.g.Scope, m.g.Hint = path, path
 	defer func() { m.g.Scope, m.g.Hint = "", "" }()
+	// Logic between the statements comes from the process.
+	defer p.enterStmt(ep.Stmt.Node)()
 	ss := ep.Stmt.Seq
 	if ep.Stmt.Kind == sema.StmtProcess {
 		if idle(ss) {

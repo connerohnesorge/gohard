@@ -5,19 +5,19 @@ type std.standard.integer int 4 0 8
 type std_ulogic logic 1
 top work.top(rtl)
 module work.top(rtl) logic work top rtl @1:77-80
-net $mux$ctz$10_y 4
-net $mux$ctz$11_y 4
-net $mux$ctz$12_y 4
-net $mux$ctz$13_y 4
-net $mux$ctz$14_y 4
+net $mux$ctz$10_y 4 @1:272-483
+net $mux$ctz$11_y 4 @1:272-483
+net $mux$ctz$12_y 4 @1:272-483
+net $mux$ctz$13_y 4 @1:272-483
+net $mux$ctz$14_y 4 @1:272-483
 net $mux$ctz$2_y 3 @1:383-393
 net $mux$ctz$3_y 3 @1:383-393
 net $mux$ctz$4_y 4 @1:383-393
 net $mux$ctz$5_y 4 @1:383-393
 net $mux$ctz$6_y 4 @1:383-393
 net $mux$ctz$7_y 4 @1:383-393
-net $mux$ctz$8_y 4
-net $mux$ctz$9_y 4
+net $mux$ctz$8_y 4 @1:272-483
+net $mux$ctz$9_y 4 @1:272-483
 net $mux$ctz_y 2 @1:383-393
 net $not$ctz_y 1 @1:383-393
 net n 4 type=std.standard.integer @1:131-132
@@ -26,18 +26,18 @@ port in x
 port out n
 assign n $mux$ctz$14_y
 cell mux $mux$ctz a={$not$ctz_y,1'0} b=2'01 s=x[1] y=$mux$ctz_y scope=ctz @1:383-393
-cell mux $mux$ctz$10 a=$mux$ctz$9_y b=$mux$ctz$4_y s=x[4] y=$mux$ctz$10_y scope=ctz
-cell mux $mux$ctz$11 a=$mux$ctz$10_y b={$mux$ctz$3_y[2],1'0,$mux$ctz$3_y[1:0]} s=x[3] y=$mux$ctz$11_y scope=ctz
-cell mux $mux$ctz$12 a=$mux$ctz$11_y b={$mux$ctz$2_y[2],1'0,$mux$ctz$2_y[1:0]} s=x[2] y=$mux$ctz$12_y scope=ctz
-cell mux $mux$ctz$13 a=$mux$ctz$12_y b={$mux$ctz_y[1],2'00,$mux$ctz_y[0]} s=x[1] y=$mux$ctz$13_y scope=ctz
-cell mux $mux$ctz$14 a=$mux$ctz$13_y b={$not$ctz_y,3'000} s=x[0] y=$mux$ctz$14_y scope=ctz
+cell mux $mux$ctz$10 a=$mux$ctz$9_y b=$mux$ctz$4_y s=x[4] y=$mux$ctz$10_y scope=ctz @1:272-483
+cell mux $mux$ctz$11 a=$mux$ctz$10_y b={$mux$ctz$3_y[2],1'0,$mux$ctz$3_y[1:0]} s=x[3] y=$mux$ctz$11_y scope=ctz @1:272-483
+cell mux $mux$ctz$12 a=$mux$ctz$11_y b={$mux$ctz$2_y[2],1'0,$mux$ctz$2_y[1:0]} s=x[2] y=$mux$ctz$12_y scope=ctz @1:272-483
+cell mux $mux$ctz$13 a=$mux$ctz$12_y b={$mux$ctz_y[1],2'00,$mux$ctz_y[0]} s=x[1] y=$mux$ctz$13_y scope=ctz @1:272-483
+cell mux $mux$ctz$14 a=$mux$ctz$13_y b={$not$ctz_y,3'000} s=x[0] y=$mux$ctz$14_y scope=ctz @1:272-483
 cell mux $mux$ctz$2 a={$mux$ctz_y[1],1'0,$mux$ctz_y[0]} b=3'010 s=x[2] y=$mux$ctz$2_y scope=ctz @1:383-393
 cell mux $mux$ctz$3 a=$mux$ctz$2_y b=3'011 s=x[3] y=$mux$ctz$3_y scope=ctz @1:383-393
 cell mux $mux$ctz$4 a={$mux$ctz$3_y[2],1'0,$mux$ctz$3_y[1:0]} b=4'0100 s=x[4] y=$mux$ctz$4_y scope=ctz @1:383-393
 cell mux $mux$ctz$5 a=$mux$ctz$4_y b=4'0101 s=x[5] y=$mux$ctz$5_y scope=ctz @1:383-393
 cell mux $mux$ctz$6 a=$mux$ctz$5_y b=4'0110 s=x[6] y=$mux$ctz$6_y scope=ctz @1:383-393
 cell mux $mux$ctz$7 a=$mux$ctz$6_y b=4'0111 s=x[7] y=$mux$ctz$7_y scope=ctz @1:383-393
-cell mux $mux$ctz$8 a=$mux$ctz$7_y b=$mux$ctz$6_y s=x[6] y=$mux$ctz$8_y scope=ctz
-cell mux $mux$ctz$9 a=$mux$ctz$8_y b=$mux$ctz$5_y s=x[5] y=$mux$ctz$9_y scope=ctz
+cell mux $mux$ctz$8 a=$mux$ctz$7_y b=$mux$ctz$6_y s=x[6] y=$mux$ctz$8_y scope=ctz @1:272-483
+cell mux $mux$ctz$9 a=$mux$ctz$8_y b=$mux$ctz$5_y s=x[5] y=$mux$ctz$9_y scope=ctz @1:272-483
 cell not $not$ctz a=x[0] y=$not$ctz_y scope=ctz @1:383-393
 end
