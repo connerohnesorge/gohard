@@ -32,6 +32,7 @@ type sources struct {
 	regs  []string // those of them that are registers
 	conds []string
 	clks  []string
+	rsts  []string // what else resets registers
 	// edge is the only clock edge of a design that mostly gets the
 	// encoding with cycles.
 	edge string
@@ -91,7 +92,22 @@ func (g *sources) register(sens, q, zero, next string) {
 	}
 	e := g.clock()
 	rst := g.pick("r", "r", "r", g.pick(g.regs...), "a")
-	switch g.pick("none", "sync", "async", "async", "gated", "two") {
+	if len(g.rsts) > 0 && g.one(2) {
+		rst = g.pick(g.rsts...)
+	}
+	switch g.pick("none", "sync", "async", "async", "gated", "two",
+		"chain", "during") {
+	case "chain":
+		// The release of r alone lets another reset act.
+		g.add("process (all) begin if r = '1' then %s <= %s; "+
+			"elsif %s = '%s' then %s <= %s; elsif %s then %s end if; "+
+			"end process;", q, zero, g.pick(g.bits...),
+			g.pick("0", "1"), q, next, e, set)
+	case "during":
+		// How long the reset takes shows afterwards.
+		g.add("process (all) begin if %s then if r = '%s' then %s <= %s; "+
+			"end if; end if; end process;", e, g.pick("1", "1", "0"), q,
+			next)
 	case "none":
 		g.add("process (all) begin if %s then %s end if; end process;",
 			e, set)
@@ -173,6 +189,31 @@ func (g *sources) clauses() {
 	}
 }
 
+// resets adds a reset that r releases later, or that others make too,
+// and a register that goes on during the reset.
+func (g *sources) resets() {
+	if g.one(2) {
+		g.declare("rr", "std_logic", "'"+g.pick("0", "1")+"'")
+		g.add("process (all) begin if r = '1' then rr <= '1'; "+
+			"elsif %s then rr <= %s; end if; end process;", g.clock(),
+			g.pick("'0'", "'0'", "rr and q1"))
+		g.bits, g.rsts = append(g.bits, "rr"), append(g.rsts, "rr")
+	}
+	if g.one(2) {
+		g.decl += "  signal rn : std_logic;\n"
+		g.add("rn <= r %s %s;", g.pick("or", "or", "and"),
+			g.pick("a", "q1", "not q1", "q2"))
+		g.bits, g.rsts = append(g.bits, "rn"), append(g.rsts, "rn")
+	}
+	if g.one(2) {
+		g.declare("d0", "std_logic", "'0'")
+		g.add("process (all) begin if %s then d0 <= %s; end if; "+
+			"end process;", g.clock(), g.pick("not d0", "not d0",
+			"d0 xor r"))
+		g.bits = append(g.bits, "d0")
+	}
+}
+
 func (g *sources) at() string {
 	if g.short || g.one(2) {
 		return ""
@@ -225,6 +266,9 @@ func oddDesign(seed uint64, plain bool) string {
 	}
 	for _, q := range g.regs {
 		g.declare(q, "std_logic", "'"+g.pick("0", "1")+"'")
+	}
+	if g.one(3) {
+		g.resets()
 	}
 	extra := g.pick("", "latch", "enum", "int", "mem", "mem", "enum")
 	switch extra {
@@ -344,6 +388,9 @@ var modes = []model.Options{
 	{Reset: model.ResetFree},
 	{Reset: model.ResetOnce, KeepInit: true},
 	{Reset: model.ResetFree, KeepInit: true},
+	{Reset: model.ResetOnce},
+	{Reset: model.ResetOnce, KeepInit: true, FreeLatches: true,
+		FreeImplied: true},
 }
 
 // tally counts what TestSound compared.
