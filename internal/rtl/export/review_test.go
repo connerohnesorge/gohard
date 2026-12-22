@@ -348,3 +348,23 @@ func TestTwines(t *testing.T) {
 		t.Error("a chain of names of 8 GB in all: no error")
 	}
 }
+
+// TestPrivateNames: a private name of the table that is empty or no
+// identifier is an error, wherever a name may stand (#165).
+func TestPrivateNames(t *testing.T) {
+	for _, name := range []string{"", "width"} {
+		for _, use := range []string{
+			"wire $priv@2", "cell $priv@2 $c\nend",
+			"connect $priv@2 1'0", "connect { $priv@2 } 1'0",
+			"attribute $priv@2 1",
+		} {
+			_, err := export.ReadRTLIL([]byte("metadata\ntwines\n" +
+				"root 1 \"" + name + "\"\nsuffix 2 1 \"\"\nend\nend\n" +
+				"module \\m\n" + use + "\nend\n"))
+			if err == nil ||
+				!strings.Contains(err.Error(), "bad private name") {
+				t.Errorf("%q in %q: %v", name, use, err)
+			}
+		}
+	}
+}
