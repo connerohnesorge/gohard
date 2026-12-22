@@ -132,7 +132,16 @@
 //     tools/icesim, against the vectors the design's testbench writes
 //     under GoHard's simulator (golden/<name>.vec). The check writes the
 //     vectors again and requires golden/icesim.txt to name them and the
-//     recorded bitstreams. Hash: icesim_sha256.
+//     recorded bitstreams. Hash: icesim_sha256. The designs with
+//     `frontend: gohard` (fpga_slice.go) keep only the hash of the
+//     vectors, compare several placements, and record how many faults
+//     of the bitstream the vectors notice.
+//
+//   - fmax (#107): the netlists of GoHard and of GHDL and Yosys for the
+//     same design and constraints, each placed with the seeds 1 to
+//     `seeds`: cells, the median, lowest and highest clock rate, and the
+//     nets of the critical paths with a place in the VHDL. The check
+//     holds them to the gates of #107. Hash: fmax_sha256.
 //
 //   - rtl (#92): the netlists internal/rtl/export writes behave like
 //     the design. The reference is the cycle evaluator. Yosys's sim runs
@@ -146,8 +155,11 @@
 //     the exports, inputs and outputs, which the check computes again.
 //     cells.txt has the outputs of the iCE40 cells of cells_sim.v and
 //     techmap.txt GoHard's own netlists beside those of synth_ice40.
-//     It needs yosys (with ghdl), iverilog, sby, nextpnr-ice40 and
-//     icepack. No corpus.yaml hash.
+//     slice.txt and unbounded.txt have proofs for the designs of #107,
+//     from GHDL to the IR and from there to the netlist; the check of
+//     the system needs the submodule testdata/neorv32.
+//     It needs yosys (with ghdl and its abc), iverilog, sby, z3,
+//     nextpnr-ice40 and icepack. No corpus.yaml hash.
 //
 //   - equiv (#94): a verdict for every design of testdata/synth and for
 //     NEORV32: does GoHard's IR refine the netlist GHDL makes of the same
@@ -157,11 +169,11 @@
 //     every design without agreement. It needs ghdl, yosys (with ghdl),
 //     sby, yices and bitwuzla. No corpus.yaml hash.
 //
-// The sections impl to icesim run the tools of the .#fpga shell and
+// The sections impl to fmax run the tools of the .#fpga shell and
 // refuse other versions than impl.Pinned:
 //
 //	nix develop .#fpga -c go run ./tools/oracle --update impl \
-//	    bitstream ports constraints icesim
+//	    bitstream ports constraints icesim fmax
 //
 // Several sections may feed one hash field (oracle_sha256 covers the
 // GHDL/NVC traces and the --disp-tree output): the

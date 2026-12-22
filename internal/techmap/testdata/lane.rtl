@@ -1,0 +1,68 @@
+gohard-rtl 1
+file lane.vhd "304b9ff0c287992a87e8eefa44da9847e0709282d6709a5a184fe2292fe6dbdb"
+type ieee.numeric_std.unresolved_unsigned array 20 19 downto 0 std_ulogic
+type ieee.numeric_std.unresolved_unsigned$2 array 16 15 downto 0 std_ulogic
+type std_ulogic logic 1
+top work.lane(rtl)#af7a1ed8
+module work.lane(rtl)#af7a1ed8 logic work lane rtl @1:289-293
+generic seed 5
+net $add$mac$2_y 16 @1:907-918
+net $add$mac$3_y 16 @1:907-918
+net $add$mac$4_y 16 @1:907-918
+net $add$mac$5_y 16 @1:907-918
+net $add$mac$6_y 16 @1:907-918
+net $add$mac$7_y 16 @1:907-918
+net $add$mac$8_y 20 @1:1457-1478
+net $add$mac_y 16 @1:907-918
+net $mux$mac$2_y 16 @1:883-893
+net $mux$mac$3_y 16 @1:883-893
+net $mux$mac$4_y 16 @1:883-893
+net $mux$mac$5_y 16 @1:883-893
+net $mux$mac$6_y 16 @1:883-893
+net $mux$mac$7_y 16 @1:883-893
+net $mux$mac$8_y 16 @1:883-893
+net $mux$mac_y 8 @1:883-893
+net $xor$step$2_y 1 @1:1125-1219
+net $xor$step$3_y 1 @1:1125-1219
+net $xor$step$4_y 1 @1:1125-1219
+net $xor$step_y 1 @1:1125-1219
+net acc 20 type=ieee.numeric_std.unresolved_unsigned @1:630-633
+net clk 1 type=std_ulogic @1:343-346
+net d 1 type=std_ulogic @1:393-394
+net lfsr 16 type=ieee.numeric_std.unresolved_unsigned$2 @1:502-506
+net product 16 type=ieee.numeric_std.unresolved_unsigned$2 @1:569-576
+net rst 1 type=std_ulogic @1:368-371
+net sum 20 type=ieee.numeric_std.unresolved_unsigned @1:418-421
+port in clk
+port in rst
+port in d
+port out sum
+assign sum acc
+cell add $add$mac a={7'0000000,$mux$mac_y,1'0} b={8'00000000,lfsr[7:0]} y=$add$mac_y scope=mac @1:907-918
+cell add $add$mac$2 a={$mux$mac$2_y[14:0],1'0} b={8'00000000,lfsr[7:0]} y=$add$mac$2_y scope=mac @1:907-918
+cell add $add$mac$3 a={$mux$mac$3_y[14:0],1'0} b={8'00000000,lfsr[7:0]} y=$add$mac$3_y scope=mac @1:907-918
+cell add $add$mac$4 a={$mux$mac$4_y[14:0],1'0} b={8'00000000,lfsr[7:0]} y=$add$mac$4_y scope=mac @1:907-918
+cell add $add$mac$5 a={$mux$mac$5_y[14:0],1'0} b={8'00000000,lfsr[7:0]} y=$add$mac$5_y scope=mac @1:907-918
+cell add $add$mac$6 a={$mux$mac$6_y[14:0],1'0} b={8'00000000,lfsr[7:0]} y=$add$mac$6_y scope=mac @1:907-918
+cell add $add$mac$7 a={$mux$mac$7_y[14:0],1'0} b={8'00000000,lfsr[7:0]} y=$add$mac$7_y scope=mac @1:907-918
+cell add $add$mac$8 a=acc b={4'0000,product} y=$add$mac$8_y scope=mac @1:1457-1478
+cell dff $dff$acc clk=clk d=$add$mac$8_y srst=rst value=20'00000000000000000000 init=20'00000000000000000000 from=reset y=acc scope=mac @1:1414-1417
+cell dff $dff$lfsr clk=clk d={lfsr[14:0],$xor$step$4_y} srst=rst value=16'0000000000000101 init=16'0000000000000101 from=reset y=lfsr scope=step @1:1075-1079
+cell dff $dff$product clk=clk d=$mux$mac$8_y init=16'0000000000000000 from=declaration y=product scope=mac @1:1327-1334
+cell mux $mux$mac a=8'00000000 b=lfsr[7:0] s=lfsr[15] y=$mux$mac_y scope=mac @1:883-893
+cell mux $mux$mac$2 a={7'0000000,$mux$mac_y,1'0} b=$add$mac_y s=lfsr[14] y=$mux$mac$2_y scope=mac @1:883-893
+cell mux $mux$mac$3 a={$mux$mac$2_y[14:0],1'0} b=$add$mac$2_y s=lfsr[13] y=$mux$mac$3_y scope=mac @1:883-893
+cell mux $mux$mac$4 a={$mux$mac$3_y[14:0],1'0} b=$add$mac$3_y s=lfsr[12] y=$mux$mac$4_y scope=mac @1:883-893
+cell mux $mux$mac$5 a={$mux$mac$4_y[14:0],1'0} b=$add$mac$4_y s=lfsr[11] y=$mux$mac$5_y scope=mac @1:883-893
+cell mux $mux$mac$6 a={$mux$mac$5_y[14:0],1'0} b=$add$mac$5_y s=lfsr[10] y=$mux$mac$6_y scope=mac @1:883-893
+cell mux $mux$mac$7 a={$mux$mac$6_y[14:0],1'0} b=$add$mac$6_y s=lfsr[9] y=$mux$mac$7_y scope=mac @1:883-893
+cell mux $mux$mac$8 a={$mux$mac$7_y[14:0],1'0} b=$add$mac$7_y s=lfsr[8] y=$mux$mac$8_y scope=mac @1:883-893
+cell xor $xor$step a=lfsr[13] b=lfsr[15] y=$xor$step_y scope=step @1:1125-1219
+cell xor $xor$step$2 a=lfsr[12] b=$xor$step_y y=$xor$step$2_y scope=step @1:1125-1219
+cell xor $xor$step$3 a=lfsr[10] b=$xor$step$2_y y=$xor$step$3_y scope=step @1:1125-1219
+cell xor $xor$step$4 a=d b=$xor$step$3_y y=$xor$step$4_y scope=step @1:1125-1219
+note shift lfsr @1:1075-1079
+  attr direction "left"
+  attr stages "16"
+  attr width "1"
+end

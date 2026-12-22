@@ -1,0 +1,13 @@
+# Recorded by go run ./tools/oracle --update rtl
+# yosys 0.72+post, sby unknown
+# design, gold>gate, sha256, verdict
+blinky_fsm ghdl>gohard 841ebadbef6b3640297904e17e2dca4ebc0776d485723e3cf89ada36694fdd8f PASS
+blinky_fsm ghdl>fault fa75cb397b81280e170dc8e20d295dec99c881b0b03a49b5b05739f77a2c4b4b FAIL
+blinky_fsm gohard>netlist f0c5e901e60fdcf5d9a44f2fed10d5b41c8517f120ed29eb07763bdce921ca3c PASS
+blinky_fsm gohard>fault b5cf46654963441eb6663076056a9a73c454a3e29b30e223993dea11dd4fb74f FAIL
+bram ghdl>gohard 70c08cba4c0e6588c6a56d830b1a5179ec45501f62ebc5a542b957fcc02e65ef PASS
+bram ghdl>fault 71e1431c19ba374643b6f714181a0297b0091394a3e647f6a0d162cf3cd5224e FAIL
+carry ghdl>gohard e4656e5cf1a37f6099bbf9e77fb704e2bed07e6a96ef1a90b62699933c174c25 PASS
+carry ghdl>fault ad601b34b8575d664aea777fc9886d6dd25f9618a6f7326a921b5ee8f5fdfc56 FAIL
+carry gohard>netlist 471748d09b4862d644624ecd6f95e2c276b120c8d533009384fc2991aede5101 PASS
+carry gohard>fault f277fbf30fdee57f130365f0b13ef64ff7abc79df829870bf91c73638403d411 FAIL

@@ -98,7 +98,7 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 1 | `internal/formal/sat` | the deterministic, budgeted, incremental CDCL solver of the formal engine | #85 |
 | 2 | `internal/formal/proof` | proof certificates and the checker that validates them without trusting the engine or the solver; imports `aig` and `sat` | #85 |
 | 3 | `internal/formal/mc` | the model checker: BMC, k-induction and IC3/PDR as a portfolio of pure jobs | #85 |
-| 6 | `internal/impl` | `gohard impl`: the open FPGA flow (GHDL, Yosys, nextpnr, the packers) through `env.Executor` behind the `impl.Frontend` interface (VHDL, RTLIL or an already mapped netlist), and the implementation record; `impl/replay` records and replays the tool runs for tests, `impl/reports` makes a record from the reports of Quartus or Gowin EDA (#90), `incremental.go` keeps places and wires of the build before (#89); see [impl.md](impl.md) | #84 |
+| 6 | `internal/impl` | `gohard impl`: the open FPGA flow (nextpnr and the packers) through `env.Executor` behind the `impl.Frontend` interface (GoHard's own netlist for some iCE40 parts, GHDL and Yosys, RTLIL or an already mapped netlist), and the implementation record; `impl/replay` records and replays the tool runs for tests, `impl/reports` makes a record from the reports of Quartus or Gowin EDA (#90), `incremental.go` keeps places and wires of the build before (#89); see [impl.md](impl.md) | #84 |
 | 7 | `internal/simdbg` | the simulation debugger: breakpoints, data breakpoints, stepping forward and back by replay from `simrun.Checkpoint`s, causes, forks and finished traces; see [Debugger](#debugger-68-74) | #68, #74 |
 | 7 | `internal/dap` | the Debug Adapter Protocol state machine of `gohard dap` over a `simdbg.Session` or `simdbg.Post`, and its console commands | #68, #74 |
 | 7 | `internal/ide` | LSP features as pure functions of a snapshot | #25 |
@@ -262,7 +262,7 @@ literal ones), and a directive whose instances expand to more than
 | `gohard coverage merge FILE... [-o OUT]` | sum lcov coverage files; see [Coverage](#coverage) | #62 |
 | `gohard dap` | the simulation debugger over the Debug Adapter Protocol on stdio; see [Debugger](#debugger-68-74) | #68, #74 |
 | `gohard import FILE [CORE...]` | write `gohard.yaml` from a ModelSim `.do`, Vivado `.xpr`, Quartus `.qsf`, FuseSoC `.core` or OSVVM `.pro` file (`--dir`, `--format`; CORE: more `.core` files a `depend:` may resolve to) | #2, #64 |
-| `gohard impl [PATH...]` | build a bitstream with the open FPGA tools and write the implementation record (`--part`, `--constraints`, `--frontend`, `--netlist`, `--target`, `--seed`, `--freq`); see [impl.md](impl.md) | #84 |
+| `gohard impl [PATH...]` | build a bitstream with GoHard's own synthesis or GHDL and Yosys, then nextpnr, and write the implementation record (`--part`, `--constraints`, `--frontend`, `--netlist`, `--target`, `--seed`, `--freq`); see [impl.md](impl.md) | #84 |
 | `gohard libs detect [--write]` | find vendor library sources | #1 |
 | `gohard version` | prints `version`, `commit`, `ieee` (bundled IEEE tag and commit) and `go` lines; `unknown` when not known | #20, #39 |
 | `gohard help [COMMAND]` | | #20 |

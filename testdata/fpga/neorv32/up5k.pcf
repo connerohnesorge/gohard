@@ -1,0 +1,13 @@
+# iCE40 UP5K, SG48 package (the pins of the iCEBreaker for clk and uart).
+set_io clk 35
+set_io rstn 10
+set_io uart_rx 6
+set_io uart_tx 9
+set_io gpio_in[0] 2
+set_io gpio_in[1] 4
+set_io gpio_in[2] 3
+set_io gpio_in[3] 48
+set_io gpio_out[0] 27
+set_io gpio_out[1] 25
+set_io gpio_out[2] 23
+set_io gpio_out[3] 26

@@ -627,7 +627,7 @@ From the same result:
   each process with state: `36 registers (922 bits) · 3 memories (1092
   bits) · 2 state machines`. Different generic values give a range.
   If the architecture is in the top of a [target](config.md#targets) with
-  an iCE40UP5K or iCE40HX1K, it goes on with what [technology
+  an iCE40 UP5K, HX1K or HX8K, it goes on with what [technology
   mapping](techmap.md) makes of it: `estimate for iCE40 UP5K: 1692 LUT4,
   753 FF, 4 BRAM, 163 carries`, for the top also the LUTs on the longest
   path. The mapper runs in the background after the diagnostics are

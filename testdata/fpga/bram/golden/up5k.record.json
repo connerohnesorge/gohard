@@ -1,0 +1,1146 @@
+{
+  "schema": 1,
+  "gohard": "oracle",
+  "target": "up5k",
+  "top": "bram",
+  "generics": [],
+  "part": {
+    "name": "ice40-up5k-sg48",
+    "family": "ice40",
+    "device": "up5k",
+    "package": "sg48"
+  },
+  "frontend": "gohard",
+  "seed": 1,
+  "threads": 1,
+  "inputs": [
+    {
+      "path": "bram.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "2d060524f0752306e684ee55b4e48b39c3e7203bc67eadbe7a36bcd2029df0f9"
+    },
+    {
+      "path": "up5k.pcf",
+      "role": "constraints",
+      "sha256": "fc2abe5871c945ca5d6fec7038d7c4c989d1a42af31ec8e46a0fd3b46b48196c"
+    },
+    {
+      "path": "gohard.yaml",
+      "role": "config",
+      "sha256": "2a8dac44c88c86cbca2fa8d830d665a053252d3728d4e4aaee639dca58193ddd"
+    }
+  ],
+  "tools": [
+    {
+      "name": "icepack",
+      "version": "icestorm-0-unstable-2025-06-03"
+    },
+    {
+      "name": "nextpnr-ice40",
+      "version": "0.11.1"
+    }
+  ],
+  "commands": [
+    [
+      "nextpnr-ice40",
+      "--up5k",
+      "--package",
+      "sg48",
+      "--pcf",
+      "up5k.pcf",
+      "--asc",
+      ".gohard/impl/up5k/design.asc",
+      "--json",
+      ".gohard/impl/up5k/netlist.json",
+      "--write",
+      ".gohard/impl/up5k/placed.json",
+      "--report",
+      ".gohard/impl/up5k/report.json",
+      "--detailed-timing-report",
+      "--seed",
+      "1",
+      "--threads",
+      "1",
+      "--timing-allow-fail"
+    ],
+    [
+      "icepack",
+      ".gohard/impl/up5k/design.asc",
+      ".gohard/impl/up5k/design.bin"
+    ]
+  ],
+  "bitstream": {
+    "path": "design.bin",
+    "size": 104090,
+    "sha256": "c57a9413b49026778c17276300d1108bc64007094e77db38cc9364a1f72c3dd8"
+  },
+  "netlist_sha256": "66adc3dccf145e47a3530d2f83af223fc608a4a00c3c522720679f25ffdd2b70",
+  "report_sha256": "9f9a648e4319e576778add9619e5501579404a2a17658977ae6af910ea527719",
+  "placed_sha256": "fdfc64d6470867eb79b1014a0232aea2ed8d2ff8ca14726ddb39800687d7ffbb",
+  "placement_sha256": "75402534c352595663977256c62d9bde72c6f32fd8666e62b622f3a21d90a123",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "raddr",
+      "direction": "input",
+      "width": 9
+    },
+    {
+      "name": "rdata",
+      "direction": "output",
+      "width": 8
+    },
+    {
+      "name": "re",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "waddr",
+      "direction": "input",
+      "width": 9
+    },
+    {
+      "name": "wdata",
+      "direction": "input",
+      "width": 8
+    },
+    {
+      "name": "we",
+      "direction": "input",
+      "width": 1
+    }
+  ],
+  "cells": [
+    {
+      "type": "SB_DFF",
+      "count": 18
+    },
+    {
+      "type": "SB_DFFE",
+      "count": 9
+    },
+    {
+      "type": "SB_LUT4",
+      "count": 14
+    },
+    {
+      "type": "SB_RAM40_4K",
+      "count": 1
+    }
+  ],
+  "utilization": [
+    {
+      "bel": "ICESTORM_DSP",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "ICESTORM_HFOSC",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_LC",
+      "used": 42,
+      "available": 5280
+    },
+    {
+      "bel": "ICESTORM_LFOSC",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_PLL",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_RAM",
+      "used": 1,
+      "available": 30
+    },
+    {
+      "bel": "ICESTORM_SPRAM",
+      "used": 0,
+      "available": 4
+    },
+    {
+      "bel": "IO_I3C",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_GB",
+      "used": 1,
+      "available": 8
+    },
+    {
+      "bel": "SB_I2C",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_IO",
+      "used": 37,
+      "available": 39
+    },
+    {
+      "bel": "SB_LEDDA_IP",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "SB_RGBA_DRV",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "SB_SPI",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_WARMBOOT",
+      "used": 0,
+      "available": 1
+    }
+  ],
+  "clocks": [
+    {
+      "net": "clk$SB_IO_IN_$glb_clk",
+      "signal": "clk",
+      "achieved_mhz": 104.428,
+      "constraint_mhz": 12,
+      "met": true
+    }
+  ],
+  "critical_paths": [
+    {
+      "from": "posedge clk$SB_IO_IN_$glb_clk",
+      "to": "posedge clk$SB_IO_IN_$glb_clk",
+      "delay_ns": 9.576,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "required_ns": 83.333,
+      "slack_ns": 73.757,
+      "start": {
+        "cell": "$cell$dff$mem$hold%5B0%5D",
+        "net": "$q$mem$hold%5B0%5D",
+        "signal": "",
+        "spans": [
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 51
+          },
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 14
+          },
+          {
+            "path": "bram.vhd",
+            "line": 32,
+            "column": 10,
+            "end_line": 32,
+            "end_column": 13
+          }
+        ]
+      },
+      "end": {
+        "cell": "$cell$dff$mem$hold$4",
+        "net": "$q$mem$hold$4",
+        "signal": "",
+        "spans": [
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 51
+          },
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 14
+          },
+          {
+            "path": "bram.vhd",
+            "line": 32,
+            "column": 10,
+            "end_line": 32,
+            "end_column": 13
+          }
+        ]
+      },
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 1.39,
+          "from": {
+            "cell": "$cell$dff$mem$hold%5B0%5D_DFFLC",
+            "port": "O",
+            "x": 8,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$dff$mem$hold%5B0%5D_DFFLC",
+            "port": "O",
+            "x": 8,
+            "y": 1
+          },
+          "object": "mem$hold",
+          "signal": "mem",
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "$cell$dff$mem$hold%5B0%5D_DFFLC",
+            "port": "O",
+            "x": 8,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$and$mem_LC",
+            "port": "I2",
+            "x": 8,
+            "y": 1
+          },
+          "net": "mem$hold[0]",
+          "object": "mem$hold",
+          "signal": "mem",
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 1.205,
+          "from": {
+            "cell": "$cell$lut$and$mem_LC",
+            "port": "I2",
+            "x": 8,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$and$mem_LC",
+            "port": "O",
+            "x": 8,
+            "y": 1
+          },
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "$cell$lut$and$mem_LC",
+            "port": "O",
+            "x": 8,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$and$mem$5_LC",
+            "port": "I3",
+            "x": 8,
+            "y": 1
+          },
+          "net": "$lut$and$mem",
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.874,
+          "from": {
+            "cell": "$cell$lut$and$mem$5_LC",
+            "port": "I3",
+            "x": 8,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$and$mem$5_LC",
+            "port": "O",
+            "x": 8,
+            "y": 1
+          },
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "$cell$lut$and$mem$5_LC",
+            "port": "O",
+            "x": 8,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$$and$mem_y_LC",
+            "port": "I3",
+            "x": 9,
+            "y": 1
+          },
+          "net": "$lut$and$mem$5",
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0.824,
+          "from": {
+            "cell": "$cell$lut$$and$mem_y_LC",
+            "port": "I3",
+            "x": 9,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$$and$mem_y_LC",
+            "port": "I3",
+            "x": 9,
+            "y": 1
+          },
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "<async>",
+      "to": "posedge clk$SB_IO_IN_$glb_clk",
+      "delay_ns": 13.308,
+      "clock": "clk$SB_IO_IN_$glb_clk",
+      "end": {
+        "cell": "$cell$dff$mem$hold$4",
+        "net": "$q$mem$hold$4",
+        "signal": "",
+        "spans": [
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 51
+          },
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 14
+          },
+          {
+            "path": "bram.vhd",
+            "line": 32,
+            "column": 10,
+            "end_line": 32,
+            "end_column": 13
+          }
+        ]
+      },
+      "hops": [
+        {
+          "type": "source",
+          "delay_ns": 0,
+          "from": {
+            "cell": "raddr[0]$sb_io",
+            "port": "D_IN_0",
+            "x": 16,
+            "y": 31
+          },
+          "to": {
+            "cell": "raddr[0]$sb_io",
+            "port": "D_IN_0",
+            "x": 16,
+            "y": 31
+          },
+          "signal": "raddr",
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 15,
+              "column": 5,
+              "end_line": 15,
+              "end_column": 10
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 6.804,
+          "from": {
+            "cell": "raddr[0]$sb_io",
+            "port": "D_IN_0",
+            "x": 16,
+            "y": 31
+          },
+          "to": {
+            "cell": "$cell$lut$and$mem_LC",
+            "port": "I0",
+            "x": 8,
+            "y": 1
+          },
+          "net": "raddr[0]$SB_IO_IN",
+          "signal": "raddr",
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 15,
+              "column": 5,
+              "end_line": 15,
+              "end_column": 10
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 1.284,
+          "from": {
+            "cell": "$cell$lut$and$mem_LC",
+            "port": "I0",
+            "x": 8,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$and$mem_LC",
+            "port": "O",
+            "x": 8,
+            "y": 1
+          },
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "$cell$lut$and$mem_LC",
+            "port": "O",
+            "x": 8,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$and$mem$5_LC",
+            "port": "I3",
+            "x": 8,
+            "y": 1
+          },
+          "net": "$lut$and$mem",
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.874,
+          "from": {
+            "cell": "$cell$lut$and$mem$5_LC",
+            "port": "I3",
+            "x": 8,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$and$mem$5_LC",
+            "port": "O",
+            "x": 8,
+            "y": 1
+          },
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "$cell$lut$and$mem$5_LC",
+            "port": "O",
+            "x": 8,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$$and$mem_y_LC",
+            "port": "I3",
+            "x": 9,
+            "y": 1
+          },
+          "net": "$lut$and$mem$5",
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0.824,
+          "from": {
+            "cell": "$cell$lut$$and$mem_y_LC",
+            "port": "I3",
+            "x": 9,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$$and$mem_y_LC",
+            "port": "I3",
+            "x": 9,
+            "y": 1
+          },
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "posedge clk$SB_IO_IN_$glb_clk",
+      "to": "<async>",
+      "delay_ns": 13.061,
+      "start": {
+        "cell": "$cell$dff$mem$hold$4",
+        "net": "$q$mem$hold$4",
+        "signal": "",
+        "spans": [
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 51
+          },
+          {
+            "path": "bram.vhd",
+            "line": 41,
+            "column": 9,
+            "end_line": 41,
+            "end_column": 14
+          },
+          {
+            "path": "bram.vhd",
+            "line": 32,
+            "column": 10,
+            "end_line": 32,
+            "end_column": 13
+          }
+        ]
+      },
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 1.39,
+          "from": {
+            "cell": "$cell$lut$$and$mem_y_LC",
+            "port": "O",
+            "x": 9,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$$and$mem_y_LC",
+            "port": "O",
+            "x": 9,
+            "y": 1
+          },
+          "object": "mem$hold$4",
+          "signal": "mem",
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 2.952,
+          "from": {
+            "cell": "$cell$lut$$and$mem_y_LC",
+            "port": "O",
+            "x": 9,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$rdata%5B3%5D_LC",
+            "port": "I1",
+            "x": 7,
+            "y": 2
+          },
+          "net": "mem$hold$4",
+          "object": "mem$hold$4",
+          "signal": "mem",
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 1.231,
+          "from": {
+            "cell": "$cell$lut$rdata%5B3%5D_LC",
+            "port": "I1",
+            "x": 7,
+            "y": 2
+          },
+          "to": {
+            "cell": "$cell$lut$rdata%5B3%5D_LC",
+            "port": "O",
+            "x": 7,
+            "y": 2
+          },
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 51
+            },
+            {
+              "path": "bram.vhd",
+              "line": 41,
+              "column": 9,
+              "end_line": 41,
+              "end_column": 14
+            },
+            {
+              "path": "bram.vhd",
+              "line": 32,
+              "column": 10,
+              "end_line": 32,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 7.488,
+          "from": {
+            "cell": "$cell$lut$rdata%5B3%5D_LC",
+            "port": "O",
+            "x": 7,
+            "y": 2
+          },
+          "to": {
+            "cell": "rdata[3]$sb_io",
+            "port": "D_OUT_0",
+            "x": 4,
+            "y": 31
+          },
+          "net": "rdata[3]$SB_IO_OUT",
+          "signal": "rdata",
+          "spans": [
+            {
+              "path": "bram.vhd",
+              "line": 16,
+              "column": 5,
+              "end_line": 16,
+              "end_column": 10
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "late_registers": [],
+  "instances": [
+    {
+      "path": "bram",
+      "entity": "work.bram",
+      "cells": [
+        {
+          "type": "SB_DFF",
+          "count": 18
+        },
+        {
+          "type": "SB_DFFE",
+          "count": 9
+        },
+        {
+          "type": "SB_LUT4",
+          "count": 14
+        },
+        {
+          "type": "SB_RAM40_4K",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "signal": "clk",
+      "span": {
+        "path": "bram.vhd",
+        "line": 10,
+        "column": 5,
+        "end_line": 10,
+        "end_column": 8
+      },
+      "fanout": 29
+    },
+    {
+      "signal": "raddr",
+      "span": {
+        "path": "bram.vhd",
+        "line": 15,
+        "column": 5,
+        "end_line": 15,
+        "end_column": 10
+      },
+      "fanout": 2
+    },
+    {
+      "signal": "rdata",
+      "span": {
+        "path": "bram.vhd",
+        "line": 16,
+        "column": 5,
+        "end_line": 16,
+        "end_column": 10
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "re",
+      "span": {
+        "path": "bram.vhd",
+        "line": 14,
+        "column": 5,
+        "end_line": 14,
+        "end_column": 7
+      },
+      "fanout": 10
+    },
+    {
+      "signal": "waddr",
+      "span": {
+        "path": "bram.vhd",
+        "line": 12,
+        "column": 5,
+        "end_line": 12,
+        "end_column": 10
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "wdata",
+      "span": {
+        "path": "bram.vhd",
+        "line": 13,
+        "column": 5,
+        "end_line": 13,
+        "end_column": 10
+      },
+      "fanout": 1
+    },
+    {
+      "signal": "we",
+      "span": {
+        "path": "bram.vhd",
+        "line": 11,
+        "column": 5,
+        "end_line": 11,
+        "end_column": 7
+      },
+      "fanout": 1
+    }
+  ]
+}

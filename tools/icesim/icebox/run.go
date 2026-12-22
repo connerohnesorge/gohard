@@ -28,6 +28,9 @@ type Job struct {
 	Package string
 	Top     string
 	Vectors *Vectors
+	// Change, when set, changes the text bitstream before it is decoded:
+	// a fault that the vectors should find (Faults).
+	Change func(asc []byte) []byte
 }
 
 // Result is the outcome of a Job. Report has one line for each wrong
@@ -35,6 +38,9 @@ type Job struct {
 type Result struct {
 	Cycles, Mismatches int
 	Report             []string
+	// Out is what the outputs were: a line of bits for each row, as in
+	// Vectors.Rows, 0, 1, x or z.
+	Out []string
 }
 
 const timeout = 10 * time.Minute
@@ -78,12 +84,18 @@ func Run(ctx context.Context, e env.Env, j Job) (Result, error) {
 	if _, err := run("iceunpack", "in.bin", "in.asc"); err != nil {
 		return none, err
 	}
-	raw, err := run("icebox_vlog", "-S", "-n", j.Top, "-p", "in.pcf",
-		"-d", j.Package, "in.asc")
+	asc, err := e.FS.ReadFile(filepath.Join(j.Dir, "in.asc"))
 	if err != nil {
 		return none, err
 	}
-	asc, err := e.FS.ReadFile(filepath.Join(j.Dir, "in.asc"))
+	if j.Change != nil {
+		asc = j.Change(asc)
+		if err := write("in.asc", asc); err != nil {
+			return none, err
+		}
+	}
+	raw, err := run("icebox_vlog", "-S", "-n", j.Top, "-p", "in.pcf",
+		"-d", j.Package, "in.asc")
 	if err != nil {
 		return none, err
 	}
@@ -104,7 +116,8 @@ func Run(ctx context.Context, e env.Env, j Job) (Result, error) {
 		return none, err
 	}
 	err = errors.Join(write("model.v", model), write("cells.v", cells),
-		write("tb.v", j.Vectors.Bench(j.Top)))
+		write("tb.v", j.Vectors.Bench(j.Top)),
+		write(RowsFile, j.Vectors.RowBits()))
 	if err != nil {
 		return none, err
 	}
@@ -131,6 +144,15 @@ func Run(ctx context.Context, e env.Env, j Job) (Result, error) {
 	if res.Cycles != len(j.Vectors.Rows) {
 		return none, fmt.Errorf("vvp ran %d of %d cycles", res.Cycles,
 			len(j.Vectors.Rows))
+	}
+	text, err := e.FS.ReadFile(filepath.Join(j.Dir, OutFile))
+	if err != nil {
+		return none, err
+	}
+	res.Out = strings.Fields(string(text))
+	if len(res.Out) != res.Cycles {
+		return none, fmt.Errorf("vvp wrote %d of %d rows",
+			len(res.Out), res.Cycles)
 	}
 	return res, nil
 }

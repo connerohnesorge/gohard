@@ -134,9 +134,40 @@ every proof needs a fault that fails.
 
 `testdata/rtl/oracle/equiv.txt` has the proofs for the examples against
 `yosys -m ghdl`, each with a fault that must fail, the same with a false
-assumption, one on a wrong clock, and the other way round. There `fsm` fails, rightly: GoHard gives the state register the
-reset value at power-up and GHDL leaves it x. `ice40.txt` has the proofs
-of the netlists `synth_ice40` makes.
+assumption, one on a wrong clock, and the other way round. There `fsm`
+fails, rightly: GoHard gives the state register the reset value at
+power-up and GHDL leaves it x. `ice40.txt` has the proofs
+of the netlists `synth_ice40` makes. `slice.txt` has those for designs of
+the iCE40 slice (#107), from `yosys -m ghdl` to the IR and from the IR to
+the mapped netlist, as far as SymbiYosys ends.
+
+`unbounded.txt` has the other proofs of the slice, also for any number of
+cycles and each with a fault that is refuted (`tools/oracle/rtl_unbounded.go`,
+developer-only; Yosys, its abc and z3):
+
+| Design | GHDL to IR | IR to netlist |
+| --- | --- | --- |
+| `macc` | the logic between registers of the same name | one step from equal registers; five minutes of SAT for the multiplier |
+| `bram` | in `slice.txt` | induction over the contents of the memory |
+| system | signals that are always equal (`scorr`), around the memories | the same |
+
+Every register and memory must have the rising edge of the one clock: the
+proofs have no clocks any more, so that is checked first. A register with
+the other edge, and for `bram` a block RAM without a write clock, are
+faults that the proofs of the netlists must refute. They take for granted:
+
+* that Yosys reads RTLIL, JSON and `cells_sim.v` rightly;
+* for `macc` and `bram` that the registers start alike, which only
+  simulation compares;
+* for the system an asynchronous reset that is sampled at the clock
+  edge, and 0 for a register without a power-up value and for every
+  unknown bit, on both sides;
+* for the system also that a memory gives what was written to it. Its
+  register file, IMEM and DMEM are cut out: the proof shows that both
+  sides write and read them alike, whatever they hold, and the oracle
+  compares their shape and the contents of the ROM. In the netlist it
+  shows too that a word read while it is written never comes from the
+  block RAM.
 
 An input of an integer or enumeration type has only values of its type:
 beyond them the tools may differ, and no simulation gets there. A memory
