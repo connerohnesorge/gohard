@@ -1,0 +1,4 @@
+# The VHDL in this repository is test data (about 18,000 files with the
+# submodules) and the bundled IEEE sources, not one design. Without this
+# file an editor opened here would analyze all of it as one project.
+exclude: [internal, testdata]

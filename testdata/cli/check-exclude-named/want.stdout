@@ -1,0 +1,4 @@
+vendor/broken.vhd:2:17: error[syntax/error]: expected ')', found end of file
+vendor/broken.vhd:2:17: error[syntax/error]: expected ';', found end of file
+vendor/broken.vhd:2:17: error[syntax/error]: expected reserved word end, found end of file
+summary: 3 errors, 0 warnings, 0 hints, 1 file

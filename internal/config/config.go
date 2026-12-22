@@ -43,6 +43,9 @@ type Config struct {
 	PSL      PSL
 	// Libraries maps library names to source folders, sorted by name.
 	Libraries []Library
+	// Exclude lists folders and files below the project root that
+	// discovery leaves out, as written.
+	Exclude []string
 	// AllowOpaque lists lib.unit names whose encrypted IP is accepted.
 	AllowOpaque []string
 	// Defines are user conditional-analysis identifiers, sorted by name.

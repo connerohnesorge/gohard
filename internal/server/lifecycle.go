@@ -260,7 +260,7 @@ func (s *State) setEditor(o *out, raw json.RawMessage) {
 		if s.loaded {
 			s.newSnapshot(o)
 			if !slices.Equal(s.constraints, constraintPaths(s.root,
-				s.cfg)) {
+				s.cfg)) || !slices.Equal(s.exclude, s.cfg.Exclude) {
 				s.rereading = true
 				o.do(s.loadWorkspace())
 			}
