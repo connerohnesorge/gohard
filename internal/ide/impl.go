@@ -92,6 +92,9 @@ func (a *Analyzer) builds(snap *server.Snapshot) []build {
 		}
 		b := build{Record: r, changed: map[string]bool{}}
 		for _, in := range r.Inputs {
+			if in.Role == impl.RoleReport {
+				continue // the record is what it said
+			}
 			d, ok := byRel[in.Path]
 			switch {
 			case ok && d.SHA256() != in.SHA256,

@@ -136,6 +136,52 @@ signal, because the tools gave no source location.
 Normalized means: the install folder of Yosys, its version banner and
 nextpnr's thread count are taken out. The files on disk are unchanged.
 
+## Reports of other tools
+
+GoHard starts no vendor tool, but it reads what your own build with one
+left behind (#90):
+
+    gohard impl --reports output_files/top.sta.rpt \
+        --reports output_files/top.fit.rpt
+    gohard impl --reports impl/pnr/top_tr_content.html \
+        --reports impl/pnr/top.rpt.html
+
+This runs nothing and changes no file of the tool. It reads the VHDL for
+the names in the reports and writes a record to `.gohard/impl/quartus/`
+or `.gohard/impl/gowin/`, or the folder `--target` names, which
+[editors](editors.md#place-and-route) show like that of a build. Do it
+again after each build. `--top` names the top entity when there are
+several; the options that steer a build are refused.
+
+| Tool | File | What is read |
+| --- | --- | --- |
+| Quartus Prime | `NAME.sta.rpt` | clocks, the lowest fmax of all delay models, setup paths |
+| | a `.rpt` file from `report_timing -setup -detail full_path` | the steps of those paths |
+| | `NAME.fit.rpt` | use of the device; LUTs, registers, block RAMs and DSP blocks of each instance |
+| Gowin EDA | `NAME_tr_content.html` | fmax of each clock, setup paths and their steps |
+| | `NAME.rpt.html` | use of the device |
+
+Compared with the record of a build:
+
+* **The readers were never tried on files of the real tools.** They were
+  written from public documentation (Gowin SUG940 and SUG100, the
+  Quartus handbook, published example reports) and are tested with
+  synthetic reports in `testdata/reports`. A report they cannot make
+  sense of is an error; a table they do not find is left out. Please
+  report either.
+* Every VHDL place is `approximate`. The reports give the names of cells,
+  not of source lines; a register is matched to the signal it is named
+  after. LUTs with invented names have no place.
+* `late_registers` has only what is in the report: Quartus and Gowin list
+  a limited number of paths. Slacks include the setup time.
+* `signals`, `ports`, `commands`, `bitstream` and the hashes are empty.
+  An input of role `report` is a file that was read.
+* A source written after the reports has an empty `sha256`, and the
+  record is shown as stale. A source that was edited while the tool ran
+  is not noticed.
+
+Vivado, Radiant, Diamond and Libero reports are not read.
+
 ## Does the design run?
 
 `tools/icesim` answers for iCE40 without a board. It decodes the

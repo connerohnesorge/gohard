@@ -1,0 +1,2 @@
+# The record of a build from the reports of Quartus (#90).
+gohard impl --reports slow.sta.rpt --reports slow.paths.rpt --reports slow.fit.rpt

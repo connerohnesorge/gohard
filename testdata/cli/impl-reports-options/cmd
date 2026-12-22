@@ -1,0 +1,2 @@
+# --reports runs no tool, so it takes no --part (#90).
+gohard impl --part ice40-up5k-sg48 --reports slow.sta.rpt

@@ -228,6 +228,11 @@ var commands = []Command{
 					"(default: the target's)",
 			},
 			{
+				Name: "reports", Kind: Strings, Value: "FILE",
+				Usage: "make the record from reports that Quartus " +
+					"or Gowin EDA wrote, and run nothing",
+			},
+			{
 				Name: "seed", Kind: Int, Value: "N", Default: "1",
 				Usage: "place and route seed",
 			},
@@ -272,7 +277,8 @@ var commands = []Command{
 				Name: "version", Kind: Strings,
 				Value: "[TOOL=]VERSION",
 				Usage: "pick the version of a tool installed more " +
-					"than once (vivado, quartus, diamond)",
+					"than once (vivado, quartus, diamond, radiant, " +
+					"libero, gowin)",
 			},
 			{
 				Name: "write", Kind: Bool,

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -51,6 +52,10 @@ func runImpl(inv *Invocation) Result {
 		return Result{Report: r}
 	}
 	o.Root = l.Root
+	if inv.IsSet("reports") {
+		implReports(inv, r, l, cwd, o)
+		return Result{Report: r}
+	}
 	t, problem := implTarget(inv, r, l, &o)
 	if problem != "" {
 		r.Diagnostics = append(r.Diagnostics, newUsage(problem))
@@ -153,6 +158,15 @@ func implOptions(inv *Invocation) (o impl.Options, problem string) {
 		if !genericName.MatchString(g) {
 			return o, "--generic must be NAME=VALUE, not " +
 				strconv.Quote(g)
+		}
+	}
+	if inv.IsSet("reports") {
+		for _, n := range []string{"allow-unconstrained", "chip",
+			"constraints", "freq", "frontend", "generic",
+			"incremental", "netlist", "part", "seed", "timeout"} {
+			if inv.IsSet(n) {
+				return o, "--reports runs no tool: it takes no --" + n
+			}
 		}
 	}
 	if n := inv.String("netlist"); n != "" {
@@ -263,6 +277,16 @@ func implTarget(inv *Invocation, r *diag.Report, l config.Loaded,
 func implVHDL(inv *Invocation, r *diag.Report, l config.Loaded,
 	cwd string, t *target.Target, o *impl.Options,
 ) {
+	if cfg, res := implAnalyze(inv, r, l, cwd); res != nil {
+		implDesign(inv, r, cfg, res, t, o)
+	}
+}
+
+// implAnalyze is what gohard impl and gohard check have in common; the
+// result is nil after an error.
+func implAnalyze(inv *Invocation, r *diag.Report, l config.Loaded,
+	cwd string,
+) (cfg config.Config, res *sema.Result) {
 	add := func(ds ...diag.Diagnostic) {
 		r.Diagnostics = append(r.Diagnostics, ds...)
 	}
@@ -281,16 +305,16 @@ func implVHDL(inv *Invocation, r *diag.Report, l config.Loaded,
 		add(diag.New(diag.CLINoFiles, searched(inv.Args)))
 	}
 	if hasTool(r.Diagnostics) {
-		return
+		return cfg, nil
 	}
 	ctx := contextSources(inv, l.Root, cwd, found.Files)
 	cfg, libs := libraryFolders(inv, l.Root, l.Config, found.Files, ctx)
-	res := analyzeSources(inv, r, cfg, srcs, append(ctx, libs...),
+	res = analyzeSources(inv, r, cfg, srcs, append(ctx, libs...),
 		l.Root)
-	if res == nil || hasErrors(r) {
-		return
+	if hasErrors(r) {
+		return cfg, nil
 	}
-	implDesign(inv, r, cfg, res, t, o)
+	return cfg, res
 }
 
 // implDesign selects the files below the top entity and checks the
@@ -347,8 +371,10 @@ func unwritable(t *target.Target) []diag.Diagnostic {
 // implSummary is the log line of a finished build.
 func implSummary(rec *impl.Record) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s for %s: %s/%s/%s", rec.Top, rec.Part.Name,
-		impl.Dir, rec.Target, rec.Bitstream.Path)
+	fmt.Fprintf(&b, "%s for %s: %s/%s/%s", rec.Top,
+		cmp.Or(rec.Part.Name, "a part the reports do not name"),
+		impl.Dir, rec.Target,
+		cmp.Or(rec.Bitstream.Path, impl.RecordFile))
 	for _, c := range rec.Clocks {
 		name := c.Signal
 		if name == "" {

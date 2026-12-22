@@ -162,8 +162,7 @@ func (f *flow) run(ctx context.Context) (*Record, []diag.Diagnostic,
 		Threads: f.Threads, Inputs: []Input{}}
 	for _, in := range append(slices.Clone(plan.Inputs),
 		f.Constraints...) {
-		rec.Inputs = append(rec.Inputs, Input{Path: in.Path,
-			Role: in.Role, Library: in.Library, SHA256: hash(in.Data)})
+		rec.Inputs = append(rec.Inputs, NewInput(in))
 	}
 	if err := f.mappedTop(plan); err != nil {
 		return nil, nil, err

@@ -55,12 +55,22 @@ type Record struct {
 }
 
 // Input is one input file. A record is stale when an input no longer
-// has this hash.
+// has this hash. The hash is "" in a record made from reports for a
+// file that was written after them: nobody knows what it was.
 type Input struct {
 	Path    string `json:"path"`
 	Role    string `json:"role"`
 	Library string `json:"library,omitempty"`
 	SHA256  string `json:"sha256"`
+}
+
+// RoleReport is the role of a report that a record was made from.
+const RoleReport = "report"
+
+// NewInput is the entry of f in the record.
+func NewInput(f File) Input {
+	return Input{Path: f.Path, Role: f.Role, Library: f.Library,
+		SHA256: hash(f.Data)}
 }
 
 // Tool is one program the flow ran, with the version it reports; see

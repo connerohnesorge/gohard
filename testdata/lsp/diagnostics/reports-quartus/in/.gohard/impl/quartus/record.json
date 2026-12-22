@@ -1,0 +1,465 @@
+{
+  "schema": 1,
+  "gohard": "2.0.0",
+  "target": "quartus",
+  "top": "slow",
+  "generics": [],
+  "part": {
+    "name": "EP4CE22F17C6",
+    "family": "Cyclone IV E",
+    "device": "EP4CE22F17C6"
+  },
+  "frontend": "reports",
+  "seed": 0,
+  "threads": 0,
+  "inputs": [
+    {
+      "path": "mixer.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "f60195605387824dd0f2182aa8b65d8dadc56d65c2339a10d08cee4d98a9fbf6"
+    },
+    {
+      "path": "slow.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "0c37be6346344e1685cf3c9c199fa2dc02c03cc867b338330e84bdeef5a27fa7"
+    },
+    {
+      "path": "slow.fit.rpt",
+      "role": "report",
+      "sha256": "52e065d013eeea69fcc83f3cf4ca5bab07f69d7a6b0ce5f3565ee9294f98810f"
+    },
+    {
+      "path": "slow.paths.rpt",
+      "role": "report",
+      "sha256": "43ace5d677f80dd2a36ef703fd968b3d952be6ebb632e7620b1bf24c95f38760"
+    },
+    {
+      "path": "slow.sta.rpt",
+      "role": "report",
+      "sha256": "cad18331a1931a3ebd41f1cc9e06e42851161135e46afd56b078ae14bfb63807"
+    }
+  ],
+  "tools": [
+    {
+      "name": "quartus",
+      "version": "0.0.0 Build 0 Synthetic"
+    }
+  ],
+  "commands": [],
+  "bitstream": {
+    "path": "",
+    "size": 0,
+    "sha256": ""
+  },
+  "netlist_sha256": "",
+  "report_sha256": "",
+  "placed_sha256": "",
+  "placement_sha256": "",
+  "ports": [],
+  "cells": [
+    {
+      "type": "FF",
+      "count": 49
+    },
+    {
+      "type": "LUT",
+      "count": 151
+    },
+    {
+      "type": "logic cells",
+      "count": 168
+    }
+  ],
+  "utilization": [
+    {
+      "bel": "Total logic elements",
+      "used": 168,
+      "available": 22320
+    },
+    {
+      "bel": "Total combinational functions",
+      "used": 151,
+      "available": 22320
+    },
+    {
+      "bel": "Dedicated logic registers",
+      "used": 49,
+      "available": 22320
+    },
+    {
+      "bel": "Total pins",
+      "used": 3,
+      "available": 154
+    },
+    {
+      "bel": "Total memory bits",
+      "used": 0,
+      "available": 608256
+    }
+  ],
+  "clocks": [
+    {
+      "net": "clk",
+      "signal": "clk",
+      "achieved_mhz": 71.44,
+      "constraint_mhz": 100,
+      "met": false
+    }
+  ],
+  "critical_paths": [
+    {
+      "from": "clk",
+      "to": "clk",
+      "delay_ns": 13.921,
+      "clock": "clk",
+      "required_ns": 9.923,
+      "slack_ns": -3.998,
+      "start": {
+        "cell": "mixer:u_mixer|state[2]",
+        "net": "mixer:u_mixer|state[2]",
+        "signal": "u_mixer.state",
+        "spans": [
+          {
+            "path": "mixer.vhd",
+            "line": 14,
+            "column": 10,
+            "end_line": 14,
+            "end_column": 15
+          }
+        ],
+        "approximate": true
+      },
+      "end": {
+        "cell": "mixer:u_mixer|state[15]",
+        "net": "mixer:u_mixer|state[15]",
+        "signal": "u_mixer.state",
+        "spans": [
+          {
+            "path": "mixer.vhd",
+            "line": 14,
+            "column": 10,
+            "end_line": 14,
+            "end_column": 15
+          }
+        ],
+        "approximate": true
+      },
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 0.199,
+          "from": {
+            "cell": "mixer:u_mixer|state[2]",
+            "port": "",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "mixer:u_mixer|state[2]",
+            "port": "",
+            "x": 0,
+            "y": 0
+          },
+          "signal": "u_mixer.state",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 14,
+              "column": 10,
+              "end_line": 14,
+              "end_column": 15
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0,
+          "from": {
+            "cell": "mixer:u_mixer|state[2]",
+            "port": "",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "mixer:u_mixer|state[2]",
+            "port": "q",
+            "x": 0,
+            "y": 0
+          },
+          "signal": "u_mixer.state",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 14,
+              "column": 10,
+              "end_line": 14,
+              "end_column": 15
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.71,
+          "from": {
+            "cell": "mixer:u_mixer|state[2]",
+            "port": "q",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "mixer:u_mixer|Add0~4",
+            "port": "datab",
+            "x": 0,
+            "y": 0
+          },
+          "signal": "u_mixer.state",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 14,
+              "column": 10,
+              "end_line": 14,
+              "end_column": 15
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.402,
+          "from": {
+            "cell": "mixer:u_mixer|Add0~4",
+            "port": "datab",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "mixer:u_mixer|Add0~4",
+            "port": "cout",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "routing",
+          "delay_ns": 2.05,
+          "from": {
+            "cell": "mixer:u_mixer|Add0~4",
+            "port": "cout",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "mixer:u_mixer|Add1~12",
+            "port": "dataa",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 1.905,
+          "from": {
+            "cell": "mixer:u_mixer|Add1~12",
+            "port": "dataa",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "mixer:u_mixer|Add1~12",
+            "port": "combout",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "routing",
+          "delay_ns": 2.31,
+          "from": {
+            "cell": "mixer:u_mixer|Add1~12",
+            "port": "combout",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "mixer:u_mixer|Add2~18",
+            "port": "datab",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 1.99,
+          "from": {
+            "cell": "mixer:u_mixer|Add2~18",
+            "port": "datab",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "mixer:u_mixer|Add2~18",
+            "port": "combout",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "routing",
+          "delay_ns": 2.42,
+          "from": {
+            "cell": "mixer:u_mixer|Add2~18",
+            "port": "combout",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "mixer:u_mixer|Add3~30",
+            "port": "dataa",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 1.848,
+          "from": {
+            "cell": "mixer:u_mixer|Add3~30",
+            "port": "dataa",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "mixer:u_mixer|Add3~30",
+            "port": "combout",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "mixer:u_mixer|Add3~30",
+            "port": "combout",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "mixer:u_mixer|state[15]",
+            "port": "d",
+            "x": 0,
+            "y": 0
+          },
+          "spans": []
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.087,
+          "from": {
+            "cell": "mixer:u_mixer|state[15]",
+            "port": "d",
+            "x": 0,
+            "y": 0
+          },
+          "to": {
+            "cell": "mixer:u_mixer|state[15]",
+            "port": "",
+            "x": 0,
+            "y": 0
+          },
+          "signal": "u_mixer.state",
+          "spans": [
+            {
+              "path": "mixer.vhd",
+              "line": 14,
+              "column": 10,
+              "end_line": 14,
+              "end_column": 15
+            }
+          ],
+          "approximate": true
+        }
+      ]
+    }
+  ],
+  "late_registers": [
+    {
+      "cell": "mixer:u_mixer|state[15]",
+      "net": "mixer:u_mixer|state[15]",
+      "signal": "u_mixer.state",
+      "spans": [
+        {
+          "path": "mixer.vhd",
+          "line": 14,
+          "column": 10,
+          "end_line": 14,
+          "end_column": 15
+        }
+      ],
+      "approximate": true,
+      "clock": "clk",
+      "bits": 2,
+      "slack_ns": -3.998
+    },
+    {
+      "cell": "\\answer:sum[15]",
+      "net": "\\answer:sum[15]",
+      "signal": "",
+      "spans": [],
+      "clock": "clk",
+      "bits": 1,
+      "slack_ns": -0.12
+    }
+  ],
+  "instances": [
+    {
+      "path": "slow",
+      "entity": "work.slow",
+      "cells": [
+        {
+          "type": "FF",
+          "count": 49
+        },
+        {
+          "type": "LUT",
+          "count": 151
+        },
+        {
+          "type": "logic cells",
+          "count": 168
+        }
+      ]
+    },
+    {
+      "path": "slow.u_mixer",
+      "entity": "work.mixer",
+      "cells": [
+        {
+          "type": "FF",
+          "count": 16
+        },
+        {
+          "type": "LUT",
+          "count": 128
+        },
+        {
+          "type": "logic cells",
+          "count": 128
+        }
+      ]
+    }
+  ],
+  "signals": []
+}

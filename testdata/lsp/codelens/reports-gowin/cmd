@@ -1,0 +1,2 @@
+# Resources and fmax from the reports of Gowin EDA (#90).
+gohard lsp codelens --at slow.vhd:1:1

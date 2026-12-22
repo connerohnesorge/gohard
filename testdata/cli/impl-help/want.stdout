@@ -15,6 +15,7 @@ Flags:
       --incremental          keep the places and wires of the build before where the netlist did not change
       --netlist FILE         build a netlist instead of the VHDL: RTLIL (.il), or mapped Yosys JSON (.json)
       --part NAME            the device, such as ice40-up5k-sg48 (default: the target's)
+      --reports FILE         make the record from reports that Quartus or Gowin EDA wrote, and run nothing; repeatable
       --seed N               place and route seed (default 1)
       --strict               exit 1 on any warning (hints never fail a run)
       --target NAME          a target of gohard.yaml (default: the only one), or with --part just the folder of the results below .gohard/impl

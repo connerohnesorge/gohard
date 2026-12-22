@@ -1,0 +1,2 @@
+# The steps of the critical path of a Quartus report (#90).
+gohard lsp critical-path --at slow.vhd:1:1 quartus
