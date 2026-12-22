@@ -302,11 +302,11 @@ func oddDesign(seed uint64, plain bool) string {
 	case "enum":
 		g.decl += "  type state is (idle, one, two);\n"
 		g.declare("s", "state", g.pick("idle", "two"))
-		g.register("", "s", g.pick("idle", "two"), "s")
-		g.b.Reset()
+		before := g.b.String()
 		g.register("", "s", g.pick("idle", "one"), g.pick("one", "idle"))
 		if g.one(2) {
 			g.b.Reset()
+			g.b.WriteString(before)
 			g.add("process (all) begin if %s then case s is "+
 				"when idle => if %s then s <= one; end if; "+
 				"when one => s <= %s; when others => %s end case; "+
