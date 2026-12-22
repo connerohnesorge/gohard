@@ -339,7 +339,7 @@ func (v *validator) module(m *Module) {
 	}
 	for i := 1; i < len(m.Cells); i++ {
 		c := &m.Cells[i]
-		if c.Name == "" {
+		if c.Name == "" && c.Kind == NoKind {
 			continue
 		}
 		name("cell", c.Name)
@@ -593,6 +593,12 @@ func (v *validator) reg(c *Cell, w int) {
 		v.bad(n, "gated needs a synchronous reset and an enable")
 	}
 	v.init(n, "init", r.Init, r.InitFrom, w)
+	// FreeInit trusts this origin, so it must be true. An asynchronous
+	// load gives a signal, which cannot be checked.
+	if r.InitFrom == InitReset && r.Reset != ResetLoad &&
+		(r.Reset == ResetNone || r.Init != r.Value) {
+		v.bad(n, "init is from the reset, which does not give it")
+	}
 }
 
 func (v *validator) konst(obj, port string, c Const, w int) {
@@ -664,7 +670,7 @@ func (v *validator) memory(c *Cell) {
 		v.sig(n, p+" clk", w.Clock, 1)
 	}
 	if (m.InitFrom == InitNone) != (len(m.Init) == 0) ||
-		m.InitFrom > InitReset {
+		m.InitFrom > InitDecl {
 		v.bad(n, "init words and their origin disagree")
 	}
 	for i, w := range m.Init {

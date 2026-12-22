@@ -1,6 +1,7 @@
 package rtl
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -101,9 +102,11 @@ type Agreement struct {
 	// them (10 if Keep is 0).
 	First []Disagreement
 	Keep  int
-	// AllowUnknown makes Err accept Unknown points. Only samples taken
+	// AllowUnknown makes Add accept Unknown points. Only samples taken
 	// before a design's reset has completed may set it.
 	AllowUnknown bool
+
+	bad int // the points that broke the law
 }
 
 // Add compares one point and returns its verdict.
@@ -114,17 +117,24 @@ func (a *Agreement) Add(point string, sample int, ref, impl Const) Verdict {
 	if keep == 0 {
 		keep = 10
 	}
-	bad := !v.OK() && !(v == Unknown && a.AllowUnknown)
-	if bad && len(a.First) < keep {
-		a.First = append(a.First,
-			Disagreement{point, sample, ref, impl, v})
+	if !v.OK() && !(v == Unknown && a.AllowUnknown) {
+		a.bad++
+		if len(a.First) < keep {
+			a.First = append(a.First,
+				Disagreement{point, sample, ref, impl, v})
+		}
 	}
 	return v
 }
 
-// Err returns nil if the law held at every point added.
+// Err returns nil if the law held at every point added and there was at
+// least one. It says nothing about how many were Refined, which any
+// implementation passes: see Counts.
 func (a *Agreement) Err() error {
-	if len(a.First) == 0 {
+	if a.Counts == [4]int{} {
+		return errors.New("no value was compared")
+	}
+	if a.bad == 0 {
 		return nil
 	}
 	var b strings.Builder

@@ -73,7 +73,7 @@ architecture and one set of generic values.
   combination of other nets and costs nothing.
 * **Constants** have the digits `0 1 x z -`, most significant first.
 * **Origins**: every module, net, cell and memory port has a list of
-  byte spans of the VHDL source, sorted and without duplicates.
+  byte spans of the VHDL source, the primary one first.
 * **Attributes** are key and string pairs. They never change meaning.
 
 ## Cells
@@ -140,7 +140,8 @@ front end must know:
 
 `from` is one of:
 
-* `reset`: the declaration has the value the reset also gives.
+* `reset`: the declaration has the value the reset also gives. The
+  validator checks it, except for an asynchronous load.
 * `declaration`: only the declaration gives the value. This includes the
   implicit default of a type with no metavalue: an enumeration, integer,
   `bit` or `boolean` signal starts at its leftmost value in VHDL.
@@ -157,14 +158,18 @@ words. It maps to one `$mem_v2`.
 
 * A read port without a clock is combinational. One with a clock has an
   output register with optional enable, synchronous reset (priority over
-  the enable) and power-up value.
+  the enable) and power-up value. That value counts as from `reset` if
+  the port's reset gives the same one, else as from `declaration`.
 * `rdw=` has one entry per write port for a read and write of the same
   word at the same edge: `old` (a VHDL signal array), `new` (a shared
   variable written first) or `x`. They are the transparency and
   collision masks of `$mem_v2`.
 * Write enables are per bit. At one edge the later write port wins
   (all bits set in `WR_PRIORITY_MASK`). Two ports with different clocks
-  that write one bit at the same instant leave x.
+  that write one bit at the same instant leave x. A clock that a
+  register makes from the other one is later, so it is not the same
+  instant, and `rdw` does not apply: the read gives the old word and the
+  later write wins.
 * A read outside the depth gives x, a write outside does nothing.
 
 ### Instances
@@ -245,7 +250,8 @@ span    = FILE ":" START "-" END
   and has none of `"',{}[]=@|` or a backquote. Otherwise it is a Go
   string literal in ASCII.
 * Files, types, modules, nets, assigns, aliases, cells and notes are
-  sorted by name, in byte order. Ports, generics and memory ports keep
+  sorted by name, in byte order; aliases and notes of one name by their
+  text. Ports, generics and memory ports keep
   their order.
 * Fields have the fixed order of `Encode`; absent fields have their
   default.

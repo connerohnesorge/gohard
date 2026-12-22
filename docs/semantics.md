@@ -127,6 +127,7 @@ nobody drives.
   | `declaration` | the value | free by default (`cycle.Options.FreeInit`); the value if the target loads it, as iCE40 bitstreams do for 0 |
   | none | `U`, unknown | free |
 
+* A latch holds its power-up value until its enable is known.
 * A register without reset and init is free in the first state and stays
   so until it is loaded.
 
@@ -161,7 +162,9 @@ and the design settles; there are no delta cycles and no delays.
   `rising_edge`. A change from x is none.
 * Registers and memory ports take their inputs from before the instant.
   An input that changes together with the clock is seen at the next
-  edge.
+  edge. VHDL agrees if the input is assigned in answer to the edge, one
+  delta later. If a testbench assigns both in one delta cycle, the VHDL
+  register loads the new value: the law reports a mismatch.
 * An asynchronous reset is taken from after the change. If it is
   released together with the edge, the register loads D, as the VHDL
   process does (measured in GoHard and GHDL). Yosys's `async2sync`
@@ -177,9 +180,11 @@ and the design settles; there are no delta cycles and no delays.
   delay, `wait for`, and processes that need more than one edge per
   step.
 
-A clock made from other signals is looked at once the logic is at rest,
-and its registers see the values from before the instant. VHDL can
-differ: every signal assignment in a clock path adds one delta cycle.
+A clock made from other signals is looked at once the logic is at rest.
+Its registers and memory ports see the values from before the registers
+and memories that made the edge changed; with a clock gated from inputs
+that is the state before the instant. VHDL can differ: every signal
+assignment in a clock path adds one delta cycle.
 
 ```vhdl
 clk_copy <= clk;                                -- q4_delta.vhd

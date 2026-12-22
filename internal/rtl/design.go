@@ -335,7 +335,7 @@ type Memory struct {
 	Writes []WritePort
 	// Init holds the words with a power-up value, sorted by address.
 	Init     []Word
-	InitFrom InitFrom // InitNone if and only if Init is empty
+	InitFrom InitFrom // InitDecl, or InitNone if Init is empty
 }
 
 // A Word is the power-up value of one address.
@@ -379,6 +379,18 @@ type ReadPort struct {
 	// Collide has one entry per write port, for synchronous ports.
 	Collide []Collision
 	Srcs    []Span
+}
+
+// InitFrom returns where Init comes from: InitReset if the port's reset
+// gives the same value, else InitDecl.
+func (r *ReadPort) InitFrom() InitFrom {
+	switch {
+	case r.Init == "":
+		return InitNone
+	case len(r.Rst) > 0 && r.Init == r.Value:
+		return InitReset
+	}
+	return InitDecl
 }
 
 // WritePort writes the bits of Data whose En bit is 1 at each clock
