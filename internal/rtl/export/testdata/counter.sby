@@ -9,10 +9,15 @@ ghdl --std=08 counter.vhd -e counter
 hierarchy -check -top counter
 proc
 flatten
+chformal -remove
 memory_map
 opt_clean
+select -assert-none t:$*latch* t:$_*LATCH*
 async2sync
 dffunmap
+select -assert-none t:$dff w:clk %co1:+[CLK] %d
+select -assert-none t:$_*DFF*_ w:clk %co1:+[C] %d
+setundef -undriven -undef
 xprop -formal -split-outputs -assume-def-inputs
 opt_clean
 rename counter gold
@@ -21,10 +26,14 @@ read_rtlil gate.il
 hierarchy -check -top counter
 proc
 flatten
+chformal -remove
 memory_map
 opt_clean
+select -assert-none t:$*latch* t:$_*LATCH*
 async2sync
 dffunmap
+select -assert-none t:$dff w:clk %co1:+[CLK] %d
+select -assert-none t:$_*DFF*_ w:clk %co1:+[C] %d
 setundef -undriven -anyseq
 opt_clean
 rename counter gate

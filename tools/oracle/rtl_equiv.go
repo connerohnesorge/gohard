@@ -48,6 +48,42 @@ var equivDesigns = []struct {
 	}},
 }
 
+// assumeFalse adds the assumption that never holds, with which any proof
+// that takes it into account succeeds.
+func assumeFalse(d *rtl.Design) {
+	m := d.Module(d.Top)
+	rtl.NewBuilder(d, m).Property(rtl.Assume, "never", rtl.C("0"),
+		rtl.C("1"))
+}
+
+// otherClock clocks everything by another input than the clock, which
+// sby does not notice by itself.
+func otherClock(d *rtl.Design) {
+	m := d.Module(d.Top)
+	clk := m.FindNet("clk")
+	var to rtl.Sig
+	for _, p := range m.Ports {
+		if p.Dir == rtl.In && p.Net != clk && m.Net(p.Net).Width == 1 {
+			to = m.Sig(p.Net)
+		}
+	}
+	for i := range m.Cells {
+		if x := m.Cells[i].Reg; x != nil {
+			x.Clock = to
+		}
+		if x := m.Cells[i].Mem; x != nil {
+			for k := range x.Reads {
+				if len(x.Reads[k].Clock) > 0 {
+					x.Reads[k].Clock = to
+				}
+			}
+			for k := range x.Writes {
+				x.Writes[k].Clock = to
+			}
+		}
+	}
+}
+
 func onCell(m *rtl.Module, k rtl.Kind, f func(c *rtl.Cell)) {
 	for i := range m.Cells {
 		if m.Cells[i].Kind == k {
@@ -99,8 +135,24 @@ func equivRuns(x *ctx) ([]equivRun, error) {
 		if err != nil {
 			return nil, err
 		}
-		if bytes.Equal(good, bad) {
+		assumeFalse(d)
+		assumed, err := export.RTLIL(d, export.Options{})
+		if err != nil {
+			return nil, err
+		}
+		if d, _, err = readExample(x, e.name); err != nil {
+			return nil, err
+		}
+		otherClock(d)
+		clocked, err := export.RTLIL(d, export.Options{})
+		if err != nil {
+			return nil, err
+		}
+		if bytes.Equal(good, bad) || bytes.Equal(good, clocked) {
 			return nil, fmt.Errorf("%s: the fault changes nothing", e.name)
+		}
+		if d, _, err = readExample(x, e.name); err != nil {
+			return nil, err
 		}
 		ghdl := export.EquivSide{Read: []string{"read_rtlil ghdl.il"}}
 		ours := export.EquivSide{Read: []string{"read_rtlil gohard.il"}}
@@ -117,6 +169,10 @@ func equivRuns(x *ctx) ([]equivRun, error) {
 				MultiClock: true}, good},
 			{"ghdl>fault", "FAIL", export.Equiv{
 				Gold: ghdl, Gate: ours, Files: files}, bad},
+			{"ghdl>fault+assume", "FAIL", export.Equiv{
+				Gold: ghdl, Gate: ours, Files: files}, assumed},
+			{"ghdl>otherclock", "ERROR", export.Equiv{
+				Gold: ghdl, Gate: ours, Files: files}, clocked},
 			{"gohard>ghdl", "", export.Equiv{
 				Gold: ours, Gate: ghdl, Files: files}, good},
 		} {
@@ -204,7 +260,10 @@ func proveEquiv(r equivRun, yosys, sby *tool) (string, error) {
 	}
 	_, rest, ok := strings.Cut(out, "DONE (")
 	verdict, _, _ := strings.Cut(rest, ",")
-	if !ok || verdict != "PASS" && verdict != "FAIL" {
+	// A harness may stop only where it must.
+	stopped := verdict == "ERROR" && r.want == verdict &&
+		strings.Contains(out, "Assertion failed: selection is not empty")
+	if !ok || verdict != "PASS" && verdict != "FAIL" && !stopped {
 		return "", fmt.Errorf("sby: %s", tail(out))
 	}
 	return verdict, nil

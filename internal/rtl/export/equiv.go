@@ -38,7 +38,13 @@ type Equiv struct {
 // SBY returns a SymbiYosys file that proves with ABC's pdr that Gate
 // refines Gold on every output. d gives the ports; it is either of the
 // two or the design both come from. Inputs are 0 or 1. An unknown or
-// undriven bit of Gate may have any value, in each step another.
+// undriven bit of Gate may have any value, in each step another; one of
+// Gold allows all.
+//
+// Properties inside the two are removed: an assumption of either would
+// limit what is compared, and a false one would prove anything. With one
+// clock, the script stops if a register of either side has another clock
+// than d says, since sby then forgets what clocks a register.
 //
 // Memories become registers, so it is for small ones only.
 func SBY(d *rtl.Design, e Equiv) ([]byte, error) {
@@ -51,7 +57,8 @@ func SBY(d *rtl.Design, e Equiv) ([]byte, error) {
 		return nil, err
 	}
 	m := flat.Module(flat.Top)
-	multi := e.MultiClock || !oneClock(m)
+	clock := oneClock(m)
+	multi := e.MultiClock || clock == ""
 	miter, err := equivMiter(m)
 	if err != nil {
 		return nil, err
@@ -75,9 +82,26 @@ func SBY(d *rtl.Design, e Equiv) ([]byte, error) {
 		}
 		p("hierarchy -check -top %s", id)
 		for _, c := range []string{
-			"proc", "flatten", "memory_map", "opt_clean", step, "dffunmap",
+			"proc", "flatten", "chformal -remove", "memory_map", "opt_clean",
 		} {
 			p("%s", c)
+		}
+		if !multi {
+			p("select -assert-none t:$*latch* t:$_*LATCH*")
+		}
+		p("%s\ndffunmap", step)
+		if !multi {
+			// What is left of the registers when those that clock
+			// clocks are taken away; %d is the difference.
+			for _, c := range [][2]string{
+				{"t:$dff", "CLK"}, {"t:$_*DFF*_", "C"},
+			} {
+				but := ""
+				if clock != noClock {
+					but = " w:" + clock + " %co1:+[" + c[1] + "] %d"
+				}
+				p("select -assert-none %s%s", c[0], but)
+			}
 		}
 		for _, c := range last {
 			p("%s", c)
@@ -85,7 +109,8 @@ func SBY(d *rtl.Design, e Equiv) ([]byte, error) {
 		p("opt_clean\nrename %s %s\ndesign -stash %s", id, name, name)
 	}
 	// xprop makes two ports of an output: its value and which bits are x.
-	side(e.Gold, "gold", "xprop -formal -split-outputs -assume-def-inputs")
+	side(e.Gold, "gold", "setundef -undriven -undef",
+		"xprop -formal -split-outputs -assume-def-inputs")
 	side(e.Gate, "gate", "setundef -undriven -anyseq")
 	p("design -copy-from gold -as gold gold")
 	p("design -copy-from gate -as gate gate")
@@ -112,9 +137,12 @@ func equivTop(d *rtl.Design) (string, error) {
 	return TopID(d), nil
 }
 
-// oneClock reports whether all state of a flat module changes at one
-// edge of one input.
-func oneClock(m *rtl.Module) bool {
+// noClock is what oneClock returns for a module without state.
+const noClock = "-"
+
+// oneClock returns the netlist name of the input at one edge of which
+// all state of a flat module changes, or "" if there is no such input.
+func oneClock(m *rtl.Module) string {
 	r := rtl.NewResolver(m)
 	var clock rtl.Sig
 	var neg, seen bool
@@ -137,7 +165,7 @@ func oneClock(m *rtl.Module) bool {
 	for i := range m.Cells {
 		c := &m.Cells[i]
 		if c.Kind == rtl.Latch {
-			return false
+			return ""
 		}
 		if c.Reg != nil {
 			add(c.Reg.Clock, c.Reg.ClockNeg)
@@ -152,7 +180,13 @@ func oneClock(m *rtl.Module) bool {
 			add(c.Mem.Writes[k].Clock, c.Mem.Writes[k].ClockNeg)
 		}
 	}
-	return ok
+	switch {
+	case !ok:
+		return ""
+	case !seen:
+		return noClock
+	}
+	return plain(ID(m.Net(clock.Bits()[0].Net).Name))
 }
 
 // equivMiter returns the module that has both netlists and one

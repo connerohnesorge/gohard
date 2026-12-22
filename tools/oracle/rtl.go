@@ -259,6 +259,14 @@ func checkRTL(cases []rtlCase, data []byte) []string {
 				!strings.HasPrefix(c.name, "random") {
 				err = errors.New("nothing was compared")
 			}
+			// An x where the reference has a value may hide a mistake.
+			// Only these may have one: registers whose power-up value
+			// BLIF cannot say, and buses with several drivers.
+			if err == nil && n.unknown > 0 && r != "blif" &&
+				!strings.HasPrefix(c.name, "random") &&
+				!strings.HasPrefix(c.name, "drivers") {
+				err = errors.New("the tool did not know a bit")
+			}
 			if err != nil {
 				bad("%s: %s: %v", c.name, r, err)
 			}

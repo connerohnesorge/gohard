@@ -77,6 +77,7 @@ func TestCheckRTL(t *testing.T) {
 		{"another name", strings.Replace(good, "add", "sub", 1), c},
 		{"no result", strings.Replace(good, s, "-", 1), c},
 		{"nothing compared", strings.Replace(good, s, "0/0", 1), c},
+		{"an unknown bit", strings.Replace(good, "/0", "/1", 1), c},
 	} {
 		if p := checkRTL([]rtlCase{x.c}, []byte(x.line)); len(p) == 0 {
 			t.Errorf("%s: no problem", x.name)
