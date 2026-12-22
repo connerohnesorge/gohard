@@ -380,6 +380,15 @@ func implDesign(inv *Invocation, r *diag.Report, in simInput,
 func implNative(inv *Invocation, r *diag.Report, in simInput,
 	t *target.Target, d impl.Design, o *impl.Options, m techmap.Options,
 ) {
+	defer func() {
+		if slices.ContainsFunc(r.Diagnostics, func(d diag.Diagnostic) bool {
+			return d.Severity == diag.Error &&
+				strings.HasPrefix(string(d.Code), "synth/")
+		}) {
+			inv.Logf("GoHard cannot synthesize this design; " +
+				"--frontend ghdl builds with GHDL and Yosys instead")
+		}
+	}()
 	s, ok := newSynthesis(inv, r, in)
 	if !ok {
 		return

@@ -368,18 +368,22 @@ architecture a of top is begin
   end process;
 end;
 `
-	for front, want := range map[string]string{
-		"gohard": "t.vhd:5:5: error[synth/",
-		"ghdl":   "error[impl/tool-missing]",
+	const hint = "; --frontend ghdl builds"
+	for _, c := range []struct{ part, front, want string }{
+		{"up5k-sg48", "gohard", "t.vhd:5:5: error[synth/"},
+		{"hx8k-ct256", "auto", "t.vhd:5:5: error[synth/"},
+		{"up5k-sg48", "ghdl", "error[impl/tool-missing]"},
 	} {
+		part, front, want := c.part, c.front, c.want
 		e := simenv.New(simenv.Options{Dir: "/w", Files: map[string][]byte{
 			"/w/gohard.yaml": nil, "/w/t.vhd": []byte(vhd),
 			"/w/a.pcf": []byte("# none\n"),
 		}}).Env()
 		e.Executor = simenv.NewExecutor(nil, nil)
-		if _, out := runCLI(e, "impl", "--part", "up5k-sg48",
+		if _, out := runCLI(e, "impl", "--part", part,
 			"--constraints", "a.pcf", "--allow-unconstrained",
-			"--frontend", front); !strings.Contains(out, want) {
+			"--frontend", front); !strings.Contains(out, want) ||
+			strings.Contains(out, hint) != (front != "ghdl") {
 			t.Errorf("%s: %s", front, out)
 		}
 	}
