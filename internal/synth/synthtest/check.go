@@ -224,7 +224,9 @@ func Check(text string, seed uint64) (d *rtl.Design, c Counts,
 }
 
 // Refines counts a comparison of two netlists as a stage of a check. gate
-// may have primitives of iCE40.
+// may have primitives of iCE40. It must know what gold knows, unless
+// gold has a latch with an initial value, which an iCE40 cannot load
+// (techmap.Report.InitLost).
 func (c *Counts) Refines(stage string, gold, gate *rtl.Design,
 	seed uint64,
 ) *Failure {
@@ -234,8 +236,24 @@ func (c *Counts) Refines(stage string, gold, gate *rtl.Design,
 	n, x, err := rtltest.RefinesClocked(gold, gate, ice40.Model, seed,
 		steps)
 	c.Defined, c.Unknown = c.Defined+n, c.Unknown+x
-	if err != nil && !errors.Is(err, rtltest.ErrClockX) {
+	switch {
+	case errors.Is(err, rtltest.ErrClockX):
+	case err != nil:
 		return &Failure{stage, err}
+	case x > 0 && !initLatch(gold):
+		return fail(stage+" unknown", "%d of %d bits are unknown", x, n)
 	}
 	return nil
+}
+
+func initLatch(d *rtl.Design) bool {
+	for _, m := range d.Modules {
+		for i := range m.Cells {
+			c := &m.Cells[i]
+			if c.Kind == rtl.Latch && c.Reg.Init != "" {
+				return true
+			}
+		}
+	}
+	return false
 }
