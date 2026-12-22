@@ -102,6 +102,12 @@ type Header struct {
 	// Replay is what drove the inputs of Testbench (#100). The key is
 	// omitted for a run of a test bench.
 	Replay *Replay `json:"replay,omitempty"`
+	// Fork and Forces make the run a fork of the run of Testbench at
+	// Seed (#74): its files are named by FileName with the number Fork,
+	// and it forces signals the design does not. Both keys are omitted
+	// otherwise.
+	Fork   int     `json:"fork,omitempty"`
+	Forces []Force `json:"forces,omitempty"`
 }
 
 // Replay is the --replay of a run. Field order is the JSON key order.
@@ -116,6 +122,64 @@ type Replay struct {
 	Setup string `json:"setup"`
 	// Generics are the --generic NAME=VALUE arguments.
 	Generics []string `json:"generics"`
+}
+
+// Force is one signal a fork forces, from the end of a delta cycle to
+// the end of the run.
+type Force struct {
+	// Time and Delta are the cycle, as "30 ns".
+	Time  string `json:"time"`
+	Delta uint32 `json:"delta"`
+	// Signal is the signal's trace path, which may name one element as
+	// in tb.q(3), and Value the value as a native trace writes it.
+	Signal string `json:"signal"`
+	Value  string `json:"value"`
+}
+
+// MaxFork is the largest number of a fork.
+const MaxFork = 1 << 20
+
+// ForkName is the name of a file of fork n of the run whose file is
+// name: `<tb>-<seed>.fork-<n>.trace` for `<tb>-<seed>.trace`. Fork 0
+// is the run itself.
+func ForkName(name string, n int) string {
+	if n == 0 {
+		return name
+	}
+	for _, ext := range []string{".repro.json", ".trace", ".info"} {
+		if s, ok := strings.CutSuffix(name, ext); ok {
+			return s + ".fork-" + strconv.Itoa(n) + ext
+		}
+	}
+	return name + ".fork-" + strconv.Itoa(n)
+}
+
+// validForces checks Fork and Forces.
+func validForces(h Header) error {
+	if h.Fork < 0 || h.Fork > MaxFork {
+		return fmt.Errorf("fork %d must be between 1 and %d", h.Fork,
+			MaxFork)
+	}
+	if (h.Fork == 0) != (len(h.Forces) == 0) {
+		return errors.New("a fork has a number and forces, any other " +
+			"run neither")
+	}
+	last := config.Time(0)
+	for _, f := range h.Forces {
+		t, ok := config.ParseTime(f.Time)
+		if !ok {
+			return fmt.Errorf("forces: time %q is not a VHDL time such "+
+				"as \"30 ns\"", f.Time)
+		}
+		if t < last {
+			return errors.New("forces: want them in time order")
+		}
+		last = t
+		if f.Signal == "" || f.Value == "" {
+			return errors.New("forces: want a signal and a value")
+		}
+	}
+	return nil
 }
 
 // Env is the recorded std.env environment. Field order is the JSON key
@@ -423,7 +487,7 @@ func Validate(h Header) error {
 		}
 		lists[f.Path] = true
 	}
-	return nil
+	return validForces(h)
 }
 
 // standards are the values of the standard key of gohard.yaml (#28).
@@ -579,13 +643,14 @@ func FileName(tb string, seed uint64) string {
 }
 
 // FileName is FileName of the run of h; a replay has a name of its own,
-// so that it does not overwrite the run it replays.
+// so that it does not overwrite the run it replays, and so has a fork
+// (ForkName).
 func (h *Header) FileName() string {
 	n := FileName(h.Testbench, h.Seed)
 	if h.Replay != nil {
 		n = strings.TrimSuffix(n, ".repro.json") + ".replay.repro.json"
 	}
-	return n
+	return ForkName(n, h.Fork)
 }
 
 func escape(s string) string {

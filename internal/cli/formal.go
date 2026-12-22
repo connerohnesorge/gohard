@@ -188,6 +188,10 @@ func formalRequested(inv *Invocation) bool {
 // checkFormal is check --formal: it decides the assertions and covers of
 // the --top unit, or of every design top.
 func checkFormal(inv *Invocation, r *diag.Report, in simInput) {
+	if inv.IsSet("generic") &&
+		(inv.IsSet("replay") || inv.IsSet("repro")) {
+		return // refused by loadReplay
+	}
 	f, ok := newFormal(inv, r, in)
 	if !ok {
 		return

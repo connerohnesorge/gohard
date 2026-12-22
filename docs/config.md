@@ -71,6 +71,7 @@ that loads an invalid configuration exits 2.
 | [`simulation.models`](#simulationmodels) | map: `lib.unit` to stand-in file path | `{}` |
 | [`simulation.env.epoch`](#simulationenvepoch) | RFC 3339 UTC time | `"2000-01-01T00:00:00Z"` |
 | [`simulation.env.vars`](#simulationenvvars) | map: name to string | `{}` |
+| [`debug.checkpoint_bytes`](#debugcheckpoint_bytes) | int >= 1 | `1073741824` |
 | [`synth.blackboxes`](#synthblackboxes) | list of `lib.unit` | `[]` |
 | [`synth.step_budget`](#synthstep_budget) | int >= 1 | `20000000` |
 | [`formal.depth`](#formaldepth) | int >= 0 | `0` |
@@ -298,6 +299,13 @@ The only variables `GETENV` sees (in effect since v1.1); `--env NAME=VALUE` over
 
 * Type: map: name to string
 * Default: `{}`
+
+### `debug.checkpoint_bytes`
+
+Memory `gohard dap` may use for the checkpoints it steps back from, one every 64 kernel cycles. When they need more, older ones are dropped, so a long step back replays more. The start of the run and the newest checkpoint always stay.
+
+* Type: int >= 1
+* Default: `1073741824`
 
 ### `synth.blackboxes`
 

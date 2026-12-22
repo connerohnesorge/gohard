@@ -51,10 +51,11 @@ type Config struct {
 	Lint       Lint
 	InlayHints InlayHints
 	Simulation Simulation
-	Synth      Synth
-	Formal     Formal
+	Debug      Debug
 	// Targets are the FPGA targets, sorted by name.
 	Targets []Target
+	Synth   Synth
+	Formal  Formal
 
 	// set records the position of every key the file set validly.
 	set map[string]Pos
@@ -104,6 +105,11 @@ type Simulation struct {
 	// Models maps lib.unit names to stand-in files, sorted by unit.
 	Models []Model
 	Env    SimEnv
+}
+
+// Debug holds the debug.* keys (#74).
+type Debug struct {
+	CheckpointBytes int64
 }
 
 // Synth holds the synth.* keys (#75).
@@ -231,6 +237,7 @@ func Defaults() Config {
 				Epoch: time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC),
 			},
 		},
+		Debug: Debug{CheckpointBytes: 1 << 30},
 		Synth: Synth{StepBudget: 20000000},
 		Formal: Formal{StepBudget: 200000000, Reset: "first",
 			InitialValues: "free", OnSaveDepth: 10},

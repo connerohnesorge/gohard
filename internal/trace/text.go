@@ -910,6 +910,17 @@ func (p *parser) proc() (int, error) {
 	return n, nil
 }
 
+// ValueText writes v, a value of type ty whose element type is et (nil
+// for a scalar), as a native trace does.
+func ValueText(ty, et *Type, v Value) string {
+	return string(appendValue(nil, ty, et, v))
+}
+
+// ParseValue parses a ValueText.
+func ParseValue(ty, et *Type, s string) (Value, error) {
+	return parseValue(ty, et, s)
+}
+
 // ParseValue parses the text FormatValue gives a value of ty.
 func (t *Trace) ParseValue(ty *Type, s string) (Value, error) {
 	return parseValue(ty, t.ElemType(ty), s)

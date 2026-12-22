@@ -1,6 +1,6 @@
-Content-Length: 154
+Content-Length: 1229
 
-{"seq":1,"type":"response","request_seq":1,"success":true,"command":"initialize","body":{"supportsConfigurationDoneRequest":true,"supportsStepBack":true}}Content-Length: 77
+{"seq":1,"type":"response","request_seq":1,"success":true,"command":"initialize","body":{"exceptionBreakpointFilters":[{"default":false,"description":"Stops at every assertion violation and report.","filter":"note","label":"Reports: note and above"},{"default":false,"description":"Stops at an assertion violation or report of severity warning or above.","filter":"warning","label":"Reports: warning and above"},{"default":false,"description":"Stops at an assertion violation or report of severity error or above.","filter":"error","label":"Reports: error and above"},{"default":false,"description":"Stops at an assertion violation or report of severity failure.","filter":"failure","label":"Reports: failure"},{"default":false,"description":"Stops at every sim/glitch: a signal that changed and changed back within one time.","filter":"glitch","label":"Glitches"},{"default":false,"description":"Stops where a run at another seed first differs (sim/race); runs the testbench twice to find it.","filter":"race","label":"Races"}],"supportsConfigurationDoneRequest":true,"supportsDataBreakpoints":true,"supportsEvaluateForHovers":true,"supportsExceptionInfoRequest":true,"supportsStepBack":true,"supportsSteppingGranularity":true}}Content-Length: 77
 
 {"seq":2,"type":"response","request_seq":2,"success":true,"command":"launch"}Content-Length: 114
 

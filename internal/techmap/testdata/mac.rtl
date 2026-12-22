@@ -1,0 +1,28 @@
+gohard-rtl 1
+file mac.vhd "73bf4397795983c65cc40f671c69eb2074fce2299b05bb2cfadbd132ec67bdde"
+type ieee.numeric_std.unresolved_signed array 20 19 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector array 8 7 downto 0 std_ulogic
+type ieee.std_logic_1164.std_ulogic_vector$2 array 20 19 downto 0 std_ulogic
+type std_ulogic logic 1
+top work.mac(rtl)
+module work.mac(rtl) logic work mac rtl @1:221-224
+net $add$_p1_y 20 @1:721-756
+net $mul$_p1_y 16 @1:721-756
+net a 8 type=ieee.std_logic_1164.std_ulogic_vector @1:322-323
+net acc 20 type=ieee.std_logic_1164.std_ulogic_vector$2 @1:414-417
+net b 8 type=ieee.std_logic_1164.std_ulogic_vector @1:368-369
+net clear 1 type=std_ulogic @1:268-273
+net clk 1 type=std_ulogic @1:241-244
+net en 1 type=std_ulogic @1:295-297
+net sum 20 type=ieee.numeric_std.unresolved_signed @1:510-513
+port in clk
+port in clear
+port in en
+port in a
+port in b
+port out acc
+assign acc sum
+cell add $add$_p1 a=sum b={$mul$_p1_y[15],$mul$_p1_y[15],$mul$_p1_y[15],$mul$_p1_y[15],$mul$_p1_y} y=$add$_p1_y scope=_p1 @1:721-756
+cell dff $dff$sum clk=clk d=$add$_p1_y en=en srst=clear value=20'00000000000000000000 y=sum scope=_p1 @1:663-666
+cell mul $mul$_p1 signed a=a b=b y=$mul$_p1_y scope=_p1 @1:721-756
+end

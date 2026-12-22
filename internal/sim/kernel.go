@@ -45,6 +45,12 @@ type Options struct {
 	// cycle, in run order (race detection, race.go). It must not
 	// change the kernel.
 	Observe func(now Time, delta uint32, order []int32)
+	// Cause, when set, is told what set each value right before the
+	// Writer gets the change: the index of its signal in the declared
+	// design, the process (-1: none) and the site (Ctx.SetSite) of the
+	// assignment, or of the force or release, it came from. It must
+	// not change the kernel (the debugger, #74).
+	Cause func(signal int, proc int32, site int64)
 	// Uncached makes initialization call the resolution function of
 	// every resolved net instead of answering repeated (resolver,
 	// value) pairs from its cache (initCache), so a statement hook
@@ -127,6 +133,11 @@ type netForce struct {
 	// init is the net's value when it was first forced: the driving
 	// value of a net with no driver, which a release restores (#135).
 	init eval.Value
+	// at is the cycle of the last force or release, by process proc
+	// at site.
+	at   uint64
+	proc int32
+	site int64
 	// over is 1 + the index of the net's Override driver, 0 for none;
 	// deposit is Override.UntilDriven.
 	over    int32
@@ -143,6 +154,7 @@ type driver struct {
 	net  int32
 	cur  eval.Value
 	null bool
+	site int64 // of the assignment cur came from (Ctx.SetSite)
 	wave []txn
 }
 
@@ -168,6 +180,7 @@ type procState struct {
 	wait      Wait
 	readyCyc  uint64
 	postReady bool
+	lastRun   int64 // the Kernel.run it last ran in; 0: never
 }
 
 type qitem struct {
@@ -183,6 +196,8 @@ type forceOp struct {
 	release bool
 	out     bool // force mode out (force.go)
 	v       eval.Value
+	proc    int32
+	site    int64
 }
 
 // Kernel is the state of one run. It is a value: Clone copies it.
@@ -195,6 +210,8 @@ type Kernel struct {
 	cyc    uint64 // cycle counter, 1 = initialization
 	stepNo uint64 // time step counter
 	seq    uint64
+	run    int64 // the cycles Run has executed (Cycles)
+	site   int64 // what the running process assigns at (SetSite)
 	status Status
 	inited bool
 	err    error
@@ -639,6 +656,11 @@ func (k *Kernel) Diagnostics() []diag.Diagnostic {
 	return slices.Clone(k.diags)
 }
 
+// DiagnosticsSince returns the diagnostics after the first n.
+func (k *Kernel) DiagnosticsSince(n int) []diag.Diagnostic {
+	return slices.Clone(k.diags[min(n, len(k.diags)):])
+}
+
 // Cancel stops the run at once (between slices): the trace ends at the
 // current time.
 func (k *Kernel) Cancel() {
@@ -656,6 +678,7 @@ func (k *Kernel) Run(cycles int) Status {
 		if k.status.Done() {
 			break
 		}
+		k.run++
 		if !k.inited {
 			k.initialize()
 			continue
@@ -800,7 +823,7 @@ func (k *Kernel) cycle() {
 			}
 			t := d.wave[0]
 			d.wave = d.wave[1:]
-			d.cur, d.null = t.v, t.null
+			d.cur, d.null, d.site = t.v, t.null, t.site
 			n := &k.nets[d.net]
 			if n.activeCyc != k.cyc {
 				n.activeCyc = k.cyc
@@ -832,6 +855,7 @@ func (k *Kernel) cycle() {
 		}
 		if n.forced != 0 {
 			nf := &k.forced[n.forced-1]
+			nf.at, nf.proc, nf.site = k.cyc, f.proc, f.site
 			if f.out {
 				nf.oforced, nf.oforce = !f.release, f.v
 			} else {
@@ -1217,7 +1241,8 @@ func (k *Kernel) resume(p int32) {
 	ps.waiting = false
 	ps.postReady = false
 	ps.gen++
-	k.current = p
+	ps.lastRun = k.run
+	k.current, k.site = p, 0
 	w, err := ps.code.Resume(&k.ctx)
 	k.current = -1
 	if k.status.Done() {

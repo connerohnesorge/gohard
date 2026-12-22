@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -10,9 +12,12 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
+	"github.com/connerohnesorge/gohard/v2/internal/span"
 	"github.com/connerohnesorge/gohard/v2/internal/synth"
+	"github.com/connerohnesorge/gohard/v2/internal/techmap"
 	"github.com/connerohnesorge/gohard/v2/internal/workspace"
 )
 
@@ -21,15 +26,18 @@ func init() { lookup("synth").Run = runSynth }
 // A synthFormat is a netlist format of `gohard synth --format`.
 type synthFormat struct {
 	Name  string
-	Write func(*rtl.Design) ([]byte, error)
+	Write func(*rtl.Design, export.Options) ([]byte, error)
 }
 
 // synthFormats are the netlist formats; the first is the default. An
 // exporter registers here and needs nothing else (#92).
 var synthFormats = []synthFormat{
-	{"ir", func(d *rtl.Design) ([]byte, error) {
+	{"ir", func(d *rtl.Design, _ export.Options) ([]byte, error) {
 		return rtl.Encode(d), nil
 	}},
+	{"rtlil", export.RTLIL},
+	{"json", export.JSON},
+	{"blif", export.BLIF},
 }
 
 func synthFormatNames() []string {
@@ -40,8 +48,75 @@ func synthFormatNames() []string {
 	return out
 }
 
-// The technology mapper (--map ice40, #107) is a pass from rtl.Design to
-// rtl.Design: it belongs in runSynth, before the format is written.
+// synthDevices are the parts --device chooses from (#99).
+var synthDevices = []techmap.Device{techmap.UP5K, techmap.HX1K}
+
+func synthDeviceNames() []string {
+	var out []string
+	for _, d := range synthDevices {
+		out = append(out, d.String())
+	}
+	return out
+}
+
+// mapSynth is --map ice40: it returns the netlist of iCE40 primitives
+// of the design, nil with an error in r, and logs what it is made of
+// (#99). What the parts cannot do as written becomes a diagnostic.
+func (s synthesis) mapSynth(r *diag.Report, d *rtl.Design) *rtl.Design {
+	inv := s.inv
+	o := techmap.Options{DSP: inv.Bool("dsp")}
+	for _, v := range synthDevices {
+		if v.String() == inv.String("device") {
+			o.Device = v
+		}
+	}
+	texts := s.texts(d)
+	report := func(srcs []rtl.Span, g diag.Diagnostic) {
+		if len(srcs) > 0 {
+			if x := texts(srcs[0].File); x != nil {
+				l, c := x.LineCol(srcs[0].Start)
+				el, ec := x.LineCol(srcs[0].End)
+				g = g.At(d.FilePath(srcs[0].File), l, c).To(el, ec)
+			}
+		}
+		r.Diagnostics = append(r.Diagnostics, g)
+	}
+	out, m, err := techmap.Map(d, o)
+	if err != nil {
+		var at *techmap.SourceError
+		var srcs []rtl.Span
+		if errors.As(err, &at) {
+			srcs = at.Srcs
+		}
+		report(srcs, diag.New(diag.SynthUnsupported, err.Error()))
+		return nil
+	}
+	inv.Logf("mapped to %s: %d LUT4, %d registers, %d carries, %d RAMs, "+
+		"%d DSPs, %d logic cells", m.Device, m.LUTs, m.FFs, m.Carries,
+		m.BRAMs, m.DSPs, m.LogicCells)
+	if m.Timing.Period > 0 {
+		inv.Logf("estimated %.1f MHz, %d LUTs deep; "+
+			"the delay of the wires is a guess before routing",
+			m.Timing.MHz(), m.Timing.Depth)
+	}
+	for _, x := range m.Memories {
+		size := fmt.Sprintf("%d by %d", x.Depth, x.Width)
+		switch {
+		case x.Small:
+			inv.Logf("memory %s, %s bits, became %s: %s", x.Name, size,
+				x.As, x.Why)
+		case x.Why != "":
+			report(x.Srcs, diag.New(diag.SynthMemoryLogic, x.Name, size,
+				x.Why))
+		}
+	}
+	for _, x := range m.InitLost {
+		report(x.Srcs, diag.New(diag.SynthInitIgnored, x.Name,
+			"a latch of the "+m.Device.String()+
+				" powers up at any value"))
+	}
+	return out
+}
 
 // runSynth is `gohard synth [PATH...] --top NAME` (#75): it checks the
 // project as `gohard check` does, lowers the top to the RTL IR and
@@ -49,6 +124,13 @@ func synthFormatNames() []string {
 // error the report is the output and no netlist is written. Warnings
 // go to standard error when standard output has the netlist.
 func runSynth(inv *Invocation) Result {
+	if !inv.IsSet("map") && (inv.IsSet("device") || inv.IsSet("dsp")) {
+		return inv.Fail(newUsage("--device and --dsp need --map"))
+	}
+	if inv.Bool("dsp") && inv.String("device") != "up5k" {
+		return inv.Fail(newUsage("--dsp needs --device up5k: the " +
+			inv.String("device") + " has no multiplier blocks"))
+	}
 	sub := *inv
 	sub.Command = lookup("check")
 	sub.values = map[string][]string{}
@@ -57,7 +139,9 @@ func runSynth(inv *Invocation) Result {
 			sub.values[f] = v
 		}
 	}
+	mapped := inv.IsSet("map")
 	var out *rtl.Design
+	var texts rtl.Texts
 	sub.analyzed = func(r *diag.Report, in simInput) {
 		s, ok := newSynthesis(inv, r, in)
 		if !ok {
@@ -78,7 +162,12 @@ func runSynth(inv *Invocation) Result {
 			}
 			top = tops[0]
 		}
-		out = s.run(r, top)
+		if out = s.run(r, top); out != nil {
+			texts = s.texts(out)
+		}
+		if out != nil && mapped && !blocked(r.Diagnostics) {
+			out = s.mapSynth(r, out)
+		}
 	}
 	res := runCheck(&sub)
 	if out == nil || res.Report.Exit() != diag.ExitClean {
@@ -89,7 +178,9 @@ func runSynth(inv *Invocation) Result {
 		if f.Name != name {
 			continue
 		}
-		text, err := f.Write(out)
+		text, err := f.Write(out, export.Options{
+			Texts: texts, Mapped: mapped,
+		})
 		if err != nil {
 			return inv.Fail(diag.New(diag.SynthUnsupported,
 				"the format "+name+" cannot hold the design: "+
@@ -114,15 +205,22 @@ func runSynth(inv *Invocation) Result {
 
 func synthRequested(inv *Invocation) bool {
 	// check --formal synthesizes too.
-	return inv.Command.Name == "check" && !formalRequested(inv) &&
-		(inv.Bool("synth") ||
-			inv.IsSet("top") || inv.IsSet("generic") && !inv.IsSet("replay") &&
-			!inv.IsSet("repro"))
+	if inv.Command.Name != "check" || formalRequested(inv) {
+		return false
+	}
+	// The generics of a replay are not for synthesis.
+	generic := inv.IsSet("generic") && !inv.IsSet("replay") &&
+		!inv.IsSet("repro")
+	return inv.Bool("synth") || inv.IsSet("top") || generic
 }
 
 // checkSynth is check --synth: it synthesizes the --top unit, or every
 // design top, and reports the problems.
 func checkSynth(inv *Invocation, r *diag.Report, in simInput) {
+	if inv.IsSet("generic") &&
+		(inv.IsSet("replay") || inv.IsSet("repro")) {
+		return // refused by loadReplay
+	}
 	s, ok := newSynthesis(inv, r, in)
 	if !ok {
 		return
@@ -235,6 +333,22 @@ func (s synthesis) text(path string) []byte {
 		}
 	}
 	return nil
+}
+
+// texts gives the exporters the text of the files of d, for lines and
+// columns.
+func (s synthesis) texts(d *rtl.Design) rtl.Texts {
+	index := map[span.FileID]*span.Index{}
+	return func(id span.FileID) *span.Index {
+		x, ok := index[id]
+		if !ok {
+			if t := s.text(d.FilePath(id)); t != nil {
+				x = span.NewIndex(t)
+			}
+			index[id] = x
+		}
+		return x
+	}
 }
 
 // run synthesizes one top and adds its diagnostics to r.

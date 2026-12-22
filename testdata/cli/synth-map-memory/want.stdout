@@ -1,0 +1,2 @@
+top.vhd:17:10: warning[synth/memory-as-logic]: memory ram, 32 by 8 bits, became logic: a read port has no register
+summary: 0 errors, 1 warning, 0 hints, 1 file

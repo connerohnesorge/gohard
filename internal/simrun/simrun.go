@@ -77,6 +77,9 @@ type Options struct {
 	// Code is the interpreter; nil means the registered interpreter
 	// with Env (see DefaultCode).
 	Code CodeFunc
+	// Forces are forced from outside the design, in order of time: the
+	// run is a fork (#74).
+	Forces []Force
 	// Env is the world of the std.env natives and the design's files
 	// (#18); simulation.env.epoch and .vars come from Sim.
 	Env Env
@@ -98,6 +101,11 @@ type Options struct {
 	// debugger's (#68). Only a DebugHook that halts the run changes
 	// it.
 	Hook sema.StmtHook
+	// Tap, when set, wraps the writer the kernel records to, and Cause
+	// is sim.Options.Cause: how the debugger sees every change as the
+	// run makes it. The tap must pass every call on.
+	Tap   func(trace.Writer) trace.Writer
+	Cause func(signal int, proc int32, site int64)
 }
 
 // Env is what a run sees of the world besides its options (#18). The
@@ -160,6 +168,9 @@ type Outcome struct {
 	// DIR_*), with env.ListingSHA256 of their entries, sorted: the
 	// repro header records them like Inputs.
 	Listings []env.Input
+	// Unforced is the number of Options.Forces, the last ones, the run
+	// ended before.
+	Unforced int
 	// Coverage is the run's coverage when Options.Coverage is set and
 	// the kernel ran (nil otherwise).
 	Coverage *coverage.Report

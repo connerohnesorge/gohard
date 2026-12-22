@@ -83,6 +83,16 @@ func loadReplay(inv *Invocation, in simInput) (replayInput,
 			}
 			return none, nil
 		}
+		if inv.IsSet("generic") && (inv.Bool("synth") ||
+			inv.Bool("formal") || inv.IsSet("top")) {
+			other := "--synth"
+			if inv.Bool("formal") {
+				other = "--formal"
+			}
+			return usage("--generic sets a generic of the replayed " +
+				"entity with --replay and of the --top unit without " +
+				"it; run --replay and " + other + " separately")
+		}
 		rec.Gaps = inv.String("replay-gap")
 		rec.Setup = inv.String("replay-setup")
 		rec.Generics = inv.Strings("generic")

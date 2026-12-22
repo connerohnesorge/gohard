@@ -3,6 +3,7 @@ package cli
 import (
 	"errors"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -53,6 +54,11 @@ var traceFlags = []Flag{
 			"instead of standard output; diff: write both traces to an " +
 			"FST file, below the scopes a and b",
 	},
+	{
+		Name: "strict", Kind: Bool,
+		Usage: "diff: a signal that only one trace has is a difference " +
+			"in every mode",
+	},
 }
 
 var exportFlags = []string{"format", "out"}
@@ -86,6 +92,18 @@ func openTrace(inv *Invocation, arg string) (*trace.Reader,
 	return r, nil
 }
 
+// sameFile reports whether two arguments of the command line name one
+// file.
+func sameFile(inv *Invocation, a, b string) bool {
+	cwd, err := inv.Env.FS.Getwd()
+	if err == nil && env.Abs(cwd, a) == env.Abs(cwd, b) {
+		return true
+	}
+	x, err1 := inv.Env.FS.Stat(a)
+	y, err2 := inv.Env.FS.Stat(b)
+	return err1 == nil && err2 == nil && os.SameFile(x, y)
+}
+
 // runTraceDiff is `gohard trace diff A B` (#76). It exits 0 when the
 // traces are the same, 1 when they differ and 2 when they cannot be
 // compared.
@@ -100,7 +118,7 @@ func runTraceDiff(inv *Invocation) Result {
 	}
 	mode, _ := diff.ParseMode(inv.String("mode")) // Enum
 	o := diff.Options{Mode: mode, Clock: inv.String("clock"),
-		Falling: inv.Bool("falling")}
+		Falling: inv.Bool("falling"), Strict: inv.Bool("strict")}
 	if inv.Bool("all") {
 		o.Max = -1
 	}
@@ -111,6 +129,18 @@ func runTraceDiff(inv *Invocation) Result {
 		return inv.usage("--mode sampled needs --clock")
 	case o.Clock != "" && (mode == diff.Exact || mode == diff.Settled):
 		return inv.usage("--clock needs --mode sampled, gold or gate")
+	}
+	if inv.IsSet("out") {
+		inputs := slices.Clone(inv.Args[1:])
+		if inv.IsSet("map") {
+			inputs = append(inputs, inv.String("map"))
+		}
+		for _, in := range inputs {
+			if sameFile(inv, in, inv.String("out")) {
+				return inv.usage("--out of gohard trace diff names its " +
+					"input " + filepath.ToSlash(in))
+			}
+		}
 	}
 	nameA, nameB := filepath.ToSlash(inv.Args[1]),
 		filepath.ToSlash(inv.Args[2])
