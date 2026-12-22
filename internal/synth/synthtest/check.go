@@ -88,8 +88,8 @@ type Counts struct {
 }
 
 const (
-	cycles      = 60 // of a simulation
-	steps       = 60 // of a comparison of two netlists
+	cycles      = 60  // of a simulation
+	steps       = 200 // of a comparison of two netlists
 	stepBudget  = 2_000_000
 	testbenchVH = "synth_tb.vhd"
 )
@@ -231,7 +231,7 @@ func (c *Counts) Refines(stage string, gold, gate *rtl.Design,
 	if err := rtl.Validate(gate); err != nil {
 		return &Failure{stage, err}
 	}
-	n, x, err := rtltest.RefinesModels(gold, gate, ice40.Model, seed,
+	n, x, err := rtltest.RefinesClocked(gold, gate, ice40.Model, seed,
 		steps)
 	c.Defined, c.Unknown = c.Defined+n, c.Unknown+x
 	if err != nil && !errors.Is(err, rtltest.ErrClockX) {

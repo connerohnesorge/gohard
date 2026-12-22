@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 )
 
 var from = flag.Uint64("synthtest.from", 0, "the first seed")
@@ -63,4 +65,45 @@ func TestDesigns(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestDetects: a random design shows most faults that a pass could make
+// in it, with the stimuli of Check.
+func TestDetects(t *testing.T) {
+	made, found := 0, 0
+	for seed := uint64(1); seed < 30; seed++ {
+		text := Design(seed)
+		gold, f := Lower(text)
+		if f != nil {
+			t.Fatal(f)
+		}
+		for _, x := range [][2]rtl.Kind{
+			{rtl.Add, rtl.Sub}, {rtl.Lt, rtl.Ge}, {rtl.Eq, rtl.Ne},
+		} {
+			gate, _ := Lower(text)
+			c := firstCell(gate, x[0])
+			if c == nil {
+				continue
+			}
+			c.Kind = x[1]
+			made++
+			var n Counts
+			if n.Refines("fault", gold, gate, seed) != nil {
+				found++
+			}
+		}
+	}
+	if made < 50 || found*2 < made {
+		t.Errorf("%d of %d faults found", found, made)
+	}
+	t.Logf("%d of %d faults found", found, made)
+}
+
+func firstCell(d *rtl.Design, k rtl.Kind) *rtl.Cell {
+	for i := range d.Module(d.Top).Cells {
+		if c := &d.Module(d.Top).Cells[i]; c.Kind == k {
+			return c
+		}
+	}
+	return nil
 }

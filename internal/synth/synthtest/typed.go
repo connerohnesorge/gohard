@@ -284,10 +284,17 @@ func Typed(seed uint64) string {
 		outs = append(outs, v)
 		g.line("  o%d <= %s;", i, g.expr(v.signed, v.width, 3))
 	}
-	for i, v := range append(outs, regs...) {
+	// Most designs show every signal at a port: a fault that no output
+	// depends on is not found. The others leave more to optimize.
+	seen := regs
+	if !g.Bool(4) {
+		seen = g.vals[len(in):]
+	}
+	for i, v := range append(outs, seen...) {
 		if i >= len(outs) {
-			g.line("  q%s <= %s;", v.name, v.name)
-			v.name = "q" + v.name
+			n := "q" + strings.ReplaceAll(v.name, ".", "_")
+			g.line("  %s <= %s;", n, v.name)
+			v.name = n
 		}
 		fmt.Fprintf(&ports, "    %s : out %s;\n", v.name, v.typ())
 	}
