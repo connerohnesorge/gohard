@@ -226,10 +226,12 @@ func (p *proc) clockEdge(b bit, k edgeKind) bit {
 	return p.g.edge(edge{k, b, b1})
 }
 
-// edgeCall recognises rising_edge and falling_edge of a bundled package.
+// edgeCall recognises rising_edge and falling_edge of a bundled package,
+// or predefined for bit and boolean.
 func edgeCall(x *sema.Decl) (edgeKind, bool) {
 	u := x.Unit
-	if u == nil || u.File == nil || !u.File.Bundled ||
+	bundled := u != nil && u.File != nil && u.File.Bundled
+	if !bundled && !x.Implicit ||
 		len(x.Params) != 1 || x.Params[0].Class != sema.ClassSignal {
 		return 0, false
 	}
@@ -265,7 +267,8 @@ func (p *proc) lowerCall(ev *sema.Evaluator, e *sema.Expr,
 	if sema.Pure(x) && !signals {
 		return nil, false, nil // see Call
 	}
-	if x.Implicit || ev.Body(x) == nil {
+	_, edge := edgeCall(x)
+	if x.Implicit && !edge || !x.Implicit && ev.Body(x) == nil {
 		return nil, true, errors.New("the function " + x.Text +
 			", which only runs in a simulation")
 	}

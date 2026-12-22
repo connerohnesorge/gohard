@@ -81,6 +81,43 @@ func TestModules(t *testing.T) {
 	}
 }
 
+// Instances share a module only if their generic types are the same.
+func TestTypeGeneric(t *testing.T) {
+	const text = `entity reg is
+  generic (type t);
+  port (clk : in bit; d : in t; q : out t);
+end entity;
+architecture rtl of reg is
+begin
+  q <= d when rising_edge(clk);
+end architecture;
+entity top is
+  port (clk, a : in bit; b, i : in integer range 0 to 7;
+        x, y : out bit; z : out integer range 0 to 7);
+end entity;
+architecture rtl of top is
+begin
+  u0 : entity work.reg generic map (t => bit) port map (clk, a, x);
+  u1 : entity work.reg generic map (t => bit) port map (clk, a, y);
+  u2 : entity work.reg generic map (t => natural) port map (clk, b, z);
+end architecture;
+`
+	p := file(text)
+	d := p.lower(t, "top")
+	if a, err := agree(t, p, d, 1, 50, warmUp); err != nil ||
+		a.Err() != nil {
+		t.Error(err, a.Err())
+	}
+	if len(d.Modules) != 3 {
+		t.Errorf("%d modules", len(d.Modules))
+	}
+	// Analyzed again, the types are other pointers.
+	if e := file(text).lower(t, "top"); string(rtl.Encode(d)) !=
+		string(rtl.Encode(e)) {
+		t.Error("two runs differ")
+	}
+}
+
 func TestBlackBox(t *testing.T) {
 	p := file(units)
 	for _, name := range []string{"reg", "work.reg", "WORK.Reg"} {

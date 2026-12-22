@@ -191,6 +191,9 @@ func (p *proc) output(f formal, a *sema.Expr, parts []sema.Association,
 		if a == nil || a.Kind == sema.ExprOpen {
 			return nil
 		}
+		if done, err := p.outputInt(f, a, path, conn, claimAt); done {
+			return err
+		}
 		obj, c, err := claimAt(a, f.width)
 		if err != nil {
 			return err
@@ -229,4 +232,43 @@ func (p *proc) output(f formal, a *sema.Expr, parts []sema.Association,
 		m.claims[obj] = append(m.claims[obj], c)
 	}
 	return nil
+}
+
+// outputInt connects an integer output whose subtype takes another
+// number of bits than the signal it drives.
+func (p *proc) outputInt(f formal, a *sema.Expr, path string,
+	conn func(rtl.Sig),
+	claimAt func(*sema.Expr, int) (int, claim, error),
+) (bool, error) {
+	if f.dir != rtl.Out || f.shape.Kind() != eval.KindInteger {
+		return false, nil
+	}
+	pl, err := p.placeOf(elab.SameValues(a))
+	if err != nil {
+		return true, p.located(err, a.Node)
+	}
+	w, err := widthOf(pl.shape)
+	if err != nil || w == f.width {
+		return err != nil, err
+	}
+	n := p.m.g.Net(path+"."+f.name, f.width)
+	conn(p.m.g.M.Sig(n))
+	v, err := p.m.vs.build(f.shape, netBits(n, f.width))
+	if err != nil {
+		return true, err
+	}
+	if v, err = p.conform(v, pl.shape); err != nil {
+		return true, p.located(err, a.Node)
+	}
+	bs, err := p.flat(v, pl.shape)
+	if err != nil {
+		return true, err
+	}
+	obj, c, err := claimAt(a, w)
+	if err != nil {
+		return true, err
+	}
+	c.bits = bs
+	p.m.claims[obj] = append(p.m.claims[obj], c)
+	return true, nil
 }

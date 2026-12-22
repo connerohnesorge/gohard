@@ -92,7 +92,8 @@ func Elaborate(r *sema.Result, o Options) (*rtl.Design,
 		taken: map[string]bool{},
 		procs: map[*hier.Instance][]*elab.Proc{},
 		seen:  map[string]bool{}, latchName: map[string]string{},
-		diags: ds, consts: map[constKey]constant{}}
+		diags: ds, consts: map[constKey]constant{},
+		typeIDs: map[*sema.Type]int{}}
 	for _, p := range ed.Procs {
 		d.procs[p.Inst] = append(d.procs[p.Inst], p)
 	}

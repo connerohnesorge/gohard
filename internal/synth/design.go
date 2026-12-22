@@ -40,8 +40,10 @@ type design struct {
 	diags  []diag.Diagnostic
 	seen   map[string]bool
 	stop   bool
+	consts map[constKey]constant
+	// typeIDs number the actuals of generic types.
+	typeIDs map[*sema.Type]int
 	// latchName is the object of each latch cell.
-	consts    map[constKey]constant
 	latchName map[string]string
 }
 
@@ -176,7 +178,11 @@ func (d *design) key(in *hier.Instance) string {
 		for _, g := range in.Generics {
 			fmt.Fprintf(&b, ";%s=", g.Decl.Name)
 			if g.Type != nil {
-				fmt.Fprintf(&b, "%p", g.Type.Base())
+				t := g.Type.Base()
+				if d.typeIDs[t] == 0 { // numbered as the walk meets them
+					d.typeIDs[t] = len(d.typeIDs) + 1
+				}
+				fmt.Fprintf(&b, "type %d", d.typeIDs[t])
 			}
 			valueKey(&b, g.Value)
 		}

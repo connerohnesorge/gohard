@@ -704,18 +704,6 @@ var table = []Info{
 			"under VHDL-1993",
 	},
 	{
-		Code: TraceInvalid, Severity: Error, Class: Tool, Owner: 36,
-		Summary: "a trace file cannot be read",
-		Message: "invalid trace {path}: {reason}",
-	},
-	{
-		Code: TraceUnknownFormat, Severity: Error, Class: Tool,
-		Owner:   36,
-		Summary: "an unknown trace export format",
-		Message: "unknown trace format {format}; supported: vcd, fst, " +
-			"ghw",
-	},
-	{
 		Code: SynthBudgetExceeded, Severity: Error, Class: Tool,
 		Owner:   75,
 		Summary: "synthesis passed its budget",
@@ -756,6 +744,18 @@ var table = []Info{
 		Owner:   75,
 		Summary: "the code describes no hardware",
 		Message: "not synthesizable: {reason}",
+	},
+	{
+		Code: TraceInvalid, Severity: Error, Class: Tool, Owner: 36,
+		Summary: "a trace file cannot be read",
+		Message: "invalid trace {path}: {reason}",
+	},
+	{
+		Code: TraceUnknownFormat, Severity: Error, Class: Tool,
+		Owner:   36,
+		Summary: "an unknown trace export format",
+		Message: "unknown trace format {format}; supported: vcd, fst, " +
+			"ghw",
 	},
 	{
 		Code: UnsupportedConstruct, Severity: Error, Class: Tool,
