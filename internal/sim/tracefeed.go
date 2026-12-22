@@ -245,6 +245,9 @@ func (k *Kernel) emitInitial() {
 	}
 	for i := range k.traceSigs {
 		ts := &k.traceSigs[i]
+		if k.opts.Cause != nil {
+			k.opts.Cause(i, -1, 0)
+		}
 		err := w.Change(trace.Change{Signal: i, Value: k.traceValue(ts),
 			Modeled: k.m.Signals[ts.sig].Modeled})
 		if err != nil {
@@ -273,6 +276,9 @@ func (k *Kernel) emitChanges(changed []int32) {
 					proc = n.actProc
 				}
 			}
+			if k.opts.Cause != nil {
+				k.cause(int(ti), ts, proc)
+			}
 			modeled := k.m.Signals[s].Modeled
 			if proc >= 0 && k.m.Processes[proc].Modeled {
 				modeled = true
@@ -286,4 +292,33 @@ func (k *Kernel) emitChanges(changed []int32) {
 			}
 		}
 	}
+}
+
+// cause tells Options.Cause what set trace signal ti (ts) in this
+// cycle: the force or release that took effect on one of its elements
+// in this cycle, or else the assignment of process proc, the one the
+// change is attributed to.
+func (k *Kernel) cause(ti int, ts *traceSig, proc int32) {
+	site := int64(0)
+	for _, ni := range k.sigs[ts.sig].nets[ts.first : ts.first+ts.n] {
+		n := &k.nets[ni]
+		if n.eventCyc != k.cyc {
+			continue
+		}
+		if n.forced != 0 {
+			if f := &k.forced[n.forced-1]; f.at == k.cyc {
+				k.opts.Cause(ti, f.proc, f.site)
+				return
+			}
+		}
+		if site != 0 || proc < 0 || n.actProc != proc {
+			continue
+		}
+		for _, d := range n.drivers {
+			if k.drivers[d].proc == proc {
+				site = k.drivers[d].site
+			}
+		}
+	}
+	k.opts.Cause(ti, proc, site)
 }

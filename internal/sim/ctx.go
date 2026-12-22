@@ -183,7 +183,8 @@ func (c *Ctx) Assign(t Target, wave []WaveElem, m Mechanism) error {
 		leaf, _ := leafAt(k.m.Signals[t.Sig].Init, lo+j)
 		neu := make([]txn, len(wave))
 		for i, w := range wave {
-			neu[i] = txn{at: k.now + Time(w.After), null: w.Null}
+			neu[i] = txn{at: k.now + Time(w.After), null: w.Null,
+				site: k.site}
 			if !w.Null {
 				v, err := eval.Check(flats[i][j], leaf.T)
 				if err != nil {
@@ -229,7 +230,7 @@ func (c *Ctx) force(t Target, v eval.Value, release, out bool) error {
 	}
 	for j := lo; j < hi; j++ {
 		op := forceOp{net: k.sigs[t.Sig].nets[j], release: release,
-			out: out}
+			out: out, proc: k.current, site: k.site}
 		if !release {
 			op.v = flat[j-lo]
 		}
