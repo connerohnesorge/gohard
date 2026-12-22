@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict rejected
+gohard top.vhd:7: synth/unsupported: not synthesizable: a real number that is not a constant
+ghdl rejects: top.vhd:17:14:error: non-constant floating point operation not supported
+harness 31f113661e75dc25e096f49add36ea61b323b31f18fb16830b1dd160716259c9

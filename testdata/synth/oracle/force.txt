@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict rejected
+gohard top.vhd:19: synth/unsupported: not synthesizable: force and release
+ghdl rejects: Exception TYPES.INTERNAL_ERROR raised
+harness 8f30d303c78b07d94052561670e33efeaa8a0af074c5f44aa14c8f8f053df93c

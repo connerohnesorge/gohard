@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict rejected
+gohard top.vhd:15: synth/unsupported: not synthesizable: a file
+ghdl rejects: Exception CONSTRAINT_ERROR raised
+harness 2c3ef648c2f52d3bc89296df147e852717c24e8a58e2c9a1b5f5b146f206bed4

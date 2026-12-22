@@ -1,0 +1,5 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict proven
+fault refuted: inverted input of $latch$q
+harness 955b10ceb8566a686d2cd3519863c6100150e7d37986e7d63ced26949bb27dcb

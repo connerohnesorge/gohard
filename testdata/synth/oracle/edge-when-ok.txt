@@ -1,0 +1,5 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict proven
+fault refuted: inverted input of $dff$q
+harness aa1427584792b46226920971a1f6f9a0033895688ee37700d3829771e8b6cd23

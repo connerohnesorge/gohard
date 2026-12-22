@@ -1,0 +1,5 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict proven
+fault refuted: unequal for equal at work.top(rtl)#6d0470ce:$eq$reg
+harness c4d5da7bb3d2d1946120f15040c2298c6692fff08ba4440108e269d723ffbf93

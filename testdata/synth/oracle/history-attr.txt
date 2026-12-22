@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict rejected
+gohard top.vhd:13: synth/unsupported: not synthesizable: the signal attribute 'last_value
+ghdl rejects: top.vhd:13:19:error: last_value attribute not allowed
+harness 29f7dbe6a4f25b3762121dc390117abda9eadaba20312ced8256a4a7003052bf

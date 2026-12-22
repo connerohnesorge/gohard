@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
@@ -19,6 +20,16 @@ const flattenLimit = 1 << 20
 type EquivSide struct {
 	Read []string // Yosys commands that read it from Files
 	Top  string   // Yosys id of its top module, "" for the design's
+	// Flat are commands for the flat module, which has the memories as
+	// registers. They have to add the wires of Equiv.Cuts.
+	Flat []string
+}
+
+// A Cut is a signal that both sides have under one name, by the commands
+// of EquivSide.Flat.
+type Cut struct {
+	Name  string // a public Yosys name without its backslash
+	Width int
 }
 
 // Equiv says what to compare. The rule is the agreement law in one
@@ -34,12 +45,17 @@ type Equiv struct {
 	// It is always so if the design has more than one clock, a clock
 	// that is no input, or latches (docs/semantics.md, Q4).
 	MultiClock bool
+	// Cuts are more signals that have to agree. With the registers of
+	// both sides among them, the proof is a short induction: if they
+	// agree before a clock edge, they do after it. It fails also if only
+	// a register differs and no output shows it.
+	Cuts []Cut
 }
 
 // SBY returns a SymbiYosys file that proves with ABC's pdr that Gate
 // refines Gold on every output. d gives the ports; it is either of the
-// two or the design both come from. Inputs are 0 or 1. An unknown or
-// undriven bit of Gate may have any value, in each step another; one of
+// two or the design both come from. Inputs are 0 or 1, and an integer or
+// enumeration has a value of its type. An unknown or undriven bit of Gate may have any value, in each step another; one of
 // Gold allows all.
 //
 // Properties inside the two are removed: an assumption of either would
@@ -60,7 +76,7 @@ func SBY(d *rtl.Design, e Equiv) ([]byte, error) {
 	m := flat.Module(flat.Top)
 	clock := oneClock(m)
 	multi := e.MultiClock || clock == ""
-	miter, err := equivMiter(m)
+	miter, err := equivMiter(flat, m, e.Cuts)
 	if err != nil {
 		return nil, err
 	}
@@ -83,10 +99,21 @@ func SBY(d *rtl.Design, e Equiv) ([]byte, error) {
 		}
 		p("hierarchy -check -top %s", id)
 		for _, c := range []string{
-			"proc", "flatten", "chformal -remove", "memory_map", "opt_clean",
+			"proc", "flatten", "chformal -remove", "memory_map",
 		} {
 			p("%s", c)
 		}
+		if len(s.Flat) > 0 {
+			p("cd %s", id)
+			for _, c := range s.Flat {
+				p("%s", c)
+			}
+			p("cd ..")
+		}
+		for _, c := range e.Cuts {
+			p(`expose %s/w:\%s`, id, c.Name)
+		}
+		p("opt_clean")
 		if !multi {
 			p("select -assert-none t:$*latch* t:$_*LATCH*")
 		}
@@ -192,7 +219,9 @@ func oneClock(m *rtl.Module) string {
 
 // equivMiter returns the module that has both netlists and one
 // assertion per output: no bit differs that is not x in gold.
-func equivMiter(m *rtl.Module) ([]byte, error) {
+func equivMiter(d *rtl.Design, m *rtl.Module, cuts []Cut) (
+	[]byte, error,
+) {
 	out := &Module{ID: `\miter`, Wires: make([]Wire, 1)}
 	wire := func(id string, w, port int) rtl.Sig {
 		out.Wires = append(out.Wires, Wire{
@@ -208,17 +237,57 @@ func equivMiter(m *rtl.Module) ([]byte, error) {
 	gold := Cell{ID: `\u_gold`, Type: `\gold`}
 	gate := Cell{ID: `\u_gate`, Type: `\gate`}
 	cells, n := []Cell{}, 0
+	type port struct {
+		id string
+		Cut
+		dir rtl.Dir
+		typ *rtl.Type
+	}
+	var ports []port
 	for _, p := range m.Ports {
 		x := m.Net(p.Net)
 		id := ID(x.Name)
 		if id[0] != '\\' {
 			return nil, fmt.Errorf("port %s has no public name", x.Name)
 		}
-		if p.Dir == rtl.In {
+		ports = append(ports, port{id, Cut{id[1:], x.Width}, p.Dir,
+			d.Type(x.Type)})
+	}
+	for _, c := range cuts {
+		ports = append(ports, port{`\` + c.Name, c, rtl.Out, nil})
+	}
+	op := func(name, typ string, signed bool, w int,
+		in ...rtl.Sig,
+	) rtl.Sig {
+		c := Cell{ID: typ + "$" + name, Type: typ}
+		y := wire(c.ID+"_y", w, 0)
+		for i, s := range in {
+			port := string(rune('A' + i))
+			c.Params = append(c.Params,
+				Prop{`\` + port + "_SIGNED", flag(signed)},
+				Prop{`\` + port + "_WIDTH", num(s.Width())})
+			c.Ports = append(c.Ports, conn(`\`+port, s))
+		}
+		c.Params = append(c.Params, Prop{`\Y_WIDTH`, num(w)})
+		c.Ports = append(c.Ports, conn(`\Y`, y))
+		cells = append(cells, c)
+		return y
+	}
+	for _, x := range ports {
+		id := x.id
+		if x.dir == rtl.In {
 			n++
 			s := wire(id, x.Width, n)
 			gold.Ports = append(gold.Ports, conn(id, s))
 			gate.Ports = append(gate.Ports, conn(id, s))
+			if ok := inType(op, id[1:], s, x.typ); ok != nil {
+				cells = append(cells, Cell{
+					ID: `\type.` + id[1:], Type: "$assume",
+					Ports: []PortConn{
+						conn(`\A`, ok), conn(`\EN`, rtl.C("1")),
+					},
+				})
+			}
 			continue
 		}
 		name := id[1:]
@@ -228,35 +297,54 @@ func equivMiter(m *rtl.Module) ([]byte, error) {
 		gold.Ports = append(gold.Ports, conn(id+"_d", v),
 			conn(id+"_x", u))
 		gate.Ports = append(gate.Ports, conn(id, g))
-		op := func(typ string, w int, in ...rtl.Sig) rtl.Sig {
-			c := Cell{ID: typ + "$" + name, Type: typ}
-			y := wire(c.ID+"_y", w, 0)
-			for i, s := range in {
-				port := string(rune('A' + i))
-				c.Params = append(c.Params,
-					Prop{`\` + port + "_SIGNED", num(0)},
-					Prop{`\` + port + "_WIDTH", num(s.Width())})
-				c.Ports = append(c.Ports, conn(`\`+port, s))
-			}
-			c.Params = append(c.Params, Prop{`\Y_WIDTH`, num(w)})
-			c.Ports = append(c.Ports, conn(`\Y`, y))
-			cells = append(cells, c)
-			return y
-		}
-		differ := op("$and", x.Width, op("$xor", x.Width, v, g),
-			op("$not", x.Width, u))
+		differ := op(name, "$and", false, x.Width,
+			op(name, "$xor", false, x.Width, v, g),
+			op(name, "$not", false, x.Width, u))
 		cells = append(cells, Cell{
 			ID: `\same.` + name, Type: "$assert", Ports: []PortConn{
-				conn(`\A`, op("$logic_not", 1, differ)),
+				conn(`\A`, op(name, "$logic_not", false, 1,
+					differ)),
 				conn(`\EN`, rtl.C("1")),
 			},
 		})
 	}
-	if len(cells) == 0 {
+	if !slices.ContainsFunc(cells, func(c Cell) bool {
+		return c.Type == "$assert"
+	}) {
 		return nil, errors.New("the design has no outputs")
 	}
 	out.Cells = append([]Cell{gold, gate}, cells...)
 	return (&Netlist{Modules: []*Module{out}}).RTLIL(), nil
+}
+
+// inType returns the bit that says that an input has a value of its
+// type, or nil if every code is one. Outside of it the tools may differ.
+func inType(op func(name, typ string, signed bool, w int, in ...rtl.Sig,
+) rtl.Sig, name string, s rtl.Sig, t *rtl.Type) rtl.Sig {
+	w := s.Width()
+	switch {
+	case t == nil || t.Width != w || w > 63:
+	case t.Kind == rtl.IntType:
+		neg := t.Low < 0
+		low, high := int64(0), int64(1)<<w-1
+		if neg {
+			low, high = -(int64(1) << (w - 1)), int64(1)<<(w-1)-1
+		}
+		if t.Low <= low && t.High >= high {
+			return nil
+		}
+		return op(name, "$and", false, 1,
+			op(name, "$ge", neg, 1, s, rtl.C(rtl.Int(w, t.Low))),
+			op(name, "$le", neg, 1, s, rtl.C(rtl.Int(w, t.High))))
+	case t.Kind == rtl.EnumType && uint64(len(t.Literals)) < 1<<w:
+		var hits rtl.Sig
+		for i, l := range t.Literals {
+			hits = append(hits, op(name+"$"+strconv.Itoa(i), "$eq", false,
+				1, s, rtl.C(l.Code))...)
+		}
+		return op(name, "$reduce_or", false, 1, hits)
+	}
+	return nil
 }
 
 // EQY returns the same check for EQY, which cuts the design into parts
@@ -279,7 +367,7 @@ func EQY(d *rtl.Design, e Equiv) ([]byte, error) {
 	m := flat.Module(flat.Top)
 	var b bytes.Buffer
 	p := func(format string, a ...any) { fmt.Fprintf(&b, format+"\n", a...) }
-	p("# From gohard; not tested with EQY.")
+	p("# From gohard. EQY has never run on it; see docs/export.md.")
 	for _, s := range []struct {
 		name string
 		EquivSide

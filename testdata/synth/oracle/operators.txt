@@ -1,0 +1,5 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict differs
+shows same.imod same.irem
+harness 731dc3fa8fcdc15c09f3a56e1d16278fcce8b7c9817789ad2d122dec2e9b5837

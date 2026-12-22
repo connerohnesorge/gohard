@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict rejected
+gohard top.vhd:19: synth/unsupported: not synthesizable: a loop whose number of iterations depends on a signal
+ghdl rejects: top.vhd:19:17:error: loop condition must be static
+harness bd7a08b5d79db53d82961abb850b8b4542983d29ae07250585309a05139dd1fd

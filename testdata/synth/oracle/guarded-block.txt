@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict rejected
+gohard top.vhd:16: synth/unsupported: not synthesizable: guarded signal assignments
+ghdl accepts
+harness 76af1735a8f34f33a29670033aadc8f5335051f280c90f76a21ae975e7954fbb

@@ -1,0 +1,5 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict proven
+fault refuted: exchanged mux inputs at work.top(rtl):$mux$ctz$10
+harness b9d8034be46ff483eada000063f24a58919d16deb975f902c53f73b54ee72538

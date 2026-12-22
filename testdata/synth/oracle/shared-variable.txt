@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict rejected
+gohard top.vhd:36: synth/unsupported: not synthesizable: a shared variable that is no memory accessed at clock edges
+ghdl rejects: top.vhd:30:19:error: protected type not supported
+harness 22f98934f4538ceae91762f82624dffe9b1cf6dabc98f042b7bf04178751e47a

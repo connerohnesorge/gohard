@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict rejected
+gohard top.vhd:16: synth/unsupported: not synthesizable: logic for the case that there is no clock edge
+ghdl rejects: ERROR: wire not found for $posedge
+harness 8fc752fa3cba1e150cb8f9b4c3b54bd34d5fe42a0537babb831cdcc63166fe37

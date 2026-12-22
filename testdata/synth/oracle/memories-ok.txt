@@ -1,0 +1,5 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict proven
+fault refuted: or for and at work.top(rtl):$and$_p3$2
+harness 2f387a0af666f648163cde725dd1dd043067fa32a6ff2ac7bc42a15063b31817

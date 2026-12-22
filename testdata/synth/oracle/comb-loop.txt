@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0
+verdict rejected
+gohard top.vhd:25: synth/comb-loop: combinational loop through q, y
+ghdl accepts
+harness 71407792e2921453f4445090017d8e3d49685d5bf3012fb29a9b4cddc4bc8262
