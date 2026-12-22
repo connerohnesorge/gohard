@@ -124,7 +124,10 @@ type Model struct {
 	Ticks   []ts.Named
 	// Resets are the inputs that are active first, for ResetSteps clock
 	// edges.
-	Resets     []ResetInput
+	Resets []ResetInput
+	// Clears are inputs that clear registers at a clock edge but are not
+	// called a reset: they are like any other input.
+	Clears     []ResetInput
 	ResetSteps int
 	// Still are the asynchronous reset inputs for which it matters if
 	// they change at the very moment of a clock edge or next to it. If
@@ -167,6 +170,11 @@ func Build(d *rtl.Design, top string, o Options) (*Model, error) {
 	})
 	if err != nil {
 		return nil, err
+	}
+	flat := p.Design().Modules[0]
+	if id := flat.LostWatcher(); id != 0 {
+		return nil, fmt.Errorf("internal error: a register that watches "+
+			"%s was lost", flat.Cell(id).Name)
 	}
 	outer := map[string]bool{}
 	for _, c := range d.Module(top).Cells {
@@ -408,8 +416,9 @@ func (b *builder) drivers() {
 
 func (b *builder) element(e element) {
 	_, e.restart = b.m.Nets[e.net].Attr(rtl.AttrMonitor)
-	_, e.sample = b.m.Nets[e.net].Attr(rtl.AttrSample)
-	b.samples = b.samples || e.sample && e.read < 0
+	if _, ok := b.m.Nets[e.net].Attr(rtl.AttrSample); ok && e.read < 0 {
+		e.sample, b.samples = true, true
+	}
 	b.drv[e.net] = driver{kind: byElem, idx: len(b.elems), loop: -1}
 	b.elems = append(b.elems, e)
 }

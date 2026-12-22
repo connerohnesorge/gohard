@@ -25,6 +25,10 @@ const (
 	// AttrStrong is on a property that has such a net: without the net
 	// the cell is not all of it.
 	AttrStrong = "gohard.strong"
+	// AttrWatchers is on a property: how many registers with AttrMonitor,
+	// AttrSample or AttrExact it depends on. A pass that loses one would
+	// leave another property (Module.LostWatcher).
+	AttrWatchers = "gohard.watchers"
 	// AttrRestrict is on an Assume that does not apply when its module
 	// is used inside another design.
 	AttrRestrict = "gohard.restrict"
