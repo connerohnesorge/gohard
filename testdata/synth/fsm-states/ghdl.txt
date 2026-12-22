@@ -1,0 +1,8 @@
+command: ghdl --synth --std=08 top.vhd -e top
+version: GHDL 6.1.0 (tarball) [Dunoon edition]
+exit: 1
+--- stderr
+top.vhd:28:5:error: latch infered for net "held" (use --latches)
+    elsif rising_edge(clk) then
+    ^
+--- stdout

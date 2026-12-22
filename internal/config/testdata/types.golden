@@ -1102,6 +1102,50 @@ exit 2
 gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.values must be true or false, not maybe
 summary: 1 error, 0 warnings, 0 hints, 1 file
 
+== inlay_hints.widths: {a: 1}
+| inlay_hints:
+|   widths: {a: 1}
+exit 2
+gohard.yaml:2:11: error[config/type]: inlay_hints.widths must be true or false, not a mapping
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: [1, 2]
+| inlay_hints:
+|   widths: [1, 2]
+exit 2
+gohard.yaml:2:11: error[config/type]: inlay_hints.widths must be true or false, not a list
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: ~
+| inlay_hints:
+|   widths: ~
+exit 2
+gohard.yaml:2:11: error[config/type]: inlay_hints.widths must be true or false, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: *x
+| x: &x 1
+| inlay_hints:
+|   widths: *x
+exit 2
+gohard.yaml:1:1: error[config/unknown-key]: unknown key x
+gohard.yaml:3:11: error[config/type]: inlay_hints.widths must be true or false, not an alias (*x)
+summary: 2 errors, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: !!int 5
+| inlay_hints:
+|   widths: !!int 5
+exit 2
+gohard.yaml:2:11: error[config/type]: inlay_hints.widths must be true or false, not a value tagged !!int
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== inlay_hints.widths: maybe
+| inlay_hints:
+|   widths: maybe
+exit 2
+gohard.yaml:2:11: error[config/bad-bool]: inlay_hints.widths must be true or false, not maybe
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
 == simulation.auto_run_on_save: {a: 1}
 | simulation:
 |   auto_run_on_save: {a: 1}
@@ -2091,6 +2135,50 @@ summary: 1 error, 0 warnings, 0 hints, 1 file
 |   blackboxes: [1]
 exit 2
 gohard.yaml:2:16: error[config/type]: synth.blackboxes[0] must be a lib.unit name, not the number 1
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: {a: 1}
+| synth:
+|   check_on_save: {a: 1}
+exit 2
+gohard.yaml:2:18: error[config/type]: synth.check_on_save must be true or false, not a mapping
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: [1, 2]
+| synth:
+|   check_on_save: [1, 2]
+exit 2
+gohard.yaml:2:18: error[config/type]: synth.check_on_save must be true or false, not a list
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: ~
+| synth:
+|   check_on_save: ~
+exit 2
+gohard.yaml:2:18: error[config/type]: synth.check_on_save must be true or false, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: *x
+| x: &x 1
+| synth:
+|   check_on_save: *x
+exit 2
+gohard.yaml:1:1: error[config/unknown-key]: unknown key x
+gohard.yaml:3:18: error[config/type]: synth.check_on_save must be true or false, not an alias (*x)
+summary: 2 errors, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: !!int 5
+| synth:
+|   check_on_save: !!int 5
+exit 2
+gohard.yaml:2:18: error[config/type]: synth.check_on_save must be true or false, not a value tagged !!int
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== synth.check_on_save: maybe
+| synth:
+|   check_on_save: maybe
+exit 2
+gohard.yaml:2:18: error[config/bad-bool]: synth.check_on_save must be true or false, not maybe
 summary: 1 error, 0 warnings, 0 hints, 1 file
 
 == synth.step_budget: {a: 1}

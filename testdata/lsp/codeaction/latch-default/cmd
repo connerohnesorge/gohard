@@ -1,0 +1,2 @@
+# synth/latch: assign a default at the top of the process (#97).
+gohard lsp codeaction --at top.vhd:18:7

@@ -319,7 +319,7 @@
           "hide_name": 0,
           "bits": [ 9, 10 ],
           "attributes": {
-            "fsm_encoding": "user",
+            "fsm_encoding": "none",
             "gohard.path": "tb.dut.state",
             "gohard.type": "work.fsm(rtl).state_t",
             "init": "00",

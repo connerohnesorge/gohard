@@ -412,7 +412,7 @@ the same release.
 | --- | --- | --- |
 | `gohard.path` | `gohard` | the `gohard` binary to start as `gohard lsp`: a command on `PATH` or an absolute path; a change restarts the server |
 | `gohard.trace.server` | `off` | `messages` or `verbose` logs the LSP messages to the GoHard output |
-| `gohard.inlay_hints.parameter_names`, `.types`, `.values` | `false` | the inlay hint kinds of [Signature help and inlay hints](#signature-help-and-inlay-hints) |
+| `gohard.inlay_hints.parameter_names`, `.types`, `.values`, `.widths` | `false` | the inlay hint kinds of [Signature help and inlay hints](#signature-help-and-inlay-hints) |
 
 The extension sends the `gohard.inlay_hints.*` settings as the
 `inlay_hints` keys of the editor settings, in `initializationOptions`
@@ -432,8 +432,10 @@ folder of the first file opened (#48).
 The extension also starts `gohard dap` to debug a testbench
 ([Debugging](#debugging)).
 
-Two commands: "GoHard: Restart Server" and "GoHard: Show Output" (the
-server's log, and the LSP messages when `gohard.trace.server` is on).
+Three commands: "GoHard: Restart Server", "GoHard: Show Output" (the
+server's log, and the LSP messages when `gohard.trace.server` is on) and
+"GoHard: Show State Machine", which draws the state machine of the
+register at the cursor, or those of the file ([Synthesis](#synthesis)).
 Restarts, by the command or by a change of `gohard.path`, run one at a
 time, and each waits until the server before it has answered
 `initialize`; a server that never answers holds them until the window
@@ -582,6 +584,7 @@ the editor settings, all off by default:
 | `inlay_hints.parameter_names` | `formal =>` before each positional actual of a call, generic map or port map |
 | `inlay_hints.types` | `: TYPE` after the name of an object alias without a subtype indication and of a loop parameter |
 | `inlay_hints.values` | `= VALUE` after the value of a constant or a generic default, when static evaluation succeeds within the editor's limit of 1,000,000 steps; the values of one request share that limit in source order, so once it is spent the later values of the file get none; a value written as a literal and a composite value of more than 1,024 scalars get none, and an image longer than 40 bytes is cut |
+| `inlay_hints.widths` | the bits that synthesis stores a signal or port of an integer type in, after its subtype indication: `integer range 0 to 1000` shows `10 bits` and `natural` `31 bits`; none if the range depends on a generic |
 
 A changed key takes effect at the next request; a client that
 announces `workspace.inlayHint.refreshSupport` is asked to request its
@@ -602,6 +605,58 @@ set `gohard.inlay_hints.parameter_names` and the other kinds
 help at a position, and `gohard lsp inlay-hints --at PATH:LINE:COL
 [END_LINE:END_COL]` the hints from the position to the end (the end
 of the file without one).
+
+## Synthesis
+
+After it has loaded the project, and after each save, the server
+synthesizes the design tops in the background and then publishes what
+`gohard check --synth` reports: the `synth/` diagnostics
+([synth-subset.md](synth-subset.md)), each in the place of the `lint/`
+one for the same bug. An edit stops the run and takes the `synth/`
+diagnostics away until the next save. `synth.check_on_save: false` in
+`gohard.yaml` turns this off; then only the requests below synthesize.
+
+From the same result:
+
+* **Hovers** on a signal, port, variable or record element add a line:
+  `**Hardware**: register, 16 bits, rising_edge(clk), enable en`; also
+  latches, memories with their ports and what a read sees of a write,
+  state machines, counters and shift registers. Generic values or
+  generate iterations that differ get a line each, at most four.
+* **Lenses** above an architecture (its instances included) and above
+  each process with state: `36 registers (922 bits) · 3 memories (1092
+  bits) · 2 state machines`. Different generic values give a range.
+  If the architecture is in the top of a [target](config.md#targets) with
+  an iCE40UP5K or iCE40HX1K, it goes on with what [technology
+  mapping](techmap.md) makes of it: `estimate for iCE40 UP5K: 1692 LUT4,
+  753 FF, 4 BRAM, 163 carries`, for the top also the LUTs on the longest
+  path. The mapper runs in the background after the diagnostics are
+  published, so the estimate comes a moment later. It maps the whole top:
+  a LUT that joins logic of two modules counts for one of them. Without
+  such a target nothing is mapped.
+* **Code actions**: "Assign NAME a default at the top of the process"
+  on a latch (`quickfix`), and "Create state diagram NAME.mmd
+  (Mermaid)" and ".dot (Graphviz)" with the cursor on a state register
+  (`source`).
+* **State machines**: the request `gohard/fsm` with
+  `TextDocumentPositionParams` answers the state machine of the register
+  at the position, or without one there (or without `position`) those of
+  the file: `name`, `module`, `encoding`, `reset`, `states` (`name`,
+  `code`, `location`, `unreachable`, `deadEnd`), `transitions` (`from`,
+  `to`, `when`: a list of alternatives, each a list of conditions that
+  hold together) and the diagram as `mermaid`. "GoHard: Show State
+  Machine" in VS Code draws it.
+
+Between an edit and the next save, hovers and lenses show the hardware
+of the last save and say `(when last saved)`; an architecture edited
+since has no hardware hovers. `gohard lsp hover|codelens|codeaction|fsm
+--at PATH:LINE:COL` prints each.
+
+On NEORV32, a save of a `neorv32_cpu*.vhd` file whose text is already
+checked publishes the `synth/` diagnostics in 216 ms (median; 95th
+percentile 300 ms), and an edit saved at once in 298 ms (440 ms, the
+check included). That is on a 2.3 GHz machine with 4 cores and a load of
+8 from other work (`go test ./internal/server -run xxx -bench OnSave`).
 
 ## Code actions
 

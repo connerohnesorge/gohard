@@ -27,7 +27,7 @@ func init() { lookup("lsp").Run = runLSP }
 // `gohard lsp <action>`: the analysis bridge to sema (internal/ide,
 // #25, #34), its pure jobs on the env job runner at -p N, wrapped by
 // formatting (#32), and the same bridge as the simulator of the code
-// lenses and commands (#35, #36). Each session gets a fresh analyzer,
+// lenses and commands (#35, #36) and as the synthesizer (#97). Each session gets a fresh analyzer,
 // so its reuse of parse trees and results starts empty (replay runs
 // twice).
 //
@@ -36,7 +36,7 @@ func init() { lookup("lsp").Run = runLSP }
 // files (#18); a replay does neither, since its root is the recorded
 // one.
 var newAnalyzer = func(inv *Invocation, useCache bool) (server.Analyzer,
-	server.Simulator,
+	server.Simulator, server.Synthesizer,
 ) {
 	o := ide.Options{ToolVersion: Version, Jobs: inv.Env.Jobs,
 		Limit: inv.Jobs, Libraries: libsHost(inv)}
@@ -45,14 +45,20 @@ var newAnalyzer = func(inv *Invocation, useCache bool) (server.Analyzer,
 		o.Files = inv.Env.FS
 	}
 	an := ide.New(o)
-	return server.WithFormatting(an, Version), an
+	return server.WithFormatting(an, Version), an, an
 }
 
 func serverOptions(inv *Invocation, useCache bool) server.Options {
-	an, sim := newAnalyzer(inv, useCache)
+	an, sim, hw := newAnalyzer(inv, useCache)
 	b := inv.build()
-	return server.Options{Analyzer: an, Simulator: sim, Version: Version,
-		Commit: b.Commit, Go: b.Go}
+	return server.Options{
+		Analyzer:    an,
+		Simulator:   sim,
+		Synthesizer: hw,
+		Version:     Version,
+		Commit:      b.Commit,
+		Go:          b.Go,
+	}
 }
 
 // runLSP is `gohard lsp` (#25, #26): with no arguments the stdio

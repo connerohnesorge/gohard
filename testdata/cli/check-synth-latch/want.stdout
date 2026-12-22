@@ -1,4 +1,7 @@
 top.vhd:20:7: warning[synth/latch]: latch for lat: it is not assigned on every path
+  top.vhd:19:8: note: not assigned if no condition holds
 top.vhd:27:7: warning[synth/latch]: latch for latrst: it is not assigned on every path
+  top.vhd:26:8: note: not assigned if no condition holds
 top.vhd:35:5: warning[synth/latch]: latch for part: it is not assigned on every path
+  top.vhd:36:8: note: not assigned if no condition holds
 summary: 0 errors, 3 warnings, 0 hints, 1 file

@@ -210,6 +210,11 @@
           "description": "Show the static value of a constant or a generic default when static evaluation succeeds within the editor's limit of 1,000,000 steps, which the values of one request share in source order.",
           "type": "boolean",
           "default": false
+        },
+        "widths": {
+          "description": "Show how many bits synthesis stores a signal or port of an integer type in.",
+          "type": "boolean",
+          "default": false
         }
       }
     },
@@ -342,6 +347,11 @@
             "pattern": "^[A-Za-z](_?[A-Za-z0-9])*\\.[A-Za-z](_?[A-Za-z0-9])*$"
           },
           "default": []
+        },
+        "check_on_save": {
+          "description": "When on, the language server synthesizes the design tops on save, as gohard check --synth does, and reports their synth/ diagnostics.",
+          "type": "boolean",
+          "default": true
         },
         "step_budget": {
           "description": "Evaluation steps allowed per synthesized top.",

@@ -43,6 +43,7 @@ var (
 	// fuzzOther those of files other than the edited one.
 	fuzzCompared   int
 	fuzzOther      int
+	fuzzSynth      int // those of synth/ codes
 	fuzzCorpusOnce sync.Once
 	fuzzCorpus     []map[string][]byte // corpus designs under /work
 )
@@ -97,10 +98,20 @@ var fuzzSnippets = []string{
 	"type t9 is (a9, b9);\n", "generic (g9 : natural := 1);\n",
 }
 
-// fuzzQuiescence runs the edit-script reading of data. On a failure
-// it writes the session (project files embedded, then the client
-// messages) to seed for `gohard lsp replay`.
+// fuzzQuiescence runs the edit-script reading of data twice: without
+// and with a synthesizer (#97), whose diagnostics after the save equal
+// `gohard check --synth`; a synthesis that an edit cut short publishes
+// nothing. On a failure it writes the session (project files embedded,
+// then the client messages) to seed for `gohard lsp replay`.
 func fuzzQuiescence(t tb, failed func() bool, data []byte, seed string) {
+	for _, hw := range []bool{false, true} {
+		fuzzSession(t, failed, data, seed, hw)
+	}
+}
+
+func fuzzSession(t tb, failed func() bool, data []byte, seed string,
+	hw bool,
+) {
 	if len(data) < 2 || len(data) > 600 {
 		return
 	}
@@ -127,10 +138,15 @@ func fuzzQuiescence(t tb, failed func() bool, data []byte, seed string) {
 	var client [][]byte
 	pub := map[string][]string{} // the last diagnostics per URI
 	var d *server.Driver
-	d = server.NewDriver(server.Options{Version: cli.Version,
-		Analyzer: server.WithFormatting(ide.New(ide.Options{
-			ToolVersion: cli.Version, Jobs: sim.Env().Jobs, Limit: 1}),
-			cli.Version)}, sim.Env(), 1, func(m server.Send) error {
+	an := ide.New(ide.Options{ToolVersion: cli.Version,
+		Jobs: sim.Env().Jobs, Limit: 1, Files: sim.Env().FS})
+	o := server.Options{Version: cli.Version,
+		Analyzer: server.WithFormatting(an, cli.Version)}
+	var args []string
+	if hw {
+		o.Synthesizer, args = an, []string{"--synth"}
+	}
+	d = server.NewDriver(o, sim.Env(), 1, func(m server.Send) error {
 		n, ok := m.Msg.(*jsonrpc2.Notification)
 		if !ok || n.Method != "textDocument/publishDiagnostics" {
 			return nil
@@ -206,6 +222,12 @@ func fuzzQuiescence(t tb, failed func() bool, data []byte, seed string) {
 						End: server.Position{Line: pb.Line,
 							Character: pb.Col}},
 					"text": repl}}}})
+		if op%5 == 4 {
+			// Its synthesis is cut short, or publishes for this text.
+			push(map[string]any{"jsonrpc": "2.0",
+				"method": "textDocument/didSave", "params": map[string]any{
+					"textDocument": map[string]any{"uri": uri}}})
+		}
 		// Let a few slices run before the next edit arrives.
 		if err := d.RunTo(d.Steps() + uint64(op%8)); err != nil {
 			t.Fatalf("step: %v", err)
@@ -221,8 +243,10 @@ func fuzzQuiescence(t tb, failed func() bool, data []byte, seed string) {
 	if err := sim.FS.WriteFile(workDir+"/"+rel, text, 0o644); err != nil {
 		t.Fatalf("write: %v", err)
 	}
-	want := fuzzCheck(t, sim)
+	want := fuzzCheck(t, sim, args...)
 	for _, p := range vhd {
+		fuzzSynth += strings.Count(strings.Join(want[p], "\n"),
+			" synth/")
 		got := pub["file://"+workDir+"/"+p]
 		fuzzCompared += len(want[p])
 		if p != rel {
@@ -289,15 +313,16 @@ func fuzzScript(t tb, data []byte) (map[string][]byte, string, []byte) {
 	return files, rel, text
 }
 
-// fuzzCheck returns `gohard check --format json` on the project by
+// fuzzCheck returns `gohard check --format json ARGS` on the project by
 // file, in the server's form (zero-based UTF-8 range, LSP severity).
-func fuzzCheck(t tb, sim *simenv.Sim) map[string][]string {
+func fuzzCheck(t tb, sim *simenv.Sim, args ...string,
+) map[string][]string {
 	e := sim.Env()
 	var out, errb bytes.Buffer
 	e.Transport.Stdin = simenv.NewScript(nil)
 	e.Transport.Stdout, e.Transport.Stderr = &out, &errb
-	cli.Run(context.Background(), e, []string{"check", "--format",
-		"json"})
+	cli.Run(context.Background(), e, append([]string{"check",
+		"--format", "json"}, args...))
 	var r struct {
 		Diagnostics []struct {
 			Path                    string
@@ -346,7 +371,11 @@ func TestFuzzQuiescenceScripts(t *testing.T) {
 	if fuzzCompared < 20 {
 		t.Fatalf("only %d diagnostics compared", fuzzCompared)
 	}
-	t.Logf("%d diagnostics compared", fuzzCompared)
+	if fuzzSynth == 0 {
+		t.Fatal("no synth/ diagnostics compared")
+	}
+	t.Logf("%d diagnostics compared, %d of synth/", fuzzCompared,
+		fuzzSynth)
 }
 
 // TestFuzzSignatureSeeds: the saved FuzzLSPReplay inputs named sig-*
