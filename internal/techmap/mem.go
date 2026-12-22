@@ -125,7 +125,7 @@ func (x *memMapper) memory(id rtl.CellID) error {
 		x.holdAddresses(&mem)
 		note("registers", why)
 		have := x.rep.Device.registers()
-		if true || bits <= have {
+		if len(mem.Writes) == 0 || bits <= have {
 			return nil
 		}
 		return &SourceError{c.Srcs, fmt.Errorf("%d by %d bits cannot "+
