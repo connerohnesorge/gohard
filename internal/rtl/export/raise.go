@@ -36,7 +36,10 @@ type ReadOptions struct {
 // x.
 func (n *Netlist) Design(top string, o ReadOptions) (*rtl.Design, error) {
 	d := &rtl.Design{Files: slices.Clone(o.Files)}
-	r := raiser{n: n, o: o, d: d, mods: map[string]*rtl.Module{}}
+	r := raiser{
+		n: n, o: o, d: d, mods: map[string]*rtl.Module{},
+		guessed: map[*rtl.Module]bool{},
+	}
 	id, err := n.top(top)
 	if err != nil {
 		return nil, err
@@ -49,6 +52,9 @@ func (n *Netlist) Design(top string, o ReadOptions) (*rtl.Design, error) {
 		}
 		if names[x.Name] {
 			return nil, fmt.Errorf("two modules are %q", x.Name)
+		}
+		if r.mods[m.ID] != nil {
+			return nil, fmt.Errorf("two modules %s", m.ID)
 		}
 		names[x.Name] = true
 		r.mods[m.ID] = x
@@ -141,6 +147,8 @@ type raiser struct {
 	mods map[string]*rtl.Module // by identifier
 	lib  []*rtl.Module
 	used map[*rtl.Module]bool
+	// guessed are the modules that guess made.
+	guessed map[*rtl.Module]bool
 	*rmod
 }
 
@@ -178,6 +186,9 @@ func (r *raiser) head(in *Module) error {
 	if v, ok := prop(in.Attrs, `\gohard.generics`); ok {
 		for _, s := range strings.Split(v.Text, " ") {
 			if p, ok := prop(in.Attrs, `\gohard.generic.`+s); ok {
+				if p.IsText {
+					p.Text = unescape(p.Text)
+				}
 				m.Generics = append(m.Generics, raiseParam(unescape(s), p))
 			}
 		}

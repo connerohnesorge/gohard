@@ -70,6 +70,7 @@ func ReadJSON(src []byte) (*Netlist, error) {
 		return nil, fmt.Errorf("json: %w", err)
 	}
 	out := &Netlist{}
+	seen := map[string]bool{}
 	for _, name := range slices.Sorted(maps.Keys(f.Modules)) {
 		m := f.Modules[name]
 		r := jsonReader{
@@ -79,6 +80,10 @@ func ReadJSON(src []byte) (*Netlist, error) {
 		if len(r.m.ID) < 2 {
 			return nil, errors.New("json: a module without a name")
 		}
+		if seen[r.m.ID] { // a and \a
+			return nil, fmt.Errorf("json: two modules %s", r.m.ID)
+		}
+		seen[r.m.ID] = true
 		if err := r.module(&m, order[name]); err != nil {
 			return nil, fmt.Errorf("json: module %s: %w", name, err)
 		}

@@ -438,6 +438,10 @@ func initFrom(c *Cell, x *rtl.Reg) rtl.InitFrom {
 	return rtl.InitDecl
 }
 
+// maxCollide bounds the pairs of a read and a write port of a memory: a
+// short text can have 1<<20 ports of each kind.
+const maxCollide = 1 << 20
+
 func (r *raiser) memory(c *Cell, name string, attrs []rtl.Attr) error {
 	get := func(name string) int {
 		v, _ := c.Param(name)
@@ -461,6 +465,9 @@ func (r *raiser) memory(c *Cell, name string, attrs []rtl.Attr) error {
 		nw != c.Port("WR_CLK").Width() || nr != c.Port("RD_CLK").Width() ||
 		nr != c.Port("RD_EN").Width() || nr != c.Port("RD_SRST").Width() {
 		return errors.New("bad memory size")
+	}
+	if nr*nw > maxCollide {
+		return errors.New("a memory with too many ports")
 	}
 	if off, _ := c.Param("OFFSET"); off.int(-1) != 0 {
 		return errors.New("a memory whose first address is not 0")
@@ -565,6 +572,7 @@ func (r *raiser) guess(c *Cell) (*rtl.Module, error) {
 	}
 	r.mods[c.Type] = m
 	r.lib = append(r.lib, m)
+	r.guessed[m] = true
 	return m, nil
 }
 
@@ -589,8 +597,15 @@ func (r *raiser) instance(c *Cell, name string, attrs []rtl.Attr) error {
 		return strings.Compare(a.Name, b.Name)
 	})
 	for _, p := range c.Ports {
-		if _, ok := of.Port(irName(p.ID)); !ok {
+		x, ok := of.Port(irName(p.ID))
+		if !ok {
 			return fmt.Errorf("%s has no port %s", c.Type, p.ID)
+		}
+		// guess has the widths of the first instance only.
+		if w := of.Net(x.Net).Width; r.guessed[of] && len(p.Sig) > 0 &&
+			p.Sig.Width() != w {
+			return fmt.Errorf("port %s of %s has %d bits here and %d "+
+				"elsewhere", p.ID, c.Type, p.Sig.Width(), w)
 		}
 	}
 	for _, p := range of.Ports {

@@ -25,24 +25,23 @@ const maxTables = 1 << 27
 // The formats sis and vis added, such as .exdc, .mv and .search, are
 // not read.
 func ReadBLIF(src []byte) (*Netlist, error) {
-	r := blifReader{out: &Netlist{}}
+	r := blifReader{out: &Netlist{}, models: map[string]bool{}}
 	text := string(src)
 	for text != "" {
-		line := ""
+		var line strings.Builder
 		start := r.at + 1
 		for {
 			s, rest, _ := strings.Cut(text, "\n")
 			text = rest
 			r.at++
-			s, _, _ = strings.Cut(s, "#")
-			s = strings.TrimRight(s, " \t\r")
+			s = strings.TrimRight(uncomment(s), " \t\r")
 			if !strings.HasSuffix(s, `\`) {
-				line += s
+				line.WriteString(s)
 				break
 			}
-			line += s[:len(s)-1] + " "
+			line.WriteString(s[:len(s)-1] + " ")
 		}
-		if err := r.line(line); err != nil {
+		if err := r.line(line.String()); err != nil {
 			return nil, fmt.Errorf("blif: line %d: %w", start, err)
 		}
 	}
@@ -52,10 +51,31 @@ func ReadBLIF(src []byte) (*Netlist, error) {
 	return r.out, nil
 }
 
+// uncomment cuts what follows a # that is not in a string.
+func uncomment(s string) string {
+	quoted := false
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '"':
+			quoted = !quoted
+		case '\\':
+			if quoted {
+				i++
+			}
+		case '#':
+			if !quoted {
+				return s[:i]
+			}
+		}
+	}
+	return s
+}
+
 type blifReader struct {
-	out *Netlist
-	at  int
-	m   *blifModel
+	out    *Netlist
+	models map[string]bool
+	at     int
+	m      *blifModel
 	// state is what continuation lines belong to: 'n' the cover of a
 	// .names, 'c' the last cell, 0 nothing.
 	state byte
@@ -80,6 +100,7 @@ type blifCell struct {
 	in    int // inputs of a .names
 	table []byte
 	phase byte
+	init  string // of a .latch: 0, 1 or, if unknown, nothing
 }
 
 type blifPort struct{ formal, actual string }
@@ -127,9 +148,10 @@ func (r *blifReader) line(s string) error {
 			return errors.New("bad .model")
 		}
 		id := unplain(args[0])
-		if len(id) < 2 || r.out.Module(id) != nil {
+		if len(id) < 2 || r.models[id] {
 			return errors.New("bad or repeated name")
 		}
+		r.models[id] = true
 		r.m = &blifModel{
 			id: id, dir: map[string]rtl.Dir{}, seen: map[string]bool{},
 		}
@@ -311,8 +333,7 @@ func (r *blifReader) latch(args []string) error {
 	}}
 	c.c.Type, c.c.ID = typ, "$latch$"+itoa(len(r.m.cells))
 	if init == "0" || init == "1" {
-		// Kept on the cell until the wires exist.
-		c.c.Attrs = []Prop{{`\init`, bits(rtl.Const(init))}}
+		c.init = init
 	}
 	r.m.cells = append(r.m.cells, c)
 	r.state = 'c'
@@ -379,15 +400,14 @@ func (m *blifModel) finish() (*Module, error) {
 				{`\LUT`, bits(rtl.Const(t))}, {`\WIDTH`, num(c.in)},
 			}
 		}
-		if v, ok := prop(c.c.Attrs, `\init`); ok && c.c.Type[0] == '$' {
+		if c.init != "" {
 			q := at[c.ports[len(c.ports)-1].actual]
 			if inits[q.Net] == nil {
 				inits[q.Net] = []byte(
 					rtl.Fill(out.Wires[q.Net].Width, rtl.X))
 			}
 			w := inits[q.Net]
-			w[len(w)-1-q.Bit] = v.Bits[0]
-			c.c.Attrs = nil
+			w[len(w)-1-q.Bit] = c.init[0]
 		}
 		if err := c.connect(at); err != nil {
 			return nil, err
@@ -414,6 +434,10 @@ func (c *blifCell) connect(at map[string]rtl.SigBit) error {
 		if bits[name] == nil {
 			bits[name] = map[int]rtl.SigBit{}
 			order = append(order, name)
+		}
+		if _, twice := bits[name][i]; twice {
+			return fmt.Errorf("cell %s: %s is connected twice", c.c.ID,
+				p.formal)
 		}
 		bits[name][i] = at[p.actual]
 	}
