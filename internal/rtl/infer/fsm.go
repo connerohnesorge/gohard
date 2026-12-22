@@ -17,7 +17,8 @@ type FSM struct {
 	Name     string // the VHDL object: "state", "ctrl.state"
 	Type     string // of the register, in the design's type table
 	Net      rtl.NetID
-	Encoding string // of the codes: see Encoding
+	Sig      rtl.Sig // the state: Net or a part of it
+	Encoding string  // of the codes: see Encoding
 	Clock    rtl.Sig
 	ClockNeg bool
 	Reset    int // the state after a reset, or at power-up; -1 if none
@@ -104,6 +105,7 @@ func (x *index) extract(s state, enum map[rtl.SigBit]rtl.SigBit,
 ) (FSM, bool) {
 	r := x.m.Cell(s.reg).Reg
 	f := FSM{Name: s.path, Type: s.typ.Name, Net: s.net,
+		Sig: s.sig(),
 		Encoding: Encoding(s.typ), Clock: r.Clock, ClockNeg: r.ClockNeg,
 		Reset: -1, Srcs: x.m.Cell(s.reg).Srcs, at: s}
 	for _, l := range s.typ.Literals {

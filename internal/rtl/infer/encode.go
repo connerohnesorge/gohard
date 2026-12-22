@@ -203,8 +203,10 @@ func recode(d *rtl.Design, m *rtl.Module, f *FSM, codes []rtl.Const) {
 	m.RemoveCell(s.reg)
 	if !whole {
 		w := m.Net(y).Width
-		m.Net(y).Assign = rtl.Cat(c.part(y, reg, s.at+s.w, w),
-			m.Sig(c.code), c.part(y, reg, 0, s.at)).Norm()
+		// The parts add nets, which moves m.Net(y).
+		v := rtl.Cat(c.part(y, reg, s.at+s.w, w), m.Sig(c.code),
+			c.part(y, reg, 0, s.at)).Norm()
+		m.Net(y).Assign = v
 	}
 	c.x = newIndex(m)
 	c.compare()
