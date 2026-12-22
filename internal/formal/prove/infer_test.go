@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env"
@@ -182,7 +183,12 @@ func TestInferred(t *testing.T) {
 					continue
 				}
 				if p.Status == prove.Unknown || q.Status == prove.Unknown {
-					if p.Reason+q.Reason == "the search ended" {
+					// Both searches of an assertion have the budget: the
+					// one for a step, and the one for a run without end.
+					switch why := p.Reason + q.Reason; {
+					case why == "the search ended",
+						strings.HasSuffix(why, "whether what it waits for "+
+							"always comes is not known"):
 						continue
 					}
 				}
