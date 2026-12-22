@@ -3933,6 +3933,27 @@ fpga:
     files: [macc.vhd]
     builds:
       - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
+  - name: soc
+    path: testdata/fpga/neorv32
+    vectors: soc_tb
+    top: soc
+    icesim_sha256: 891396ed39b71e58a2c4f2c9196fe79f47115521194c55c19301b5f76653771f
+    impl_sha256: 50f8311a97288f16da9de520902ee363aea21ba87ad758ecf59727c6d5b0d0d8
+    fmax_sha256: 0b481e9036c77dfa525055a0b0c93b2b5dba0bb4ec72b1103793be69892d381a
+    bitstream_sha256: 057626277132ebd79ec59484d8dc9ef02191ab52d2258c2ca6eacdb4a719d30c
+    frontend: gohard
+    slow: true
+    placements: 2
+    faults: 30
+    seeds: 5
+    uart: {port: uart_tx, clocks: 12}
+    files: [soc.vhd, neorv32_imem_image.vhd]
+    trees:
+      - from: testdata/neorv32/rtl/core
+        to: core
+        omit: [neorv32_imem_image.vhd]
+    builds:
+      - {name: up5k, part: ice40-up5k-sg48, constraints: up5k.pcf}
   # Only the ports section: too many bits for the pins of a package.
   - name: ports
     path: testdata/fpga/ports

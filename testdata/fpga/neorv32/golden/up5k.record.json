@@ -1,0 +1,2913 @@
+{
+  "schema": 1,
+  "gohard": "oracle",
+  "target": "up5k",
+  "top": "soc",
+  "generics": [],
+  "part": {
+    "name": "ice40-up5k-sg48",
+    "family": "ice40",
+    "device": "up5k",
+    "package": "sg48"
+  },
+  "frontend": "gohard",
+  "seed": 1,
+  "threads": 1,
+  "inputs": [
+    {
+      "path": "core/neorv32_bootrom_image.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "1c6850bcb7d6879044127971a2aa0cf6c515b09b88d10adca5c30949ba55d1d5"
+    },
+    {
+      "path": "core/neorv32_package.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "407f61959956624ec18ba2d8454b482ff8d689b38ea82406b5c394a4c9977e9c"
+    },
+    {
+      "path": "core/neorv32_bootrom.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "78cb97f96f21ab6acea1824b62fccee6608e608982930c2563c1ac3934c7076c"
+    },
+    {
+      "path": "core/neorv32_bus.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "210be635f91952997f72a8e961954fd5358fd77e7a604cca71381c708b66284c"
+    },
+    {
+      "path": "core/neorv32_prim.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "2aa574538aaecbd9b502818fb73d2e78abfe16d040c7396662755725731ab1a5"
+    },
+    {
+      "path": "core/neorv32_cache.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "ada7ecdd7c3f8e8136f1317a2112d18252b4f623190e21a2ec14fcf5f7079c4c"
+    },
+    {
+      "path": "core/neorv32_cache_ram.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "aac96e3dbd1e30c917e44187077da68f039c72aacb644edd2132beee0d2151d2"
+    },
+    {
+      "path": "core/neorv32_cfs.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "7ce358ebe80f05800e09c975fee3ef79997548c4126118dcc63b8979ca5734c1"
+    },
+    {
+      "path": "core/neorv32_clint.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "d46cc67d3c8bcac910dbff1afaac1a2dade171a749323fe9fe1b104e624fbe11"
+    },
+    {
+      "path": "core/neorv32_cpu_alu_bitmanip.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "02f59104a768a6317e7a12872d9e6ca76961679bb4f807dd38ccf8662174d4a7"
+    },
+    {
+      "path": "core/neorv32_cpu_alu_cond.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "47874dce2f222a3d526e179f0bbadab0a5cc8a25879be6029813d580c39aaec6"
+    },
+    {
+      "path": "core/neorv32_cpu_alu_crypto.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "4e3989e94ec1669ca37844e444c0dc9be868b4dcd6ba37fff9ea729667f2546d"
+    },
+    {
+      "path": "core/neorv32_cpu_alu_fpu.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "632d93286e9714e6e2616e1ed5c0e2c29cf2588d137c1f25206559223b7943fd"
+    },
+    {
+      "path": "core/neorv32_cpu_alu_muldiv.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "fedd9a1f750b1f7c18f732290a9e6a79ff638b992e4171ab64f9c93ab5eefcbe"
+    },
+    {
+      "path": "core/neorv32_cpu_alu_shifter.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "94213127a23b31e301b35e93f9a43d4b70adb6c553e31dadcfddfd6fabbcf050"
+    },
+    {
+      "path": "core/neorv32_cpu_alu.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "e1cbe0044f470c78dd3c83003d62c3487d8ddcaa72fe05b2f41b50712cfe8cb4"
+    },
+    {
+      "path": "core/neorv32_cpu_control.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "e5507cb410c1c5799aec92ef50155919313c6fe75de591a24ddcd3dda851fbf5"
+    },
+    {
+      "path": "core/neorv32_cpu_counters.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "840441a13a69931bb79a76dffa54971831e14c12af9c94da814e7a30733d6341"
+    },
+    {
+      "path": "core/neorv32_cpu_decompressor.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "58b22f1a70753c83239c24d7c3354ec40f76ef2b44ff0381f2ac9ffcaff1ce77"
+    },
+    {
+      "path": "core/neorv32_cpu_frontend.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "5a6e1681ad160980b820ab05498e59ce85a902c9e8c298fd0b295fbdfcdfb43d"
+    },
+    {
+      "path": "core/neorv32_cpu_hwtrig.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "78d91a5df0b58d4845486fec0b312a7f6e4c2fa0829e88bdac79b3d93f3e0ad6"
+    },
+    {
+      "path": "core/neorv32_cpu_lsu.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "5db91374038ab7c677ee24991f086203dfa7d5ae99583a10665faf9af5b84666"
+    },
+    {
+      "path": "core/neorv32_cpu_pmp.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "aa812d40a8f0fc3598d36a6da9ecd1bf109c99dd693351aac0b6e7e190e61a9c"
+    },
+    {
+      "path": "core/neorv32_cpu_trace.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "df456a76cb74cb24225ac8c28214dc52813097398b948ba5bf8030fe28678c2c"
+    },
+    {
+      "path": "core/neorv32_cpu.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "435430436ec0f229d0cc7248e3851a6418cb267fc4b8aecd66396b5ddd5f2ea2"
+    },
+    {
+      "path": "core/neorv32_core_complex.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "4e613489772cb6b40400a406ad3ecdddf16c02fb69705bbef5487def342b8d6a"
+    },
+    {
+      "path": "core/neorv32_cpu_alu_cfu.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "83d442fce2e8f4ba5cc87f70dfbcfa7e501bd81c57ba3d19558b066a35e02b59"
+    },
+    {
+      "path": "core/neorv32_cpu_regfile.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "3ab615409ca5f0ed99c60daabda6dec0fac6ef06cb5140da183199c82ab07247"
+    },
+    {
+      "path": "core/neorv32_debug_auth.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "ec1c1ccb0291bd8cee944be0b871d34ab6c671b436a6aed0d3a9305eb95a669e"
+    },
+    {
+      "path": "core/neorv32_debug_dm.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "da8f6bc4d56cfa3d3380f6d031ccc2635eff45abb1cc6b607f08e683ca7400c2"
+    },
+    {
+      "path": "core/neorv32_debug_dtm.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "f54e288a38bcca94ba8f84b66e8c32faac40ca87d7a6b008c1248e703221918f"
+    },
+    {
+      "path": "core/neorv32_dma.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "f703bf2efbe1628ef96dbebe4b3074c1515da805fdb03729df23c212df9a3bf4"
+    },
+    {
+      "path": "core/neorv32_dmem.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "1f0bd8c8ba73cebba0d83c66fe0a0a2800e39fdda77b3a003bb6c51eb6210492"
+    },
+    {
+      "path": "core/neorv32_gpio.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "58f1142a43a9cfc393b55e53f983c917cc6fa3d26d12b25f96894f7bb3f47726"
+    },
+    {
+      "path": "core/neorv32_gptmr.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "525c2db8fd04850969b3f75533778c3232bf1644ef97807ec2cdae1628e1c8ac"
+    },
+    {
+      "path": "neorv32_imem_image.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "9b0bed5ce729c18b30231f13e94d0b0294e445f83e7eb9c9a5f3a6da5e99f3b2"
+    },
+    {
+      "path": "core/neorv32_imem.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "0601c7185c8e68b81bb38372dd2aecad2fb455c58eb395742fdc9e05dc9cd49c"
+    },
+    {
+      "path": "core/neorv32_neoled.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "0b8dd2ee48121d6ce054875648d52e9f6853e2c763766a09ed6e4e8d50055ce5"
+    },
+    {
+      "path": "core/neorv32_onewire.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "9214d52898923a4c03e7d61cfc380300d67a5f54bf58c1761c3c5074b78c76a8"
+    },
+    {
+      "path": "core/neorv32_pwm.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "77bf0500bb714dc34a64da21d796cec9a2c9efe6523900c96297b93a1f6548af"
+    },
+    {
+      "path": "core/neorv32_sdi.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "18562034724393de72f12551ec4629d5faf6de4813d500ed5b1c2ee9df118ae7"
+    },
+    {
+      "path": "core/neorv32_slink.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "1d865a4c5f6ca128a4814e3090d41367a177edd7d7f952c88645a63e96312bd1"
+    },
+    {
+      "path": "core/neorv32_smc.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "c526874478f2ea86468fddae7a865028b2a3334b1c93ea23f8541ec7c6c729ff"
+    },
+    {
+      "path": "core/neorv32_spi.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "aa485b4823610cac8355b34f90a385b8449bf9039abd827ad198d5accea31221"
+    },
+    {
+      "path": "core/neorv32_sys.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "ab7004fbea1e9d0d2afe8f28d90c05d9a3cf0403b98e81062ef25696d445bd6a"
+    },
+    {
+      "path": "core/neorv32_sysinfo.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "7888bc4aa97ad730b7b1f7a16ccb6979ca9ccc0041177454bb80269c5a2e9c70"
+    },
+    {
+      "path": "core/neorv32_tracer.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "becb2eabe164ae9b5c2b056a879091c6410f09524f6e18972b4d4efadfd0c60e"
+    },
+    {
+      "path": "core/neorv32_trng.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "169c3299188d3a10cf619a056e5644a15be762e1b3312442ac49e564af31073b"
+    },
+    {
+      "path": "core/neorv32_twd.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "b9df0f80c5cb74adb148fc4578d4b491a8424619266ac6bcd0dd23b281ffa9b2"
+    },
+    {
+      "path": "core/neorv32_twi.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "57dc486f0a985cca0eb658ab93e0bed11d46decd9349f5c57901aa8326385037"
+    },
+    {
+      "path": "core/neorv32_uart.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "dafc87975b82ffaa6a4a3512b3ad969914c74fe7af78ad17c763ae2326288fee"
+    },
+    {
+      "path": "core/neorv32_wdt.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "bab63e21a5a290c91c4d14e41989d33b4abfcf765f305312a0727f0b897e466b"
+    },
+    {
+      "path": "core/neorv32_xbus.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "be9eaff80de1a64684a86811ade060b6ba0c80af80aa53dac4052d551aabd5ac"
+    },
+    {
+      "path": "core/neorv32_top.vhd",
+      "role": "vhdl",
+      "library": "neorv32",
+      "sha256": "156b62b9468519d62d65d8dc789f0443d9df2635f7d54ef1cc8e7a643afdfc02"
+    },
+    {
+      "path": "soc.vhd",
+      "role": "vhdl",
+      "library": "work",
+      "sha256": "e53252c8caee0f84f9288235e66ff0deef00203f0872c2ad5133cc465735b594"
+    },
+    {
+      "path": "up5k.pcf",
+      "role": "constraints",
+      "sha256": "8839216e8b627a995f0ecfcf30c30e1e5c8c49baa8982671ee35f68136ad103c"
+    }
+  ],
+  "tools": [
+    {
+      "name": "icepack",
+      "version": "icestorm-0-unstable-2025-06-03"
+    },
+    {
+      "name": "nextpnr-ice40",
+      "version": "0.11.1"
+    }
+  ],
+  "commands": [
+    [
+      "nextpnr-ice40",
+      "--up5k",
+      "--package",
+      "sg48",
+      "--pcf",
+      "up5k.pcf",
+      "--asc",
+      ".gohard/impl/up5k/design.asc",
+      "--json",
+      ".gohard/impl/up5k/netlist.json",
+      "--write",
+      ".gohard/impl/up5k/placed.json",
+      "--report",
+      ".gohard/impl/up5k/report.json",
+      "--detailed-timing-report",
+      "--seed",
+      "1",
+      "--threads",
+      "1",
+      "--timing-allow-fail"
+    ],
+    [
+      "icepack",
+      ".gohard/impl/up5k/design.asc",
+      ".gohard/impl/up5k/design.bin"
+    ]
+  ],
+  "bitstream": {
+    "path": "design.bin",
+    "size": 104090,
+    "sha256": "243ddabc8da50e3b8d2838130cb726d2f84c830a5b831eb2b0903594ceeece20"
+  },
+  "netlist_sha256": "197c7ea050bce3e0e6dbb8f193b7f7f5b8ea95c65f844b2cc6af60a37e3b152d",
+  "report_sha256": "ad752b70f774d6fed7c99c03fe92c155abbdc6e6a9d1707ac418cb24621f5fa6",
+  "placed_sha256": "04b4380d9cded9243eb10e359ee6b78b1066acda0d8eedd4925a3bcc336ac70d",
+  "placement_sha256": "647fdb02413a339bb26770f6ab9c910525b552520cadb86c973d717893ca5433",
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "gpio_in",
+      "direction": "input",
+      "width": 4
+    },
+    {
+      "name": "gpio_out",
+      "direction": "output",
+      "width": 4
+    },
+    {
+      "name": "rstn",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "uart_rx",
+      "direction": "input",
+      "width": 1
+    },
+    {
+      "name": "uart_tx",
+      "direction": "output",
+      "width": 1
+    }
+  ],
+  "cells": [
+    {
+      "type": "SB_CARRY",
+      "count": 196
+    },
+    {
+      "type": "SB_DFF",
+      "count": 164
+    },
+    {
+      "type": "SB_DFFE",
+      "count": 155
+    },
+    {
+      "type": "SB_DFFER",
+      "count": 540
+    },
+    {
+      "type": "SB_DFFES",
+      "count": 10
+    },
+    {
+      "type": "SB_DFFR",
+      "count": 150
+    },
+    {
+      "type": "SB_DFFS",
+      "count": 2
+    },
+    {
+      "type": "SB_DFFSR",
+      "count": 64
+    },
+    {
+      "type": "SB_LUT4",
+      "count": 2057
+    },
+    {
+      "type": "SB_RAM40_4K",
+      "count": 22
+    }
+  ],
+  "utilization": [
+    {
+      "bel": "ICESTORM_DSP",
+      "used": 0,
+      "available": 8
+    },
+    {
+      "bel": "ICESTORM_HFOSC",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_LC",
+      "used": 2646,
+      "available": 5280
+    },
+    {
+      "bel": "ICESTORM_LFOSC",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_PLL",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "ICESTORM_RAM",
+      "used": 22,
+      "available": 30
+    },
+    {
+      "bel": "ICESTORM_SPRAM",
+      "used": 0,
+      "available": 4
+    },
+    {
+      "bel": "IO_I3C",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_GB",
+      "used": 6,
+      "available": 8
+    },
+    {
+      "bel": "SB_I2C",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_IO",
+      "used": 12,
+      "available": 39
+    },
+    {
+      "bel": "SB_LEDDA_IP",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "SB_RGBA_DRV",
+      "used": 0,
+      "available": 1
+    },
+    {
+      "bel": "SB_SPI",
+      "used": 0,
+      "available": 2
+    },
+    {
+      "bel": "SB_WARMBOOT",
+      "used": 0,
+      "available": 1
+    }
+  ],
+  "clocks": [
+    {
+      "net": "clk$SB_IO_IN_$glb_clk",
+      "signal": "clk",
+      "achieved_mhz": 26.878,
+      "constraint_mhz": 12,
+      "met": true
+    }
+  ],
+  "critical_paths": [
+    {
+      "from": "posedge clk$SB_IO_IN_$glb_clk",
+      "to": "posedge clk$SB_IO_IN_$glb_clk",
+      "delay_ns": 37.205,
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 1.178,
+          "from": {
+            "cell": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.regfile$block$3_RAM",
+            "port": "RDATA_0",
+            "x": 6,
+            "y": 13
+          },
+          "to": {
+            "cell": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.regfile$block$3_RAM",
+            "port": "RDATA_0",
+            "x": 6,
+            "y": 13
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.regfile$ram$3",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 83,
+              "column": 9,
+              "end_line": 83,
+              "end_column": 84
+            },
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 83,
+              "column": 9,
+              "end_line": 83,
+              "end_column": 19
+            },
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 82,
+              "column": 9,
+              "end_line": 82,
+              "end_column": 78
+            },
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 82,
+              "column": 9,
+              "end_line": 82,
+              "end_column": 19
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 3.495,
+          "from": {
+            "cell": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.regfile$block$3_RAM",
+            "port": "RDATA_0",
+            "x": 6,
+            "y": 13
+          },
+          "to": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.rs2%5B0%5D$n_LC",
+            "port": "I3",
+            "x": 11,
+            "y": 13
+          },
+          "net": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.regfile$ram$3[0]",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst.regfile$ram$3",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 83,
+              "column": 9,
+              "end_line": 83,
+              "end_column": 84
+            },
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 83,
+              "column": 9,
+              "end_line": 83,
+              "end_column": 19
+            },
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 82,
+              "column": 9,
+              "end_line": 82,
+              "end_column": 78
+            },
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 82,
+              "column": 9,
+              "end_line": 82,
+              "end_column": 19
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.874,
+          "from": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.rs2%5B0%5D$n_LC",
+            "port": "I3",
+            "x": 11,
+            "y": 13
+          },
+          "to": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.rs2%5B0%5D$n_LC",
+            "port": "O",
+            "x": 11,
+            "y": 13
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 83,
+              "column": 9,
+              "end_line": 83,
+              "end_column": 84
+            },
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 83,
+              "column": 9,
+              "end_line": 83,
+              "end_column": 19
+            },
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 82,
+              "column": 9,
+              "end_line": 82,
+              "end_column": 78
+            },
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 82,
+              "column": 9,
+              "end_line": 82,
+              "end_column": 19
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 2.952,
+          "from": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.rs2%5B0%5D$n_LC",
+            "port": "O",
+            "x": 11,
+            "y": 13
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$CARRY",
+            "port": "I2",
+            "x": 13,
+            "y": 9
+          },
+          "net": "$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.rs2%5B0%5D$n",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_regfile_inst",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 83,
+              "column": 9,
+              "end_line": 83,
+              "end_column": 84
+            },
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 83,
+              "column": 9,
+              "end_line": 83,
+              "end_column": 19
+            },
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 82,
+              "column": 9,
+              "end_line": 82,
+              "end_column": 78
+            },
+            {
+              "path": "core/neorv32_cpu_regfile.vhd",
+              "line": 82,
+              "column": 9,
+              "end_line": 82,
+              "end_column": 19
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.609,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$CARRY",
+            "port": "I2",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$2$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 9
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$2$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$2$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$2$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$3$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 9
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$2",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$3$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$3$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$3$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$4$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 9
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$3",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$4$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$4$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$4$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$5$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 9
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$4",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$5$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$5$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$5$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$6$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 9
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$5",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$6$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$6$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$6$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$7$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 9
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$6",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$7$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$7$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$7$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$8$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 9
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$7",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$8$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$8$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.556,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$8$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 9
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$9$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$8",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$9$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$9$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$9$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$10$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$9",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$10$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$10$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$10$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$11$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$10",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$11$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$11$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$11$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$12$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$11",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$12$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$12$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$12$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$13$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$12",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$13$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$13$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$13$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$14$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$13",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$14$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$14$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$14$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$15$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$14",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$15$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$15$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$15$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$16$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$15",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$16$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$16$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.556,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$16$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 10
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$17$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$16",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$17$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$17$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$17$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$18$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$17",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$18$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$18$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$18$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$19$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$18",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$19$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$19$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$19$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$20$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$19",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$20$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$20$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$20$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$21$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$20",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$21$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$21$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$21$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$22$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$21",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$22$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$22$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$22$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$23$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$22",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$23$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$23$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$23$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$24$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$23",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$24$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$24$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.556,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$24$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 11
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$25$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 12
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$24",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$25$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$25$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 12
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$25$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$26$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 12
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$25",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$26$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$26$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 12
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$26$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$27$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 12
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$26",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$27$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$27$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 12
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$27$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$28$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 12
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$27",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$28$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$28$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 12
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$28$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$29$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 12
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$28",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$29$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$29$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 12
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$29$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$30$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 12
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$29",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$30$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$30$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 12
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$30$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$31$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 12
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$30",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.278,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$31$CARRY",
+            "port": "CIN",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$31$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 12
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 0.662,
+          "from": {
+            "cell": "$cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$31$CARRY",
+            "port": "COUT",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2_LC",
+            "port": "I3",
+            "x": 13,
+            "y": 12
+          },
+          "net": "$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2$31",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.874,
+          "from": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2_LC",
+            "port": "I3",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2_LC",
+            "port": "O",
+            "x": 13,
+            "y": 12
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 2.992,
+          "from": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2_LC",
+            "port": "O",
+            "x": 13,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.alu_cmp%5B1%5D_LC",
+            "port": "I3",
+            "x": 5,
+            "y": 12
+          },
+          "net": "$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$lt$_p2",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.874,
+          "from": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.alu_cmp%5B1%5D_LC",
+            "port": "I3",
+            "x": 5,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.alu_cmp%5B1%5D_LC",
+            "port": "O",
+            "x": 5,
+            "y": 12
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst._p2",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            },
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 96,
+              "column": 3,
+              "end_line": 96,
+              "end_column": 72
+            },
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 97,
+              "column": 3,
+              "end_line": 97,
+              "end_column": 72
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 1.761,
+          "from": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.alu_cmp%5B1%5D_LC",
+            "port": "O",
+            "x": 5,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.$mux$exec_comb$9_LC",
+            "port": "I3",
+            "x": 5,
+            "y": 12
+          },
+          "net": "core.core_complex_gen(0).core_complex_inst.cpu_inst.alu_cmp[1]",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.alu_cmp",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_control.vhd",
+              "line": 77,
+              "column": 5,
+              "end_line": 77,
+              "end_column": 14
+            },
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 98,
+              "column": 24,
+              "end_line": 98,
+              "end_column": 61
+            },
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 96,
+              "column": 3,
+              "end_line": 96,
+              "end_column": 72
+            },
+            {
+              "path": "core/neorv32_cpu_alu.vhd",
+              "line": 97,
+              "column": 3,
+              "end_line": 97,
+              "end_column": 72
+            },
+            {
+              "path": "core/neorv32_cpu.vhd",
+              "line": 136,
+              "column": 10,
+              "end_line": 136,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.874,
+          "from": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.$mux$exec_comb$9_LC",
+            "port": "I3",
+            "x": 5,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.$mux$exec_comb$9_LC",
+            "port": "O",
+            "x": 5,
+            "y": 12
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.exec_comb",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_control.vhd",
+              "line": 432,
+              "column": 13,
+              "end_line": 432,
+              "end_column": 31
+            },
+            {
+              "path": "core/neorv32_cpu_control.vhd",
+              "line": 183,
+              "column": 11,
+              "end_line": 183,
+              "end_column": 44
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 3.6,
+          "from": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.$mux$exec_comb$9_LC",
+            "port": "O",
+            "x": 5,
+            "y": 12
+          },
+          "to": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.$mux$exec_comb$9$3_LC",
+            "port": "I3",
+            "x": 9,
+            "y": 19
+          },
+          "net": "$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.$mux$exec_comb$9",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.exec_comb",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_control.vhd",
+              "line": 432,
+              "column": 13,
+              "end_line": 432,
+              "end_column": 31
+            },
+            {
+              "path": "core/neorv32_cpu_control.vhd",
+              "line": 183,
+              "column": 11,
+              "end_line": 183,
+              "end_column": 44
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.874,
+          "from": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.$mux$exec_comb$9$3_LC",
+            "port": "I3",
+            "x": 9,
+            "y": 19
+          },
+          "to": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.$mux$exec_comb$9$3_LC",
+            "port": "O",
+            "x": 9,
+            "y": 19
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.exec_comb",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_control.vhd",
+              "line": 432,
+              "column": 13,
+              "end_line": 432,
+              "end_column": 31
+            },
+            {
+              "path": "core/neorv32_cpu_control.vhd",
+              "line": 183,
+              "column": 11,
+              "end_line": 183,
+              "end_column": 44
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 5.478,
+          "from": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.$mux$exec_comb$9$3_LC",
+            "port": "O",
+            "x": 9,
+            "y": 19
+          },
+          "to": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.$mux$exec_comb$9$17_LC",
+            "port": "CEN",
+            "x": 15,
+            "y": 6
+          },
+          "net": "$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.$mux$exec_comb$9$3",
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.exec_comb",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_control.vhd",
+              "line": 432,
+              "column": 13,
+              "end_line": 432,
+              "end_column": 31
+            },
+            {
+              "path": "core/neorv32_cpu_control.vhd",
+              "line": 183,
+              "column": 11,
+              "end_line": 183,
+              "end_column": 44
+            }
+          ]
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0.1,
+          "from": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.$mux$exec_comb$9$17_LC",
+            "port": "CEN",
+            "x": 15,
+            "y": 6
+          },
+          "to": {
+            "cell": "$cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.$mux$exec_comb$9$17_LC",
+            "port": "CEN",
+            "x": 15,
+            "y": 6
+          },
+          "object": "core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.exec_comb",
+          "spans": [
+            {
+              "path": "core/neorv32_cpu_control.vhd",
+              "line": 432,
+              "column": 13,
+              "end_line": 432,
+              "end_column": 31
+            },
+            {
+              "path": "core/neorv32_cpu_control.vhd",
+              "line": 200,
+              "column": 7,
+              "end_line": 200,
+              "end_column": 17
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "<async>",
+      "to": "posedge clk$SB_IO_IN_$glb_clk",
+      "delay_ns": 6.944,
+      "hops": [
+        {
+          "type": "source",
+          "delay_ns": 0,
+          "from": {
+            "cell": "rstn$sb_io",
+            "port": "D_IN_0",
+            "x": 16,
+            "y": 0
+          },
+          "to": {
+            "cell": "rstn$sb_io",
+            "port": "D_IN_0",
+            "x": 16,
+            "y": 0
+          },
+          "spans": [
+            {
+              "path": "soc.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 9
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 3.15,
+          "from": {
+            "cell": "rstn$sb_io",
+            "port": "D_IN_0",
+            "x": 16,
+            "y": 0
+          },
+          "to": {
+            "cell": "$cell$lut$rstn$n_LC",
+            "port": "I3",
+            "x": 18,
+            "y": 1
+          },
+          "net": "rstn$SB_IO_IN",
+          "spans": [
+            {
+              "path": "soc.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 9
+            }
+          ]
+        },
+        {
+          "type": "logic",
+          "delay_ns": 0.874,
+          "from": {
+            "cell": "$cell$lut$rstn$n_LC",
+            "port": "I3",
+            "x": 18,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$lut$rstn$n_LC",
+            "port": "O",
+            "x": 18,
+            "y": 1
+          },
+          "spans": [
+            {
+              "path": "soc.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 9
+            }
+          ]
+        },
+        {
+          "type": "routing",
+          "delay_ns": 2.82,
+          "from": {
+            "cell": "$cell$lut$rstn$n_LC",
+            "port": "O",
+            "x": 18,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$dff$core.soc_generators.sys_reset_inst.sreg_sys%5B1%5D_DFFLC",
+            "port": "SR",
+            "x": 23,
+            "y": 1
+          },
+          "net": "$lut$rstn$n",
+          "spans": [
+            {
+              "path": "soc.vhd",
+              "line": 10,
+              "column": 5,
+              "end_line": 10,
+              "end_column": 9
+            }
+          ]
+        },
+        {
+          "type": "setup",
+          "delay_ns": 0.1,
+          "from": {
+            "cell": "$cell$dff$core.soc_generators.sys_reset_inst.sreg_sys%5B1%5D_DFFLC",
+            "port": "SR",
+            "x": 23,
+            "y": 1
+          },
+          "to": {
+            "cell": "$cell$dff$core.soc_generators.sys_reset_inst.sreg_sys%5B1%5D_DFFLC",
+            "port": "SR",
+            "x": 23,
+            "y": 1
+          },
+          "object": "core.soc_generators.sys_reset_inst.sequencer",
+          "spans": [
+            {
+              "path": "core/neorv32_sys.vhd",
+              "line": 46,
+              "column": 7,
+              "end_line": 46,
+              "end_column": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "posedge clk$SB_IO_IN_$glb_clk",
+      "to": "<async>",
+      "delay_ns": 8.404,
+      "hops": [
+        {
+          "type": "clk-to-q",
+          "delay_ns": 1.39,
+          "from": {
+            "cell": "$cell$dff$outputs%5B1%5D_DFFLC",
+            "port": "O",
+            "x": 18,
+            "y": 4
+          },
+          "to": {
+            "cell": "$cell$dff$outputs%5B1%5D_DFFLC",
+            "port": "O",
+            "x": 18,
+            "y": 4
+          },
+          "spans": [
+            {
+              "path": "soc.vhd",
+              "line": 12,
+              "column": 5,
+              "end_line": 12,
+              "end_column": 13
+            }
+          ],
+          "approximate": true
+        },
+        {
+          "type": "routing",
+          "delay_ns": 7.014,
+          "from": {
+            "cell": "$cell$dff$outputs%5B1%5D_DFFLC",
+            "port": "O",
+            "x": 18,
+            "y": 4
+          },
+          "to": {
+            "cell": "gpio_out[1]$sb_io",
+            "port": "D_OUT_0",
+            "x": 19,
+            "y": 31
+          },
+          "net": "gpio_out[1]$SB_IO_OUT",
+          "spans": [
+            {
+              "path": "soc.vhd",
+              "line": 20,
+              "column": 10,
+              "end_line": 20,
+              "end_column": 17
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
