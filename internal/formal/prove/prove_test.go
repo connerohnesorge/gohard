@@ -46,14 +46,22 @@ func read(t testing.TB, top string, files ...sema.Source) *design {
 
 // analyze is read that returns the first error in the source.
 func analyze(top string, files ...sema.Source) (x *design, why string) {
+	return elaborate(top, false, files...)
+}
+
+// elaborate is analyze, with synth.Options.Checks if checks says so.
+func elaborate(top string, checks bool, files ...sema.Source) (
+	x *design, why string,
+) {
 	x, why = parse(files...)
 	if why != "" {
 		return x, why
 	}
 	d, ds := synth.Elaborate(x.res, synth.Options{Top: top,
-		Properties: true})
+		Properties: true, Checks: checks})
 	for _, d := range ds {
-		if d.Severity == diag.Error {
+		if d.Severity == diag.Error &&
+			!(checks && d.Code == diag.SynthCombLoop) {
 			return x, fmt.Sprintf("%s:%d: %s", d.Path, d.Line, d.Message)
 		}
 	}

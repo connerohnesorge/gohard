@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
@@ -221,6 +222,22 @@ func (g *sources) at() string {
 	return " @(" + g.clock() + ")"
 }
 
+// loops adds signals that depend on each other, mostly not both at once:
+// an assertion about them is proved without the loop (gates.Cut).
+func (g *sources) loops() {
+	g.decl += "  signal lp, lq : std_logic;\n"
+	x := g.bit() + " = '" + g.pick("0", "1") + "'"
+	y := g.pick("not ("+x+")", "not ("+x+")", g.boolean())
+	g.add("lp <= %s when %s else %s;", g.expr(), x,
+		g.pick("lq", "not lq", "lq and "+g.bit()))
+	g.add("lq <= %s when %s else %s;", g.expr(), y,
+		g.pick("lp", "lp", "lp xor "+g.bit()))
+	g.bits = append(g.bits, "lp", "lq")
+}
+
+// looped says that a design of oddDesign has them.
+func looped(seed int) bool { return seed%8 == 3 }
+
 var resetName = regexp.MustCompile(`\br\b`)
 
 // oddDesign returns a small design with what has made proofs wrong. A
@@ -269,6 +286,9 @@ func oddDesign(seed uint64, plain bool) string {
 	}
 	if g.one(3) {
 		g.resets()
+	}
+	if !plain && looped(int(seed%8)) {
+		g.loops()
 	}
 	extra := g.pick("", "latch", "enum", "int", "mem", "mem", "enum")
 	switch extra {
@@ -396,16 +416,17 @@ var modes = []model.Options{
 // tally counts what TestSound compared.
 type tally struct {
 	designs, cycles, full, proofs, exact, runs, skipped int
-	unknown, x, live                                    int
+	unknown, x, live, loops, open                       int
 }
 
 // judge compares the outcomes for one design with the states that it
 // reaches, and returns the names that are wrong.
 func judge(t testing.TB, x *design, o model.Options, limit int,
-	n *tally,
+	checks bool, n *tally,
 ) (wrong []string) {
 	t.Helper()
-	r, err := prove.Run(x.d, prove.Options{Budget: 3_000_000, Model: o})
+	r, err := prove.Run(x.d, prove.Options{Budget: 3_000_000, Model: o,
+		Checks: checks})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -427,6 +448,14 @@ func judge(t testing.TB, x *design, o model.Options, limit int,
 	}
 	if s.x {
 		n.x++
+	}
+	// A loop that is not proved to be none has any value in the model.
+	open := slices.ContainsFunc(r.Props, func(p prove.Property) bool {
+		return p.Check != nil && p.Check.Code == diag.SynthCombLoop &&
+			p.Status != prove.Proved
+	})
+	if open {
+		n.open++
 	}
 	cell := map[string]string{}
 	for _, id := range s.props {
@@ -457,7 +486,7 @@ func judge(t testing.TB, x *design, o model.Options, limit int,
 			}
 		default:
 			n.runs++
-			if s.full && !s.x && bad == "" {
+			if s.full && !s.x && !open && bad == "" {
 				wrong = append(wrong, fmt.Sprintf(
 					"%s is %v (%v encoding, %d steps), but no state has it",
 					p.Name, p.Status, r.Model.Encoding, p.Trace.Steps()))
@@ -474,15 +503,18 @@ func TestSound(t *testing.T) {
 	var n tally
 	for seed := *from; seed < *from+*sound; seed++ {
 		src := oddDesign(uint64(seed), false)
-		x, why := analyze("top", text(src))
+		x, why := elaborate("top", looped(seed), text(src))
 		if why != "" {
 			t.Log(seed, why)
 			n.skipped++
 			continue
 		}
+		if looped(seed) {
+			n.loops++
+		}
 		o := modes[env.Intn(&env.SplitMix64{State: uint64(seed) ^ 77},
 			len(modes))]
-		for _, w := range judge(t, x, o, *soundStates, &n) {
+		for _, w := range judge(t, x, o, *soundStates, looped(seed), &n) {
 			t.Errorf("seed %d, %+v: %s\n%s", seed, o, w, src)
 		}
 	}
