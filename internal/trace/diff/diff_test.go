@@ -617,7 +617,10 @@ func TestNothingCompared(t *testing.T) {
 	unset := decode(t, strings.Replace(head, "0 0 tb.clk 0 -\n", "", 1))
 	for _, m := range []Mode{Exact, Settled, Gold, Gate} {
 		for _, p := range [][2]*trace.Trace{{x, x}, {unset, unset},
-			{unset, clk}} {
+			{unset, clk}, {x, clk}, {clk, x}} {
+			if m == Exact && p[0] == x && p[1] == x {
+				continue // TestNoSignals
+			}
 			for _, strict := range []bool{false, true} {
 				r, err := Traces(p[0], p[1], Options{Mode: m,
 					Strict: strict})
@@ -629,6 +632,27 @@ func TestNothingCompared(t *testing.T) {
 		if r, err := Traces(clk, clk, Options{Mode: m}); err != nil ||
 			!r.Same() {
 			t.Errorf("%s of one trace: %+v, %v", m, r, err)
+		}
+	}
+}
+
+// TestNoSignals: Exact compares what traces without signals have, their
+// end; the modes that compare values have nothing to compare.
+func TestNoSignals(t *testing.T) {
+	const none = "gohard-trace 1\ntestbench tb\nend 40\n"
+	x := decode(t, none)
+	y := decode(t, strings.Replace(none, "end 40", "end 50", 1))
+	if r, err := Traces(x, x, Options{Mode: Exact}); err != nil ||
+		!r.Same() || r.Signals != 0 {
+		t.Errorf("exact, one trace: %+v, %v", r, err)
+	}
+	if r, err := Traces(x, y, Options{Mode: Exact}); err != nil ||
+		r.Same() {
+		t.Errorf("exact, other end: %+v, %v", r, err)
+	}
+	for _, m := range []Mode{Settled, Gold, Gate} {
+		if r, err := Traces(x, x, Options{Mode: m}); err == nil {
+			t.Errorf("%s: %+v", m, r)
 		}
 	}
 }

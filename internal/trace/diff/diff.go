@@ -28,7 +28,9 @@
 // that only one trace has is a difference; in any other mode the report
 // lists it, and with Options.Strict it is a difference too. Two traces of
 // which no value was compared are not the same but an error: they have
-// no signal in common, or none that has a value in both.
+// no signal in common, or none that has a value in both. Only in Exact,
+// which also compares the processes, events and end times, can two
+// traces that declare no signal at all be the same.
 //
 // Run reads both traces once, chunk by chunk, and holds one value per
 // signal and the entries of one time step.
@@ -243,7 +245,10 @@ func Run(a, b *trace.Reader, o Options) (*Report, error) {
 	if err != nil && !errors.Is(err, errStop) {
 		return nil, err
 	}
-	if d.rep.Same() && !d.compared {
+	// Exact compares more than values: two traces without any signal
+	// have the same processes, events and end.
+	bare := o.Mode == Exact && len(d.ofA)+len(d.ofB) == 0
+	if d.rep.Same() && !d.compared && !bare {
 		return nil, errors.New("no signal has a value in both, so nothing " +
 			"was compared")
 	}
