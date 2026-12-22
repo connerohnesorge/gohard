@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
+verdict rejected
+gohard top.vhd:18: synth/unsupported: not synthesizable: guarded signal assignments
+ghdl rejects: Exception TYPES.INTERNAL_ERROR raised
+harness e3ced85b4413aa6778172b4031f5a774637596e9fa774e6a385d0291b3b53ea4

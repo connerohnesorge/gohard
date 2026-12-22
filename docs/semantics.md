@@ -240,7 +240,8 @@ Every consumer uses this rule and this code:
 | Reference | Implementation | Used by |
 | --- | --- | --- |
 | simulator | IR | synthesis (#75) |
-| IR | mapped netlist | technology mapping (#99), EQY runs (#94) |
+| IR | mapped netlist | technology mapping (#99) |
+| GHDL's netlist | IR | the `equiv` recordings (#94) |
 | simulator | counterexample or unrolled model | formal (#85) |
 
 `rtl.Agree` compares one value of the simulator, `rtl.Refine` two IR

@@ -70,6 +70,9 @@ func parseVersion(name, out string) (string, error) {
 		return "unknown", nil // a build without a tag
 	}
 	f := strings.Fields(line)
+	if name == "bitwuzla" && len(f) == 1 {
+		return f[0], nil
+	}
 	if len(f) < 2 || !strings.EqualFold(f[0], name) {
 		return "", fmt.Errorf("%s --version: unexpected %q", name, line)
 	}

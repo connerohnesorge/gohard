@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
+verdict rejected
+gohard top.vhd:17: synth/unsupported: not synthesizable: the signal attribute 'stable
+ghdl rejects: top.vhd:17:16:error: signal attribute not supported
+harness 3469d91adaa84a410415e974a48421216e2b7c77c7631f3c1e81bb367a7d58f1

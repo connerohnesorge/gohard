@@ -1,0 +1,6 @@
+# Recorded by go run ./tools/oracle --update equiv
+# ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
+verdict rejected
+gohard top.vhd:17: synth/unsupported: not synthesizable: logic at two different clock edges
+ghdl rejects: ERROR: Unsupported(1): instance \:9 of $mdff.
+harness d1966b253873b901ec6d5be45fa237a5f3440a5aad7b7421683c5e226457f627
