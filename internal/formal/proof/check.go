@@ -12,15 +12,29 @@ import (
 // certificate is neither confirmed nor refuted.
 var ErrBudget = errors.New("the proof check ran out of steps")
 
-// DefaultBudget is the solver step budget of each query of Check.
+// errSat means that a query has a model.
+var errSat = errors.New("there is a counterexample")
+
+// DefaultBudget is the step budget of each query of Check.
 const DefaultBudget = 2_000_000_000
+
+// stepsPerVar is what a variable of a query costs of its budget, which
+// bounds the memory of a check, and maxEntries bounds its tables.
+const (
+	stepsPerVar = 500
+	maxEntries  = 1 << 27
+)
 
 // Check returns nil when c proves that its property of g is never
 // reached. Each query may take budget solver steps; 0 is
-// DefaultBudget.
+// DefaultBudget. A certificate too deep for that is an ErrBudget.
 func Check(g *aig.Graph, c *Certificate, budget int64) error {
 	if c.Index < 0 || c.Index >= len(g.Props) || c.Depth < 0 {
 		return fmt.Errorf("the certificate is not about this model")
+	}
+	if name := g.Props[c.Index].Name; c.Property != name {
+		return fmt.Errorf("the certificate is about %q, but property %d "+
+			"of the model is %q", c.Property, c.Index, name)
 	}
 	for _, cl := range c.Clauses {
 		for _, l := range cl {
@@ -61,6 +75,9 @@ func Check(g *aig.Graph, c *Certificate, budget int64) error {
 	var some []sat.Lit
 	var before sat.Lit
 	for k := range c.Depth {
+		if q.full() {
+			return fmt.Errorf("base case: %w", ErrBudget)
+		}
 		// holds: the constraints hold up to step k. Later ones may still
 		// fail and end the trace.
 		holds, v := q.fresh(), q.fresh()
@@ -80,7 +97,14 @@ func Check(g *aig.Graph, c *Certificate, budget int64) error {
 		return fmt.Errorf("base case: %w", err)
 	}
 	q = newQuery(g, budget)
+	var states []int
+	if c.Unique {
+		states = support(g, c)
+	}
 	for k := range c.Depth + 1 {
+		if q.full() {
+			return fmt.Errorf("induction step: %w", ErrBudget)
+		}
 		q.assume(k, c.Clauses)
 		q.constrain(k)
 		if k < c.Depth {
@@ -88,11 +112,15 @@ func Check(g *aig.Graph, c *Certificate, budget int64) error {
 		} else {
 			q.add(q.at(k, bad))
 		}
+		for _, l := range states {
+			q.latch(k, l)
+		}
 	}
+	err := q.refute()
 	if c.Unique {
-		q.distinct(c.Depth+1, support(g, c.Index))
+		err = q.refuteUnique(c.Depth+1, states, err)
 	}
-	if err := q.refute(); err != nil {
+	if err != nil {
 		return fmt.Errorf("induction step: %w", err)
 	}
 	return nil
@@ -111,6 +139,12 @@ func newQuery(g *aig.Graph, budget int64) *query {
 	r := &RUP{}
 	return &query{g: g, r: r, s: &sat.Solver{Trace: r,
 		Budget: sat.Budget{Conflicts: -1, Steps: budget}}}
+}
+
+// full reports whether the formula is as large as the budget allows.
+func (q *query) full() bool {
+	return int64(q.s.NumVars()) > q.s.Budget.Steps/stepsPerVar ||
+		len(q.vars)*q.g.NumNodes() > maxEntries
 }
 
 func (q *query) fresh() sat.Lit { return sat.MkLit(q.s.NewVar(), false) }
@@ -176,6 +210,11 @@ func (q *query) lit(k, node int, value bool) sat.Lit {
 	return v
 }
 
+// latch returns the literal of the latch with index l at step k.
+func (q *query) latch(k, l int) sat.Lit {
+	return q.lit(k, q.g.Latches[l].Node, true)
+}
+
 // reset makes step 0 a reset state.
 func (q *query) reset() {
 	for _, l := range q.g.Latches {
@@ -214,23 +253,55 @@ func (q *query) anyFails(k int, cls []Clause) {
 	q.add(some...)
 }
 
-// distinct makes the states of the first n steps differ pairwise in the
-// given latches.
-func (q *query) distinct(n int, latches []int) {
-	for j := range n {
-		for i := range j {
-			var some []sat.Lit
-			for _, l := range latches {
-				node := q.g.Latches[l].Node
-				a, b := q.lit(i, node, true), q.lit(j, node, true)
-				d := q.fresh()
-				q.add(d^1, a, b)
-				q.add(d^1, a^1, b^1)
-				some = append(some, d)
+// refuteUnique goes on from err, the answer of refute: while a model
+// has two steps of the first n with the same values of the given
+// latches, it adds that these two differ. Adding only the pairs that
+// matter keeps the formula small, and a formula with fewer of them is
+// harder to refute, not easier.
+func (q *query) refuteUnique(n int, latches []int, err error) error {
+	for err == errSat {
+		type pair struct{ i, j int }
+		var same []pair
+		first := map[string]int{}
+		row := make([]byte, len(latches))
+		for k := range n {
+			for x, l := range latches {
+				row[x] = 0
+				if q.s.Value(q.latch(k, l)) {
+					row[x] = 1
+				}
 			}
-			q.add(some...)
+			if i, ok := first[string(row)]; ok {
+				same = append(same, pair{i, k})
+			} else {
+				first[string(row)] = k
+			}
 		}
+		if len(same) == 0 {
+			return err
+		}
+		for _, p := range same {
+			if q.full() {
+				return ErrBudget
+			}
+			q.differ(p.i, p.j, latches)
+		}
+		err = q.refute()
 	}
+	return err
+}
+
+// differ says that steps i and j differ in one of the latches.
+func (q *query) differ(i, j int, latches []int) {
+	var some []sat.Lit
+	for _, l := range latches {
+		a, b := q.latch(i, l), q.latch(j, l)
+		d := q.fresh()
+		q.add(d^1, a, b)
+		q.add(d^1, a^1, b^1)
+		some = append(some, d)
+	}
+	q.add(some...)
 }
 
 // refute returns nil when the formula has no model, by a proof that RUP
@@ -238,7 +309,7 @@ func (q *query) distinct(n int, latches []int) {
 func (q *query) refute() error {
 	switch q.s.Solve() {
 	case sat.Sat:
-		return errors.New("there is a counterexample")
+		return errSat
 	case sat.Unknown:
 		return ErrBudget
 	}
@@ -251,13 +322,18 @@ func (q *query) refute() error {
 	return nil
 }
 
-// support returns the latches that the property and the constraints
-// depend on, through any number of steps.
-func support(g *aig.Graph, prop int) []int {
+// support returns latches that decide, through any number of steps,
+// whether the property and the constraints hold. A latch that the
+// clauses make constant, or equal to an earlier one up to sign, is
+// replaced by that: the clauses hold in every reachable state. So when
+// two states of a trace agree in these latches, the steps between them
+// can be cut out, and a shortest trace has no such pair.
+func support(g *aig.Graph, c *Certificate) []int {
+	same := agreements(g, c.Clauses)
 	seen := make([]bool, g.NumNodes())
-	stack := []int{g.Props[prop].Lit.Node()}
-	for _, c := range g.Constraints {
-		stack = append(stack, c.Lit.Node())
+	stack := []int{g.Props[c.Index].Lit.Node()}
+	for _, x := range g.Constraints {
+		stack = append(stack, x.Lit.Node())
 	}
 	for len(stack) > 0 {
 		n := stack[len(stack)-1]
@@ -271,7 +347,15 @@ func support(g *aig.Graph, prop int) []int {
 			a, b := g.Fanins(n)
 			stack = append(stack, a.Node(), b.Node())
 		case aig.LatchNode:
-			stack = append(stack, g.Latches[g.Index(n)].Next.Node())
+			i := g.Index(n)
+			if r := same[i]; r != i {
+				seen[n] = false
+				if r >= 0 {
+					stack = append(stack, g.Latches[r].Node)
+				}
+				continue
+			}
+			stack = append(stack, g.Latches[i].Next.Node())
 		}
 	}
 	var out []int
@@ -281,4 +365,35 @@ func support(g *aig.Graph, prop int) []int {
 		}
 	}
 	return out
+}
+
+// agreements returns for each latch the first one that the clauses say
+// has always its value or always the other, itself when there is none,
+// and -1 for a constant.
+func agreements(g *aig.Graph, cls []Clause) []int {
+	same := make([]int, len(g.Latches))
+	for i := range same {
+		same[i] = i
+	}
+	pairs := map[[2]LatchLit]bool{}
+	for _, cl := range cls {
+		if len(cl) != 2 || cl[0].Latch == cl[1].Latch {
+			continue
+		}
+		a, b := cl[0], cl[1]
+		if a.Latch > b.Latch {
+			a, b = b, a
+		}
+		pairs[[2]LatchLit{a, b}] = true
+		a.Value, b.Value = !a.Value, !b.Value
+		if pairs[[2]LatchLit{a, b}] {
+			same[b.Latch] = min(same[b.Latch], a.Latch)
+		}
+	}
+	for _, cl := range cls {
+		if len(cl) == 1 {
+			same[cl[0].Latch] = -1
+		}
+	}
+	return same
 }

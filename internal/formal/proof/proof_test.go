@@ -56,6 +56,8 @@ func TestCheck(t *testing.T) {
 		{"empty clause", "property 0 \"three\"\ndepth 0\nclause\n",
 			"initiation"},
 		{"reachable", "property 2 \"two\"\ndepth 5\n", "base case"},
+		{"another property", "property 1 \"three\"\ndepth 2\n",
+			"the certificate is about"},
 		{"reachable at depth 2", "property 2 \"two\"\ndepth 2\nunique\n",
 			"induction step"},
 	} {
@@ -97,6 +99,73 @@ func TestUnique(t *testing.T) {
 	}
 }
 
+// spinner returns n latches in a ring with one token, whose bad state,
+// two tokens side by side while the input says so, needs unique states
+// and depth n. Next to it runs a six-bit counter that may set the latch
+// z only when z is set already, so z is 0 for good.
+func spinner(n int) *aig.Graph {
+	g := aig.New()
+	in := g.AddInput("in")
+	ls := make([]aig.Lit, n)
+	for i := range ls {
+		init := aig.Init0
+		if i == 0 {
+			init = aig.Init1
+		}
+		ls[i] = g.AddLatch("", init)
+	}
+	for i, l := range ls {
+		g.SetNext(l, ls[(i+1)%n])
+	}
+	z := g.AddLatch("z", aig.Init0)
+	carry := aig.True
+	for range 6 {
+		b := g.AddLatch("", aig.Init0)
+		g.SetNext(b, g.Xor(b, carry))
+		carry = g.And(carry, b)
+	}
+	g.SetNext(z, g.And(z, carry))
+	g.AddBad("", g.Or(g.AndN(in, ls[0], ls[1]), z))
+	return g
+}
+
+// TestUniqueSupport: states that differ only in latches that feed a
+// constant one do not count as different, so the certificate that the
+// engine finds on the reduced model holds on the whole one. Without the
+// clause, z could depend on them.
+func TestUniqueSupport(t *testing.T) {
+	g := spinner(3)
+	c := &proof.Certificate{Depth: 3, Unique: true,
+		Clauses: []proof.Clause{{{Latch: 3}}}}
+	if err := proof.Check(g, c, 0); err != nil {
+		t.Error(err)
+	}
+	c.Clauses = nil
+	if err := proof.Check(g, c, 0); err == nil {
+		t.Error("the counter's 64 states are left out without a reason")
+	}
+}
+
+// TestDeepCertificates: a long path with unique states is checked with
+// few of its pairs, and a depth that a file makes up ends the check
+// instead of the memory.
+func TestDeepCertificates(t *testing.T) {
+	g := spinner(120)
+	c := &proof.Certificate{Depth: 120, Unique: true,
+		Clauses: []proof.Clause{{{Latch: 120}}}}
+	// All 7260 pairs would take 871200 variables.
+	if err := proof.Check(g, c, 100_000_000); err != nil {
+		t.Error(err)
+	}
+	for _, d := range []int{100_000, 1 << 40} {
+		c := &proof.Certificate{Depth: d, Property: "three"}
+		err := proof.Check(design(), c, 10_000_000)
+		if !errors.Is(err, proof.ErrBudget) {
+			t.Errorf("depth %d: %v", c.Depth, err)
+		}
+	}
+}
+
 func TestCheckLimits(t *testing.T) {
 	// Two parities of the same inputs, taken in different orders.
 	p := aig.New()
@@ -119,8 +188,8 @@ func TestCheckLimits(t *testing.T) {
 	}
 	g := design()
 	for _, c := range []*proof.Certificate{
-		{Index: 9}, {Index: -1}, {Depth: -1},
-		{Clauses: []proof.Clause{{{Latch: 7}}}},
+		{Index: 9}, {Index: -1}, {Depth: -1, Property: "three"},
+		{Property: "three", Clauses: []proof.Clause{{{Latch: 7}}}},
 	} {
 		if err := proof.Check(g, c, 0); err == nil {
 			t.Errorf("%+v is accepted", c)

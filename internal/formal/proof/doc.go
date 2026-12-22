@@ -16,7 +16,8 @@
 //     among the states where they hold: no reset state reaches the
 //     property in under k steps, and k steps without it are not
 //     followed by it. A unique certificate looks only at paths whose
-//     states all differ in the latches the property depends on.
+//     states all differ in the latches the property depends on,
+//     leaving out those the clauses make constant or equal to others.
 //
 // The text form is canonical: equal certificates of a graph have equal
 // bytes (P1). It names a latch by its name when that is unique in the
