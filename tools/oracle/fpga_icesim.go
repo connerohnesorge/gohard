@@ -153,8 +153,12 @@ func icesimLine(b fpgaBuild, record, vec []byte, cycles int) (string,
 // simulated environment and returns the file it writes.
 func simVectors(x *ctx, d fpgaDesign) ([]byte, error) {
 	files := map[string][]byte{}
-	for _, f := range append([]string{"gohard.yaml",
-		d.Vectors + ".vhd"}, d.Files...) {
+	names := append([]string{"gohard.yaml", d.Vectors + ".vhd"},
+		d.Files...)
+	for _, b := range d.Builds {
+		names = append(names, b.Constraints) // gohard.yaml names them
+	}
+	for _, f := range names {
 		data, err := readRepo(x.root, path.Join(d.Path, f))
 		if err != nil {
 			return nil, err
