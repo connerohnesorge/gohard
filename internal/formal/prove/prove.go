@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
@@ -56,7 +57,9 @@ type Options struct {
 	// Jobs works on several properties at once, at most Limit.
 	Jobs  env.Jobs
 	Limit int
-	Stop  func() bool
+	// Stop ends the work, for good, once it returns true. What is not
+	// decided by then stays Unknown.
+	Stop func() bool
 	// Known returns an earlier certificate of a property, nil if there
 	// is none. It is checked and not trusted.
 	Known func(name string) []byte
@@ -144,10 +147,36 @@ type Running struct {
 	// doubt and unsettled say why no result means anything, and ends
 	// why no proof does.
 	doubt, unsettled, ends string
+	// strict has the runs that c leaves out (model.Options.Still), nil
+	// if there are none that matter.
+	strict *Running
 }
 
 // Start builds the model and checks what every property rests on.
+//
+// The model leaves out that a reset changes at the very moment of a
+// clock edge, as a run in which it does shows nobody what is wrong with
+// the design. But what is proved has to hold in such runs too.
 func Start(d *rtl.Design, o Options) (*Running, error) {
+	o.Model.Still = true
+	if stop := o.Stop; stop != nil {
+		var stopped atomic.Bool // for good
+		o.Stop = func() bool {
+			if !stopped.Load() && stop() {
+				stopped.Store(true)
+			}
+			return stopped.Load()
+		}
+	}
+	r, err := start(d, o)
+	if err == nil && r.c != nil && len(r.c.m.Still) > 0 {
+		o.Model.Still, o.Known = false, nil
+		r.strict, err = start(d, o)
+	}
+	return r, err
+}
+
+func start(d *rtl.Design, o Options) (*Running, error) {
 	flat, err := rtl.Flatten(d, d.Top, flatLimit)
 	if err != nil {
 		return nil, err
@@ -203,6 +232,8 @@ func Start(d *rtl.Design, o Options) (*Running, error) {
 			r.ends = "the assumptions contradict each other some time " +
 				"after the reset, so every run comes to an end and a " +
 				"proof would mean nothing"
+		} else if v == mc.Unknown && o.Stop != nil && o.Stop() {
+			r.ends = "the check of the assumptions was stopped"
 		}
 	}
 	if r.settles >= 0 && r.doubt == "" {
@@ -244,9 +275,25 @@ func (r *Running) Decide(i int) error {
 		*p = r.c.describe(i)
 		p.Reason = r.unsettled
 	}
-	if r.ends != "" && (p.Status == Proved || p.Status == Unreachable) {
+	if p.Status != Proved && p.Status != Unreachable {
+		return err
+	}
+	if r.ends != "" {
 		*p = r.c.describe(i)
 		p.Reason = r.ends
+	}
+	if r.strict == nil || err != nil {
+		return err
+	}
+	x := r.strict
+	if x.c != nil {
+		err = x.Decide(i)
+	}
+	if x.c == nil || x.out.Props[i].Status != p.Status {
+		*p = r.c.describe(i)
+		p.Reason = "it is proved only for runs in which " +
+			strings.Join(r.c.m.Still, " and ") + " does not change at " +
+			"the very moment of a clock edge"
 	}
 	return err
 }
@@ -367,7 +414,8 @@ func (c *checker) alive() (string, error) {
 }
 
 // endlessBudget does not follow the options: a small budget must not
-// hide a contradiction. The editor waits for it in slices.
+// hide a contradiction. In the editor other work goes on meanwhile, and
+// it may stop the check: then nothing was decided.
 const endlessBudget = 4_000_000
 
 // endless decides whether some run goes on for ever under the

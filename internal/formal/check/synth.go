@@ -131,6 +131,15 @@ type decided struct {
 	// open: a loop is not proved to be none, so the model has more runs
 	// than the design, and a run of it means nothing.
 	open bool
+	// after says which reset a proof rests on, "" if on none.
+	after string
+}
+
+func (d *decided) comma() string {
+	if d.after == "" {
+		return ""
+	}
+	return "," + d.after
 }
 
 // decide fills in what the properties say that decide findings.
@@ -140,6 +149,9 @@ func (r *Running) decide(res *prove.Result, out *Report) error {
 	}
 	d := &out.decided
 	d.answers = r.answers(res)
+	if res.Model != nil {
+		d.after = after(res.Model, r.o.Config.Formal.Reset)
+	}
 	count := map[prove.Status]int{}
 	for _, a := range d.answers {
 		if a.Check != nil && a.Check.Code == diag.SynthCombLoop &&
@@ -368,7 +380,7 @@ func (d *decided) finding(x diag.Diagnostic, ds []diag.Diagnostic,
 	switch {
 	case proved && x.Code == diag.SynthCombLoop:
 		x.Severity = diag.Hint
-		x.Message += "; it is proved that it never closes after the reset"
+		x.Message += "; it is proved that it never closes" + d.after
 	case proved:
 		return x, false
 	case refuted == nil:
@@ -573,7 +585,7 @@ func (d *decided) states(out []diag.Diagnostic) []diag.Diagnostic {
 			})
 			x := diag.New(diag.SynthUnreachableState, s, m.reg)
 			base := x.Message
-			x.Message += "; it is proved"
+			x.Message += "; it is proved" + d.comma()
 			add(m.is[s], x, base)
 		}
 		if !whole {
@@ -590,7 +602,7 @@ func (d *decided) states(out []diag.Diagnostic) []diag.Diagnostic {
 				}
 				x := diag.New(diag.SynthDeadEndState, s, m.reg)
 				base := x.Message
-				x.Message += "; it is proved"
+				x.Message += "; it is proved" + d.comma()
 				add(m.is[s], x, base)
 			}
 			trap = slices.DeleteFunc(trap, func(s string) bool {
@@ -602,7 +614,7 @@ func (d *decided) states(out []diag.Diagnostic) []diag.Diagnostic {
 			x := diag.New(diag.SynthDeadEndState, trap[0], m.reg)
 			x.Message = "once " + m.reg + " is " +
 				strings.Join(trap, " or ") + ", it never gets back to " +
-				m.start + "; it is proved"
+				m.start + "; it is proved" + d.comma()
 			add(m.is[trap[0]], x, x.Message)
 		}
 	}

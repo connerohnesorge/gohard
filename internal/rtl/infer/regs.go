@@ -13,11 +13,14 @@ import (
 // at every edge.
 type registers struct{ *index }
 
-// Registers infers the synchronous resets and read ports of m.
+// Registers infers the synchronous resets and read ports of m. The
+// registers that only watch a property stay as they are: a proof knows
+// them by their attributes, and what clears one is no reset of the
+// design.
 func Registers(m *rtl.Module) {
 	f := &registers{newIndex(m)}
 	for i := 1; i < len(m.Cells); i++ {
-		if c := &m.Cells[i]; c.Kind == rtl.Dff {
+		if c := &m.Cells[i]; c.Kind == rtl.Dff && !m.Watches(c.Y) {
 			f.syncReset(c.Reg)
 			f.readReg(rtl.CellID(i))
 		}

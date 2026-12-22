@@ -34,28 +34,46 @@ type design struct {
 
 func read(t testing.TB, top string, files ...sema.Source) *design {
 	t.Helper()
-	cfg := config.Defaults()
-	cfg.Standard = "2008"
-	x := &design{files: files, cfg: cfg, seeds: 1}
-	x.res = sema.Analyze(sema.Input{Config: cfg, Jobs: env.Sequential{},
-		Files: files})
-	for _, d := range x.res.Diagnostics {
-		if d.Severity == diag.Error {
-			t.Fatalf("%s:%d: %s", d.Path, d.Line, d.Message)
-		}
+	x, why := analyze(top, files...)
+	if why != "" {
+		t.Fatal(why)
+	}
+	if err := rtl.Validate(x.d); err != nil {
+		t.Fatal(err)
+	}
+	return x
+}
+
+// analyze is read that returns the first error in the source.
+func analyze(top string, files ...sema.Source) (x *design, why string) {
+	x, why = parse(files...)
+	if why != "" {
+		return x, why
 	}
 	d, ds := synth.Elaborate(x.res, synth.Options{Top: top,
 		Properties: true})
 	for _, d := range ds {
 		if d.Severity == diag.Error {
-			t.Fatalf("%s:%d: %s", d.Path, d.Line, d.Message)
+			return x, fmt.Sprintf("%s:%d: %s", d.Path, d.Line, d.Message)
 		}
 	}
-	if err := rtl.Validate(d); err != nil {
-		t.Fatal(err)
-	}
 	x.d = d
-	return x
+	return x, ""
+}
+
+// parse is analyze without the synthesis.
+func parse(files ...sema.Source) (x *design, why string) {
+	cfg := config.Defaults()
+	cfg.Standard = "2008"
+	x = &design{files: files, cfg: cfg, seeds: 1}
+	x.res = sema.Analyze(sema.Input{Config: cfg, Jobs: env.Sequential{},
+		Files: files})
+	for _, d := range x.res.Diagnostics {
+		if d.Severity == diag.Error {
+			return x, fmt.Sprintf("%s:%d: %s", d.Path, d.Line, d.Message)
+		}
+	}
+	return x, ""
 }
 
 func text(s string) sema.Source {

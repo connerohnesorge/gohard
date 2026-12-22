@@ -18,8 +18,11 @@ There are two steps:
   error.
 
 A proof holds for every run after the reset, for the same resets and
-initial values as in `formal.md`. If no reset is found, it holds for every
-first state. The work for each question is bounded, so the answer does not
+initial values as in [formal.md](formal.md): the log lists them, and a
+finding that is proved names the reset, as in `it is proved, after a reset
+by rst`. An input that clears registers at a clock edge is a reset only if
+its name says `rst` or `reset`. If no reset is found, a proof holds for
+every first state. The work for each question is bounded, so the answer does not
 depend on the machine; a larger design says `not proved` more often. What a
 run shows is repeated in the simulator before it is an error.
 

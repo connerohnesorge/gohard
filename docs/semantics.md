@@ -117,6 +117,9 @@ nobody drives.
 * **Default: the reset is inferred.** The registers name their reset
   signals (`Rst`, `RstLow`). The proof starts with the resets of the top
   module active for at least one edge of each clock, then releases them.
+  A register with a synchronous reset only says that an input clears it
+  at an edge, which a design may also do while it runs. So such an input
+  counts only if its name says `rst` or `reset` (`TestResets`).
 * **The user can replace it** with PSL `assume` on the reset input. A
   configuration key is left to #85.
 * **Before the reset** a register holds what the power-up rule says:
@@ -180,9 +183,12 @@ and the design settles; there are no delta cycles and no delays.
   released together with the edge, the register loads D, as the VHDL
   process does (measured in GoHard and GHDL). Yosys's `async2sync`
   keeps the reset value instead. Real hardware violates its recovery
-  time there, so a design must not depend on it.
-* Proof with one clock: one step is one active edge. With several, or
-  with asynchronous resets that matter between edges, one step is one
+  time there, so a design must not depend on it. What is true
+  only if the reset input changes before or after an edge is unknown to
+  a proof, with that as its reason (`TestResetAtEdge`).
+* Proof with one clock: one step is one active edge, if that is shown
+  to lose nothing. With several clocks, latches, or state that changes
+  between edges by more than the pulse of a reset, one step is one
   instant and the clocks are free inputs with constraints: SymbiYosys's
   [`multiclock on`](https://yosyshq.readthedocs.io/projects/sby/en/latest/reference.html).
   Declared ratios only add constraints. This is the default when more

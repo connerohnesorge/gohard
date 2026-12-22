@@ -1,18 +1,26 @@
 gohard-trace 2
 testbench samples
-end 30000000
+end 120000000
 source formal
 property covered samples.toggles samples.vhd:35.3-35.53
-input formal-job samples.toggles 5a3f99c6401f82214c1168464821ef6997678a797b7e13d6cc51741f74139046
-stream 0 samples.clk 10000000 0
+input formal-job samples.toggles 40c068a8d4ac402e2adf35dd47803aa26696a15773ee380d3e2b939d2faad861
+stream 0 tick 10000000 0
 type std_ulogic logic
 signal samples.a std_ulogic in
 signal samples.b std_ulogic in
+signal samples.clk std_ulogic in
 signal samples.q std_ulogic signal
 0 0 samples.a 0 -
 0 0 samples.b 0 -
+0 0 samples.clk 0 -
 0 0 samples.q 0 -
 10000000 0 samples.a 1 -
-20000000 0 samples.a 0 -
-30000000 0 samples.a 1 -
-30000000 0 ! cover-hit - samples.vhd:35 - "cover toggles"
+30000000 0 samples.clk 1 -
+40000000 0 samples.clk 0 -
+50000000 0 samples.a 0 -
+70000000 0 samples.clk 1 -
+80000000 0 samples.clk 0 -
+90000000 0 samples.a 1 -
+110000000 0 samples.clk 1 -
+120000000 0 samples.clk 0 -
+120000000 0 ! cover-hit - samples.vhd:35 - "cover toggles"

@@ -185,6 +185,7 @@ type witness struct {
 	in     [][]rtl.Const
 	init   []rtl.Const
 	pulse  map[string]int // input by the bit it pulses
+	start  map[string]int // input by the port it is the start of
 	clocks map[int]bool   // the inputs that clocks depend on
 	types  map[string]trace.Type
 	sigs   []signal
@@ -231,12 +232,19 @@ func (w *witness) values(p *Property) {
 func (w *witness) pick() {
 	w.ticks = w.m.Encoding == model.Instant
 	w.pulse, w.clocks = map[string]int{}, map[int]bool{}
+	w.start = map[string]int{}
 	for i, v := range w.m.Inputs {
-		if v.Kind == ts.Pulse {
+		switch v.Kind {
+		case ts.Pulse:
 			w.pulse[strings.TrimSuffix(v.Name, ".pulse")] = i
+		case ts.Start:
+			w.start[strings.TrimSuffix(v.Name, ".start")] = i
 		}
 	}
 	for i, v := range w.m.Inputs {
+		if q, ok := w.start[v.Name]; ok {
+			w.ticks = w.ticks || w.in[0][q] != w.in[0][i]
+		}
 		width := w.m.Width(v.Node)
 		for b := range width {
 			q, ok := w.pulse[ts.BitName(v.Name, b, width)]
@@ -271,7 +279,7 @@ func (w *witness) pick() {
 // input adds the input port, or other source of values, i.
 func (w *witness) input(i int) {
 	v := &w.m.Inputs[i]
-	if v.Kind == ts.Pulse {
+	if v.Kind == ts.Pulse || v.Kind == ts.Start {
 		return
 	}
 	net := w.m.InputNet[i]
@@ -314,6 +322,9 @@ func (w *witness) phases(k, i int, x rtl.Const) []rtl.Const {
 	}
 	if k == 0 {
 		old = rtl.Const(pulse)
+		if q, ok := w.start[v.Name]; ok {
+			old = w.in[0][q]
+		}
 	}
 	return []rtl.Const{old, rtl.Const(pulse), x, x}
 }

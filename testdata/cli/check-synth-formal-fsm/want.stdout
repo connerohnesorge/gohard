@@ -1,5 +1,5 @@
-top.vhd:16:31: hint[synth/dead-end-state]: once fsm is lost or stuck, it never gets back to idle; it is proved
+top.vhd:16:31: hint[synth/dead-end-state]: once fsm is lost or stuck, it never gets back to idle; it is proved, after a reset by rst
   top.vhd:18:10: note: the state register
-top.vhd:16:44: hint[synth/unreachable-state]: the state err of fsm is never reached; it is proved
+top.vhd:16:44: hint[synth/unreachable-state]: the state err of fsm is never reached; it is proved, after a reset by rst
   top.vhd:18:10: note: the state register
 summary: 0 errors, 0 warnings, 2 hints, 1 file

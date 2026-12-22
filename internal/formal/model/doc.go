@@ -18,13 +18,20 @@
 // the edges it finds.
 //
 // In the Cycle encoding a step is one period of the only clock: the
-// inputs change while the clock is idle, then the edge comes. It is
-// used where it loses nothing: one clock input, every derived clock,
-// latch and asynchronous reset depends on that clock and on registers
-// only, no property reads the clock, and registers change at one of the
-// two edges. An asynchronous reset may also be an input itself. It can
-// then be active between two edges without being so at either, so each
-// step starts with a pulse of it, which is one more free input.
+// inputs change while the clock is idle, then the edge comes. It is for
+// the designs of which plan shows that it loses nothing, by conditions
+// that every such design has to meet and not by a list of exceptions:
+// one clock input, no latch, no property that reads the clock, state
+// that changes at one of the two edges only, and asynchronous resets
+// that are inputs or depend on registers. Such an input can be active
+// between two edges without being so at either, so each step starts with
+// a pulse of it, which is one more free input. If prev and the like may
+// see the inputs of time 0, those are free inputs of the first step too.
+//
+// An asynchronous reset may also change at the very moment of the edge.
+// If that can do what no change before or after the edge does, as when a
+// register samples it, its value at the edge is another free input. With Options.Still
+// both encodings leave such runs out.
 //
 // Within an instant, registers may clock or reset each other. Every
 // such round is a copy of the logic that it reaches. If they do so in a
@@ -57,6 +64,8 @@
 // step, or, in the Instant encoding, until every clock had an edge.
 // Assertions and covers do not count before that, and the registers of
 // monitors (rtl.AttrMonitor) keep their power-up value: they begin when
-// the reset ends. Afterwards the resets are free inputs (Reset). A reset
-// that an assumption reads is left to that assumption.
+// the reset ends, and so do assumptions with a clock. A register has its
+// reset value only if this sequence brings it there. Afterwards the
+// resets are free inputs, or with ResetOnce over at some later time. A reset that an assumption reads is
+// left to that assumption.
 package model

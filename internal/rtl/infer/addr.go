@@ -41,7 +41,8 @@ func (x *index) readAddress(id rtl.CellID, k int) {
 			continue
 		}
 		d := x.driver[c.Net]
-		if d == 0 || x.m.Cell(d).Kind != rtl.Dff || reg != 0 && d != reg {
+		if d == 0 || x.m.Cell(d).Kind != rtl.Dff || reg != 0 && d != reg ||
+			x.m.Watches(c.Net) {
 			return
 		}
 		reg = d

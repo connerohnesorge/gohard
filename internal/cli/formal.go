@@ -303,7 +303,7 @@ func (f formal) decide(r *diag.Report, top string) *check.Report {
 		}
 	}
 	f.add(r, d, ds)
-	if len(out.Findings) > 0 {
+	if len(out.Findings) > 0 || out.Checked != "" {
 		f.initial(top, out.Initial)
 		if out.Resets != "" {
 			f.inv.Logf("formal %s: resets: %s", top, out.Resets)

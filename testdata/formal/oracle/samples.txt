@@ -1,13 +1,13 @@
 # Recorded by go run ./tools/oracle --update formal
 # yosys 0.72+post, yosys-abc 1.01, bitwuzla 0.10.0, ghdl 6.1.0, sby unknown
 # property | gohard | abc | bitwuzla | sby
-design samples 8a9a6f8424bebe4ad7e1f19fdf3b3c103e1e836b8f6cb486ff2d25c267625557
+design samples cde45809fb0fdf96310b86e8fde332bcfb570c9c2bedd343680fab9a03d9147d
 fell_was_high | never | never | within 12 | at 1
 rose_was_low | never | never | within 12 | at 1
 after_high | never | never | within 12 | never
 after_low | never | never | within 12 | never
-fell_low | at 1 | at 1 | at 1 | at 1
+fell_low | at 0 | at 0 | at 0 | at 1
 stable_same | never | never | within 12 | never
 prev_is_q | never | never | within 12 | never
 prev2 | at 2 | at 2 | at 2 | at 5
-toggles | at 3 | at 3 | at 3 | at 5
+toggles | at 2 | at 2 | at 2 | at 5

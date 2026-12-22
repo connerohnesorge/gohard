@@ -4,7 +4,7 @@ use ieee.numeric_std.all;
 
 entity gate is
   port (
-    clk, clear, go : in  std_logic;
+    clk, rst, go : in  std_logic;
     count          : out unsigned(2 downto 0)
   );
 end entity gate;
@@ -18,7 +18,7 @@ begin
   process (clk)
   begin
     if rising_edge(clk) then
-      if clear = '1' then
+      if rst = '1' then
         n <= "000";
       elsif n /= 5 then
         n <= n + 1;
