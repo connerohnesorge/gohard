@@ -846,40 +846,123 @@ func (b *builder) cycle(p plan) (*Model, error) {
 // choose lets registers that an asynchronous reset releases at a clock
 // edge see it as active or not in what they load. The source says that
 // they load with the reset released, but logic that reads the reset too,
-// which synthesis may keep, has its old value.
+// which synthesis may keep, has its old value. Each register has a choice
+// of its own, as one may read the input and another what follows it.
+//
+// If there is logic in front of the reset, what releases it is a change
+// of its inputs. Their values after the edge are those of the next
+// instant. So they are guessed, and the next instant has to agree; the
+// Cycle encoding has no such reset.
 func (b *builder) choose(p plan) {
-	f, on := b.start(b.in), map[bit]ts.Node{}
+	s, f := b.s, b.start(b.in)
+	guess := map[bit]ts.Node{}
+	used := map[bit][]ts.Node{}
+	var order []bit
+	seen := map[string]*release{}
 	for i := range b.elems {
 		e := &b.elems[i]
-		if e.read >= 0 ||
-			b.m.Cell(e.cell).Reg.Reset != rtl.ResetAsync {
+		if e.read >= 0 {
 			continue
 		}
-		x, low, ok := b.direct(f.active(e.cell))
-		if !ok || !slices.Contains(p.seen, x) {
+		if r := b.m.Cell(e.cell).Reg.Reset; r != rtl.ResetAsync &&
+			r != rtl.ResetLoad {
 			continue
 		}
-		if on[x] == 0 {
-			v := &b.s.Inputs[x.input]
-			on[x] = b.input(ts.BitName(v.Name, x.bit,
-				b.s.Width(v.Node))+".own", 1, ts.Pulse, v.Srcs, 0)
+		rst := f.active(e.cell)
+		x, low, direct := b.direct(rst)
+		var at []bit
+		for _, y := range p.seen {
+			if direct && y == x || !direct && b.reads(rst)[y.input] {
+				at = append(at, y)
+			}
 		}
-		b.own[i] = ownReset{x, low, on[x]}
+		if len(at) == 0 {
+			continue
+		}
+		key := fmt.Sprint(at, direct, low)
+		rel := seen[key]
+		if rel == nil {
+			rel = &release{direct: direct}
+			for _, y := range at {
+				v := s.Bool(low)
+				if !direct && guess[y] == 0 {
+					in := &s.Inputs[y.input]
+					guess[y] = b.input(ts.BitName(in.Name, y.bit,
+						s.Width(in.Node))+".guess", 1, ts.Pulse, in.Srcs, 0)
+					order = append(order, y)
+				}
+				if !direct {
+					v = guess[y]
+				}
+				rel.to = append(rel.to, inputBit{y, v})
+			}
+			seen[key] = rel
+		}
+		if f.release(rel).loaded(i) == f.loaded(i) {
+			continue // it does not read them
+		}
+		on := b.input(b.m.Net(e.net).Name+".own", 1, ts.Pulse,
+			b.m.Cell(e.cell).Srcs, 0)
+		b.own[i] = ownReset{rel, on}
+		if !direct {
+			for _, y := range at {
+				used[y] = append(used[y], on)
+			}
+		}
+	}
+	for _, x := range order {
+		if len(used[x]) == 0 {
+			continue
+		}
+		in := s.Inputs[x.input]
+		name := ts.BitName(in.Name, x.bit, s.Width(in.Node))
+		on := b.state("$guessed."+name, "0", nil, 0)
+		was := b.state("$guess."+name, "0", nil, 0)
+		s.SetNext(on, s.OrAll(used[x]...))
+		s.SetNext(was, guess[x])
+		s.Constraints = append(s.Constraints, ts.Named{
+			Name: name + " is as guessed", Srcs: in.Srcs,
+			Node: s.Or(s.Not(on),
+				s.Eq(was, s.Slice(in.Node, x.bit, 1))),
+		})
 	}
 }
 
-// level is an input bit and a value.
-type level struct {
+// inputBit is an input bit and a value.
+type inputBit struct {
 	bit
-	high bool
+	v ts.Node
 }
 
-// ownReset is the input that resets a register without a clock. While on
-// is 1 the register loads what it does with the reset released.
+// release is what releases a reset without a clock: the input that it is
+// or the inputs of the logic in front of it, with their new values.
+type release struct {
+	to     []inputBit
+	direct bool
+}
+
+// ownReset is the reset of a register without a clock. While on is 1 the
+// register loads what it does with the reset released.
 type ownReset struct {
-	bit
-	low bool
-	on  ts.Node
+	*release
+	on ts.Node
+}
+
+// release returns the frame with the inputs that r says.
+func (f *frame) release(r *release) *frame {
+	g := f.released[r]
+	if g == nil {
+		in := f.in
+		for _, x := range r.to {
+			in = f.b.set(in, x.bit, x.v)
+		}
+		g = f.b.frame(in, f.elem, f.hold, f.mem)
+		if f.released == nil {
+			f.released = map[*release]*frame{}
+		}
+		f.released[r] = g
+	}
+	return g
 }
 
 // change returns the inputs with other values for the resets that change

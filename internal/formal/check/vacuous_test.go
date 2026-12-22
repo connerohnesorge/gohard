@@ -257,3 +257,49 @@ func TestResetRules(t *testing.T) {
 		}
 	}
 }
+
+// TestReleaseAtEdge: a register that is released at the moment of an edge
+// reads what released it as it is by then, although s samples its old
+// value. A simulation shows each of these if clk reaches s one delta
+// cycle before it reaches q, so none of them is proved.
+func TestReleaseAtEdge(t *testing.T) {
+	for _, c := range []struct{ name, body, p string }{
+		{"the reset", "if rst = '1' then q <= '0'; elsif " +
+			"rising_edge(clk) then q <= not rst; end if;",
+			"not (s = '1' and q = '1')"},
+		{"or", "if rst = '1' or b = '1' then q <= '0'; elsif " +
+			"rising_edge(clk) then q <= not rst; end if;",
+			"not (s = '1' and q = '1')"},
+		{"and", "if rst = '1' and b = '1' then q <= '0'; elsif " +
+			"rising_edge(clk) then q <= not (rst and b); end if;",
+			"not (s = '1' and u = '1' and q = '1')"},
+		{"a load", "if rst = '1' then q <= u; elsif " +
+			"rising_edge(clk) then q <= not rst; end if;",
+			"not (s = '1' and u = '0' and q = '1' and rst = '0')"},
+		{"one each", "if rst = '1' then q <= '0'; r <= '0'; elsif " +
+			"rising_edge(clk) then q <= not rst; r <= n; end if;",
+			"not (s = '1' and r = '0' and q = '1' and rst = '0')"},
+	} {
+		cfg := config.Defaults()
+		cfg.Formal.InitialValues = "declared"
+		r, err := check.Run(sourceOptions(t, "library ieee; "+
+			"use ieee.std_logic_1164.all;\n"+
+			"entity top is port (clk, rst, b : in std_logic; "+
+			"y : out std_logic); end;\n"+
+			"architecture rtl of top is "+
+			"signal q, r, s, u, n : std_logic := '0'; "+
+			"default clock is rising_edge(clk); begin n <= not rst;\n"+
+			"process (clk) begin if rising_edge(clk) then s <= rst; "+
+			"u <= b; end if; end process;\n"+
+			"process (all) begin "+c.body+" end process;\n"+
+			"y <= q xor r; p : assert always "+c.p+"; end;",
+			cfg))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p := r.Findings[0].Property; p.Status != prove.Unknown ||
+			!strings.Contains(p.Reason, "at the very moment of a clock") {
+			t.Errorf("%s: %s %q", c.name, p.Status, p.Reason)
+		}
+	}
+}

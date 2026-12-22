@@ -122,17 +122,11 @@ func (f *frame) next(i int) ts.Node {
 	if !ok {
 		return v
 	}
-	at := level{own.bit, own.low}
-	g := f.released[at]
-	if g == nil {
-		in := b.set(f.in, own.bit, b.s.Bool(own.low))
-		g = b.frame(in, f.elem, f.hold, f.mem)
-		if f.released == nil {
-			f.released = map[level]*frame{}
-		}
-		f.released[at] = g
+	on := own.on
+	if !own.direct {
+		on = b.s.And(on, f.active(b.elems[i].cell))
 	}
-	return b.s.Ite(own.on, g.loaded(i), v)
+	return b.s.Ite(on, f.release(own.release).loaded(i), v)
 }
 
 // loaded is next with the inputs as they are.
