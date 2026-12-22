@@ -16,50 +16,61 @@ import (
 // instance to a, with the step as sample number. The values compared
 // are the settled ones: inout ports are compared, not driven.
 //
+// A record is compared field by field, as the trace has it.
+//
 // It fails when the trace has no such instance, a port has no signal,
-// a type has no encoding, or a value does not fit its net. The trace
-// has a signal per field of a record, so a net of a record type has no
-// signal: as a port it is an error, inside it is not compared. The
-// caller judges a itself.
+// a type has no encoding, or a value does not fit its net. The caller
+// judges a itself.
 func Replay(
 	t *trace.Trace, dut string, p *cycle.Program, a *rtl.Agreement,
 ) error {
-	f := p.Module()
-	nets := map[int]rtl.NetID{} // trace signal -> net
+	f, d := p.Module(), p.Design()
+	parts := map[int]part{} // by trace signal
 	for i := range f.Nets {
-		if f.Nets[i].Name == "" {
-			continue
-		}
-		path := dut + "." + strings.ToLower(f.Nets[i].Name)
-		if s, ok := t.Lookup(path); ok {
-			nets[s] = rtl.NetID(i)
+		if n := &f.Nets[i]; n.Name != "" {
+			find(t, d, dut+"."+strings.ToLower(n.Name),
+				part{net: rtl.NetID(i), width: n.Width,
+					as: d.Type(n.Type)}, parts)
 		}
 	}
-	input := map[rtl.NetID]bool{}
+	bound := map[rtl.NetID]bool{}
+	for _, x := range parts {
+		bound[x.net] = true
+	}
+	input := map[rtl.NetID]rtl.Const{}
 	for _, x := range f.Ports {
-		path := dut + "." + strings.ToLower(f.Net(x.Net).Name)
-		if _, ok := t.Lookup(path); !ok {
-			return fmt.Errorf("the trace has no signal %s", path)
+		n := f.Net(x.Net)
+		if !bound[x.Net] {
+			return fmt.Errorf("the trace has no signal %s.%s", dut,
+				strings.ToLower(n.Name))
 		}
-		input[x.Net] = x.Dir == rtl.In
+		if x.Dir == rtl.In {
+			input[x.Net] = rtl.Const(strings.Repeat("x", n.Width))
+		}
 	}
 	now := map[int]rtl.Const{}
 	m := p.New()
 	for n, step := range trace.Settle(t) {
 		for _, c := range step.Changes {
-			net, ok := nets[c.Signal]
+			x, ok := parts[c.Signal]
 			if !ok {
 				continue
 			}
-			d, x := p.Design(), f.Net(net)
-			v, err := encode(t, d, t.SignalType(c.Signal), c.Value,
-				d.Type(x.Type), x.Width)
+			v, err := encode(t, d, t.SignalType(c.Signal), c.Value, x.as,
+				x.width)
+			if err == nil && len(v) != x.width {
+				err = fmt.Errorf("%d bits, but the IR has %d", len(v),
+					x.width)
+			}
 			if err != nil {
 				return fmt.Errorf("%s: %w", t.Signals[c.Signal].Path, err)
 			}
-			if now[c.Signal] = v; input[net] && !m.Set(net, v) {
-				return fmt.Errorf("%s: %d bits, but the IR has %d",
-					t.Signals[c.Signal].Path, len(v), x.Width)
+			now[c.Signal] = v
+			if w, ok := input[x.net]; ok {
+				at := len(w) - x.lo - x.width
+				w = w[:at] + v + w[at+x.width:]
+				input[x.net] = w
+				m.Set(x.net, w)
 			}
 		}
 		if err := m.Settle(); err != nil {
@@ -67,12 +78,46 @@ func Replay(
 		}
 		for s := range t.Signals {
 			v, ok := now[s]
-			if net := nets[s]; ok && !input[net] {
-				a.Add(t.Signals[s].Path, n, v, m.Get(net))
+			x := parts[s]
+			if _, in := input[x.net]; ok && !in {
+				w := m.Get(x.net)
+				at := len(w) - x.lo - x.width
+				a.Add(t.Signals[s].Path, n, v, w[at:at+x.width])
 			}
 		}
 	}
 	return nil
+}
+
+// A part is the slice of a net that a trace signal shows.
+type part struct {
+	net       rtl.NetID
+	lo, width int
+	as        *rtl.Type
+}
+
+// find adds the trace signals of x, at path, to out: x itself, or the
+// fields of a record.
+func find(t *trace.Trace, d *rtl.Design, path string, x part,
+	out map[int]part,
+) {
+	if s, ok := t.Lookup(path); ok {
+		out[s] = x
+		return
+	}
+	if x.as == nil || x.as.Kind != rtl.RecordType {
+		return
+	}
+	hi := x.lo + x.width
+	for _, f := range x.as.Fields {
+		ft := d.Type(f.Type)
+		if ft == nil {
+			return
+		}
+		hi -= ft.Width
+		find(t, d, path+"."+strings.ToLower(f.Name),
+			part{net: x.net, lo: hi, width: ft.Width, as: ft}, out)
+	}
 }
 
 // encode returns the IR value of a simulated one.
