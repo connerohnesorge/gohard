@@ -44,7 +44,7 @@ func bench(seed uint64, src string) string {
 	src = strings.ReplaceAll(src, " : ram_t;",
 		" : ram_t := ("+r.pick("0 => \"1\", ", "")+"others => \"0\");")
 	const steps = 400
-	ins := []string{"clk", "r", "a"}
+	ins := []string{"clk", "rst", "a"}
 	if strings.Contains(src, "clk2 : in") {
 		ins = append(ins, "clk2")
 	}
@@ -79,7 +79,7 @@ func bench(seed uint64, src string) string {
 	fmt.Fprintf(&b, "y => open);\n  process begin\n"+
 		"    for i in 1 to %d loop\n      wait for 5 ns;\n", steps-1)
 	for _, in := range ins {
-		if in == "r" {
+		if in == "rst" {
 			b.WriteString("      wait for 5 ns;\n")
 		}
 		if in != "clk2" {

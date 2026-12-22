@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -179,6 +180,8 @@ func (g *sources) at() string {
 	return " @(" + g.clock() + ")"
 }
 
+var resetName = regexp.MustCompile(`\br\b`)
+
 // oddDesign returns a small design with what has made proofs wrong. A
 // plain one has a meaning in every simulator: no signal is unknown once
 // its registers have a value, and no register clocks another, where
@@ -318,7 +321,7 @@ func oddDesign(seed uint64, plain bool) string {
 			g.add("p%d : assert %s%s;", i, g.temporal(), g.at())
 		}
 	}
-	return "library ieee; use ieee.std_logic_1164.all;\n" +
+	src := "library ieee; use ieee.std_logic_1164.all;\n" +
 		"entity sub is port (clk, i : in std_logic; " +
 		"o : out std_logic); end;\n" +
 		"architecture rtl of sub is\n" +
@@ -329,6 +332,8 @@ func oddDesign(seed uint64, plain bool) string {
 		"entity top is port (" + ports + " : in std_logic; " +
 		"y : out std_logic); end;\narchitecture rtl of top is\n" +
 		g.decl + "begin\ny <= q0;\n" + g.b.String() + "end;\n"
+	// Only what is called a reset is one.
+	return resetName.ReplaceAllString(src, "rst")
 }
 
 // modes are the rules for first values and resets.
@@ -454,15 +459,15 @@ func TestForeignCertificates(t *testing.T) {
       z <= q;
     end if;
   end process;
-  process (clk, r) begin
-    if r = '1' then w <= '1'; elsif rising_edge(clk) then w <= `+src+`;
+  process (clk, rst) begin
+    if rst = '1' then w <= '1'; elsif rising_edge(clk) then w <= `+src+`;
     end if;
   end process;
   p0 : assert always (q = '1');
   p1 : assert always (w = '1');
   p2 : assert always ((q = '1') -> next (z = '1'));
   p3 : assert always ((w = '0') -> eventually! (w = '1'));
-  p4 : assert always ((r = '1') -> eventually! (w = '1'));
+  p4 : assert always ((rst = '1') -> eventually! (w = '1'));
   c0 : cover {q = '0'};
 end;
 `))

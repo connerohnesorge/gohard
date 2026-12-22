@@ -11,7 +11,7 @@ import (
 const shapeHead = `library ieee;
 use ieee.std_logic_1164.all;
 entity top is
-  port (clk, clk2, r, a, b : in std_logic; y : out std_logic);
+  port (clk, clk2, rst, a, b : in std_logic; y : out std_logic);
 end;
 architecture rtl of top is
   type three is (red, green, blue);
@@ -31,10 +31,10 @@ var oddShapes = []struct {
 	{"an input changes before the first edge",
 		"p : assert {not fell(a)};", model.Options{}},
 	{"the same, and the reset is not active first", `
-  process (clk, r) begin
-    if r = '1' then q <= '0'; elsif rising_edge(clk) then q <= '1'; end if;
+  process (clk, rst) begin
+    if rst = '1' then q <= '0'; elsif rising_edge(clk) then q <= '1'; end if;
   end process;
-  p : assert {not rose(r)};`, model.Options{Reset: model.ResetFree}},
+  p : assert {not rose(rst)};`, model.Options{Reset: model.ResetFree}},
 	{"a latch is open at the start", `
   process (all) begin if clk = '1' then l <= not q; end if; end process;
   process (clk) begin if rising_edge(clk) then q <= '1'; end if;
@@ -48,50 +48,50 @@ var oddShapes = []struct {
   end process;
   p : assert {w = '1'};`, model.Options{KeepInit: true}},
 	{"a reset while the clock is high", `
-  process (clk, r) begin
-    if r = '1' then v1 <= "00";
+  process (clk, rst) begin
+    if rst = '1' then v1 <= "00";
     elsif rising_edge(clk) then v1 <= v2; end if;
   end process;
   process (clk) begin
-    if falling_edge(clk) and r = '0' then v2 <= v1; end if;
+    if falling_edge(clk) and rst = '0' then v2 <= v1; end if;
   end process;
   p : assert always (v2 = "11" -> next v2 = "11");`,
 		model.Options{Reset: model.ResetFree}},
 	{"the enable gates the reset", `
   process (clk) begin
     if rising_edge(clk) and a = '1' then
-      if r = '1' then v1 <= "11"; else v1 <= a & b; end if;
+      if rst = '1' then v1 <= "11"; else v1 <= a & b; end if;
     end if;
   end process;
   p : assert {v1 = "11"};`, model.Options{}},
 	{"a clock stands still during the reset", `
   process (clk) begin
     if rising_edge(clk) then
-      if r = '1' then v2 <= "01"; else v2 <= v2(0) & v2(1); end if;
+      if rst = '1' then v2 <= "01"; else v2 <= v2(0) & v2(1); end if;
     end if;
   end process;
   w <= v2(1);
   process (w) begin
     if rising_edge(w) then
-      if r = '1' then v1 <= "11"; else v1 <= a & b; end if;
+      if rst = '1' then v1 <= "11"; else v1 <= a & b; end if;
     end if;
   end process;
   p : assert {v1 = "11"};`, model.Options{}},
 	{"an assumption about a reset that comes only once", `
-  process (clk, r) begin
-    if r = '1' then q <= '0'; elsif rising_edge(clk) then q <= '1'; end if;
+  process (clk, rst) begin
+    if rst = '1' then q <= '0'; elsif rising_edge(clk) then q <= '1'; end if;
   end process;
   process (clk) begin
-    if rising_edge(clk) then z <= q; w <= not r; end if;
+    if rising_edge(clk) then z <= q; w <= not rst; end if;
   end process;
-  m : assume always (r = '0' or a = '1');
-  p : assert always next[3] ((r = '0' and w = '1' and q = '1' and
-    prev(r) = '0' and prev(r, 2) = '0') -> z = '1');`,
+  m : assume always (rst = '0' or a = '1');
+  p : assert always next[3] ((rst = '0' and w = '1' and q = '1' and
+    prev(rst) = '0' and prev(rst, 2) = '0') -> z = '1');`,
 		model.Options{Reset: model.ResetOnce}},
 	{"an input changes with the clock of a clock", `
   process (clk) begin
     if rising_edge(clk) then
-      if r = '1' then v2 <= "00"; else v2 <= (v2(0) & not v2(0)); end if;
+      if rst = '1' then v2 <= "00"; else v2 <= (v2(0) & not v2(0)); end if;
       z <= a;
     end if;
   end process;
@@ -112,13 +112,13 @@ var oddShapes = []struct {
 		model.Options{}},
 	{"a reset loads an input", `
   process (all) begin
-    if r = '1' then q <= a; elsif rising_edge(clk) then q <= q; end if;
+    if rst = '1' then q <= a; elsif rising_edge(clk) then q <= q; end if;
   end process;
   p : assert always next[3] (q = prev(q) or q = a);`,
 		model.Options{Reset: model.ResetFree}},
 	{"four resets that make a clock come one after the other", `
   process (all) begin
-    if r = '1' then en <= '0'; elsif rising_edge(clk) then en <= '1';
+    if rst = '1' then en <= '0'; elsif rising_edge(clk) then en <= '1';
     end if;
     if a = '1' then w <= '0'; elsif rising_edge(clk) then w <= '1'; end if;
     if b = '1' then z <= '0'; elsif rising_edge(clk) then z <= '1'; end if;
@@ -129,13 +129,13 @@ var oddShapes = []struct {
   process (g) begin
     if rising_edge(g) then v1 <= (v1(1) xor v1(0)) & not v1(0); end if;
   end process;
-  p : assert always next[3] ((prev(r) = '0' and prev(a) = '0' and
+  p : assert always next[3] ((prev(rst) = '0' and prev(a) = '0' and
     prev(b) = '0' and prev(clk2) = '0') -> not (v1 = "00" and
     prev(v1) = "10"));`, model.Options{Reset: model.ResetFree}},
 	{"an assumption is broken during the reset", `
   process (clk) begin
     if rising_edge(clk) then
-      if r = '1' then v1 <= "00"; else v1 <= v2; end if;
+      if rst = '1' then v1 <= "00"; else v1 <= v2; end if;
       w <= a;
     end if;
   end process;
@@ -163,10 +163,10 @@ func TestShapes(t *testing.T) {
 // and what is false without that is refuted by a better run.
 func TestResetAtEdge(t *testing.T) {
 	src := shapeHead + `
-  process (clk, r) begin
-    if r = '1' then q <= '0'; elsif rising_edge(clk) then q <= '1'; end if;
+  process (clk, rst) begin
+    if rst = '1' then q <= '0'; elsif rising_edge(clk) then q <= '1'; end if;
   end process;
-  process (clk) begin if rising_edge(clk) then w <= r; end if;
+  process (clk) begin if rising_edge(clk) then w <= rst; end if;
   end process;
   p0 : assert always next[3] (w = '1' -> q = '0');
   p1 : assert always next[3] (w = '0' -> q = '1');
@@ -180,10 +180,50 @@ end;
 			prove.Proved} {
 			p := &r.Props[i]
 			if p.Status != want || want == prove.Unknown &&
-				!strings.Contains(p.Reason, "r does not change at") {
+				!strings.Contains(p.Reason, "rst does not change at") {
 				t.Errorf("%v: %s is %v %q, want %v", c, p.Name, p.Status,
 					p.Reason, want)
 			}
 		}
+	}
+}
+
+// TestSampleIsNoHardware: what prev holds is no register of the design.
+// An input that chooses a constant for it is no reset, and with a memory
+// word in it there is no read port.
+func TestSampleIsNoHardware(t *testing.T) {
+	x := read(t, "top", text(shapeHead+`
+  v1 <= "00" when rst = '1' else a & b;
+  p : assert always next (rst = '0');
+  p1 : assert always (prev(v1) = "11" -> b = '1');
+end;
+`))
+	r := x.run(t, prove.Options{Model: model.Options{
+		Reset: model.ResetOnce}})
+	if len(r.Model.Resets) > 0 || r.Props[0].Status != prove.Refuted {
+		t.Error(statuses(r), r.Model.Resets)
+	}
+	x = read(t, "top", text(`library ieee;
+use ieee.std_logic_1164.all;
+entity top is
+  port (clk, a : in std_logic; y : out std_logic);
+end;
+architecture rtl of top is
+  type words is array (0 to 1) of std_logic_vector(0 downto 0);
+  signal ram : words := (others => "1");
+  signal at : integer range 0 to 1;
+  default clock is rising_edge(clk);
+begin
+  y <= a;
+  at <= 1 when a = '1' else 0;
+  process (clk) begin
+    if rising_edge(clk) then ram(at)(0) <= a; end if;
+  end process;
+  p : assert {prev(ram(at)(0)) = '1'};
+end;
+`))
+	r = x.run(t, prove.Options{Model: model.Options{KeepInit: true}})
+	if r.Props[0].Status != prove.Proved {
+		t.Error("the word before the first edge:", statuses(r))
 	}
 }

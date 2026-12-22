@@ -72,14 +72,14 @@ The rules are in [semantics.md](semantics.md). In short:
   gate and is not found; the run of a refuted assertion then starts in a
   state that the reset would have left.
 * Any input that alone decides whether a register is loaded with a
-  constant is such a reset, whatever its name is: `if clear = '1' then
-  n <= 0` makes one of `clear`. No run starts without it then, so a proof
-  does not cover hardware that starts before its first `clear`; and with
-  `formal.reset: once` no run has a `clear` later. So each run lists the
-  resets, and says which are not named like one (`rst` or `reset`):
-  `resets: clear active first; no run starts without clear, though the
-  name does not say reset`. `formal.reset: free` takes no input for a
-  reset. An assumption that reads the input does the same for that one.
+  constant at a clock edge looks like a synchronous reset: `if clear =
+  '1' then n <= 0`. It is taken for one only if its name says `rst` or
+  `reset`. Else no run would start without a `clear`, and a proof would
+  not cover hardware that starts before the first one. Each run lists
+  the resets and what is none: `resets: none found; not clear, as the
+  name does not say reset`. An asynchronous reset counts whatever its
+  name is. `formal.reset: free` takes no input for a reset, and neither
+  is one that an assumption reads.
 * A register without a reset or a declared value starts with any value
   of its type. A declared value counts only if the hardware loads it. By
   default the `targets` of the project say so: those whose `top` is the

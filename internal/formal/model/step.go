@@ -26,14 +26,15 @@ type plan struct {
 	cycle  bool // the Cycle encoding loses nothing
 	clock  int  // the input that is the clock
 	resets []reset
-	pulses []bit // the asynchronous resets that are inputs
-	still  []bit // those of all asynchronous resets: see still
-	seen   []bit // those of still for which the moment matters
-	edge   bool  // every property is a register: see Prop.Edge
-	pad    bool  // see ErrPad
-	early  bool  // see early
-	start  bool  // samples need the inputs of time 0: see origin
-	capped bool  // registers may clock or reset each other in a loop
+	clears []reset // what may be meant as one, see resets
+	pulses []bit   // the asynchronous resets that are inputs
+	still  []bit   // those of all asynchronous resets: see still
+	seen   []bit   // those of still for which the moment matters
+	edge   bool    // every property is a register: see Prop.Edge
+	pad    bool    // see ErrPad
+	early  bool    // see early
+	start  bool    // samples need the inputs of time 0: see origin
+	capped bool    // registers may clock or reset each other in a loop
 }
 
 // plan looks at the design with every input and state symbolic, and
@@ -163,7 +164,7 @@ func (b *builder) plan() plan {
 		p.edge = false
 	}
 	if b.o.Reset != ResetFree {
-		p.resets = b.resets(f, p.clock)
+		p.resets, p.clears = b.resets(f, p.clock)
 	}
 	if p.cycle && b.samples {
 		p.start = b.late(f, p)
@@ -434,16 +435,21 @@ const maxDepth = 8
 
 // resets finds the inputs that reset registers, directly or through a
 // chain of registers. One that an assumption reads is left to it, and
-// so is one that is active at both levels.
-func (b *builder) resets(f *frame, clock int) (out []reset) {
-	bad := map[bit]bool{}
-	add := func(n ts.Node) {
+// so is one that is active at both levels. Any input that gives a
+// register a constant at a clock edge is a synchronous reset in the IR,
+// a clear in normal operation too. If its name does not say reset it is
+// none here, as a proof would leave out all runs without it.
+func (b *builder) resets(f *frame, clock int) (out, clears []reset) {
+	bad, sure := map[bit]bool{}, map[bit]bool{}
+	add := func(n ts.Node, async bool) {
 		for depth := 0; depth <= maxDepth; depth++ {
 			in, neg, ok := b.direct(n)
 			if ok {
 				if in.input == clock {
 					return
 				}
+				sure[in] = sure[in] || async ||
+					NamesReset(b.s.Inputs[in.input].Name)
 				i := slices.IndexFunc(out, func(r reset) bool {
 					return r.bit == in
 				})
@@ -484,20 +490,36 @@ func (b *builder) resets(f *frame, clock int) (out []reset) {
 	for i := 1; i < len(b.m.Cells); i++ {
 		c, id := &b.m.Cells[i], rtl.CellID(i)
 		if c.Reg != nil && c.Reg.Reset != rtl.ResetNone {
-			add(f.active(id))
+			add(f.active(id), c.Reg.Reset != rtl.ResetSync)
 		}
 		if c.Mem != nil {
 			for j, r := range c.Mem.Reads {
 				if len(r.Rst) > 0 {
-					add(f.sig(r.Rst, id, fmt.Sprintf("read%d.rst", j)))
+					add(f.sig(r.Rst, id, fmt.Sprintf("read%d.rst", j)),
+						false)
 				}
 			}
 		}
 	}
 	assumed := b.support(f)
-	return slices.DeleteFunc(out, func(r reset) bool {
-		return bad[r.bit] || assumed[r.input]
-	})
+	all := out
+	out = nil
+	for _, r := range all {
+		switch {
+		case bad[r.bit] || assumed[r.input]:
+		case sure[r.bit]:
+			out = append(out, r)
+		default:
+			clears = append(clears, r)
+		}
+	}
+	return out, clears
+}
+
+// NamesReset reports whether a name says that a signal is a reset.
+func NamesReset(name string) bool {
+	n := strings.ToLower(name)
+	return strings.Contains(n, "rst") || strings.Contains(n, "reset")
 }
 
 // support returns the inputs that the assumptions depend on, now or in
@@ -570,6 +592,14 @@ func (b *builder) activeInput(r reset) ts.Node {
 	return n
 }
 
+func (b *builder) resetInputs(rs []reset) (out []ResetInput) {
+	for _, r := range rs {
+		out = append(out, ResetInput{Net: b.s.Inputs[r.input].Name,
+			Bit: r.bit.bit, Low: r.low})
+	}
+	return out
+}
+
 // reset adds the reset sequence. started is 1 in the steps after it;
 // step returns whether an edge of every clock happens in a step.
 func (b *builder) reset(rs []reset, edges []ts.Node) (started ts.Node) {
@@ -577,10 +607,8 @@ func (b *builder) reset(rs []reset, edges []ts.Node) (started ts.Node) {
 	steps := 0
 	for _, r := range rs {
 		steps = max(steps, r.depth+1)
-		v := &s.Inputs[r.input]
-		b.out.Resets = append(b.out.Resets,
-			ResetInput{Net: v.Name, Bit: r.bit.bit, Low: r.low})
 	}
+	b.out.Resets = b.resetInputs(rs)
 	b.out.ResetSteps = steps
 	started = s.Bool(true)
 	if steps == 0 {
@@ -625,6 +653,7 @@ func (b *builder) cycle(p plan) (*Model, error) {
 	clock := bit{input: p.clock}
 	b.out.Encoding, b.out.Clock = Cycle, s.Inputs[p.clock].Name
 	b.out.ClockInputs = []int{p.clock}
+	b.out.Clears = b.resetInputs(p.clears)
 	b.out.Still = b.bitNames(p.seen)
 	started := b.reset(p.resets, []ts.Node{s.Bool(true)})
 	low := b.set(b.in, clock, s.Bool(false))
@@ -781,6 +810,7 @@ func (b *builder) after(f *frame, in []ts.Node) *frame {
 func (b *builder) instant(p plan) *Model {
 	s := b.s
 	b.out.Encoding, b.out.Early = Instant, p.early
+	b.out.Clears = b.resetInputs(p.clears)
 	b.out.Still = b.bitNames(p.seen)
 	b.presample(b.in)
 	f := b.start(b.in)

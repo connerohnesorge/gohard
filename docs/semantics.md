@@ -117,6 +117,9 @@ nobody drives.
 * **Default: the reset is inferred.** The registers name their reset
   signals (`Rst`, `RstLow`). The proof starts with the resets of the top
   module active for at least one edge of each clock, then releases them.
+  A register with a synchronous reset only says that an input clears it
+  at an edge, which a design may also do while it runs. So such an input
+  counts only if its name says `rst` or `reset` (`TestResets`).
 * **The user can replace it** with PSL `assume` on the reset input. A
   configuration key is left to #85.
 * **Before the reset** a register holds what the power-up rule says:

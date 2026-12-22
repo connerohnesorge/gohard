@@ -2,8 +2,6 @@ package check_test
 
 import (
 	"fmt"
-	"slices"
-	"strings"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/config"
@@ -116,10 +114,10 @@ func TestVacuousAssume(t *testing.T) {
 	}
 }
 
-// TestResets: the report says which inputs are taken for resets. Any
-// input that clears a register at the clock edge is one, and then no run
-// starts without it: what is proved of the counter is not true of one
-// that starts at 7.
+// TestResets: the report says which inputs are taken for resets. An
+// input that clears a register at the clock edge looks like one. If its
+// name does not say so it is none: what would be proved of the counter
+// is not true of one that starts at 7.
 func TestResets(t *testing.T) {
 	for _, c := range []struct {
 		reset, ports, clear, want string
@@ -128,9 +126,8 @@ func TestResets(t *testing.T) {
 		{"first", "rst", "rst = '1'", "rst active first", prove.Proved},
 		{"first", "rst_n", "rst_n = '0'", "rst_n (low) active first",
 			prove.Proved},
-		{"first", "clear", "clear = '1'", "clear active first; no run " +
-			"starts without clear, though the name does not say reset",
-			prove.Proved},
+		{"first", "clear", "clear = '1'", "none found; not clear, as " +
+			"the name does not say reset", prove.Refuted},
 		{"once", "rst", "rst = '1'",
 			"rst active first and never again (formal.reset)", prove.Proved},
 		{"free", "clear", "clear = '1'", "none (formal.reset)",
@@ -152,16 +149,15 @@ func TestResets(t *testing.T) {
 			t.Errorf("%s %s: %s", c.reset, c.clear, s)
 		}
 	}
-	// With "once" a clear is never seen again, and a proof is wrong for
-	// a design that clears the counter while it runs.
+	// Nor does "once" keep a clear away: the counter is cleared while it
+	// runs.
 	o := counter(t, "once", "clear", "clear = '1'",
 		"  p : assert always (n = 5 -> next (n = 5));\n")
 	r, err := check.Run(o)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Findings[0].Status != prove.Proved || !slices.Contains(
-		strings.Fields(r.Resets), "clear,") {
+	if r.Findings[0].Status != prove.Refuted {
 		t.Errorf("%s: %q", r.Findings[0].Status, r.Resets)
 	}
 }
