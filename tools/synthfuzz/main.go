@@ -34,6 +34,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/synth/synthtest"
@@ -74,7 +75,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "synthfuzz:", err)
 		return 2
 	}
-	sum, err := campaign(o, stdout)
+	sum, err := campaign(o, stdout, stderr)
 	if err != nil {
 		fmt.Fprintln(stderr, "synthfuzz:", err)
 		return 2
@@ -159,7 +160,7 @@ func readLog(name string) ([]tally, error) {
 }
 
 // campaign runs the slices that the log does not have.
-func campaign(o options, stdout io.Writer) (tally, error) {
+func campaign(o options, stdout, stderr io.Writer) (tally, error) {
 	var sum tally
 	var done []tally
 	if o.log != "" {
@@ -183,7 +184,7 @@ func campaign(o options, stdout io.Writer) (tally, error) {
 				last = t.first - 1
 			}
 		}
-		t, err := runSlice(o, first, last, stdout)
+		t, err := runSlice(o, first, last, stdout, stderr)
 		if err != nil {
 			return sum, err
 		}
@@ -221,14 +222,22 @@ type subject struct {
 	tally
 }
 
-func runSlice(o options, first, last uint64, stdout io.Writer) (tally,
-	error,
+// slow is when a design is named that may never be done.
+const slow = 2 * time.Minute
+
+func runSlice(o options, first, last uint64, stdout, stderr io.Writer) (
+	tally, error,
 ) {
 	xs := make([]*subject, last-first+1)
 	each(o.jobs, len(xs), func(i int) {
 		x := &subject{seed: first + uint64(i)}
 		x.text = synthtest.Design(x.seed)
+		late := time.AfterFunc(slow, func() {
+			fmt.Fprintf(stderr, "seed %d: not done after %v\n", x.seed,
+				slow)
+		})
 		x.d, x.c, x.f = check(x.text, x.seed)
+		late.Stop()
 		xs[i] = x
 	})
 	t := tally{first: first, last: last, designs: len(xs)}
