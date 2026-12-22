@@ -178,8 +178,8 @@
 //	object   = "gohard-chunk 2" SP codec NL bytes
 //	codec    = "packed" | "text"                 (pack.go; the text)
 //
-// The trace file is then a manifest: MagicChunked, "root" SP sha256,
-// one line "chunk" SP sha256 SP changes SP events SP time SP delta SP
+// The trace file is then a manifest: MagicChunked, "root" SP sha256
+// SP sha256 (the Root and the hash of the chunk lines), one line "chunk" SP sha256 SP changes SP events SP time SP delta SP
 // time SP delta (first and last entry) per chunk, and the text up to
 // the first entry. A trace of at most InlineEntries entries in one
 // chunk is stored as its canonical text. Open reads every form; its

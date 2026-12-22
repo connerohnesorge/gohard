@@ -155,14 +155,18 @@ type Signal struct {
 }
 
 // Len returns the element count of an Array signal's range (0 for a
-// null range).
+// null range, math.MaxInt for one that does not fit).
 func (s *Signal) Len() int {
-	n := s.Right - s.Left
+	lo, hi := s.Left, s.Right
 	if s.Downto {
-		n = -n
+		lo, hi = hi, lo
 	}
-	if n < 0 {
+	if lo > hi {
 		return 0
+	}
+	n := uint64(hi) - uint64(lo) // exact also when hi-lo overflows
+	if n >= math.MaxInt {
+		return math.MaxInt
 	}
 	return int(n) + 1
 }
