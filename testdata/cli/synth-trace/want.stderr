@@ -1,3 +1,5 @@
 gohard: sampled at the edges of tb.dut.clk
-gohard: top.vhd:11:10: hint[synth/dead-end-state]: the state hot of state is never left
-summary: 0 errors, 0 warnings, 1 hint, 2 files
+gohard: top.vhd:10:31: hint[synth/dead-end-state]: the state hot of state is never left
+  top.vhd:11:10: note: the state register
+top.vhd:11:10: hint[synth/initial-value]: state has no reset, so its initial value matters after one
+summary: 0 errors, 0 warnings, 2 hints, 2 files
