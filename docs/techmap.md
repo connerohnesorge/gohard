@@ -8,6 +8,15 @@ same design gives the same bytes, whatever the order of its cells.
 Wherever the design gives 0, 1 or z, the netlist gives the same
 ([semantics.md](semantics.md), Q6).
 
+```sh
+gohard synth --top soc --map ice40 --format json -o soc.json
+nextpnr-ice40 --up5k --package sg48 --json soc.json --asc soc.asc
+```
+
+`--device hx1k` chooses the other part and `--dsp` allows `SB_MAC16`. The
+counts, the estimate and the memories that got no block are on standard
+error.
+
 ## Passes
 
 1. **Pads.** A tri-state port gets an `SB_IO` per bit, and so does an

@@ -161,3 +161,51 @@ func FuzzMap(f *testing.F) {
 		}
 	})
 }
+
+// TestBlackBox: an instance that the mapper does not know stays, with its
+// pins on the same nets.
+func TestBlackBox(t *testing.T) {
+	core := rtl.NewModule("core")
+	core.Kind = rtl.BlackBox
+	m := rtl.NewModule("top")
+	d := &rtl.Design{Top: "top", Modules: []*rtl.Module{core, m}}
+	c := rtl.NewBuilder(d, core)
+	c.Port("a", rtl.In, 2)
+	c.Port("y", rtl.Out, 2)
+	b := rtl.NewBuilder(d, m)
+	a := m.Sig(b.Port("a", rtl.In, 2))
+	y, z := b.Port("y", rtl.Out, 2), b.Port("z", rtl.Out, 1)
+	b.Instance("u", rtl.Instance{Of: "core", Conns: []rtl.Conn{
+		{Port: "a", Sig: b.Not(a)}, {Port: "y", Dir: rtl.Out, Sig: m.Sig(y)},
+	}})
+	b.Assign(z, b.Unary(rtl.ReduceAnd, m.Sig(y)))
+	if err := rtl.Validate(d); err != nil {
+		t.Fatal(err)
+	}
+	out, rep, err := techmap.Map(d, techmap.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := rtl.Validate(out); err != nil {
+		t.Fatal(err)
+	}
+	if rep.LUTs != 3 || out.Module("core") == nil {
+		t.Errorf("%d LUTs, want 3, or no black box", rep.LUTs)
+	}
+	// With a model in its place both must do the same.
+	for _, x := range []*rtl.Design{d, out} {
+		k := *x.Module("core")
+		k.Kind = rtl.Logic
+		k.Nets = append([]rtl.Net(nil), k.Nets...)
+		k.Nets[k.FindNet("y")].Assign = k.Sig(k.FindNet("a"))
+		for i := range x.Modules {
+			if x.Modules[i].Name == "core" {
+				x.Modules[i] = &k
+			}
+		}
+	}
+	if n, unknown, err := same(d, out, 1, 50); err != nil || unknown > 0 ||
+		n == 0 {
+		t.Errorf("%d bits, %d unknown: %v", n, unknown, err)
+	}
+}

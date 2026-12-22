@@ -1,0 +1,2 @@
+gohard: error[cli/usage]: --dsp needs --device up5k: the hx1k has no multiplier blocks; run 'gohard help' for usage
+summary: 1 error, 0 warnings, 0 hints, 0 files

@@ -591,7 +591,9 @@ func (e *emitter) finish(d *rtl.Design) {
 		for _, l := range e.n.outs[i] {
 			s = append(s, e.get(l))
 		}
-		out.Nets[p.Net].Assign = rtl.FromBits(s)
+		if v := rtl.FromBits(s); !v.Same(m.Sig(p.Net)) {
+			out.Nets[p.Net].Assign = v
+		} // else a cell of the design drives the port itself
 	}
 	for i := range e.n.blocks {
 		for _, c := range m.Cells[e.n.blocks[i].cell].Inst.Conns {

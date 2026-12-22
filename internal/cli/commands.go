@@ -246,6 +246,17 @@ var commands = []Command{
 		Flags: []Flag{
 			defineFlag,
 			{
+				Name: "device", Kind: String, Value: "DEVICE",
+				Default: synthDeviceNames()[0],
+				Enum:    synthDeviceNames(),
+				Usage: "the part for --map: " +
+					strings.Join(synthDeviceNames(), ", "),
+			},
+			{
+				Name: "dsp", Kind: Bool,
+				Usage: "map multiplications to DSP blocks (up5k)",
+			},
+			{
 				Name: "format", Kind: String, Value: "FORMAT",
 				Default: synthFormats[0].Name,
 				Enum:    synthFormatNames(),
@@ -253,6 +264,12 @@ var commands = []Command{
 					strings.Join(synthFormatNames(), ", "),
 			},
 			genericFlag,
+			{
+				Name: "map", Kind: String, Value: "FAMILY",
+				Enum: []string{"ice40"},
+				Usage: "map the netlist to the primitives of a " +
+					"family: ice40",
+			},
 			{
 				Name: "out", Short: "o", Kind: String,
 				Value: "FILE",

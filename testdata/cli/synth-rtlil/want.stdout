@@ -1,0 +1,48 @@
+autoidx 1
+attribute \gohard.generic.step 32's00000000000000000000000000000011
+attribute \gohard.generic.width 32's00000000000000000000000000000100
+attribute \gohard.generics "step width"
+attribute \gohard.module "work.counter(rtl)#74d96073"
+attribute \gohard.unit "work counter rtl"
+attribute \src "counter.vhd:5.8-5.15"
+attribute \top 1
+module \counter
+  attribute \src "counter.vhd:19.7-19.21"
+  wire width 4 $add$_p0_y
+  attribute \gohard.path "c"
+  attribute \gohard.type "ieee.numeric_std.unresolved_unsigned"
+  attribute \init 4'0000
+  attribute \src "counter.vhd:14.10-14.11"
+  wire width 4 \c
+  attribute \gohard.path "clk"
+  attribute \gohard.type "std_ulogic"
+  attribute \src "counter.vhd:8.5-8.8"
+  wire input 1 \clk
+  attribute \gohard.path "q"
+  attribute \gohard.type "ieee.std_logic_1164.std_ulogic_vector"
+  attribute \src "counter.vhd:9.5-9.6"
+  wire width 4 output 2 \q
+  attribute \gohard.path "_p0"
+  attribute \src "counter.vhd:19.7-19.21"
+  cell $add $add$_p0
+    parameter \A_SIGNED 0
+    parameter \A_WIDTH 4
+    parameter \B_SIGNED 0
+    parameter \B_WIDTH 4
+    parameter \Y_WIDTH 4
+    connect \A \c
+    connect \B 4'0011
+    connect \Y $add$_p0_y
+  end
+  attribute \gohard.init_from "declaration"
+  attribute \gohard.path "_p0"
+  attribute \src "counter.vhd:19.7-19.8"
+  cell $dff $dff$c
+    parameter \CLK_POLARITY 1'1
+    parameter \WIDTH 4
+    connect \CLK \clk
+    connect \D $add$_p0_y
+    connect \Q \c
+  end
+  connect \q \c
+end
