@@ -1,5 +1,5 @@
 // Package synthtest is for tests of synthesis: random synthesizable VHDL
-// (Processes, Hierarchy), a random testbench for any design, the
+// (Processes, Hierarchy, Wide, Stores), a random testbench for any design, the
 // comparison of its simulation with the RTL IR, of the IR with what the
 // technology mapper and the exports make of it (Check), and a minimiser
 // of a design that fails (Minimize).

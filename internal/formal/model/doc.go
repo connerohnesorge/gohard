@@ -69,6 +69,6 @@
 // monitors (rtl.AttrMonitor) keep their power-up value: they begin when
 // the reset ends, and so do assumptions with a clock. A register has its
 // reset value only if this sequence brings it there. Afterwards the
-// resets are free inputs, or with ResetOnce over at some later time. A reset that an assumption reads is
-// left to that assumption.
+// resets are free inputs, or with ResetOnce over at some later time. A
+// reset that an assumption reads is left to that assumption.
 package model
