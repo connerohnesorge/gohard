@@ -463,6 +463,9 @@ func (s *initState) net(ni int32) {
 		}
 		n.cur, n.last = v, v
 	}
+	if o := k.override(n); o != nil {
+		n.cur, n.last = o.cur, o.cur // conversions see it as well
+	}
 	if k.split > 0 && ni >= k.split {
 		k.drivers[k.up[ni-k.split]].cur = n.cur
 	}
