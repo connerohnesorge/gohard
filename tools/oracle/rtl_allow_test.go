@@ -233,6 +233,13 @@ func TestChecksHash(t *testing.T) {
 	if code(src) == code(change(t, src, "prove", "print")) {
 		t.Error("a command does not change the code")
 	}
+	if code(src) == code(change(t, src, "prove; x", "prove;  x")) {
+		t.Error("a blank in a string does not change the code")
+	}
+	if code("package p\n\nvar x = f(1,\n\t2,\n)\n") !=
+		code("package p\n\nvar x = f(1, 2)\n") {
+		t.Error("the layout changes the code")
+	}
 	if _, err := codeOf([]byte("package")); err == nil {
 		t.Error("no Go is code")
 	}

@@ -5,9 +5,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"go/ast"
 	"go/parser"
-	"go/printer"
+	"go/scanner"
 	"go/token"
 	"strings"
 )
@@ -63,39 +62,35 @@ func checksHash(x *ctx, files ...string) (string, error) {
 	return sum, nil
 }
 
-// codeOf returns Go source without its comments and line breaks.
+// codeOf returns the tokens of Go source, one in a line: all of the code
+// with each letter of its strings, but no comment and no layout.
 func codeOf(src []byte) ([]byte, error) {
 	set := token.NewFileSet()
-	f, err := parser.ParseFile(set, "", src, parser.SkipObjectResolution)
-	if err != nil {
+	if _, err := parser.ParseFile(set, "", src,
+		parser.SkipObjectResolution); err != nil {
 		return nil, err
 	}
-	ast.Inspect(f, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.File:
-			n.Doc, n.Comments = nil, nil
-		case *ast.GenDecl:
-			n.Doc = nil
-		case *ast.FuncDecl:
-			n.Doc = nil
-		case *ast.TypeSpec:
-			n.Doc, n.Comment = nil, nil
-		case *ast.ValueSpec:
-			n.Doc, n.Comment = nil, nil
-		case *ast.ImportSpec:
-			n.Doc, n.Comment = nil, nil
-		case *ast.Field:
-			n.Doc, n.Comment = nil, nil
-		}
-		return true
-	})
+	var s scanner.Scanner
+	s.Init(set.AddFile("", -1, len(src)), src, nil, 0)
 	var b bytes.Buffer
-	if err := printer.Fprint(&b, set, f); err != nil {
-		return nil, err
+	comma := false
+	for {
+		_, tok, text := s.Scan()
+		if tok == token.EOF {
+			return b.Bytes(), nil
+		}
+		// A list has a comma at its end if a line ends there.
+		if comma && tok != token.RPAREN && tok != token.RBRACE {
+			b.WriteString(",\n")
+		}
+		if comma = tok == token.COMMA; comma {
+			continue
+		}
+		if tok == token.SEMICOLON || text == "" {
+			text = tok.String()
+		}
+		fmt.Fprintf(&b, "%s\n", text)
 	}
-	// Where lines end is no code, but in a raw string, which keeps all
-	// its other text.
-	return []byte(strings.Join(strings.Fields(b.String()), " ")), nil
 }
 
 // withChecks makes the hashes of the proofs cover checkSources.
