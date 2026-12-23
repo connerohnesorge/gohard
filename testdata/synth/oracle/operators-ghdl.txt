@@ -5,4 +5,4 @@ shows same.imod same.irem
 patched a ror n -> a
 patched abs i -> 0
 patched i ** 2 -> 0
-harness 62b6488a419e554f450014a4a533b59a461eaef73e351f1869f31c56ece4ec2e
+harness 61a82f27ae7cef16d20703250adf99e080ea2cfb85d901d76a449f814b97dca3

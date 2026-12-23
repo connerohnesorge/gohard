@@ -1,0 +1,211 @@
+# Recorded by go run ./tools/oracle --update rtl
+# proof, side: change: place: outcome
+sources 12aaaaf4d25132edcae8b134cc481060fef014749060f26d3644310f6a1f6c62
+bram ghdl>gohard, bram ghdl: none: all of it: proved
+bram ghdl>gohard, bram ghdl: pin 0: bram \mem \WR_ADDR[4] is 0: refuted
+bram ghdl>gohard, bram ghdl: pin 0: bram \mem \WR_EN[1] is 0: refuted
+bram ghdl>gohard, bram ghdl: pin 1: bram \mem \WR_DATA[4] is 1: refuted
+bram ghdl>gohard, bram ghdl: pin 1: bram \mem \WR_EN[5] is 1: refuted
+bram ghdl>gohard, bram ghdl: pin other: bram \mem \WR_ADDR[3] is another: refuted
+bram ghdl>gohard, bram ghdl: pin other: bram \mem \RD_ADDR[3] is another: refuted
+bram ghdl>gohard, bram ghdl: pin bits swapped: bram \mem \WR_DATA: refuted
+bram ghdl>gohard, bram ghdl: pin bits swapped: bram \mem \RD_ADDR: refuted
+bram ghdl>gohard, bram ghdl: parameter bit: bram \mem \RD_CE_OVER_SRST[0] is flipped: proved
+bram ghdl>gohard, bram ghdl: parameter bit: bram \mem \INIT[4030] is flipped: refuted
+bram ghdl>gohard, bram ghdl: port order: \we changes places with \clk: proved
+bram ghdl>gohard, bram ghdl: wire name: $auto$ghdl.cc:821:import_module$1$other: proved
+bram ghdl>gohard, bram ghdl: wire more: nothing: proved
+bram ghdl>gohard, bram ghdl: connection other: \rdata[1]: refuted
+bram ghdl>gohard, bram ghdl: connection other: \rdata[3]: refuted
+bram ghdl>gohard, bram ghdl: attribute src: bram \mem has \src: proved
+bram ghdl>gohard, bram ir: none: all of it: proved
+bram ghdl>gohard, bram ir: pin 0: bram \mem \WR_DATA[5] is 0: refuted
+bram ghdl>gohard, bram ir: pin 0: bram \mem \RD_EN[0] is 0: refuted
+bram ghdl>gohard, bram ir: pin 1: bram \mem \RD_EN[0] is 1: refuted
+bram ghdl>gohard, bram ir: pin 1: bram \mem \WR_EN[7] is 1: refuted
+bram ghdl>gohard, bram ir: pin other: bram \mem \WR_ADDR[6] is another: refuted
+bram ghdl>gohard, bram ir: pin other: bram \mem \RD_EN[0] is another: refuted
+bram ghdl>gohard, bram ir: pin bits swapped: bram \mem \WR_ADDR: refuted
+bram ghdl>gohard, bram ir: pin bits swapped: bram \mem \RD_ADDR: refuted
+bram ghdl>gohard, bram ir: parameter bit: bram \mem \INIT[555] is flipped: refuted
+bram ghdl>gohard, bram ir: parameter bit: bram \mem \INIT[1060] is flipped: refuted
+bram ghdl>gohard, bram ir: port order: \re changes places with \clk: proved
+bram ghdl>gohard, bram ir: wire more: nothing: proved
+bram ghdl>gohard, bram ir: attribute src: \re has \src: proved
+bram ghdl>gohard, bram ir: attributes gone: \wdata: proved
+bram gohard>netlist, bram ir: none: all of it: proved
+bram gohard>netlist, bram ir: pin 0: bram \mem \WR_DATA[5] is 0: refuted
+bram gohard>netlist, bram ir: pin 0: bram \mem \RD_EN[0] is 0: refuted
+bram gohard>netlist, bram ir: pin 1: bram \mem \RD_EN[0] is 1: refuted
+bram gohard>netlist, bram ir: pin 1: bram \mem \WR_EN[7] is 1: refuted
+bram gohard>netlist, bram ir: pin other: bram \mem \WR_ADDR[6] is another: refuted
+bram gohard>netlist, bram ir: pin other: bram \mem \RD_EN[0] is another: refuted
+bram gohard>netlist, bram ir: pin bits swapped: bram \mem \WR_ADDR: refuted
+bram gohard>netlist, bram ir: pin bits swapped: bram \mem \RD_ADDR: refuted
+bram gohard>netlist, bram ir: parameter bit: bram \mem \INIT[555] is flipped: refuted
+bram gohard>netlist, bram ir: parameter bit: bram \mem \INIT[1060] is flipped: refuted
+bram gohard>netlist, bram ir: port order: \re changes places with \clk: proved
+bram gohard>netlist, bram ir: wire more: nothing: proved
+bram gohard>netlist, bram ir: attribute src: \re has \src: proved
+bram gohard>netlist, bram ir: attributes gone: \wdata: proved
+bram gohard>netlist, bram netlist: none: all of it: proved
+bram gohard>netlist, bram netlist: pin 0: bram $cell$lut$rdata%5B2%5D \I2[0] is 0: refuted
+bram gohard>netlist, bram netlist: pin 0: bram $cell$lut$rdata%5B1%5D \I1[0] is 0: refuted
+bram gohard>netlist, bram netlist: pin 0: bram \mem$block \RCLKE[0] is 0: stopped: ERROR: Assertion failed: selection contains 0 elements instead of the asserted 1: t:$mem*
+bram gohard>netlist, bram netlist: pin 1: bram $cell$lut$rdata%5B0%5D \I1[0] is 1: stopped: gate.smt2 has the register rdata 8
+bram gohard>netlist, bram netlist: pin 1: bram $cell$dff$mem$hold$5%5B5%5D \D[0] is 1: refuted
+bram gohard>netlist, bram netlist: pin 1: bram \mem$block \RCLKE[0] is 1: refuted
+bram gohard>netlist, bram netlist: pin other: bram \mem$block \RE[0] is another: refuted
+bram gohard>netlist, bram netlist: pin other: bram $cell$lut$and$mem$5 \I3[0] is another: refuted
+bram gohard>netlist, bram netlist: pin other: bram \mem$block \MASK[12] is another: proved: the mode of the block RAM does not use this bit
+bram gohard>netlist, bram netlist: pins swapped: bram $cell$lut$rdata%5B1%5D: refuted
+bram gohard>netlist, bram netlist: pins swapped: bram $cell$lut$and$mem$3: refuted
+bram gohard>netlist, bram netlist: pins swapped: bram $cell$lut$and$mem$4: refuted
+bram gohard>netlist, bram netlist: pin bits swapped: bram \mem$block \RADDR: refuted
+bram gohard>netlist, bram netlist: pin bits swapped: bram \mem$block \WDATA: refuted
+bram gohard>netlist, bram netlist: pin bits swapped: bram \mem$block \WADDR: refuted
+bram gohard>netlist, bram netlist: parameter bit: bram \mem$block \INIT_F[154] is flipped: refuted
+bram gohard>netlist, bram netlist: parameter bit: bram $cell$lut$rdata%5B4%5D \LUT_INIT[3] is flipped: proved: I0 is 0, so nothing selects this row
+bram gohard>netlist, bram netlist: parameter bit: bram $cell$lut$and$mem \LUT_INIT[8] is flipped: refuted
+bram gohard>netlist, bram netlist: port order: \rdata changes places with \clk: proved
+bram gohard>netlist, bram netlist: wire name: $lut$rdata%5B2%5D$other: proved
+bram gohard>netlist, bram netlist: wire more: nothing: proved
+bram gohard>netlist, bram netlist: connection gone: \mem$hold: stopped: gate.smt2 has the register mem$block.WADDR 11
+bram gohard>netlist, bram netlist: connection gone: \mem$hold$4: stopped: gate.smt2 has the register $cell$dff$mem$hold$4.Q 1
+bram gohard>netlist, bram netlist: connection gone: \mem$hold$5: stopped: gate.smt2 has the register $cell$dff$mem$hold$5%5B0%5D.Q 1
+bram gohard>netlist, bram netlist: connection other: \mem$word[6]: proved: nothing reads this name of the net
+bram gohard>netlist, bram netlist: connection other: \mem$hold$2[1]: stopped: gate.smt2 has the register mem$block.WDATA 16
+bram gohard>netlist, bram netlist: connection other: $mux$mem_y[3]: proved: nothing reads this name of the net
+bram gohard>netlist, bram netlist: attribute src: bram $cell$lut$and$mem$5 has \src: proved
+bram gohard>netlist, bram netlist: attributes gone: \mem$hold$4: proved
+macc ghdl>gohard, macc ghdl: none: all of it: proved
+macc ghdl>gohard, macc ghdl: cell type: macc \:8 $add is $sub: refuted
+macc ghdl>gohard, macc ghdl: cell type: macc \:8 $add is $xor: refuted
+macc ghdl>gohard, macc ghdl: pin 0: macc \:9 \S[0] is 0: refuted
+macc ghdl>gohard, macc ghdl: pin 0: macc \:9 \A[11] is 0: refuted
+macc ghdl>gohard, macc ghdl: pin 1: macc \:19 \D[3] is 1: refuted
+macc ghdl>gohard, macc ghdl: pin 1: macc \:11 \B[14] is 1: refuted
+macc ghdl>gohard, macc ghdl: pin other: macc \:11 \S[0] is another: refuted
+macc ghdl>gohard, macc ghdl: pin other: macc \:11 \B[9] is another: refuted
+macc ghdl>gohard, macc ghdl: pins swapped: macc \:9: refuted
+macc ghdl>gohard, macc ghdl: pins swapped: macc \:6: proved
+macc ghdl>gohard, macc ghdl: pin bits swapped: macc \:24 \D: refuted
+macc ghdl>gohard, macc ghdl: pin bits swapped: macc \:21 \Q: refuted
+macc ghdl>gohard, macc ghdl: port order: \acc changes places with \clk: proved
+macc ghdl>gohard, macc ghdl: wire name: $auto$ghdl.cc:821:import_module$4$other: proved
+macc ghdl>gohard, macc ghdl: wire more: nothing: proved
+macc ghdl>gohard, macc ghdl: connection other: \x[5]: refuted
+macc ghdl>gohard, macc ghdl: connection other: \acc[9]: refuted
+macc ghdl>gohard, macc ghdl: attribute src: $auto$ghdl.cc:821:import_module$3 has \src: proved
+macc ghdl>gohard, macc ir: none: all of it: proved
+macc ghdl>gohard, macc ir: pin 0: macc $dff$sum \EN[0] is 0: refuted
+macc ghdl>gohard, macc ir: pin 0: macc $dff$sum \SRST[0] is 0: refuted
+macc ghdl>gohard, macc ir: pin 1: macc $dff$sum \D[7] is 1: refuted
+macc ghdl>gohard, macc ir: pin 1: macc $add$_p0 \A[3] is 1: refuted
+macc ghdl>gohard, macc ir: pin other: macc $add$_p0 \A[7] is another: refuted
+macc ghdl>gohard, macc ir: pin other: macc $dff$valid \D[0] is another: refuted
+macc ghdl>gohard, macc ir: pins swapped: macc $add$_p0: proved
+macc ghdl>gohard, macc ir: pin bits swapped: macc $dff$sum \Q: refuted
+macc ghdl>gohard, macc ir: pin bits swapped: macc $add$_p0 \A: refuted
+macc ghdl>gohard, macc ir: parameter bit: macc $dff$sum \EN_POLARITY[0] is flipped: refuted
+macc ghdl>gohard, macc ir: parameter bit: macc $dff$sum \SRST_POLARITY[0] is flipped: refuted
+macc ghdl>gohard, macc ir: port order: \a changes places with \acc: proved
+macc ghdl>gohard, macc ir: wire name: \y$other: refuted
+macc ghdl>gohard, macc ir: wire more: nothing: proved
+macc ghdl>gohard, macc ir: attribute src: \a has \src: proved
+macc ghdl>gohard, macc ir: attributes gone: \acc: proved
+macc gohard>netlist, macc ir: none: all of it: proved
+macc gohard>netlist, macc ir: pin 0: macc $dff$sum \EN[0] is 0: stopped: yosys: equiv/$auto$ff.cc:337:slice$19_gold
+macc gohard>netlist, macc ir: pin 1: macc $dff$sum \D[7] is 1: refuted
+macc gohard>netlist, macc ir: pin other: macc $add$_p0 \A[7] is another: refuted
+macc gohard>netlist, macc ir: pins swapped: macc $add$_p0: proved
+macc gohard>netlist, macc ir: pin bits swapped: macc $dff$sum \Q: refuted
+macc gohard>netlist, macc ir: parameter bit: macc $dff$sum \EN_POLARITY[0] is flipped: refuted
+macc gohard>netlist, macc ir: port order: \a changes places with \acc: proved
+macc gohard>netlist, macc ir: wire name: \y$other: stopped: yosys: equiv/$auto$ff.cc:337:slice$19_gold
+macc gohard>netlist, macc ir: wire more: nothing: undecided
+macc gohard>netlist, macc ir: attribute src: \a has \src: proved
+macc gohard>netlist, macc ir: attributes gone: \acc: proved
+macc gohard>netlist, macc netlist: none: all of it: proved
+macc gohard>netlist, macc netlist: pin 0: macc $cell$dff$x%5B1%5D \D[0] is 0: stopped: yosys: equiv/$auto$ff.cc:337:slice$18_gold
+macc gohard>netlist, macc netlist: pin 1: macc $add$_p0$mac16 \CI[0] is 1: proved
+macc gohard>netlist, macc netlist: pin other: macc $cell$dff$y%5B7%5D \D[0] is another: refuted
+macc gohard>netlist, macc netlist: pins swapped: macc $add$_p0$mac16: undecided
+macc gohard>netlist, macc netlist: pin bits swapped: macc $add$_p0$mac16 \B: refuted
+macc gohard>netlist, macc netlist: parameter bit: macc $cell$lut$$and$$add$_p0_y$n \LUT_INIT[12] is flipped: refuted
+macc gohard>netlist, macc netlist: port order: \clk changes places with \clear: undecided
+macc gohard>netlist, macc netlist: wire name: $q$acc%5B1%5D$other: proved
+macc gohard>netlist, macc netlist: wire more: nothing: undecided
+macc gohard>netlist, macc netlist: connection gone: \sum: stopped: yosys: equiv/$auto$ff.cc:337:slice$41_gold
+macc gohard>netlist, macc netlist: connection other: \clr[0]: stopped: yosys: equiv/$auto$ff.cc:337:slice$18_gold
+macc gohard>netlist, macc netlist: attribute src: $q$valid has \src: proved
+macc gohard>netlist, macc netlist: attributes gone: \b: proved
+soc ghdl>gohard, soc ghdl: none: all of it: proved
+soc ghdl>gohard, soc ghdl: cell gone: neorv32_cpu_lsu_Bneorv32_cpu_lsu_rtl_Lneorv32_0_5ba93c9db0cff93f52b521d7420e43f6eda2784f $ghdl.v:992$not$114: proved
+soc ghdl>gohard, soc ghdl: cell type: neorv32_cpu_control_Bneorv32_cpu_control_rtl_Lneorv32_0_58af36be5fe8264364dd76c68c1f281b876abbf5 $ghdl.v:7053$not$1117 $not is $reduce_or: refuted
+soc ghdl>gohard, soc ghdl: pin 0: neorv32_cpu_control_Bneorv32_cpu_control_rtl_Lneorv32_0_58af36be5fe8264364dd76c68c1f281b876abbf5 $ghdl.v:4351$or$321 \A[0] is 0: refuted
+soc ghdl>gohard, soc ghdl: pin 1: neorv32_bus_io_switch_Bneorv32_bus_io_switch_rtl_Lneorv32_65536_996c539315b3593be552c8d8c12de91e966f261c \neorv32_bus_reg_inst \host_req_i[data][7] is 1: refuted
+soc ghdl>gohard, soc ghdl: pin x: neorv32_cpu_alu_shifter_Bneorv32_cpu_alu_shifter_rtl_Lneorv32_5ba93c9db0cff93f52b521d7420e43f6eda2784f $ghdl.v:188$ternary$17 \A[0] is x: refuted
+soc ghdl>gohard, soc ghdl: pin other: neorv32_cpu_control_Bneorv32_cpu_control_rtl_Lneorv32_0_58af36be5fe8264364dd76c68c1f281b876abbf5 $ghdl.v:4641$or$367 \A[0] is another: refuted
+soc ghdl>gohard, soc ghdl: pins swapped: neorv32_cpu_control_Bneorv32_cpu_control_rtl_Lneorv32_0_58af36be5fe8264364dd76c68c1f281b876abbf5 $ghdl.v:5789$or$609: proved
+soc ghdl>gohard, soc ghdl: pin bits swapped: neorv32_gpio_Bneorv32_gpio_rtl_Lneorv32_4_5ba93c9db0cff93f52b521d7420e43f6eda2784f $procdff$4061 \Q: refuted
+soc ghdl>gohard, soc ghdl: port order: \clk changes places with \rstn: proved
+soc ghdl>gohard, soc ghdl: wire name: \n1651$other: proved
+soc ghdl>gohard, soc ghdl: wire more: nothing: proved
+soc ghdl>gohard, soc ghdl: connection gone: \n6420: proved: nothing reads this name of the net
+soc ghdl>gohard, soc ghdl: connection other: \n3307[29]: proved: nothing reads this name of the net
+soc ghdl>gohard, soc ghdl: connection inverted: \n327[0]: proved: nothing reads this name of the net
+soc ghdl>gohard, soc ghdl: attribute src: $procmux$3006_CMP has \src: proved
+soc ghdl>gohard, soc ghdl: attributes gone: \bus_req_i[data]: proved
+soc ghdl>gohard, soc ir: none: all of it: proved
+soc ghdl>gohard, soc ir: cell type: neorv32.neorv32_cpu_lsu(neorv32_cpu_lsu_rtl)%238ad2e113 $not$_p5 $not is $reduce_or: refuted
+soc ghdl>gohard, soc ir: pin 0: neorv32.neorv32_gpio(neorv32_gpio_rtl)%23192c5e70 $and$bus_write$7 \A[0] is 0: refuted
+soc ghdl>gohard, soc ir: pin 1: neorv32.neorv32_bus_switch(neorv32_bus_switch_rtl)%238c2638b4 $mux$_p0 \B[4] is 1: proved
+soc ghdl>gohard, soc ir: pin other: neorv32.neorv32_cpu_control(neorv32_cpu_control_rtl)%237da7bf2e $eq$illegal_check$33 \A[10] is another: refuted
+soc ghdl>gohard, soc ir: pins swapped: neorv32.neorv32_cpu_control(neorv32_cpu_control_rtl)%237da7bf2e $or$exec_comb$58: proved
+soc ghdl>gohard, soc ir: pin bits swapped: neorv32.neorv32_cpu(neorv32_cpu_rtl)%2304074911 $or$_p5$2 \B: refuted
+soc ghdl>gohard, soc ir: parameter bit: neorv32.neorv32_imem_rom(neorv32_imem_rom_rtl)%2395c8ca49 $rom$rom_access \INIT[2266] is flipped: stopped: imem: INIT is 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 and 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+soc ghdl>gohard, soc ir: port order: \uart_tx changes places with \clk: proved
+soc ghdl>gohard, soc ir: wire name: $eq$exec_comb$24_y$other: proved
+soc ghdl>gohard, soc ir: wire more: nothing: proved
+soc ghdl>gohard, soc ir: connection gone: \fpu_csr_we: proved: nothing reads this name of the net
+soc ghdl>gohard, soc ir: connection other: \exc_fire[0]: stopped: ERROR: Found combinational logic loop while processing signal \u_gate.core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.exc_fire.
+soc ghdl>gohard, soc ir: connection inverted: \ibus_req_o[0]: refuted
+soc ghdl>gohard, soc ir: attribute src: \neorv32.neorv32_bus_io_switch(neorv32_bus_io_switch_rtl)%2371f728f7 has \src: proved
+soc ghdl>gohard, soc ir: attributes gone: \exec_nxt: proved
+soc ghdl>gohard, soc ir: init more: \rstn_ext_o: proved
+soc ghdl>gohard, soc ir: init bit: \exec[113]: proved
+soc gohard>netlist, soc ir: none: all of it: proved
+soc gohard>netlist, soc ir: cell type: neorv32.neorv32_cpu_lsu(neorv32_cpu_lsu_rtl)%238ad2e113 $not$_p5 $not is $reduce_or: refuted
+soc gohard>netlist, soc ir: pin 0: neorv32.neorv32_gpio(neorv32_gpio_rtl)%23192c5e70 $and$bus_write$7 \A[0] is 0: refuted
+soc gohard>netlist, soc ir: pin 1: neorv32.neorv32_bus_switch(neorv32_bus_switch_rtl)%238c2638b4 $mux$_p0 \B[4] is 1: proved
+soc gohard>netlist, soc ir: pin other: neorv32.neorv32_cpu_control(neorv32_cpu_control_rtl)%237da7bf2e $eq$illegal_check$33 \A[10] is another: refuted
+soc gohard>netlist, soc ir: pins swapped: neorv32.neorv32_cpu_control(neorv32_cpu_control_rtl)%237da7bf2e $or$exec_comb$58: proved
+soc gohard>netlist, soc ir: pin bits swapped: neorv32.neorv32_cpu(neorv32_cpu_rtl)%2304074911 $or$_p5$2 \B: refuted
+soc gohard>netlist, soc ir: parameter bit: neorv32.neorv32_imem_rom(neorv32_imem_rom_rtl)%2395c8ca49 $rom$rom_access \INIT[2266] is flipped: stopped: block 1 of imem differs at 70
+soc gohard>netlist, soc ir: port order: \uart_tx changes places with \clk: proved
+soc gohard>netlist, soc ir: wire name: $eq$exec_comb$24_y$other: proved
+soc gohard>netlist, soc ir: wire more: nothing: proved
+soc gohard>netlist, soc ir: connection gone: \fpu_csr_we: proved: nothing reads this name of the net
+soc gohard>netlist, soc ir: connection other: \exc_fire[0]: stopped: ERROR: Found combinational logic loop while processing signal \u_gold.core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.cpu_alu_shifter_inst.ctrl_i [1].
+soc gohard>netlist, soc ir: connection inverted: \ibus_req_o[0]: refuted
+soc gohard>netlist, soc ir: attribute src: \neorv32.neorv32_bus_io_switch(neorv32_bus_io_switch_rtl)%2371f728f7 has \src: proved
+soc gohard>netlist, soc ir: attributes gone: \exec_nxt: proved
+soc gohard>netlist, soc ir: init more: \rstn_ext_o: proved
+soc gohard>netlist, soc ir: init bit: \exec[113]: proved
+soc gohard>netlist, soc netlist: none: all of it: proved
+soc gohard>netlist, soc netlist: cell type: soc $cell$dff$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.ctrl%5B107%5D \SB_DFFR is \SB_DFFSR: proved
+soc gohard>netlist, soc netlist: pin 0: soc $cell$lut$core.io_system.bus_io_switch_inst.main_rsp%5B13%5D \I0[0] is 0: refuted
+soc gohard>netlist, soc netlist: pin 1: soc $cell$carry$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_alu_inst.$sub$_p6$3 \CI[0] is 1: refuted
+soc gohard>netlist, soc netlist: pin other: soc $cell$lut$core.io_system.uart0_enabled.uart0_inst.$mux$transmitter$3 \I2[0] is another: refuted
+soc gohard>netlist, soc netlist: pins swapped: soc $cell$lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.rf_wdata%5B6%5D: refuted
+soc gohard>netlist, soc netlist: pin bits swapped: soc \core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(3).dmem_ram.memory_large.spram$block \RADDR: refuted
+soc gohard>netlist, soc netlist: parameter bit: soc $cell$lut$core.io_system.uart0_enabled.uart0_inst.$mux$transmitter$4_y%5B12%5D \LUT_INIT[11] is flipped: refuted
+soc gohard>netlist, soc netlist: port order: \gpio_in changes places with \clk: proved
+soc gohard>netlist, soc netlist: wire name: $lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_lsu_inst.$mux$mem_di_reg$3_y%5B29%5D$other: proved
+soc gohard>netlist, soc netlist: wire more: nothing: proved
+soc gohard>netlist, soc netlist: connection gone: $lut$core.core_complex_gen(0).core_complex_inst.cpu_inst.cpu_control_inst.$mux$csr_write_access_y%5B4%5D: proved: nothing reads this name of the net
+soc gohard>netlist, soc netlist: connection other: $.core.io_system.uart0_enabled.uart0_inst.$mux$transmitter$3_y[0]: proved: nothing reads this name of the net
+soc gohard>netlist, soc netlist: connection inverted: \core.io_system.bus_io_switch_inst.dev_08_req_o[0]: proved: nothing reads this name of the net
+soc gohard>netlist, soc netlist: attribute src: \soc has \src: proved
+soc gohard>netlist, soc netlist: attributes gone: \core.memory_system.dmem_enabled.dmem_inst.dmem_ram_gen(3).dmem_ram.memory_large.spram$ram$4: proved

@@ -2,4 +2,4 @@
 # ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict proven
 fault refuted: or for xor at work.top(rtl):$xor$_p2
-harness 294c00a0a32e64ce1ee31daa10b655096b28b003864db52da8606720bbe5ed25
+harness 17edbb2e4ab89af11571859db3e8088db4c7951f86c8ae40527c01f2e06a2a81

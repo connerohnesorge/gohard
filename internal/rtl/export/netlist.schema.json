@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "The netlist of yosys write_json, from 'help write_json' of Yosys 0.72, without the AIG models and memories GoHard never writes.",
+  "$comment": "The netlist of yosys write_json, from 'help write_json' of Yosys 0.72, without the AIG models and memories GoHard never writes. The number of a net is an int of Yosys, which reads 4294967298 as 2.",
   "type": "object",
   "required": ["creator", "modules"],
   "additionalProperties": false,
@@ -22,7 +22,7 @@
       "type": "array",
       "items": {
         "anyOf": [
-          {"type": "integer", "minimum": 2},
+          {"type": "integer", "minimum": 2, "maximum": 2147483647},
           {"enum": ["0", "1", "x", "z"]}
         ]
       }

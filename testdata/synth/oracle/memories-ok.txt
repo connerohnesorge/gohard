@@ -2,4 +2,4 @@
 # ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict proven
 fault refuted: or for and at work.top(rtl):$and$_p3$2
-harness 5a5699fe50e3b08b6fb22ae3d5ae84fb6cb2594dd471d6622aa8987aed6ee942
+harness 9038b48fb4cff32710f78c96ddb5a535ee3a9ccc201a90d3c4a0e47fb49d534f
