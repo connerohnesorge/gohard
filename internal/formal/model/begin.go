@@ -2,6 +2,7 @@ package model
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -18,6 +19,7 @@ import (
 // values all the same.
 func (b *builder) starts() (names []string) {
 	x := &beginner{b: b, memo: map[rtl.SigBit]bool{}}
+	names = x.ticks()
 	for i := range b.elems {
 		e := &b.elems[i]
 		if e.read >= 0 || e.restart {
@@ -69,7 +71,8 @@ func (x *beginner) start(id rtl.CellID, state ts.Node, by rtl.Sig,
 ) string {
 	b, s := x.b, x.b.s
 	init := s.States[s.Expr(state).Lo].Init
-	if strings.Trim(string(init), "x") == "" || !x.anyOf(by.Bits()) {
+	if strings.Trim(string(init), "x") == "" || !x.anyOf(by.Bits()) ||
+		x.ticked[state] {
 		return ""
 	}
 	c := b.m.Cell(id)
@@ -99,6 +102,8 @@ func (x *beginner) start(id rtl.CellID, state ts.Node, by rtl.Sig,
 type beginner struct {
 	b    *builder
 	memo map[rtl.SigBit]bool
+	// ticked are the states that ticks changed.
+	ticked map[ts.Node]bool
 }
 
 // of reports whether a bit does, without a register in between.
@@ -236,4 +241,170 @@ func (x *early) see(n rtl.SigBit) ts.Node {
 	}
 	x.vals[n] = v
 	return v
+}
+
+// ticks lets registers, latches and memories start at any value if their
+// clock has an edge at time 0 that only a simulation shows: from the
+// declared value of a signal that logic drives to what the logic gives.
+// So do those that a clock, an enable or a reset leads to from there. It
+// returns their names; with Options.Still they start as declared.
+//
+// A clock that is an input, or the inverse of one, does not count: a run
+// in which that input has the other level first has the same edge.
+func (x *beginner) ticks() (names []string) {
+	b, s := x.b, x.b.s
+	x.ticked = map[ts.Node]bool{}
+	f := b.start(b.in)
+	some := s.Bool(false) // there is such an edge
+	hit := make([]bool, len(b.doms))
+	for i, d := range b.doms {
+		if _, _, plain := b.direct(f.level(i)); plain ||
+			!x.anyOf(d.sig.Bits()) {
+			continue
+		}
+		hit[i] = true
+		at := []ts.Node{f.level(i)}
+		// The Cycle encoding gives the clock no level of its own.
+		for _, in := range slices.Sorted(maps.Keys(b.reads(at[0]))) {
+			if s.Width(s.Inputs[in].Node) == 1 {
+				at = append(at, b.levels(in, i)...)
+			}
+		}
+		some = s.Or(some, s.OrAll(at...))
+	}
+	// still reports whether a clock that is a constant has the edge.
+	still := func(clk rtl.Sig, neg bool, id rtl.CellID) bool {
+		v := f.sig(clk, id, "clk")
+		return x.anyOf(clk.Bits()) && (neg && s.False(v) ||
+			!neg && s.True(v))
+	}
+	fixed := false
+	for _, e := range b.elems {
+		if e.dom >= 0 || e.restart {
+			continue
+		}
+		c := b.m.Cell(e.cell)
+		if e.read < 0 {
+			fixed = fixed || still(c.Reg.Clock, c.Reg.ClockNeg, e.cell)
+		} else {
+			p := &c.Mem.Reads[e.read]
+			fixed = fixed || still(p.Clock, p.ClockNeg, e.cell)
+		}
+	}
+	for i, id := range b.mems {
+		for j, p := range b.m.Cell(id).Mem.Writes {
+			fixed = fixed || b.writeDom(i, j) < 0 &&
+				still(p.Clock, p.ClockNeg, id)
+		}
+	}
+	if fixed {
+		some = s.Bool(true)
+	}
+	if s.False(some) {
+		return nil
+	}
+	moved := map[rtl.NetID]bool{}
+	after := func(sigs ...rtl.Sig) bool { return x.follow(moved, sigs) }
+	free := func(state ts.Node, id rtl.CellID, name string) {
+		init := s.States[s.Expr(state).Lo].Init
+		if x.ticked[state] || strings.Trim(string(init), "x") == "" {
+			return
+		}
+		x.ticked[state] = true
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+		if b.o.Still {
+			return
+		}
+		same := []ts.Node{s.Bool(true)}
+		for k := range len(init) {
+			if v := init.Bit(k); v.Defined() {
+				same = append(same, s.Eq(s.Slice(state, k, 1),
+					s.Bool(v == rtl.One)))
+			}
+		}
+		s.SetInit(state, rtl.Fill(len(init), rtl.X))
+		s.Constraints = append(s.Constraints, ts.Named{
+			Name: name + " starts", Srcs: b.m.Cell(id).Srcs,
+			Node: s.OrAll(s.Not(b.firstStep()), some, s.AndAll(same...)),
+		})
+	}
+	for more := true; more; {
+		more = false
+		mark := func(n rtl.NetID) {
+			more = more || !moved[n]
+			moved[n] = true
+		}
+		for i, d := range b.doms {
+			hit[i] = hit[i] || after(d.sig)
+		}
+		for i := range b.elems {
+			e := &b.elems[i]
+			if e.restart {
+				continue // a monitor
+			}
+			// If one constant clock has the edge all may.
+			on := e.dom >= 0 && hit[e.dom] || e.dom < 0 && fixed
+			if c := b.m.Cell(e.cell); e.read < 0 &&
+				(c.Reg.Reset == rtl.ResetAsync ||
+					c.Reg.Reset == rtl.ResetLoad) {
+				on = on || after(c.Reg.Rst, c.Reg.Load)
+			}
+			if on {
+				mark(e.net)
+				free(b.regs[i], e.cell, b.m.Net(e.net).Name)
+				if !b.o.Still {
+					e.init = rtl.Fill(len(e.init), rtl.X)
+				}
+			}
+		}
+		for i, id := range b.latches {
+			c := b.m.Cell(id)
+			if after(c.Reg.En, c.Reg.Rst) {
+				mark(c.Y)
+				free(b.hold[i], id, b.m.Net(c.Y).Name)
+			}
+		}
+		for i, id := range b.mems {
+			for j := range b.m.Cell(id).Mem.Writes {
+				d := b.writeDom(i, j)
+				if d < 0 && !fixed || d >= 0 && !hit[d] {
+					continue
+				}
+				for _, r := range b.m.Cell(id).Mem.Reads {
+					mark(r.Data)
+				}
+				for _, w := range b.words[i] {
+					free(w, id, b.m.Cell(id).Name)
+				}
+				break
+			}
+		}
+	}
+	return names
+}
+
+// follow reports whether logic leads from one of the nets to the sigs.
+func (x *beginner) follow(from map[rtl.NetID]bool, to []rtl.Sig) bool {
+	if len(from) == 0 {
+		return false
+	}
+	seen := map[rtl.SigBit]bool{}
+	var work []rtl.SigBit
+	for _, s := range to {
+		work = append(work, s.Bits()...)
+	}
+	for len(work) > 0 {
+		n := work[len(work)-1]
+		work = work[:len(work)-1]
+		if n.Net == 0 || seen[n] {
+			continue
+		}
+		if seen[n] = true; from[n.Net] {
+			return true
+		}
+		x.b.from(n, func(r rtl.SigBit) { work = append(work, r) })
+	}
+	return false
 }

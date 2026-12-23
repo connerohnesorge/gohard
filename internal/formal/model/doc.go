@@ -34,7 +34,7 @@
 // register that it resets then sees the signals between the two change
 // one after the other (mixer). With Options.Still both encodings leave
 // such runs out, and those in which the declared value of a signal that
-// is no register resets something at time 0 (builder.starts).
+// is no register resets or clocks something at time 0 (builder.starts).
 //
 // Within an instant, registers may clock or reset each other. Every
 // such round is a copy of the logic that it reaches. If they do so in a

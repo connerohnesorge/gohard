@@ -156,3 +156,64 @@ func TestDeclaredForAMoment(t *testing.T) {
 		}
 	}
 }
+
+// TestEdgeAtTimeZero: a clock whose logic is not at its declared level has
+// an edge at time 0 in a simulation. Nothing is proved that needs the
+// declared values of what it clocks, and all else is.
+func TestEdgeAtTimeZero(t *testing.T) {
+	const load = "process (ck) begin if rising_edge(ck) then " +
+		"q <= '0'; m(0) <= '0'; end if; end process; "
+	for _, c := range []struct {
+		name, body, cond string
+		want             prove.Status
+	}{
+		{"a constant", "ck <= '1'; " + load, "q = '1'", prove.Unknown},
+		{"a register", "ck <= not d; " + load, "q = '1'", prove.Unknown},
+		{"through a signal", "c2 <= not d; ck <= c2; " + load, "q = '1'",
+			prove.Unknown},
+		{"a memory", "ck <= not d; process (ck) begin if rising_edge(ck)" +
+			" then w(to_integer(i)) <= '0'; end if; end process;",
+			"w(to_integer(i)) = '1'", prove.Unknown},
+		{"another clock from there", "ck <= not d; process (ck) begin " +
+			"if rising_edge(ck) then e <= '1'; end if; end process; " +
+			"process (e) begin if rising_edge(e) then q <= '0'; " +
+			"end if; end process;", "q = '1'", prove.Unknown},
+		{"what no edge changes", "ck <= not d; process (ck) begin " +
+			"if rising_edge(ck) then q <= q; end if; end process;",
+			"q = '1' or q = '0'", prove.Proved},
+		{"another register", "ck <= not d; " + load, "d = '0'",
+			prove.Proved},
+		{"at its level", "ck <= d; " + load, "q = '1'", prove.Proved},
+		{"a gate that is closed", "ck <= clk and d; " + load, "q = '1'",
+			prove.Proved},
+		{"the other edge", "ck <= not d; process (ck) begin " +
+			"if falling_edge(ck) then q <= '0'; end if; end process;",
+			"q = '1'", prove.Proved},
+		// A run in which clk falls first has the edge.
+		{"an inverse", "ck <= not clk; " + load, "q = '1'",
+			prove.Refuted},
+	} {
+		cfg := config.Defaults()
+		cfg.Formal.InitialValues = "declared"
+		r, err := check.Run(sourceOptions(t, "library ieee; "+
+			"use ieee.std_logic_1164.all; use ieee.numeric_std.all;\n"+
+			"entity top is port ("+
+			"clk, a : in std_logic; i : in unsigned(4 downto 0)); end;\n"+
+			"architecture rtl of top is signal q : std_logic := '1'; "+
+			"signal d, e, ck, c2 : std_logic := '0'; "+
+			"signal m : std_logic_vector(1 downto 0) := \"11\"; "+
+			"type ram is array (0 to 31) of std_logic; "+
+			"signal w : ram := (others => '1');\nbegin\n"+
+			"process (clk) begin if rising_edge(clk) then d <= d; end if; "+
+			"end process;\n"+c.body+
+			"\np : assert "+c.cond+"; end;", cfg))
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := r.Findings[0].Property
+		if p.Status != c.want || p.Status == prove.Unknown &&
+			!strings.Contains(p.Reason, " at time 0") {
+			t.Errorf("%s: %s %q", c.name, p.Status, p.Reason)
+		}
+	}
+}
