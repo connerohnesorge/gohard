@@ -33,6 +33,7 @@ var checkSources = []string{
 
 // mutantSources are those of the mutants besides.
 var mutantSources = []string{
+	"tools/oracle/rtl_hunt.go",
 	"tools/oracle/rtl_mutants.go",
 	"tools/oracle/rtl_mutate.go",
 }

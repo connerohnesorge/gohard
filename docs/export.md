@@ -180,7 +180,9 @@ A register with the other edge, a LUT that needs an open pin at 0, and for
 refuse and the proofs, without the list, must refute. `mutants.txt` has
 single changes to the real designs, of every kind that a file can have
 (`rtl_mutate.go`): each is refuted, or stopped by a check, or proved equal
-for a reason that is written down. What the solver did not decide in 15
+for a reason that is written down. In the system a fault often shows only
+after a program has got to it, so random programs run on what the solver
+gets before it does (`rtl_hunt.go`); that can only refute. What the solver did not decide in 15
 minutes of processor time is there as `undecided` and is no pass. The
 changes that the list must refuse are in `go test`. The hash of each proof
 covers what the tools read and the code of the checks, the scripts and the

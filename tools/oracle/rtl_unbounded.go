@@ -1492,25 +1492,24 @@ func (p *proofRun) system(top *topModule) (string, error) {
 	if err := p.miter(top.inputs, len(top.bad), 0); err != nil {
 		return "", err
 	}
+	if p.hunt != nil {
+		if found, err := p.hunt(dir); err != nil {
+			return "", err
+		} else if found {
+			return "FAIL", nil
+		}
+	}
 	out, err := abc(dir, tl, "read miter.aig; scorr; dprove -F 20; "+
 		"print_status")
-	switch {
-	case p.hunt != "" && errors.Is(err, errLimit):
-	case err != nil:
+	if err != nil {
 		return "", err
+	}
+	switch {
 	case strings.Contains(out, "UNSATISFIABLE"):
 		return "PASS", nil
 	case strings.Contains(out, "SATISFIABLE"),
 		strings.Contains(out, "was asserted in frame"):
 		return "FAIL", nil
-	}
-	if p.hunt != "" {
-		if out, err = abc(dir, tl, p.hunt); err != nil {
-			return "", err
-		}
-		if strings.Contains(out, "was asserted in frame") {
-			return "FAIL", nil
-		}
 	}
 	return "", fmt.Errorf("yosys-abc: %s", tail(out))
 }

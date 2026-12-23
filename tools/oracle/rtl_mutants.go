@@ -18,7 +18,7 @@ import (
 // through; `go test` checks what it must refuse. Every line of the
 // recording ends with one of
 //
-//	refuted   the solver found the difference
+//	refuted   the solver, or rtl_hunt.go before it, found the difference
 //	stopped   a check of the scripts or of rtl_given.go did not hold
 //	proved    the change does nothing, for the reason that follows or
 //	          that rtl_reasons.go has
@@ -53,12 +53,6 @@ var mutantSides = []mutantSide{
 	{"soc gohard>netlist", "soc netlist", 1},
 }
 
-// mutantHunt looks for a fault that the proof of the system leaves open: a
-// store of the program needs some 20 clock cycles to get to the bus. That
-// is done on what is left of the miter without its equal signals.
-const mutantHunt = "read miter.aig; scorr; dc2; scorr -F 4; orpos; " +
-	"bmc3 -F 24; print_status"
-
 // A prover runs one of the six proofs with a change to a side.
 type prover func(edit func(side string, text []byte) ([]byte, error)) (
 	string, error)
@@ -73,7 +67,7 @@ func provers(x *ctx, tl *toolset) (map[string]prover, error) {
 		out[p.name] = func(edit func(string, []byte) ([]byte, error)) (
 			string, error) {
 			v, _, err := p.run(&proofRun{tl: tl, edit: edit,
-				hunt: mutantHunt})
+				hunt: huntFault})
 			return v, err
 		}
 	}

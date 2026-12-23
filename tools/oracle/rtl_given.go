@@ -30,9 +30,9 @@ type proofRun struct {
 	sides   map[string]*export.Netlist
 	// edit changes a side before the list reads it, for rtl_mutants.go.
 	edit func(name string, text []byte) ([]byte, error)
-	// hunt is what abc does to find a fault in the miter of the system
-	// if the proof ends without a verdict. It can only refute.
-	hunt string
+	// hunt looks for a fault in the miter of the system before the solver
+	// does, for rtl_mutants.go. It can only refute.
+	hunt func(dir string) (bool, error)
 	// given says what the solver got, for the recording.
 	given string
 }
