@@ -864,6 +864,9 @@ func (p *proc) choice(c *sema.Expr, v eval.Value, matching bool,
 	if err != nil || r.Null() {
 		return b0, err
 	}
+	if r.Sym != 0 {
+		return b0, errBounds
+	}
 	w, err := p.asWord(v)
 	if err != nil {
 		return b0, err
@@ -957,12 +960,18 @@ func (p *proc) loop(s *sema.SeqStmt) error {
 	if err != nil {
 		return err
 	}
+	if r.Sym != 0 {
+		t = t.BaseType()
+	}
 	return p.iterate(s, l, func(i int64) (bool, error) {
 		if i >= r.Len() {
 			return false, nil
 		}
-		f.vars[s.Param] = binding{obj: p.local(s.Param,
-			eval.Value{T: t, I: r.At(i)}), t: t}
+		v, err := p.Bound(t, r, r.At(i))
+		if err != nil {
+			return false, p.located(err, s.Range.Node)
+		}
+		f.vars[s.Param] = binding{obj: p.local(s.Param, v), t: t}
 		return true, nil
 	})
 }

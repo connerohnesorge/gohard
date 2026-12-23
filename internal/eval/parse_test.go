@@ -4,14 +4,22 @@ import "testing"
 
 func TestParse(t *testing.T) {
 	nat := &Type{Name: "NATURAL", Kind: KindInteger,
-		Range: Range{0, 100, To}}
-	bit := &Type{Name: "BIT", Kind: KindEnum, Range: Range{0, 1, To},
-		Literals: []string{"'0'", "'1'"}}
-	color := &Type{Name: "COLOR", Kind: KindEnum, Range: Range{0, 1, To},
-		Literals: []string{"red", "green"}}
+		Range: Range{Left: 0, Right: 100, Dir: To}}
+	bit := &Type{
+		Name:     "BIT",
+		Kind:     KindEnum,
+		Range:    Range{Left: 0, Right: 1, Dir: To},
+		Literals: []string{"'0'", "'1'"},
+	}
+	color := &Type{
+		Name:     "COLOR",
+		Kind:     KindEnum,
+		Range:    Range{Left: 0, Right: 1, Dir: To},
+		Literals: []string{"red", "green"},
+	}
 	vec := &Type{Name: "BIT_VECTOR", Kind: KindArray, Elem: bit,
 		Index: []*Type{nat}}
-	four := vec.ArraySubtype(Range{3, 0, Downto})
+	four := vec.ArraySubtype(Range{Left: 3, Right: 0, Dir: Downto})
 	for _, c := range []struct {
 		in   string
 		t    *Type

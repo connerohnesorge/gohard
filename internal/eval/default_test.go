@@ -18,7 +18,7 @@ func TestDefault(t *testing.T) {
 		if rng.Uint64()%2 == 1 {
 			dir = Downto
 		}
-		st := Integer.Subtype(Range{l, r, dir})
+		st := Integer.Subtype(Range{Left: l, Right: r, Dir: dir})
 		v, err := Default(nil, st)
 		if err != nil || v.I != l {
 			t.Fatalf("default of %s = %v, %v", st.Range, v.I, err)
@@ -29,10 +29,11 @@ func TestDefault(t *testing.T) {
 			}
 		}
 	}
-	bv := BitVector.ArraySubtype(Range{7, 0, Downto})
+	bv := BitVector.ArraySubtype(Range{Left: 7, Right: 0, Dir: Downto})
 	b := NewBudget(0)
 	v, err := Default(b, bv)
-	if err != nil || len(v.E) != 8 || v.B[0] != (Range{7, 0, Downto}) ||
+	if err != nil || len(v.E) != 8 ||
+		v.B[0] != (Range{Left: 7, Right: 0, Dir: Downto}) ||
 		b.Used() != 8 {
 		t.Fatalf("bit_vector(7 downto 0): %v %v %v steps %d", v.Image(),
 			v.B, err, b.Used())
@@ -51,8 +52,8 @@ func TestDefault(t *testing.T) {
 	if _, err := Default(nil, BitVector); CodeOf(err) != ErrCodeNotStatic {
 		t.Fatalf("unconstrained default: %v", err)
 	}
-	huge := BitVector.ArraySubtype(Range{0, 1 << 30, To},
-		Range{0, 1 << 30, To})
+	huge := BitVector.ArraySubtype(Range{Left: 0, Right: 1 << 30, Dir: To},
+		Range{Left: 0, Right: 1 << 30, Dir: To})
 	if _, err := Default(nil, huge); CodeOf(err) != ErrCodeUnsupported {
 		t.Fatalf("huge default: %v", err)
 	}
@@ -68,7 +69,7 @@ func TestDefault(t *testing.T) {
 func TestNamedAggregateBounds(t *testing.T) {
 	up := &Type{Kind: KindArray, Name: "V", Index: []*Type{Integer},
 		Elem: Integer}
-	ctx := up.ArraySubtype(Range{7, 8, To})
+	ctx := up.ArraySubtype(Range{Left: 7, Right: 8, Dir: To})
 	one := &Const{V: Int(Integer, 1)}
 	two := &Const{V: Int(Integer, 2)}
 	named := &Aggregate{T: ctx, Assocs: []Assoc{
@@ -77,7 +78,8 @@ func TestNamedAggregateBounds(t *testing.T) {
 	}}
 	m := &Machine{Budget: NewBudget(0)}
 	v, err := m.Eval(named)
-	if err != nil || v.B[0] != (Range{7, 8, To}) || v.Image() != "(1, 2)" {
+	if err != nil || v.B[0] != (Range{Left: 7, Right: 8, Dir: To}) ||
+		v.Image() != "(1, 2)" {
 		t.Fatalf("(1 => 1, 2 => 2) as (7 to 8): %v %v %v", v.Image(),
 			v.B, err)
 	}
@@ -90,7 +92,7 @@ func TestNamedAggregateBounds(t *testing.T) {
 	if err != nil || v.Image() != "(1, 2)" {
 		t.Fatalf("(7 => 1, others => 2): %v %v", v.Image(), err)
 	}
-	bad := &Aggregate{T: up.ArraySubtype(Range{1, 3, To}),
+	bad := &Aggregate{T: up.ArraySubtype(Range{Left: 1, Right: 3, Dir: To}),
 		Assocs: named.Assocs}
 	if _, err := m.Eval(bad); CodeOf(err) != ErrCodeLength {
 		t.Fatalf("(1 => 1, 2 => 2) as (1 to 3): %v", err)
@@ -100,7 +102,7 @@ func TestNamedAggregateBounds(t *testing.T) {
 // TestSliceError: slices leaving the array or in the wrong direction
 // are index errors naming both ranges.
 func TestSliceError(t *testing.T) {
-	a := Array(BitVector, []Range{{7, 0, Downto}},
+	a := Array(BitVector, []Range{{Left: 7, Right: 0, Dir: Downto}},
 		make([]Value, 8))
 	m := &Machine{Budget: NewBudget(0)}
 	for _, c := range []struct {

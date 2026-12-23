@@ -429,7 +429,8 @@ func absU(a int64) uint64 {
 // clip narrows w to the range of t: a value outside is an error of the
 // simulation.
 func clip(w word, t *eval.Type) word {
-	if t == nil || t.Range == (eval.Range{}) || t.Range.Null() {
+	if t == nil || t.Range == (eval.Range{}) || t.Range.Null() ||
+		t.Range.Sym != 0 {
 		return w
 	}
 	r := t.Range
@@ -812,11 +813,15 @@ func (vs *values) offset(b []eval.Range, idx []eval.Value) (word, error) {
 		if err != nil {
 			return off, err
 		}
-		x, y := w, number(r.Left)
+		x := w
+		y, err := vs.boundOf(r, r.Left)
+		if err != nil {
+			return off, err
+		}
 		if r.Dir == eval.Downto {
 			x, y = y, x
 		}
-		if w, err = vs.arith(eval.OpSub, x, y); err != nil {
+		if w, err = vs.minus(x, y); err != nil {
 			return off, err
 		}
 		n := r.Len()
@@ -882,11 +887,14 @@ func (vs *values) sliceAt(a, l, r eval.Value, dir eval.Dir) (word, int,
 	if n > ar.Len() {
 		return word{}, 0, eval.LengthError(ar.Len(), n)
 	}
-	k := number(ar.Right)
+	k, err := vs.boundOf(ar, ar.Right)
+	if err != nil {
+		return word{}, 0, err
+	}
 	if dir == eval.To {
 		y, k = k, y
 	}
-	if y, err = vs.arith(eval.OpSub, y, k); err != nil {
+	if y, err = vs.minus(y, k); err != nil {
 		return word{}, 0, err
 	}
 	vs.need(y, 0, ar.Len()-n, "a slice", rangeName(ar))
@@ -908,11 +916,8 @@ func (vs *values) Slice(_ *eval.Budget, a eval.Value, l, r eval.Value,
 	if out.T != nil && out.T.Bounds != nil {
 		out.T = out.T.BaseType()
 	}
-	// The slice has the right length and direction. Its bounds would be
-	// signals, so they are any numbers.
-	out.B = []eval.Range{downto(n)}
-	if dir == eval.To {
-		out.B[0] = eval.Range{Left: 0, Right: int64(n) - 1}
+	if out.B, err = vs.sliceBounds(l, r, dir, n); err != nil {
+		return eval.Value{}, err
 	}
 	if n == 0 {
 		out.E = nil

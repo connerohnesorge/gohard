@@ -37,6 +37,7 @@ var (
 	_ sema.Dynamic        = (*proc)(nil)
 	_ sema.GenericDynamic = (*proc)(nil)
 	_ eval.Symbolic       = (*proc)(nil)
+	_ eval.Bounded        = (*proc)(nil)
 )
 
 // binding returns what the name of d means here.
@@ -327,7 +328,7 @@ func (p *proc) Call(fn eval.Func, args []eval.Value, b *eval.Budget,
 	case *sema.Decl:
 		sym := false
 		for i := range args {
-			sym = sym || args[i].HasSymbolic()
+			sym = sym || args[i].HasSymbolic() || floating(args[i])
 		}
 		x := f.Denotes()
 		if !sym || x.Kind != sema.DeclFunction {

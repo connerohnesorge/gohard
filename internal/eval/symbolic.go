@@ -39,6 +39,25 @@ type Guarded interface {
 	Under(cond Value, holds bool) (done func())
 }
 
+// Bounded is a Symbolic that makes ranges with a Sym.
+type Bounded interface {
+	// Bound is the bound i of r, r.Left or r.Right, as a value of type t.
+	Bound(t *Type, r Range, i int64) (Value, error)
+	// Between is the range l dir h, of which one is symbolic.
+	Between(l, h Value, dir Dir) (Range, error)
+}
+
+// bound returns a bound i of r.
+func (m *Machine) bound(t *Type, r Range, i int64) (Value, error) {
+	if r.Sym != 0 {
+		if s, ok := m.Sym.(Bounded); ok {
+			return s.Bound(t, r, i)
+		}
+		return Value{}, NotStatic("a range whose bounds are signals")
+	}
+	return Value{T: t, I: i}, nil
+}
+
 // under tells the Symbolic that the next expression is only evaluated
 // if cond is holds.
 func (m *Machine) under(cond Value, holds bool) (done func()) {

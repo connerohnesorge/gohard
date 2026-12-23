@@ -63,7 +63,7 @@ func Str(s string) Value {
 	for i := range len(s) {
 		e[i] = Enum(Character, int64(s[i]))
 	}
-	return Array(String, []Range{{1, int64(len(s)), To}}, e)
+	return Array(String, []Range{{Left: 1, Right: int64(len(s)), Dir: To}}, e)
 }
 
 // Kind returns the class of v's type.

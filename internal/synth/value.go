@@ -57,7 +57,9 @@ type values struct {
 	ids   map[string]int
 	parts []part
 	pidx  map[part2]int
-	key   []byte
+	// floats are what the bounds of a range with a Sym add to (bounds.go).
+	floats []word
+	key    []byte
 	// meta is set when an expression asks whether a signal is U, X, Z,
 	// W or -: the answer here is no, whatever a simulation says.
 	meta bool
@@ -107,6 +109,9 @@ func leafWidth(t *eval.Type) (int, error) {
 		return rtl.IntWidth(0, int64(len(t.BaseType().Literals))-1), nil
 	case eval.KindInteger:
 		r := t.Range
+		if r.Sym != 0 {
+			return 0, errBounds
+		}
 		if r.Null() {
 			return 1, nil
 		}
@@ -525,6 +530,13 @@ func (vs *values) merge(conds []bit, vals []eval.Value, def eval.Value,
 			return def, nil
 		}
 		def = vals[i]
+	}
+	bounds, err := vs.mergeBounds(conds, vals, def)
+	if err != nil {
+		return def, err
+	}
+	if bounds != nil {
+		def.B = bounds
 	}
 	var cs []bit
 	var xs []eval.Value
