@@ -147,9 +147,9 @@ The rules are in [semantics.md](semantics.md). In short:
   does not. If declared values count, `assert always q = '1'` is neither
   proved nor refuted but `formal/unknown`, with this as the reason. The
   same goes for a latch, and if `r` is a register whose reset is always
-  active, as synthesis makes it a constant. An edge that a clock has in a simulation for this
-  reason, as with `signal ck : std_logic := '0'` and `ck <= '1'`, is in
-  no run of a proof.
+  active, as synthesis makes it a constant. An edge that a clock has in
+  a simulation for this reason, as with `signal ck : std_logic := '0'`
+  and `ck <= '1'`, is in no run of a proof.
 * A trace cannot hold the first contents of a memory. If a violation
   needs them it is reported with the note that a simulation does not
   show it.
