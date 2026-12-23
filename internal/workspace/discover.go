@@ -36,6 +36,10 @@ type Options struct {
 	// Paths are the command-line paths, files or directories. Empty
 	// means the whole project root.
 	Paths []string
+	// Exclude are the exclude: paths of gohard.yaml: folders and files,
+	// relative to Root, the walk leaves out. Like a folder whose name
+	// starts with '.', one named in Paths is still read.
+	Exclude []string
 	// MaxFileSize overrides the size limit when > 0 (for tests).
 	MaxFileSize int64
 }
@@ -76,12 +80,12 @@ func IsVHDL(name string) bool {
 
 // Discover finds the VHDL files named by o. Directories are walked
 // recursively in name order; directories whose name starts with '.'
-// (such as .git and .gohard) are skipped during the walk but are walked
-// when named on the command line. Symbolic links are followed; a link
-// that leads back into a directory being walked, or a chain of more
-// than 40 links, is a workspace/symlink-loop. Files named on the command
-// line count only when they have a VHDL extension. Missing paths are
-// reported and the remaining paths are still searched.
+// (such as .git and .gohard) and the o.Exclude paths are skipped during
+// the walk but are walked when named on the command line. Symbolic links
+// are followed; a link that leads back into a directory being walked, or
+// a chain of more than 40 links, is a workspace/symlink-loop. Files
+// named on the command line count only when they have a VHDL extension.
+// Missing paths are reported and the remaining paths are still searched.
 //
 // The result depends only on the file tree and on the set of paths: the
 // order of o.Paths and repeated paths do not change it.
@@ -89,6 +93,10 @@ func Discover(fsys env.FS, o Options) Result {
 	w := &walker{
 		fsys: fsys, o: o, limit: cmp.Or(o.MaxFileSize, MaxFileSize),
 		files: map[string]File{}, visited: map[string]bool{},
+		exclude: map[string]bool{},
+	}
+	for _, p := range o.Exclude {
+		w.exclude[w.display(env.Abs(o.Root, filepath.FromSlash(p)))] = true
 	}
 	for _, a := range w.args() {
 		w.arg(a)
@@ -179,6 +187,7 @@ type walker struct {
 	limit   int64
 	files   map[string]File // by real path
 	visited map[string]bool // real directories already walked
+	exclude map[string]bool // display paths left out of the walk
 	diags   []diag.Diagnostic
 }
 
@@ -260,6 +269,9 @@ func (w *walker) walk(disp, dir string, stack []string) {
 	for _, e := range entries {
 		name := e.Name()
 		child := path.Join(disp, name)
+		if w.exclude[child] {
+			continue
+		}
 		real := filepath.Join(dir, name)
 		mode := e.Type()
 		size := int64(-1) // unknown until stat

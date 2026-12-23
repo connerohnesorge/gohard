@@ -68,6 +68,7 @@ func runFmt(inv *Invocation) Result {
 	}
 	found := workspace.Discover(fsys, workspace.Options{
 		Root: l.Root, Dir: cwd, Paths: inv.Args,
+		Exclude: l.Config.Exclude,
 	})
 	r.Diagnostics = append(r.Diagnostics, found.Diagnostics...)
 	r.Files = len(found.Files)

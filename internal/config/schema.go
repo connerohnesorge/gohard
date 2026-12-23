@@ -286,7 +286,10 @@ starting from the current directory (CLI) or the workspace folder
 nearest ancestor containing ` + "`.git`" + `; if none does, the current
 directory or workspace folder itself. When the editor sends no
 workspace folder, the language server uses the folder of the first file
-opened instead. A missing ` + "`gohard.yaml`" + `
+opened instead. A ` + "`gohard.yaml`" + ` that excludes the starting
+directory (` + "[`exclude`](#exclude)" + `) is passed over: the root is then the
+nearest directory below it containing ` + "`.git`" + `, or the starting
+directory itself. A missing ` + "`gohard.yaml`" + `
 means every key takes its default, with no diagnostic.
 
 Every problem is reported with the line and column of the offending key

@@ -21,16 +21,15 @@ func TestStateFields(t *testing.T) {
 		// m and opts are the design's; site is only read while a
 		// process runs; traceSigs are how the trace declares the
 		// model's signals; split, up and drive are the nets of ports;
-		// checked and checks index the model's range
-		// checks; ctx points to k.
+		// checked and checks index the model's range checks; ctx points
+		// to k; seen is made from diags.
 		{Kernel{}, []string{"now", "delta", "cyc", "stepNo", "seq",
 			"run", "status", "inited", "err", "nets", "drivers", "sigs",
 			"procs", "queue", "compactAt", "forces", "forced", "post",
 			"multi", "stopReq", "stopCode", "current", "budget", "diags",
 			"asserts", "assertOff", "formats", "readSev", "psl"},
 			[]string{"m", "opts", "site", "traceSigs", "split", "up",
-				"drive", "checked",
-				"checks", "ctx"}},
+				"drive", "checked", "checks", "ctx", "seen"}},
 		{net{}, []string{"cur", "last", "lastEvent", "lastActive",
 			"eventCyc", "activeCyc", "actProc", "forced", "drivers",
 			"waiters", "compactAt"}, []string{"resolve", "users"}},

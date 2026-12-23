@@ -1,0 +1,2 @@
+# vendor/broken.vhd is not read: gohard.yaml excludes its folder.
+gohard check
