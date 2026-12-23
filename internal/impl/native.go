@@ -5,11 +5,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/constraint"
-	"github.com/connerohnesorge/gohard/v2/internal/parts"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap"
+	"github.com/connerohnesorge/gohard/v3/internal/constraint"
+	"github.com/connerohnesorge/gohard/v3/internal/parts"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/export"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap"
 )
 
 // GoHard is the front end of GoHard's own synthesis (#75) and iCE40

@@ -3,7 +3,7 @@ package techmap
 import (
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/rtltest"
 )
 
 // value returns the 64 results of l, given 64 values for each input.

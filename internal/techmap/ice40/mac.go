@@ -1,6 +1,6 @@
 package ice40
 
-import "github.com/connerohnesorge/gohard/v2/internal/rtl"
+import "github.com/connerohnesorge/gohard/v3/internal/rtl"
 
 // mac is SB_MAC16: four 8x8 multipliers with an adder tree and two
 // 16-bit accumulators, written with the signal names of cells_sim.v.

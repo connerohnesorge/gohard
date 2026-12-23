@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
 )
 
 // callModeSrc passes ports and view elements to procedure parameters

@@ -7,14 +7,14 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/ts"
-	"github.com/connerohnesorge/gohard/v2/internal/replay"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/gates"
-	"github.com/connerohnesorge/gohard/v2/internal/simrun"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/model"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/ts"
+	"github.com/connerohnesorge/gohard/v3/internal/replay"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/gates"
+	"github.com/connerohnesorge/gohard/v3/internal/simrun"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // A Check says which finding of synthesis a property decides

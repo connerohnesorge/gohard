@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
 )
 
 // TestKeyTable checks the table's own invariants.

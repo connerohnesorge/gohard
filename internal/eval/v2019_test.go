@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/token"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/token"
 )
 
 // TestStdIntegers: VHDL-2019 gets the 64-bit triple, every older

@@ -7,14 +7,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
-	"github.com/connerohnesorge/gohard/v2/internal/dap"
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
-	"github.com/connerohnesorge/gohard/v2/internal/simdbg"
-	"github.com/connerohnesorge/gohard/v2/internal/simrun"
-	"github.com/connerohnesorge/gohard/v2/internal/stdlib"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/dap"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
+	"github.com/connerohnesorge/gohard/v3/internal/simdbg"
+	"github.com/connerohnesorge/gohard/v3/internal/simrun"
+	"github.com/connerohnesorge/gohard/v3/internal/stdlib"
 )
 
 // handle sends one request and returns the messages, decoded.

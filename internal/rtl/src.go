@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/span"
+	"github.com/connerohnesorge/gohard/v3/internal/span"
 )
 
 // SrcLoc is one location of a Yosys src attribute,

@@ -3,7 +3,7 @@ package impl
 import (
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
 )
 
 // claimPrefix starts the name of the file that marks a target folder as

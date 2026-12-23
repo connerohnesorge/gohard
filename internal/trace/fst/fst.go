@@ -40,7 +40,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // Fixed header strings.

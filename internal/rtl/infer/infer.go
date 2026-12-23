@@ -18,7 +18,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // The attributes of the VHDL that Run follows: EncodingAttr on the net

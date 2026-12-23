@@ -1,6 +1,6 @@
 package importer
 
-import "github.com/connerohnesorge/gohard/v2/internal/tcl"
+import "github.com/connerohnesorge/gohard/v3/internal/tcl"
 
 // The Tcl files gohard import reads (ModelSim .do scripts, Quartus .qsf
 // files and OSVVM .pro scripts) are split by internal/tcl. The .do and

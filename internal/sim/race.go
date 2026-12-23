@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // Race detection (#29, #35): a race-free design gives a byte-identical

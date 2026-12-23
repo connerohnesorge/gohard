@@ -9,11 +9,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/constraint"
-	"github.com/connerohnesorge/gohard/v2/internal/impl"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
-	fpgatarget "github.com/connerohnesorge/gohard/v2/internal/target"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/constraint"
+	"github.com/connerohnesorge/gohard/v3/internal/impl"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
+	fpgatarget "github.com/connerohnesorge/gohard/v3/internal/target"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // portsSection records the top-level ports of the unmapped netlist

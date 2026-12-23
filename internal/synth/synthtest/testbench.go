@@ -13,9 +13,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
+	"github.com/connerohnesorge/gohard/v3/internal/elab/hier"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/rtltest"
 )
 
 // A stimulus drives a design with random inputs.

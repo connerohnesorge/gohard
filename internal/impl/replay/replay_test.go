@@ -5,8 +5,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
 )
 
 func TestRecordAndReplay(t *testing.T) {

@@ -3,8 +3,8 @@ package nettrace
 import (
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // TestEncodeInteger: a value the net is too narrow for is an error. Cut

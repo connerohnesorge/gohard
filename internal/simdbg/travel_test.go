@@ -7,9 +7,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/simdbg"
-	"github.com/connerohnesorge/gohard/v2/internal/simrun"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/simdbg"
+	"github.com/connerohnesorge/gohard/v3/internal/simrun"
 )
 
 // travelSeed, when set, runs only that walk of TestReverseIsForward:

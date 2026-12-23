@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // watch.go is what stops a run besides a statement: signal-event data

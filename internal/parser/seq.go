@@ -1,8 +1,8 @@
 package parser
 
 import (
-	"github.com/connerohnesorge/gohard/v2/internal/cst"
-	"github.com/connerohnesorge/gohard/v2/internal/token"
+	"github.com/connerohnesorge/gohard/v3/internal/cst"
+	"github.com/connerohnesorge/gohard/v3/internal/token"
 )
 
 // Sequential statements (builder: seq), plus the pieces the concurrent

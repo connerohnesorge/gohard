@@ -11,8 +11,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/export"
 )
 
 func recordRTL(_ *ctx, tl *toolset, t target) ([]goldenFile, error) {

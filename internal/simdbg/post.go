@@ -6,10 +6,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/elab"
-	"github.com/connerohnesorge/gohard/v2/internal/sim"
-	"github.com/connerohnesorge/gohard/v2/internal/simrun"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/elab"
+	"github.com/connerohnesorge/gohard/v3/internal/sim"
+	"github.com/connerohnesorge/gohard/v3/internal/simrun"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // ErrNoCode is what a post-mortem session without a simulation behind

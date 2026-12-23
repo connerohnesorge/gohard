@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // A Netlist is a design as Yosys sees it: what an RTLIL or JSON file

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/eval"
+	"github.com/connerohnesorge/gohard/v3/internal/eval"
 )
 
 // This file is about arrays whose length is a constant and whose index

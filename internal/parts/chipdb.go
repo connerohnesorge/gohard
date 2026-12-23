@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/xz"
+	"github.com/connerohnesorge/gohard/v3/internal/xz"
 )
 
 // ChipDB is what GoHard reads from the chip database of an installed

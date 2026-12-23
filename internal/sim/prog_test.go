@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/eval"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/eval"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // This file is the tests' tiny process language: a Prog is a list of

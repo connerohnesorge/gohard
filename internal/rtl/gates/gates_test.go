@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/gates"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/cycle"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/gates"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/rtltest"
 )
 
 const limit = 1 << 16

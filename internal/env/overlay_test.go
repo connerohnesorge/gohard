@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
 )
 
 // project is a simulated project at /work with two files.

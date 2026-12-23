@@ -9,12 +9,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
-	"github.com/connerohnesorge/gohard/v2/internal/trace/diff"
-	"github.com/connerohnesorge/gohard/v2/internal/trace/fst"
-	"github.com/connerohnesorge/gohard/v2/internal/trace/tracemap"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/trace/diff"
+	"github.com/connerohnesorge/gohard/v3/internal/trace/fst"
+	"github.com/connerohnesorge/gohard/v3/internal/trace/tracemap"
 )
 
 // traceFlags are the flags of gohard trace; exportFlags and diffFlags

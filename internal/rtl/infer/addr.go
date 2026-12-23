@@ -3,7 +3,7 @@ package infer
 import (
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // readAddresses merges the register in front of the address of a

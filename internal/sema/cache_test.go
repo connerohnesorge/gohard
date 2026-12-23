@@ -11,13 +11,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/cache"
-	"github.com/connerohnesorge/gohard/v2/internal/config"
-	"github.com/connerohnesorge/gohard/v2/internal/cst"
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/env/realenv"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/eval"
+	"github.com/connerohnesorge/gohard/v3/internal/cache"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/cst"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env/realenv"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/eval"
 )
 
 // graphBytes is the whole object graph of a project result in the

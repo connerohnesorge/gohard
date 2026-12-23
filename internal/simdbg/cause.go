@@ -4,9 +4,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/elab"
-	"github.com/connerohnesorge/gohard/v2/internal/sim"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/elab"
+	"github.com/connerohnesorge/gohard/v3/internal/sim"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // Cause is what gave a signal the value it has at a stop.

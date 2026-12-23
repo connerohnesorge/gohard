@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
 )
 
 // TestExclude: the server reads no file below an exclude: folder, reads

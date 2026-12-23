@@ -1,6 +1,6 @@
 package rtltest
 
-import "github.com/connerohnesorge/gohard/v2/internal/rtl"
+import "github.com/connerohnesorge/gohard/v3/internal/rtl"
 
 // Single returns a design whose top module has one combinational cell
 // of kind k between its ports a, b, c, s and y. The seed chooses the

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/formal/ts"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/ts"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // driver says what gives a net its value.

@@ -3,9 +3,9 @@ package stdlib
 import (
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/cst"
-	"github.com/connerohnesorge/gohard/v2/internal/parser"
-	"github.com/connerohnesorge/gohard/v2/internal/token"
+	"github.com/connerohnesorge/gohard/v3/internal/cst"
+	"github.com/connerohnesorge/gohard/v3/internal/parser"
+	"github.com/connerohnesorge/gohard/v3/internal/token"
 )
 
 // Decl is one declaration a bundled package makes visible: the package

@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/format"
-	"github.com/connerohnesorge/gohard/v2/internal/parser"
-	"github.com/connerohnesorge/gohard/v2/internal/workspace"
+	"github.com/connerohnesorge/gohard/v3/internal/format"
+	"github.com/connerohnesorge/gohard/v3/internal/parser"
+	"github.com/connerohnesorge/gohard/v3/internal/workspace"
 )
 
 // WithFormatting returns an analyzer that provides whole-file and range

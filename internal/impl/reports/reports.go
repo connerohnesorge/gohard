@@ -28,7 +28,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/impl"
+	"github.com/connerohnesorge/gohard/v3/internal/impl"
 )
 
 // Frontend is the front end that a record made from reports names.

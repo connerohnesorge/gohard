@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
 )
 
 // assertSim is fakeSim whose runs count the asserts a.

@@ -11,14 +11,14 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/format"
-	"github.com/connerohnesorge/gohard/v2/internal/jsonrpc2"
-	"github.com/connerohnesorge/gohard/v2/internal/parser"
-	"github.com/connerohnesorge/gohard/v2/internal/server"
-	"github.com/connerohnesorge/gohard/v2/internal/span"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/format"
+	"github.com/connerohnesorge/gohard/v3/internal/jsonrpc2"
+	"github.com/connerohnesorge/gohard/v3/internal/parser"
+	"github.com/connerohnesorge/gohard/v3/internal/server"
+	"github.com/connerohnesorge/gohard/v3/internal/span"
 )
 
 func TestWithFormattingFeatures(t *testing.T) {

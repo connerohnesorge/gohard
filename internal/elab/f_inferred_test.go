@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/eval"
+	"github.com/connerohnesorge/gohard/v3/internal/eval"
 )
 
 // TestInferredSignal: a signal of an unconstrained subtype (VHDL-2019

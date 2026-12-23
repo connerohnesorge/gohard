@@ -3,7 +3,7 @@ package infer
 import (
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // A tri is the value of a bit under a cofactor's assumptions.

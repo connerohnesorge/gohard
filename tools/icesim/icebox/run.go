@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
 )
 
 // Job is one bitstream to check.

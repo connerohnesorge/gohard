@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/synth"
+	"github.com/connerohnesorge/gohard/v3/internal/synth"
 )
 
 const caseHead = `library ieee;

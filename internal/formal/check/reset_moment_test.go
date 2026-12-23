@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/check"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/prove"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/check"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/prove"
 )
 
 // TestResetFields: a reset in a record is one by the name of its field. The

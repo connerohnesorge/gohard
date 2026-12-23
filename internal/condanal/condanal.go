@@ -16,9 +16,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/lexer"
-	"github.com/connerohnesorge/gohard/v2/internal/token"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/lexer"
+	"github.com/connerohnesorge/gohard/v3/internal/token"
 )
 
 // Define is one user identifier (from defines: or --define, already

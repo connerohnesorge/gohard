@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/tools/genprotocol/gen"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/tools/genprotocol/gen"
 )
 
 // TestGeneratedUpToDate: protocol_gen.go is exactly what the generator

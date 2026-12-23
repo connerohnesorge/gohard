@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/infer"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/cycle"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/infer"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/rtltest"
 )
 
 // A shaper makes random designs of the shapes that the passes look for,

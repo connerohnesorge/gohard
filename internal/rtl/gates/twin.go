@@ -5,7 +5,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // Twins are the registers and memories of a design and their copies.

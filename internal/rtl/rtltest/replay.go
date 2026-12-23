@@ -3,10 +3,10 @@ package rtltest
 import (
 	"fmt"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/nettrace"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/cycle"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/nettrace"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // Replay checks the agreement law (docs/semantics.md, Q6) on one

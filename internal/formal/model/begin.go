@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/formal/ts"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/ts"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // starts lets registers start at what an asynchronous reset gives them if

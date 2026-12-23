@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/wcp"
-	"github.com/connerohnesorge/gohard/v2/internal/wcp/wcptest"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/wcp"
+	"github.com/connerohnesorge/gohard/v3/internal/wcp/wcptest"
 )
 
 func transcript(t *testing.T, name string) string {

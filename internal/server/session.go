@@ -9,14 +9,14 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/jsonrpc2"
-	"github.com/connerohnesorge/gohard/v2/internal/repro"
-	"github.com/connerohnesorge/gohard/v2/internal/stdlib"
-	"github.com/connerohnesorge/gohard/v2/internal/workspace"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/jsonrpc2"
+	"github.com/connerohnesorge/gohard/v3/internal/repro"
+	"github.com/connerohnesorge/gohard/v3/internal/stdlib"
+	"github.com/connerohnesorge/gohard/v3/internal/workspace"
 )
 
 // SessionFolder is the folder a session works in: the workspace

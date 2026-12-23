@@ -3,7 +3,7 @@ package rtl_test
 import (
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // TestLostWatcher: a pass cannot take a register that watches a property

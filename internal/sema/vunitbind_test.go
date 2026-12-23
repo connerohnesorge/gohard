@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/cst"
+	"github.com/connerohnesorge/gohard/v3/internal/cst"
 )
 
 // vunitConfigDesign binds unbound PSL verification units with use

@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
-	"github.com/connerohnesorge/gohard/v2/internal/replay"
-	"github.com/connerohnesorge/gohard/v2/internal/simrun"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
-	"github.com/connerohnesorge/gohard/v2/internal/trace/diff"
-	"github.com/connerohnesorge/gohard/v2/internal/trace/tracemap"
+	"github.com/connerohnesorge/gohard/v3/internal/elab/hier"
+	"github.com/connerohnesorge/gohard/v3/internal/replay"
+	"github.com/connerohnesorge/gohard/v3/internal/simrun"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/trace/diff"
+	"github.com/connerohnesorge/gohard/v3/internal/trace/tracemap"
 )
 
 // TestSelfReplay (#100): a run of every corpus design, replayed into

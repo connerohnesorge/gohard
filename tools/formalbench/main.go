@@ -37,10 +37,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/mc"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/proof"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/aig"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/mc"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/proof"
 )
 
 // pool runs jobs on goroutines, as realenv does for the real program.

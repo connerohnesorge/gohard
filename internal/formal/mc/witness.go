@@ -1,6 +1,6 @@
 package mc
 
-import "github.com/connerohnesorge/gohard/v2/internal/formal/aig"
+import "github.com/connerohnesorge/gohard/v3/internal/formal/aig"
 
 // canonical clears every input and free reset value of t that reaching
 // property p does not need, so what is left set matters. It walks back

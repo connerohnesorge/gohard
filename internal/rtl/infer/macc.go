@@ -3,7 +3,7 @@ package infer
 import (
 	"strconv"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // fuseProducts makes one macc cell of a product and the sum that alone

@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
 )
 
 // loopback is the real env.Net. It is the only code in GoHard that uses

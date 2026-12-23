@@ -8,7 +8,7 @@ import (
 	"runtime/debug"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
 )
 
 // analyzeOptions are the configurations FuzzAnalyze runs an input

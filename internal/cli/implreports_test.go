@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env/realenv"
-	"github.com/connerohnesorge/gohard/v2/internal/impl"
+	"github.com/connerohnesorge/gohard/v3/internal/env/realenv"
+	"github.com/connerohnesorge/gohard/v3/internal/impl"
 )
 
 // TestImplReports: the record says which sources are newer than the

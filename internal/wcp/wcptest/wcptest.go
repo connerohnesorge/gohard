@@ -11,7 +11,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
 )
 
 // Greeting is the greeting of Surfer 0.7.0.

@@ -1,7 +1,7 @@
 package importer
 
 import (
-	"github.com/connerohnesorge/gohard/v2/internal/tcl"
+	"github.com/connerohnesorge/gohard/v3/internal/tcl"
 	"strconv"
 	"strings"
 )

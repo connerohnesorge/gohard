@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/impl"
+	"github.com/connerohnesorge/gohard/v3/internal/impl"
 )
 
 // gowin reads the HTML reports of Gowin EDA.

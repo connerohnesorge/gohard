@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // RTLIL returns d as Yosys RTLIL text, for read_rtlil. d must be valid.

@@ -6,7 +6,7 @@ import (
 
 // Module is the import path of the GoHard module. Scopes are decided
 // relative to it.
-const Module = "github.com/connerohnesorge/gohard/v2"
+const Module = "github.com/connerohnesorge/gohard/v3"
 
 // Rule is a set of detlint rules, one bit per rule.
 type Rule uint16

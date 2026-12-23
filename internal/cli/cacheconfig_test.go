@@ -5,7 +5,7 @@ import (
 	"maps"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
 )
 
 // TestCacheConfigLayout (#37): the analysis cache never changes

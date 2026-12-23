@@ -10,13 +10,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/constraint"
-	"github.com/connerohnesorge/gohard/v2/internal/parts"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
-	"github.com/connerohnesorge/gohard/v2/internal/synth"
-	"github.com/connerohnesorge/gohard/v2/internal/target"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap"
+	"github.com/connerohnesorge/gohard/v3/internal/constraint"
+	"github.com/connerohnesorge/gohard/v3/internal/parts"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
+	"github.com/connerohnesorge/gohard/v3/internal/synth"
+	"github.com/connerohnesorge/gohard/v3/internal/target"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap"
 )
 
 // portsDesign is the design of testdata/fpga/ports, mapped, and the

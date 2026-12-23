@@ -4,9 +4,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/rtltest"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap"
 )
 
 // arithmetic returns a design of sums that use each other: conditional

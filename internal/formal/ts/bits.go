@@ -3,7 +3,7 @@ package ts
 import (
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/aig"
 )
 
 // gates builds single-bit logic: an and-inverter graph, or one-bit

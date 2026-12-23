@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // rerun is the hint printed with every stale-recording problem.
@@ -170,7 +170,7 @@ func findRoot() (string, error) {
 	for {
 		b, err := os.ReadFile(filepath.Join(dir, "go.mod"))
 		if err == nil && bytes.Contains(b,
-			[]byte("module github.com/connerohnesorge/gohard/v2\n")) {
+			[]byte("module github.com/connerohnesorge/gohard/v3\n")) {
 			return dir, nil
 		}
 		up := filepath.Dir(dir)

@@ -4,7 +4,7 @@ import (
 	"math/bits"
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/simrun"
+	"github.com/connerohnesorge/gohard/v3/internal/simrun"
 )
 
 // Interval is the number of kernel cycles between checkpoints: a copy

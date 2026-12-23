@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/server"
+	"github.com/connerohnesorge/gohard/v3/internal/server"
 )
 
 // TestSlices: a task from inSlices gives the same slices however often

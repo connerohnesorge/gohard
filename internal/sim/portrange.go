@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/connerohnesorge/gohard/v2/internal/eval"
+	"github.com/connerohnesorge/gohard/v3/internal/eval"
 )
 
 // RangeCheck requires that the elements First .. First+N-1 of the signal

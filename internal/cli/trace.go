@@ -6,12 +6,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
-	"github.com/connerohnesorge/gohard/v2/internal/trace/fst"
-	"github.com/connerohnesorge/gohard/v2/internal/trace/ghw"
-	"github.com/connerohnesorge/gohard/v2/internal/trace/vcd"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/trace/fst"
+	"github.com/connerohnesorge/gohard/v3/internal/trace/ghw"
+	"github.com/connerohnesorge/gohard/v3/internal/trace/vcd"
 )
 
 func init() { lookup("trace").Run = runTrace }

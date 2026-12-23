@@ -3,7 +3,7 @@ package diff
 import (
 	"iter"
 
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // side reads one of the traces.

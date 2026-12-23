@@ -3,7 +3,7 @@ package ide
 import (
 	"iter"
 
-	"github.com/connerohnesorge/gohard/v2/internal/server"
+	"github.com/connerohnesorge/gohard/v3/internal/server"
 )
 
 // inSlices runs work as a task that ends a slice wherever work calls

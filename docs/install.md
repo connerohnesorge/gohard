@@ -10,7 +10,7 @@ IEEE library and the Go toolchain.
 | Scoop | `scoop bucket add connerohnesorge https://github.com/connerohnesorge/scoop-bucket` then `scoop install connerohnesorge/gohard` | Windows |
 | nixpkgs | `nix profile install nixpkgs#gohard` | Linux, macOS |
 | Nix flake | `nix profile install github:connerohnesorge/gohard` | Linux, macOS |
-| Go | `go install github.com/connerohnesorge/gohard/v2/cmd/gohard@latest` | any Go 1.27 target |
+| Go | `go install github.com/connerohnesorge/gohard/v3/cmd/gohard@latest` | any Go 1.27 target |
 | Release archive | download from [GitHub Releases](https://github.com/connerohnesorge/gohard/releases) | linux, darwin, windows on amd64 and arm64 |
 
 ## Homebrew and Scoop
@@ -36,7 +36,7 @@ behind. The package expression is kept in
 [packaging/nixpkgs/](../packaging/nixpkgs/README.md). The flake in
 this repository always builds the commit you name:
 `nix run github:connerohnesorge/gohard -- version`, or
-`nix run github:connerohnesorge/gohard/v2.0.0 -- version` for a tag.
+`nix run github:connerohnesorge/gohard/v3.0.0 -- version` for a tag.
 
 The nixpkgs build has no commit to embed, so its `gohard version`
 prints `commit unknown`. The flake and the release archives print the

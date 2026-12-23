@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
-	"github.com/connerohnesorge/gohard/v2/internal/trace/fst"
-	"github.com/connerohnesorge/gohard/v2/internal/trace/tracemap"
-	"github.com/connerohnesorge/gohard/v2/internal/trace/tracetest"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/trace/fst"
+	"github.com/connerohnesorge/gohard/v3/internal/trace/tracemap"
+	"github.com/connerohnesorge/gohard/v3/internal/trace/tracetest"
 )
 
 func decode(t testing.TB, s string) *trace.Trace {

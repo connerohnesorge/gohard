@@ -214,7 +214,7 @@ linters:
           allow:
             - $gostd
             - go/ # part of the standard library that $gostd leaves out
-            - github.com/connerohnesorge/gohard/v2/
+            - github.com/connerohnesorge/gohard/v3/
             - go.yaml.in/yaml/v3$
             - golang.org/x/tools/
           deny:
@@ -227,9 +227,9 @@ linters:
           list-mode: lax
           files: ["**/internal/**", "!$test"]
           deny:
-            - pkg: github.com/connerohnesorge/gohard/v2/cmd/
+            - pkg: github.com/connerohnesorge/gohard/v3/cmd/
               desc: cmd/ is the top of the program
-            - pkg: github.com/connerohnesorge/gohard/v2/tools/
+            - pkg: github.com/connerohnesorge/gohard/v3/tools/
               desc: tools/ is for developers only
             - pkg: golang.org/x/tools/
               desc: only tools/ and tests use golang.org/x/tools
@@ -238,7 +238,7 @@ linters:
           list-mode: lax
           files: ["**/internal/**", "!**/internal/env/realenv/**", "!$test"]
           deny:
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/env/realenv
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/env/realenv
               desc: take an env.Env; only cmd/ and tools/ build the real one
             - pkg: math/rand
               desc: use env.Rand
@@ -274,25 +274,25 @@ linters:
           deny:
             - pkg: testing
               desc: only tests and their helpers
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/corpus
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/corpus
               desc: only tests and tools use the corpus
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/diag/junittest
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/diag/junittest
               desc: only tests use it
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/env/simenv
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/env/simenv
               desc: take an env.Env; only tests build the simulated one
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/gen/
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/gen/
               desc: only tests use it
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/impl/replay
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/impl/replay
               desc: only tests and tools use it
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/rtl/rtltest
               desc: only tests use it
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/synth/synthtest
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/synth/synthtest
               desc: only tests and tools use it
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/techmap/ice40/icetest
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/techmap/ice40/icetest
               desc: only tests and tools use it
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/trace/tracetest
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/trace/tracetest
               desc: only tests use it
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/wcp/wcptest
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/wcp/wcptest
               desc: only tests use it
         # Layer 2, syntax: lossless trees and the files they come from.
         layer-2-syntax:
@@ -309,23 +309,23 @@ linters:
             - &layer4d "!**/internal/formal/{check,export,model,prove,ts}/**"
             - &layer5 "!**/internal/{cli,corpus,dap,ide,server}/**"
           deny:
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/cache
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/cache
               desc: &up a lower layer must not import a higher one
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/condanal
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/condanal
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/constraint
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/constraint
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/format
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/format
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/importer
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/importer
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/lexer
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/lexer
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/parser
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/parser
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/stdlib
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/stdlib
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/workspace
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/workspace
               desc: *up
         # Layer 3, analysis and data models: meaning of VHDL, the RTL IR,
         # traces.
@@ -341,17 +341,17 @@ linters:
             - *layer4d
             - *layer5
           deny:
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/elab/hier
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/elab/hier
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/lint
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/lint
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/rtl
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/rtl
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/sema
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/sema
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/target
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/target
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/trace
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/trace
               desc: *up
         # Layer 4, engines: elaboration, simulation, synthesis, mapping,
         # proofs, implementation.
@@ -366,46 +366,46 @@ linters:
             - *layer4d
             - *layer5
           deny:
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/coverage
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/coverage
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/elab$
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/elab$
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/elab/psl
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/elab/psl
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/check
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/formal/check
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/export
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/formal/export
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/model
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/formal/model
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/prove
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/formal/prove
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/ts
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/formal/ts
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/impl
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/impl
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/replay
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/replay
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/resolve
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/resolve
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/sim
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/sim
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/synth
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/synth
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/techmap
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/techmap
               desc: *up
         # Layer 5, front ends: what cmd/gohard serves.
         layer-5-front-ends:
           list-mode: lax
           files: ["**/internal/**", "!$test", *layer5]
           deny:
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/cli
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/cli
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/dap
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/dap
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/ide
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/ide
               desc: *up
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/server
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/server
               desc: *up
         # Boundaries inside a layer.
         #
@@ -416,36 +416,36 @@ linters:
           list-mode: lax
           files: ["**/internal/server/**", "!$test"]
           deny:
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/cli
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/cli
               desc: &viaAnalyzer reach it through server.Analyzer
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/dap
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/dap
               desc: *viaAnalyzer
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/elab
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/elab
               desc: *viaAnalyzer
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/ide
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/ide
               desc: *viaAnalyzer
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/sema
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/sema
               desc: *viaAnalyzer
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/sim
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/sim
               desc: *viaAnalyzer
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/synth
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/synth
               desc: *viaAnalyzer
         # The front ends know each other only as above.
         front-ends:
           list-mode: lax
           files: ["**/internal/{dap,ide}/**", "!$test"]
           deny:
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/cli
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/cli
               desc: cli joins the front ends, not the reverse
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/dap$
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/dap$
               desc: the debugger and the editor features are separate
         dap:
           list-mode: lax
           files: ["**/internal/dap/**", "!$test"]
           deny:
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/ide
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/ide
               desc: the debugger and the editor features are separate
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/server
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/server
               desc: the debug adapter is a server of its own
         # The IR and the trace are data models: tools that know no VHDL
         # read them.
@@ -453,47 +453,47 @@ linters:
           list-mode: lax
           files: ["**/internal/{rtl,trace}/**", "!$test"]
           deny:
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/cst
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/cst
               desc: &model the RTL IR and traces know no VHDL
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/elab
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/elab
               desc: *model
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/eval
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/eval
               desc: *model
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/parser
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/parser
               desc: *model
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/sema
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/sema
               desc: *model
         # The kernel runs a sim.Model; elaboration makes it.
         kernel:
           list-mode: lax
           files: ["**/internal/sim/**", "!$test"]
           deny:
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/cst
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/cst
               desc: &kernel the kernel knows only sim.Model
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/elab
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/elab
               desc: *kernel
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/parser
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/parser
               desc: *kernel
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/sema
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/sema
               desc: *kernel
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/simrun
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/simrun
               desc: *kernel
         # The proof checker trusts neither the engine nor what feeds it.
         proof-checker:
           list-mode: lax
           files: ["**/internal/formal/{aig,proof,sat}/**", "!$test"]
           deny:
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/check
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/formal/check
               desc: &proof the checker must not depend on the engine
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/export
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/formal/export
               desc: *proof
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/mc
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/formal/mc
               desc: *proof
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/model
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/formal/model
               desc: *proof
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/prove
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/formal/prove
               desc: *proof
-            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/ts
+            - pkg: github.com/connerohnesorge/gohard/v3/internal/formal/ts
               desc: *proof
 
   exclusions:

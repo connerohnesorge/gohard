@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/synth/synthtest"
+	"github.com/connerohnesorge/gohard/v3/internal/synth/synthtest"
 )
 
 func TestTally(t *testing.T) {

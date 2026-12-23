@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap/ice40"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/export"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/rtltest"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap/ice40"
 )
 
 // TestDeterministic: the netlist depends neither on the run nor on the

@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/ide"
-	"github.com/connerohnesorge/gohard/v2/internal/server"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/ide"
+	"github.com/connerohnesorge/gohard/v3/internal/server"
 )
 
 // BenchmarkSynthesisOnSave measures #97's latency on the NEORV32 core:

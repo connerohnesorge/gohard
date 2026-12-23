@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/model"
 )
 
 // resets says which inputs m holds active first, as resets, and warns

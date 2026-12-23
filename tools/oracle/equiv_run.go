@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/export"
 )
 
 // equivGaps lists by hand the designs whose verdict is differs or

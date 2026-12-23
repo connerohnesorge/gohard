@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/cycle"
 )
 
 // ErrClockX is a difference after some clock of gold was x. A register

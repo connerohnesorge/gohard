@@ -1,10 +1,10 @@
 package parser
 
 import (
-	"github.com/connerohnesorge/gohard/v2/internal/cst"
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/lexer"
-	"github.com/connerohnesorge/gohard/v2/internal/token"
+	"github.com/connerohnesorge/gohard/v3/internal/cst"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/lexer"
+	"github.com/connerohnesorge/gohard/v3/internal/token"
 )
 
 // Parser is the state of one parse. Grammar code (units.go, lists.go

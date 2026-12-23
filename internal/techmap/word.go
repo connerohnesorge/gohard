@@ -3,7 +3,7 @@ package techmap
 import (
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // A word is a vector of literals, least significant first. Its bits may

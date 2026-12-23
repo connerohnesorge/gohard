@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/aig"
 )
 
 // LatchLit says that a latch, given by its index, has a value.

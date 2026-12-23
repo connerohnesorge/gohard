@@ -7,7 +7,7 @@ package ieeenative
 import (
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/eval"
+	"github.com/connerohnesorge/gohard/v3/internal/eval"
 )
 
 type table [9][9]int64

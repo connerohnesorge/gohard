@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/sat"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/aig"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/sat"
 )
 
 // ErrBudget means that a check needed more steps than allowed, so the

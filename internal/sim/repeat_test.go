@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 func sameDiag(a, b diag.Diagnostic) bool { return diag.Compare(a, b) == 0 }
