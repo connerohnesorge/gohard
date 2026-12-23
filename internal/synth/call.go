@@ -38,6 +38,7 @@ var (
 	_ sema.GenericDynamic = (*proc)(nil)
 	_ eval.Symbolic       = (*proc)(nil)
 	_ eval.Bounded        = (*proc)(nil)
+	_ eval.Checked        = (*proc)(nil)
 )
 
 // binding returns what the name of d means here.

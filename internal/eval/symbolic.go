@@ -47,6 +47,12 @@ type Bounded interface {
 	Between(l, h Value, dir Dir) (Range, error)
 }
 
+// Checked is a Symbolic that wants to know which subtype a symbolic
+// scalar has to be in, by a qualified expression or a conversion.
+type Checked interface {
+	Checking(v Value, t *Type) error
+}
+
 // bound returns a bound i of r.
 func (m *Machine) bound(t *Type, r Range, i int64) (Value, error) {
 	if r.Sym != 0 {

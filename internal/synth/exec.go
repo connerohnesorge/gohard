@@ -1103,6 +1103,7 @@ func (p *proc) clipTo(v eval.Value, t *eval.Type) eval.Value {
 			return p.word(t, c)
 		}
 	}
+	p.inEnum(v, t)
 	v.T = t
 	return v
 }

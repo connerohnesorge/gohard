@@ -195,6 +195,25 @@ func TestDecided(t *testing.T) {
 			n := to_integer(d); n := n + 1; n := n - 1;
 			q <= to_unsigned(n, 4); end process;`,
 			"error range-check … outside 0 to 15"},
+		{"qualified expression", `subtype s is integer range 0 to 7; begin
+			q <= to_unsigned(s'(to_integer(d)), 4);`,
+			"error range-check … outside 0 to 7 … stops with"},
+		{"qualified expression that fits", `subtype s is integer
+			range 0 to 7; begin
+			q <= to_unsigned(s'(to_integer(d(2 downto 0))), 4);`, ""},
+		{"conversion", `type t is range 0 to 7; begin
+			q <= to_unsigned(integer(t(to_integer(d))), 4);`,
+			"error range-check … outside 0 to 7 … stops with"},
+		{"part of an enumeration", `type e is (i, j, k, l);
+			subtype s is e range j to k; signal n : e; begin
+			n <= e'val(to_integer(d(1 downto 0))); process (all)
+			variable v : s; begin v := n; q <= to_unsigned(e'pos(v), 4);
+			end process;`, "error range-check"},
+		{"part of an enumeration that fits", `type e is (i, j, k, l);
+			subtype s is e range j to l; signal n : e; begin
+			n <= e'val(to_integer(d(1 downto 0))); process (all)
+			variable v : s; begin v := j; if n /= i then v := n; end if;
+			q <= to_unsigned(e'pos(v), 4); end process;`, ""},
 		{"division", `begin process (d) begin q <= "0000";
 			if d /= 0 then q <= to_unsigned(12 / to_integer(d), 4);
 			end if; end process;`, ""},

@@ -413,7 +413,7 @@ func (q *Qualify) eval(m *Machine) (Value, error) {
 	if err != nil {
 		return Value{}, err
 	}
-	return Check(v, q.T)
+	return m.check(v, q.T)
 }
 
 func (c *Convert) eval(m *Machine) (Value, error) {
@@ -444,6 +444,17 @@ func (c *Convert) eval(m *Machine) (Value, error) {
 			out.B = convertBounds(v, t)
 		}
 		return Check(out, t)
+	}
+	return m.check(v, t)
+}
+
+// check is Check, which the Symbolic is told of if v is a signal.
+func (m *Machine) check(v Value, t *Type) (Value, error) {
+	if s, ok := m.Sym.(Checked); ok && v.F != 0 && t != nil &&
+		(t.Kind == KindInteger || t.Kind == KindEnum) {
+		if err := s.Checking(v, t); err != nil {
+			return Value{}, err
+		}
 	}
 	return Check(v, t)
 }

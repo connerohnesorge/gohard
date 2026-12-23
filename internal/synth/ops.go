@@ -464,7 +464,44 @@ func (vs *values) need(w word, lo, hi int64, what, in string) {
 	vs.oblige(ok, what+" may be outside "+in)
 }
 
-func rangeName(r eval.Range) string { return r.String() }
+func rangeName(r eval.Range) string {
+	if r.Sym != 0 {
+		return "a range that depends on a signal"
+	}
+	return r.String()
+}
+
+// Checking implements eval.Checked.
+func (vs *values) Checking(v eval.Value, t *eval.Type) error {
+	if vs.oblige == nil {
+		return nil
+	}
+	if t.Kind == eval.KindEnum {
+		vs.inEnum(v, t)
+		return nil
+	}
+	w, err := vs.asWord(v)
+	if err == nil {
+		vs.within(w, t)
+	}
+	return err
+}
+
+// inEnum says that VHDL checks v to be in t, a part of an enumeration.
+func (vs *values) inEnum(v eval.Value, t *eval.Type) {
+	if vs.oblige == nil || t == nil || t.Kind != eval.KindEnum || isStd(t) ||
+		v.Kind() != eval.KindEnum || t.Range == t.BaseType().Range {
+		return
+	}
+	n, err := leafWidth(t)
+	if err != nil {
+		return
+	}
+	if bs, err := vs.leafBits(v, n); err == nil {
+		most := int64(len(t.BaseType().Literals)) - 1
+		vs.within(word{bits: bs, hi: most}, t)
+	}
+}
 
 func (vs *values) arith(o eval.Op, a, b word) (word, error) {
 	g := vs.g
