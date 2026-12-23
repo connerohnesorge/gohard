@@ -2,7 +2,6 @@ package export
 
 import (
 	"bytes"
-	"slices"
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
@@ -120,8 +119,9 @@ func (w *rtlilWriter) sig(s rtl.Sig) string {
 	}
 	var b strings.Builder
 	b.WriteString("{ ")
-	for _, v := range slices.Backward(s) {
-		b.WriteString(chunk(v))
+	//nolint:modernize // recorded proofs
+	for i := len(s) - 1; i >= 0; i-- {
+		b.WriteString(chunk(s[i]))
 		b.WriteByte(' ')
 	}
 	b.WriteByte('}')

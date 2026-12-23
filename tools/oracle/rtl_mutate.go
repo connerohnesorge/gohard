@@ -68,11 +68,13 @@ func one[T any](m *mutator, all []T, f func(T) string) string {
 	return f(all[m.pick(len(all))])
 }
 
-// modules returns the modules with contents, which are no models.
-func (m *mutator) modules() []*export.Module {
+// tops are the modules with contents, models the others.
+//
+//nolint:unparam // recorded proofs
+func (m *mutator) modules(models bool) []*export.Module {
 	var out []*export.Module
 	for _, x := range m.n.Modules {
-		if len(x.Cells) > 0 {
+		if (len(x.Cells) == 0) == models {
 			out = append(out, x)
 		}
 	}
@@ -81,7 +83,7 @@ func (m *mutator) modules() []*export.Module {
 
 func (m *mutator) cells(ok func(c *export.Cell) bool) []place {
 	var out []place
-	for _, x := range m.modules() {
+	for _, x := range m.modules(false) {
 		for i := range x.Cells {
 			if ok == nil || ok(&x.Cells[i]) {
 				out = append(out, place{x, &x.Cells[i], i})
@@ -275,7 +277,7 @@ func (m *mutator) other(x *export.Module, old rtl.SigBit) (rtl.SigBit,
 
 func (m *mutator) wires(ok func(w export.Wire) bool) []*export.Wire {
 	var out []*export.Wire
-	for _, x := range m.modules() {
+	for _, x := range m.modules(false) {
 		for i := range x.Wires[1:] {
 			if ok(x.Wires[i+1]) {
 				out = append(out, &x.Wires[i+1])
@@ -285,9 +287,12 @@ func (m *mutator) wires(ok func(w export.Wire) bool) []*export.Wire {
 	return out
 }
 
+//nolint:unused // recorded proofs
+func isPort(w export.Wire) bool { return w.Port > 0 }
+
 // top is the module that is no model and has no instance.
 func (m *mutator) top() *export.Module {
-	for _, x := range m.modules() {
+	for _, x := range m.modules(false) {
 		if len(m.cells(func(c *export.Cell) bool {
 			return c.Type == x.ID
 		})) == 0 {
@@ -333,7 +338,7 @@ func attribute(id string, v export.Value) func(m *mutator) string {
 		p := export.Prop{ID: id, Value: v}
 		switch m.pick(3) {
 		case 0:
-			x := m.modules()
+			x := m.modules(false)
 			y := x[m.pick(len(x))]
 			y.Attrs = append(y.Attrs, p)
 			return y.ID + " has " + id
@@ -526,7 +531,8 @@ var mutations = []mutation{
 		})
 	}},
 	{"pin bits swapped", false, func(m *mutator) string {
-		return one(m, m.pins(func(_ *export.Cell,
+		//nolint:revive // recorded proofs
+		return one(m, m.pins(func(c *export.Cell,
 			p export.PortConn) bool {
 			b := p.Sig.Bits()
 			return len(b) > 1 && b[0] != b[len(b)-1]
@@ -764,14 +770,16 @@ var mutations = []mutation{
 			return w.ID
 		})
 	}},
-	{"init bit", false, m2(func(_ *mutator, w *export.Wire,
+	//nolint:revive // recorded proofs
+	{"init bit", false, m2(func(m *mutator, w *export.Wire,
 		p *export.Prop) string {
 		v := p.Value.Bits
 		at := strings.LastIndexAny(string(v), "01")
 		p.Value.Bits = setAt(v, len(v)-1-at, v[at]^1)
 		return fmt.Sprintf("%s[%d]", w.ID, len(v)-1-at)
 	})},
-	{"init width", true, m2(func(_ *mutator, w *export.Wire,
+	//nolint:revive // recorded proofs
+	{"init width", true, m2(func(m *mutator, w *export.Wire,
 		p *export.Prop) string {
 		p.Value.Bits += "0"
 		return w.ID
@@ -813,7 +821,7 @@ func m1(f func(m *mutator, x *export.Module, i int) string,
 			i int
 		}
 		var all []at
-		for _, x := range m.modules() {
+		for _, x := range m.modules(false) {
 			for i := range x.Conns {
 				all = append(all, at{x, i})
 			}

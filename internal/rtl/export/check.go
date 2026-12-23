@@ -55,7 +55,8 @@ const maxProblems = 50
 
 type checker struct{ probs []string }
 
-func (c *checker) badf(format string, a ...any) {
+//nolint:goprintffuncname // recorded proofs
+func (c *checker) bad(format string, a ...any) {
 	if len(c.probs) < maxProblems {
 		c.probs = append(c.probs, fmt.Sprintf(format, a...))
 	}
@@ -70,41 +71,42 @@ func (c *checker) schema(s map[string]any, v any, at string) {
 		c.schema(def, v, at)
 		return
 	}
-	if alts, ok := s["anyOf"].([]any); ok {
-		for _, x := range alts {
-			sub, _ := x.(map[string]any)
-			var try checker
+	//nolint:predeclared,revive // recorded proofs
+	if any, ok := s["anyOf"].([]any); ok {
+		for _, x := range any {
+			//nolint:forcetypeassert,revive // recorded proofs
+			sub, try := x.(map[string]interface{}), checker{}
 			if try.schema(sub, v, at); len(try.probs) == 0 {
 				return
 			}
 		}
-		c.badf("%s: %v is not allowed", at, v)
+		c.bad("%s: %v is not allowed", at, v)
 	}
 	if enum, ok := s["enum"].([]any); ok && !slices.ContainsFunc(enum,
 		func(x any) bool { return x == v }) {
-		c.badf("%s: %v is not one of %v", at, v, enum)
+		c.bad("%s: %v is not one of %v", at, v, enum)
 	}
 	switch s["type"] {
 	case "string":
 		if _, ok := v.(string); !ok {
-			c.badf("%s: %v is no string", at, v)
+			c.bad("%s: %v is no string", at, v)
 		}
 	case "integer":
 		n, ok := v.(float64)
 		if !ok || n != float64(int64(n)) {
-			c.badf("%s: %v is no integer", at, v)
+			c.bad("%s: %v is no integer", at, v)
 			return
 		}
 		if low, ok := s["minimum"].(float64); ok && n < low {
-			c.badf("%s: %v is less than %v", at, n, low)
+			c.bad("%s: %v is less than %v", at, n, low)
 		}
 		if high, ok := s["maximum"].(float64); ok && n > high {
-			c.badf("%s: %v is more than %v", at, n, high)
+			c.bad("%s: %v is more than %v", at, n, high)
 		}
 	case "array":
 		list, ok := v.([]any)
 		if !ok {
-			c.badf("%s: no array", at)
+			c.bad("%s: no array", at)
 			return
 		}
 		items, _ := s["items"].(map[string]any)
@@ -119,13 +121,13 @@ func (c *checker) schema(s map[string]any, v any, at string) {
 func (c *checker) object(s map[string]any, v any, at string) {
 	obj, ok := v.(map[string]any)
 	if !ok {
-		c.badf("%s: no object", at)
+		c.bad("%s: no object", at)
 		return
 	}
 	required, _ := s["required"].([]any)
 	for _, k := range required {
 		if _, ok := obj[k.(string)]; !ok {
-			c.badf("%s: %v is missing", at, k)
+			c.bad("%s: %v is missing", at, k)
 		}
 	}
 	props, _ := s["properties"].(map[string]any)
@@ -136,7 +138,7 @@ func (c *checker) object(s map[string]any, v any, at string) {
 			sub = more
 		}
 		if sub == nil {
-			c.badf("%s: unknown key %s", at, k)
+			c.bad("%s: unknown key %s", at, k)
 			continue
 		}
 		c.schema(sub, obj[k], at+"."+k)
@@ -165,9 +167,9 @@ func (c *checker) module(all map[string]checkModule, name string) {
 	drive := func(bits []any, by string) {
 		for _, b := range bits {
 			if _, ok := b.(float64); !ok {
-				c.badf("%s: %s drives the constant %v", name, by, b)
+				c.bad("%s: %s drives the constant %v", name, by, b)
 			} else if old := drivers[b]; old != "" {
-				c.badf("%s: bit %v has two drivers, %s and %s", name, b,
+				c.bad("%s: bit %v has two drivers, %s and %s", name, b,
 					old, by)
 			} else {
 				drivers[b] = by
@@ -183,7 +185,7 @@ func (c *checker) module(all map[string]checkModule, name string) {
 	for _, k := range slices.Sorted(maps.Keys(m.Ports)) {
 		p := m.Ports[k]
 		if n, ok := m.Netnames[k]; !ok || !slices.Equal(n.Bits, p.Bits) {
-			c.badf("%s: port %s is no net of the same bits", name, k)
+			c.bad("%s: port %s is no net of the same bits", name, k)
 		}
 		if p.Direction == "input" {
 			drive(p.Bits, "port "+k)
@@ -193,13 +195,13 @@ func (c *checker) module(all map[string]checkModule, name string) {
 		x := m.Cells[k]
 		of, defined := all[x.Type]
 		if !defined && x.Dirs == nil {
-			c.badf("%s: cell %s has no port_directions and no module %s",
+			c.bad("%s: cell %s has no port_directions and no module %s",
 				name, k, x.Type)
 			continue
 		}
 		for _, p := range slices.Sorted(maps.Keys(x.Dirs)) {
 			if _, ok := x.Connections[p]; !ok {
-				c.badf("%s: cell %s has no connection %s", name, k, p)
+				c.bad("%s: cell %s has no connection %s", name, k, p)
 			}
 		}
 		for _, p := range slices.Sorted(maps.Keys(x.Connections)) {
@@ -208,21 +210,21 @@ func (c *checker) module(all map[string]checkModule, name string) {
 				f, ok := of.Ports[p]
 				if !ok || len(f.Bits) != len(bits) ||
 					dir != "" && dir != f.Direction {
-					c.badf("%s: cell %s does not fit port %s of %s", name,
+					c.bad("%s: cell %s does not fit port %s of %s", name,
 						k, p, x.Type)
 				}
 				dir = f.Direction
 			}
 			switch {
 			case dir == "":
-				c.badf("%s: cell %s: port %s has no direction", name, k, p)
+				c.bad("%s: cell %s: port %s has no direction", name, k, p)
 			case dir == "output" && x.Type != "$tribuf" &&
 				x.Type != "$_TBUF_":
 				drive(bits, "cell "+k)
 			}
 			for _, b := range bits {
 				if _, ok := b.(float64); ok && !known[b] {
-					c.badf("%s: cell %s: bit %v has no name", name, k, b)
+					c.bad("%s: cell %s: bit %v has no name", name, k, b)
 				}
 			}
 		}
@@ -256,7 +258,7 @@ func (c *checker) nets(n *Netlist, m *Module) {
 			case count == tri && drivers[b] <= 0:
 				drivers[b] = tri
 			case drivers[b] != 0:
-				c.badf("%s: %s has two drivers", m.ID,
+				c.bad("%s: %s has two drivers", m.ID,
 					BitName(m.Wires[b.Net].ID, m.Wires[b.Net].Width, b.Bit))
 			default:
 				drivers[b] = 1
@@ -286,7 +288,7 @@ func (c *checker) nets(n *Netlist, m *Module) {
 		of := n.Module(x.Type)
 		known := x.Type == "$lut" || strings.HasPrefix(x.Type, "$_")
 		if of == nil && !known {
-			c.badf("%s: no model %s", m.ID, plain(x.Type))
+			c.bad("%s: no model %s", m.ID, plain(x.Type))
 			continue
 		}
 		for _, p := range x.Ports {
@@ -296,7 +298,7 @@ func (c *checker) nets(n *Netlist, m *Module) {
 					return w.ID == p.ID && w.Port > 0
 				})
 				if k < 0 || of.Wires[k].Width != p.Sig.Width() {
-					c.badf("%s: a cell does not fit port %s of %s", m.ID,
+					c.bad("%s: a cell does not fit port %s of %s", m.ID,
 						plain(p.ID), plain(x.Type))
 					continue
 				}
@@ -315,7 +317,7 @@ func (c *checker) nets(n *Netlist, m *Module) {
 	for _, b := range read {
 		if drivers[b] == 0 {
 			w := &m.Wires[b.Net]
-			c.badf("%s: nothing drives %s", m.ID,
+			c.bad("%s: nothing drives %s", m.ID,
 				BitName(plain(w.ID), w.Width, b.Bit))
 			drivers[b] = 1
 		}

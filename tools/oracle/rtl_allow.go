@@ -189,7 +189,8 @@ var allowedCells = func() map[string]cellRule {
 		var r cellRule
 		pins, params, _ := strings.Cut(rest, "|")
 		isOut := false
-		for f := range strings.FieldsSeq(pins) {
+		//nolint:modernize // recorded proofs
+		for _, f := range strings.Fields(pins) {
 			if f == ">" {
 				isOut = true
 				continue
@@ -197,7 +198,8 @@ var allowedCells = func() map[string]cellRule {
 			name, width, _ := strings.Cut(f, "=")
 			r.pins = append(r.pins, pinRule{name, width, isOut})
 		}
-		for f := range strings.FieldsSeq(params) {
+		//nolint:modernize // recorded proofs
+		for _, f := range strings.Fields(params) {
 			name, form, _ := strings.Cut(f, "=")
 			r.params = append(r.params, paramRule{name, form})
 		}
@@ -517,11 +519,12 @@ func (x *modCheck) drive(b rtl.SigBit, d driver) error {
 	if b.Net == 0 {
 		return errors.New("a constant has a driver")
 	}
-	by := &x.by[b.Net][b.Bit]
-	if by.kind != noDriver {
+	//nolint:revive // recorded proofs
+	if by := &x.by[b.Net][b.Bit]; by.kind != noDriver {
 		return fmt.Errorf("%s has two drivers", x.name(b))
+	} else {
+		*by = d
 	}
-	*by = d
 	return nil
 }
 
@@ -817,13 +820,13 @@ func (c *sideCheck) read(x *modCheck) error {
 		}
 		if k.Type == "$pmux" {
 			if err := x.exclusive(k.Port("S")); err != nil {
-				//nolint:staticcheck // S is a port
+				//nolint:staticcheck // recorded proofs
 				return fmt.Errorf("S of %s: %w", k.ID, err)
 			}
 		}
 		if k.Type == "$shiftx" {
 			if err := x.inside(k); err != nil {
-				//nolint:staticcheck // B is a port
+				//nolint:staticcheck // recorded proofs
 				return fmt.Errorf("B of %s: %w", k.ID, err)
 			}
 		}

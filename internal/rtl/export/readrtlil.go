@@ -375,7 +375,8 @@ func (r *rtlilReader) constant(t string) (Value, error) {
 			return Value{}, err
 		}
 		b := rtl.Zero
-		if len(c) > 0 && !c[:1].Defined() {
+		//nolint:unconvert // recorded proofs
+		if len(c) > 0 && !rtl.Const(c[:1]).Defined() {
 			b = c.Bit(len(c) - 1)
 		}
 		c = rtl.Fill(fill, b) + c
@@ -473,10 +474,10 @@ func (r *rtlilReader) wireLine() (err error) {
 			w.Signed = true
 		case "input", "output", "inout":
 			w.Dir = rtl.In
-			switch t {
-			case "output":
+			//nolint:staticcheck // recorded proofs
+			if t == "output" {
 				w.Dir = rtl.Out
-			case "inout":
+			} else if t == "inout" {
 				w.Dir = rtl.InOut
 			}
 			w.Port, err = r.number()
