@@ -39,6 +39,14 @@ func Step(d *rtl.Design, gold, gate *Module, cuts []Cut) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	for _, x := range []struct {
+		name string
+		m    *Module
+	}{{"gold", gold}, {"gate", gate}} {
+		if err := samePorts(x.m, topPorts(top), cuts); err != nil {
+			return nil, fmt.Errorf("%s: %w", x.name, err)
+		}
+	}
 	clock := oneClock(top)
 	if clock == "" {
 		return nil, errors.New("a step needs one clock and no latches")
@@ -106,6 +114,38 @@ func Step(d *rtl.Design, gold, gate *Module, cuts []Cut) ([]byte, error) {
 	// already are below.
 	return slices.Concat([]byte("autoidx 100000000\n"), two.RTLIL(),
 		miter), nil
+}
+
+// samePorts checks that m has these ports and no other, but for the cuts,
+// which Yosys may have exposed.
+func samePorts(m *Module, ports []PortShape, cuts []Cut) error {
+	left := map[string]PortShape{}
+	for _, p := range ports {
+		left[p.Name] = p
+	}
+	for _, w := range m.Wires {
+		if w.Port == 0 {
+			continue
+		}
+		id := plain(w.ID)
+		p, ok := left[id]
+		delete(left, id)
+		switch {
+		case ok && (p.Width != w.Width || p.Dir != w.Dir):
+			return fmt.Errorf("port %s is an %v of %d bits, not an %v of %d",
+				id, w.Dir, w.Width, p.Dir, p.Width)
+		case !ok && !slices.ContainsFunc(cuts, func(c Cut) bool {
+			return c.Name == id
+		}):
+			return fmt.Errorf("port %s is not in the design", id)
+		}
+	}
+	for _, p := range ports {
+		if _, ok := left[p.Name]; ok {
+			return fmt.Errorf("there is no port %s", p.Name)
+		}
+	}
+	return nil
 }
 
 // stepSide takes the registers out of a module.

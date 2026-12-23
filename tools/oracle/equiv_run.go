@@ -268,6 +268,11 @@ func (e *equivDesign) harness(uncut []string) (*equivHarness, error) {
 	if e.fix != "" {
 		h.ghdl = append(h.ghdl, e.fix)
 	}
+	ports, err := adapterPorts(h.files)
+	if err != nil {
+		return nil, err
+	}
+	h.ghdl = append(h.ghdl, export.PortChecks(e.top, ports)...)
 	h.ghdl = append(h.ghdl, "read_rtlil adapter.il")
 	h.prepare = strings.Join(h.ghdl, "; ") + "; hierarchy -check -top " +
 		refTop + "; proc; flatten; memory_map; write_rtlil flat.il"
@@ -308,6 +313,29 @@ func (e *equivDesign) harness(uncut []string) (*equivHarness, error) {
 	}
 	add("bounded.sby", sbyMode(bounded, "bmc", e.depth, e.timeout))
 	return h, nil
+}
+
+// adapterPorts are the ports that the adapter connects of GHDL's top.
+// Yosys would fit another width or leave out a port without a word.
+func adapterPorts(files []namedFile) ([]export.PortShape, error) {
+	i := slices.IndexFunc(files, func(f namedFile) bool {
+		return f.name == "adapter.il"
+	})
+	n, err := export.ReadRTLIL(files[i].data)
+	if err != nil {
+		return nil, err
+	}
+	m := n.Modules[0]
+	var out []export.PortShape
+	for _, p := range m.Cells[0].Ports {
+		s := export.PortShape{Name: strings.TrimPrefix(p.ID, `\`),
+			Width: p.Sig.Width()}
+		if s.Width > 0 {
+			s.Dir = m.Wires[p.Sig[0].Net].Dir
+		}
+		out = append(out, s)
+	}
+	return out, nil
 }
 
 // stepScript writes one side as export.Step wants it.

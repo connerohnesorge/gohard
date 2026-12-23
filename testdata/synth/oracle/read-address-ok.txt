@@ -2,4 +2,4 @@
 # ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict proven
 fault refuted: minus for plus at work.top(rtl):$add$_p0
-harness aefae294e3bb7350d4da6457dd564d616de64f3f58064af879b9965038515384
+harness 424fe93c40f8e3e61d09657a050de8e71006c10b88a52d47921d508de7bf8137

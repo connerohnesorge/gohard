@@ -7,6 +7,14 @@ abc pdr
 [script]
 ghdl --std=08 ram.vhd -e ram
 hierarchy -check -top ram
+cd ram
+select -assert-count 1 i:clk s:1 %i o:clk %d
+select -assert-count 1 i:we s:1 %i o:we %d
+select -assert-count 1 i:addr s:4 %i o:addr %d
+select -assert-count 1 i:din s:8 %i o:din %d
+select -assert-count 1 o:dout s:8 %i i:dout %d
+select -assert-count 5 x:*
+cd ..
 proc
 flatten
 chformal -remove
@@ -24,6 +32,14 @@ rename ram gold
 design -stash gold
 read_rtlil gate.il
 hierarchy -check -top ram
+cd ram
+select -assert-count 1 i:clk s:1 %i o:clk %d
+select -assert-count 1 i:we s:1 %i o:we %d
+select -assert-count 1 i:addr s:4 %i o:addr %d
+select -assert-count 1 i:din s:8 %i o:din %d
+select -assert-count 1 o:dout s:8 %i i:dout %d
+select -assert-count 5 x:*
+cd ..
 proc
 flatten
 chformal -remove
@@ -44,6 +60,7 @@ read_rtlil miter.il
 hierarchy -check -top miter
 flatten
 opt_clean
+select -assert-count 1 t:$assert
 
 [files]
 ram.vhd

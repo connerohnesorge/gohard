@@ -2,4 +2,4 @@
 # ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict differs
 shows same.qa
-harness eb7d03f710df097797dfbe6c42a403f7ce1da8b80f3bc46d753e214c1690bac0
+harness bc41dc1e2cd3ab85034b7b1029898f3ab09d65e2963803d4b17dfa5a74bdd2ed

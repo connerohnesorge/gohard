@@ -2,4 +2,4 @@
 # ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict inductive
 fault refuted: no enable at work.top(rtl):$dff$cb
-harness 96fd7b2c76be48f3fb602b74131ba99dda8bbab1c71a676c7a562c5f5297fe7d
+harness 215789f32d7b21328753488405f02b343347bfd6d4525eff493979515a6dd5ba

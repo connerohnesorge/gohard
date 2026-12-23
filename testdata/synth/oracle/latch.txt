@@ -2,4 +2,4 @@
 # ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict proven
 fault refuted: inverted input of $latch$q
-harness 7c87643714b37692afc7bd09f630c34a7f8645cc852fe9e132739ce6913e4d8f
+harness ab83c2c880d6acfca1598926c5dca5fe47bc26c806a3edf6d680997063e6af18

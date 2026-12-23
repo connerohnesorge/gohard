@@ -58,6 +58,10 @@ type Equiv struct {
 // enumeration has a value of its type. An unknown or undriven bit of Gate
 // may have any value, in each step another; one of Gold allows all.
 //
+// The script stops unless both have the ports of d and no other, each
+// with its width and direction: Yosys would leave out, cut or pad one that
+// does not fit without a word. It also stops if the miter lost an output.
+//
 // Properties inside the two are removed: an assumption of either would
 // limit what is compared, and a false one would prove anything. With one
 // clock, the script stops if a register of either side has another clock
@@ -98,6 +102,9 @@ func SBY(d *rtl.Design, e Equiv) ([]byte, error) {
 			p("%s", c)
 		}
 		p("hierarchy -check -top %s", id)
+		for _, c := range PortChecks(id, topPorts(m)) {
+			p("%s", c)
+		}
 		for _, c := range []string{"proc", "flatten", "chformal -remove"} {
 			p("%s", c)
 		}
@@ -146,12 +153,71 @@ func SBY(d *rtl.Design, e Equiv) ([]byte, error) {
 	p("design -copy-from gold -as gold gold")
 	p("design -copy-from gate -as gate gate")
 	p("read_rtlil miter.il\nhierarchy -check -top miter\nflatten\nopt_clean")
+	p("select -assert-count %d t:$assert", outputs(m)+len(e.Cuts))
 	p("\n[files]")
 	for _, f := range e.Files {
 		p("%s", f)
 	}
 	p("\n[file miter.il]\n%s", miter)
 	return b.Bytes(), nil
+}
+
+// A PortShape is what both sides of a comparison must agree on about a
+// port.
+type PortShape struct {
+	Name  string // as Yosys has it, without a backslash
+	Width int
+	Dir   rtl.Dir
+}
+
+// PortChecks returns Yosys commands that stop unless the module id has
+// these ports and no other. They need Yosys to have the module selected
+// whole, as it has after `hierarchy`.
+func PortChecks(id string, ports []PortShape) []string {
+	out := []string{"cd " + id}
+	for _, p := range ports {
+		is, not := "i", "o"
+		if p.Dir == rtl.Out {
+			is, not = not, is
+		}
+		// What a script would split or take for a pattern matches any
+		// character: two ports that then look alike are an error.
+		name := strings.Map(func(r rune) rune {
+			if strings.ContainsRune(";*?[]\"'", r) {
+				return '?'
+			}
+			return r
+		}, p.Name)
+		check := fmt.Sprintf("select -assert-count 1 %s:%s s:%d %%i",
+			is, name, p.Width)
+		if p.Dir == rtl.InOut {
+			check += fmt.Sprintf(" %s:%s %%i", not, name)
+		} else {
+			check += fmt.Sprintf(" %s:%s %%d", not, name)
+		}
+		out = append(out, check)
+	}
+	return append(out, fmt.Sprintf("select -assert-count %d x:*",
+		len(ports)), "cd ..")
+}
+
+func topPorts(m *rtl.Module) []PortShape {
+	var out []PortShape
+	for _, p := range m.Ports {
+		n := m.Net(p.Net)
+		out = append(out, PortShape{plain(ID(n.Name)), n.Width, p.Dir})
+	}
+	return out
+}
+
+func outputs(m *rtl.Module) int {
+	n := 0
+	for _, p := range m.Ports {
+		if p.Dir == rtl.Out {
+			n++
+		}
+	}
+	return n
 }
 
 func equivTop(d *rtl.Design) (string, error) {
@@ -430,6 +496,10 @@ func EQY(d *rtl.Design, e Equiv) ([]byte, error) {
 		}
 		p("[%s]", s.name)
 		for _, c := range s.Read {
+			p("%s", c)
+		}
+		p("hierarchy -check -top %s", id)
+		for _, c := range PortChecks(id, topPorts(m)) {
 			p("%s", c)
 		}
 		p("prep -flatten -top %s\nmemory_map", id)
