@@ -111,7 +111,8 @@ type Model struct {
 	// Encoding is Cycle or Instant, and Clock the clock of a Cycle one.
 	Encoding Clocking
 	Clock    string
-	// Early: a register that another register clocks samples an input.
+	// Early: a latch reads an input, or a register that another register
+	// clocks samples one.
 	// If that changes together with the first clock it is seen at once,
 	// which the samples of a trace cannot say.
 	Early bool

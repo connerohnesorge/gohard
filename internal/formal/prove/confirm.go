@@ -110,7 +110,7 @@ func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
 		c.Why, c.Excused = "a simulation checks no assumption", true
 	} else if r.Model.Early {
 		c.Why, c.Excused = "an input changes together with a clock, and "+
-			"only a register that another one clocks sees it", true
+			"only a latch or a register that another one clocks sees it", true
 	} else if len(r.Model.Begin) > 0 {
 		c.Why, c.Excused = "the declared value of a signal that is no "+
 			"register may change "+strings.Join(r.Model.Begin, " or ")+

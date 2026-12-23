@@ -115,7 +115,16 @@ func (f *flow) source() string {
 	return fmt.Sprintf(f.text, b.String())
 }
 
-// seen returns the properties with a violation or hit in a simulation.
+// The test bench releases a reset after two cycles of 15 ns, and that is
+// when a proof begins. What takes several cycles must not have begun
+// before.
+const (
+	released = 35_000_000
+	begun    = released + 45_000_000
+)
+
+// seen returns the properties with a violation or hit in a simulation,
+// after the reset.
 func (f *flow) seen(t *testing.T, d *rtl.Design, seed uint64, n int,
 ) map[string]bool {
 	t.Helper()
@@ -135,7 +144,16 @@ func (f *flow) seen(t *testing.T, d *rtl.Design, seed uint64, n int,
 	}
 	out := map[string]bool{}
 	for _, e := range run.Trace.Events {
-		if e.Severity >= trace.Error || e.Kind == trace.CoverHit {
+		if e.Severity < trace.Error && e.Kind != trace.CoverHit {
+			continue
+		}
+		from := trace.Time(begun)
+		var i int
+		if _, err := fmt.Sscanf(e.Message, "p%d", &i); err == nil &&
+			strings.HasPrefix(f.props[i], "assert always (not ") {
+			from = released // it is about one cycle
+		}
+		if e.Time >= from {
 			out[e.Message] = true
 		}
 	}

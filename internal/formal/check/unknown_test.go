@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/config"
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/check"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/prove"
 )
@@ -122,5 +123,32 @@ func TestUnlabeledNames(t *testing.T) {
 		"_p7 proved false"}
 	if !slices.Equal(got, want) {
 		t.Errorf("%q, want %q", got, want)
+	}
+}
+
+// TestLatchAtEdge: an input may change together with the clock that opens
+// a latch. A trace cannot say it, and that is no error of the engines.
+func TestLatchAtEdge(t *testing.T) {
+	const text = `library ieee;
+use ieee.std_logic_1164.all;
+entity top is port (clk, sel, d : in std_logic); end;
+architecture rtl of top is
+  signal l : std_logic;
+begin
+  process (all) begin
+    if clk = '1' and sel = '1' then l <= d; end if;
+  end process;
+  a : assert always (sel = '1' and d = '1' -> next (l = '1'))
+    @rising_edge(clk);
+end;
+`
+	r, err := check.Run(sourceOptions(t, text, config.Defaults()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := r.Findings[0]
+	if f.Diagnostic == nil || f.Diagnostic.Code != diag.FormalRefuted ||
+		!strings.Contains(f.Diagnostic.Message, "together with a clock") {
+		t.Errorf("%s: %+v", r.Summary, f.Diagnostic)
 	}
 }

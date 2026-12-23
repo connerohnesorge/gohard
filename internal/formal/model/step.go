@@ -1112,7 +1112,8 @@ func (b *builder) after(f *frame, in []ts.Node) *frame {
 // instant builds the Instant encoding.
 func (b *builder) instant(p plan) *Model {
 	s := b.s
-	b.out.Encoding, b.out.Early = Instant, p.early
+	b.out.Encoding = Instant
+	b.out.Early = p.early || len(b.latches) > 0
 	b.out.Clears = b.resetInputs(p.clears)
 	b.out.Still, b.out.Begin = b.bitNames(p.seen), b.starts()
 	if !b.o.Still {
