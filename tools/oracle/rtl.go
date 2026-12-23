@@ -90,6 +90,7 @@ var rtlRuns = []struct {
 	{"techmap", recordTechmap, checkTechmap},
 	{"slice", recordSliceProofs, checkSliceProofs},
 	{"unbounded", recordUnbounded, checkUnbounded},
+	{"mutants", recordMutants, checkMutants},
 }
 
 // hasRTL is false in the repositories of the oracle's own tests.
