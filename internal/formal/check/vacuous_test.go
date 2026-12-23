@@ -236,6 +236,25 @@ func TestResetRules(t *testing.T) {
 			"process (all) begin if s = '1' then q <= '0'; elsif " +
 			"rising_edge(clk) then q <= b; end if; end process; ",
 			"rst active first"},
+		{"a load", "process (all) begin if a = '1' then q <= b; elsif " +
+			"rising_edge(clk) then q <= not q;" + end,
+			"none found; not a, as the name does not say reset"},
+		{"a load that is called a reset", "process (all) begin " +
+			"if rst = '1' then q <= b; elsif " +
+			"rising_edge(clk) then q <= not q;" + end, "rst active first"},
+		{"a load with a constant bit", "process (all) begin " +
+			"if a = '1' then n <= b & '0'; elsif rising_edge(clk) then " +
+			"n <= not n;" + end, "a active first; no run starts without a, " +
+			"though the name does not say reset"},
+		{"a load and a reset", "process (all) begin if a = '1' then " +
+			"q <= b; r <= '0'; elsif rising_edge(clk) then q <= not q; " +
+			"r <= b;" + end, "a active first; no run starts without a, " +
+			"though the name does not say reset"},
+		{"a load at the level that resets nothing", "process (all) begin " +
+			"if a = '0' then q <= b; elsif rising_edge(clk) then " +
+			"q <= not q;" + end + "process (all) begin if a = '1' then " +
+			"r <= '0'; elsif rising_edge(clk) then r <= b;" + end,
+			"none found"},
 		{"its enable", edge + "if a = '1' then s <= rst; end if; " +
 			"if s = '1' then q <= '0'; else q <= b; end if;" + end,
 			"none found"},
