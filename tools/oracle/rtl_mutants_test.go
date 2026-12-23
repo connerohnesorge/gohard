@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -80,11 +81,18 @@ func TestMutants(t *testing.T) {
 	}
 }
 
-// TestToolLimit: a run that takes too long is an error of its own.
+// TestToolLimit: a run that takes too long is an error of its own. Without
+// a shell nothing can limit a run, so there it must not start.
 func TestToolLimit(t *testing.T) {
 	sh := &tool{name: "sh", path: "/bin/sh", limit: 1}
-	if _, _, err := sh.run("", "-c",
-		"while :; do :; done"); !errors.Is(err, errLimit) {
+	_, _, err := sh.run("", "-c", "while :; do :; done")
+	if runtime.GOOS == "windows" {
+		if err == nil || errors.Is(err, errLimit) {
+			t.Errorf("a run without a limit: %v", err)
+		}
+		return
+	}
+	if !errors.Is(err, errLimit) {
 		t.Error(err)
 	}
 	if out, code, err := sh.run("", "-c",
@@ -94,21 +102,22 @@ func TestToolLimit(t *testing.T) {
 	}
 }
 
-// hunting writes a miter and tools that say what abc says.
+// hunting writes a miter and stands in for yosys, which says nothing, and
+// for its abc, which says abc.
 func hunting(t *testing.T, miter, abc string) *proofRun {
 	dir := t.TempDir()
-	for name, text := range map[string]string{
-		"yosys":     "#!/bin/sh\n",
-		"yosys-abc": "#!/bin/sh\necho '" + abc + "'\n",
-		"miter.aig": miter,
-	} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(text),
-			0o755); err != nil {
-			t.Fatal(err)
+	if err := os.WriteFile(filepath.Join(dir, "miter.aig"),
+		[]byte(miter), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fake := func(_ string, args []string) (string, int) {
+		if args[0] == "-c" { // see abc
+			return abc + "\n", 0
 		}
+		return "", 0
 	}
 	return &proofRun{dir: dir, tl: &toolset{found: map[string]*tool{
-		"yosys": {name: "yosys", path: filepath.Join(dir, "yosys")}}}}
+		"yosys": {name: "yosys", fake: fake}}}}
 }
 
 // TestHunt: what looks for a fault can refute and never prove.
