@@ -35,9 +35,11 @@ func huntFault(dir string) (bool, error) {
 	}
 	r := &random{seed: 107}
 	in := make([]uint64, g.in)
-	for range huntRounds {
+	for round := range huntRounds {
 		g.reset()
 		for t := range huntCycles {
+			// A device needs time for what it was told to do.
+			r.quiet = round%2 == 1 && t > huntCycles/4
 			r.system(in, t)
 			if g.step(in) {
 				return true, nil
@@ -65,7 +67,7 @@ func (r *random) system(in []uint64, cycle int) {
 	in[huntReset] = ^uint64(0)
 	if cycle < 8 {
 		in[huntReset] = 0
-	} else if cycle > huntCycles/2 && r.pick(64) == 0 {
+	} else if !r.quiet && cycle > huntCycles/2 && r.pick(64) == 0 {
 		in[huntReset] = r.next()
 	}
 	for w := range huntWords {
@@ -90,6 +92,9 @@ func (r *random) system(in []uint64, cycle int) {
 func (r *random) instruction() uint32 {
 	v := uint32(r.next())
 	n := r.pick(100)
+	if r.quiet && n < 35 && r.pick(16) > 0 {
+		n = 40 // reads
+	}
 	if n < 60 { // small offsets
 		v &= 0x0f_ff_ff_ff &^ (3 << 7) &^ (3 << 20)
 	}
@@ -131,12 +136,18 @@ func (r *random) number() uint32 {
 		return []uint32{0xfffc0000, 0xfff50000}[v>>31] | v&0x1c
 	case 5:
 		return 0x80000000 | v&0x1fff
+	case 6: // turns a device on, with little else
+		return 1 | 1<<(v>>27)
 	}
 	return v
 }
 
 // random is splitmix64.
-type random struct{ seed uint64 }
+type random struct {
+	seed uint64
+	// quiet: the programs hardly write any more.
+	quiet bool
+}
 
 func (r *random) next() uint64 {
 	r.seed += 0x9e3779b97f4a7c15

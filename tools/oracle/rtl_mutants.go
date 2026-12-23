@@ -312,6 +312,11 @@ func checkMutants(x *ctx, data []byte) []string {
 			strings.Contains(l, ": stopped: ") ||
 			strings.HasSuffix(l, ": refuted") ||
 			strings.HasSuffix(l, ": undecided")
+		// What nobody changed has to pass, or the rest says nothing.
+		if strings.Contains(l, ": none: ") &&
+			!strings.HasSuffix(l, ": proved") {
+			ok = false
+		}
 		if i < 0 || !ok {
 			probs = append(probs, fmt.Sprintf("%q: %s rtl", l, rerun))
 		}

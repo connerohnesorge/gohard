@@ -15,6 +15,8 @@ var kindReasons = map[string]string{
 // mutantReasons are the reasons of single mutants: of those of a kind whose
 // place has some text.
 var mutantReasons = []struct{ kind, place, why string }{
+	{"cell gone", `$ghdl.v:992$not$114`, "no cell reads what it drove, or " +
+		"the list would refuse this (R3)"},
 	{"parameter bit", `\RD_CE_OVER_SRST[`, "the port has no reset"},
 	{"pin 1", `mac16 \CI[0]`, "no adder takes this carry: the parameters " +
 		"that choose it have their defaults"},
