@@ -9,7 +9,10 @@ starting from the current directory (CLI) or the workspace folder
 nearest ancestor containing `.git`; if none does, the current
 directory or workspace folder itself. When the editor sends no
 workspace folder, the language server uses the folder of the first file
-opened instead. A missing `gohard.yaml`
+opened instead. A `gohard.yaml` that excludes the starting
+directory ([`exclude`](#exclude)) is passed over: the root is then the
+nearest directory below it containing `.git`, or the starting
+directory itself. A missing `gohard.yaml`
 means every key takes its default, with no diagnostic.
 
 Every problem is reported with the line and column of the offending key
@@ -47,6 +50,7 @@ that loads an invalid configuration exits 2.
 | [`psl.strict_keywords`](#pslstrict_keywords) | bool | `false` |
 | [`libraries`](#libraries) | map: library name to list of folders or files | `{}` |
 | [`targets`](#targets) | map: target name to fields | `{}` |
+| [`exclude`](#exclude) | list of folders or files | `[]` |
 | [`allow_opaque`](#allow_opaque) | list of `lib.unit` | `[]` |
 | [`defines`](#defines) | map: identifier to string | `{}` |
 | [`format.indent`](#formatindent) | int >= 1 | `2` |
@@ -133,6 +137,13 @@ The FPGA targets of the project: each has a `top` entity, a `part` or a `board`,
 | `family` | The die of a Gowin part whose number names several, such as `GW1N-9C`. |
 | `chipdb` | An Apicula chip database (`GW1N-9C.msgpack.xz`), which gives GoHard the pins of a Gowin part. |
 | `constraints` | Constraint files: `.pcf`, `.lpf`, `.cst`, `.sdc`, `.qsf`, `.xdc` or `.pdc`. |
+
+### `exclude`
+
+Folders and files GoHard leaves out when it searches the project, relative to the project root, such as third-party sources or test data. It holds for every command and for the language server. An excluded path named on the command line, or a file open in the editor, is still read, but the rest of its folder is not; an excluded folder opened by itself is its own project. A `libraries` folder below an excluded folder is left out too. Entries are plain paths, not patterns; one that does not exist is ignored.
+
+* Type: list of folders or files
+* Default: `[]`
 
 ### `allow_opaque`
 

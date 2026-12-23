@@ -238,6 +238,41 @@ exit 0
 summary: 0 errors, 0 warnings, 0 hints, 1 file
 set simulation.testbenches = ["yes"]
 
+== exclude: yes
+| exclude:
+|   - yes
+exit 2
+gohard.yaml:2:5: error[config/unquoted-bool]: exclude[0]: yes reads as a YAML 1.1 boolean; quote it: "yes"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== exclude: off
+| exclude:
+|   - off
+exit 2
+gohard.yaml:2:5: error[config/unquoted-bool]: exclude[0]: off reads as a YAML 1.1 boolean; quote it: "off"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== exclude: N
+| exclude:
+|   - N
+exit 2
+gohard.yaml:2:5: error[config/unquoted-bool]: exclude[0]: N reads as a YAML 1.1 boolean; quote it: "N"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== exclude: TRUE
+| exclude:
+|   - TRUE
+exit 2
+gohard.yaml:2:5: error[config/unquoted-bool]: exclude[0]: TRUE reads as a YAML 1.1 boolean; quote it: "TRUE"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== exclude: quoted
+| exclude:
+|   - "yes"
+exit 0
+summary: 0 errors, 0 warnings, 0 hints, 1 file
+set exclude = ["yes"]
+
 == allow_opaque: yes
 | allow_opaque:
 |   - yes

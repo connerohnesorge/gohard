@@ -67,13 +67,14 @@ func oSim(t *testing.T, src, top, std string, allow ...string) oRun {
 	if d == nil {
 		return res
 	}
-	k, err := sim.New(d.Model, sim.Options{Budget: b,
-		TimeBudget: 1_000_000_000_000_000})
+	var made []diag.Diagnostic
+	k, err := sim.New(d.Model, keepAll(sim.Options{Budget: b,
+		TimeBudget: 1_000_000_000_000_000}, &made))
 	if err != nil {
 		t.Fatal(err)
 	}
 	k.RunAll(64, nil)
-	for _, x := range k.Diagnostics() {
+	for _, x := range made {
 		res.diags = append(res.diags, string(x.Code)+": "+x.Message)
 	}
 	return res

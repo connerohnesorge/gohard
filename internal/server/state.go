@@ -89,7 +89,9 @@ type State struct {
 	cfgDiags []lspDiagnostic
 	// constraints are the constraint files last read (constraintPaths).
 	constraints []string
-	loaded      bool // the workspace files were read
+	// exclude are the exclude: paths of the last read.
+	exclude []string
+	loaded  bool // the workspace files were read
 	// rereading is set from a watched-file change until the reread
 	// lands: requests arriving meanwhile wait for the new snapshot.
 	rereading bool

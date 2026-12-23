@@ -368,6 +368,18 @@ var keys = []Key{
 		acc: bind(func(c *Config) *[]Target { return &c.Targets },
 			empty[Target], (*parser).targets),
 	},
+	listKey("exclude", ItemNonEmpty, "list of folders or files",
+		"Folders and files GoHard leaves out when it searches the "+
+			"project, relative to the project root, such as "+
+			"third-party sources or test data. It holds for every "+
+			"command and for the language server. An excluded path "+
+			"named on the command line, or a file open in the "+
+			"editor, is still read, but the rest of its folder is "+
+			"not; an excluded folder opened by itself is its own "+
+			"project. A `libraries` folder below an excluded folder is "+
+			"left out too. Entries are plain paths, not patterns; one "+
+			"that does not exist is ignored.",
+		func(c *Config) *[]string { return &c.Exclude }),
 	listKey("allow_opaque", ItemUnit, "list of `lib.unit`",
 		"Encrypted units that may stay opaque. It downgrades "+
 			"encrypted IP only; unsupported constructs stay exit 2. "+

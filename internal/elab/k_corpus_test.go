@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/sim"
@@ -41,7 +42,8 @@ func gcHeapRun(t *testing.T, seed uint64, gc GCOptions) kRun {
 	if seed != 0 {
 		opts.Order = env.SeedOrder{Seed: seed}
 	}
-	k, err := sim.New(d.Model, opts)
+	var made []diag.Diagnostic
+	k, err := sim.New(d.Model, keepAll(opts, &made))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +51,7 @@ func gcHeapRun(t *testing.T, seed uint64, gc GCOptions) kRun {
 	if err := k.Err(); err != nil {
 		t.Fatal(err)
 	}
-	for _, x := range k.Diagnostics() {
+	for _, x := range made {
 		res.diags = append(res.diags, string(x.Code)+": "+x.Message)
 	}
 	res.steps = k.Steps()

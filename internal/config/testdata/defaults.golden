@@ -42,6 +42,13 @@ gohard.yaml:1:10: warning[config/redundant-default]: targets is set to its defau
 summary: 0 errors, 1 warning, 0 hints, 1 file
 set targets = {}
 
+== exclude
+| exclude: []
+exit 0
+gohard.yaml:1:10: warning[config/redundant-default]: exclude is set to its default value []
+summary: 0 errors, 1 warning, 0 hints, 1 file
+set exclude = []
+
 == allow_opaque
 | allow_opaque: []
 exit 0

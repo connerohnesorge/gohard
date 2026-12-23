@@ -69,8 +69,9 @@ func simFilesRun(t *testing.T, src, std string,
 	if d == nil {
 		t.Fatalf("elaboration: %v", ds)
 	}
-	k, err := sim.New(d.Model, sim.Options{Budget: b,
-		TimeBudget: 1_000_000_000_000})
+	var made []diag.Diagnostic
+	k, err := sim.New(d.Model, keepAll(sim.Options{Budget: b,
+		TimeBudget: 1_000_000_000_000}, &made))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +79,7 @@ func simFilesRun(t *testing.T, src, std string,
 	if err := k.Err(); err != nil {
 		t.Fatal(err)
 	}
-	res.k, res.diags = k, k.Diagnostics()
+	res.k, res.diags = k, made
 	for _, x := range res.diags {
 		if x.Code == diag.SimAssertNote {
 			res.out = append(res.out, strings.TrimPrefix(x.Message,

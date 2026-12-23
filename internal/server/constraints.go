@@ -51,5 +51,7 @@ func constraintFiles(e env.Env, l LoadWorkspace) []string {
 // loadWorkspace is the effect that reads the project's files.
 func (s *State) loadWorkspace() LoadWorkspace {
 	s.constraints = constraintPaths(s.root, s.cfg)
-	return LoadWorkspace{Root: s.root, Constraints: s.constraints}
+	s.exclude = s.cfg.Exclude
+	return LoadWorkspace{Root: s.root, Constraints: s.constraints,
+		Exclude: s.exclude}
 }

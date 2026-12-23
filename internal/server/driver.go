@@ -196,7 +196,7 @@ func (d *Driver) perform(e Effect) error {
 func LoadFiles(e env.Env, jobs int, l LoadWorkspace) WorkspaceLoaded {
 	root := l.Root
 	found := workspace.Discover(e.FS, workspace.Options{Root: root,
-		Dir: root})
+		Dir: root, Exclude: l.Exclude})
 	srcs, ds := workspace.Read(e.Jobs, jobs, e.FS, found.Files, 0)
 	for _, p := range otherFiles(e, l) {
 		if b, err := e.FS.ReadFile(filepath.Join(root,

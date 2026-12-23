@@ -1,9 +1,11 @@
 package elab
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/sim"
 )
@@ -333,18 +335,24 @@ end architecture;
 	for cut := 1; cut < 120; cut += 17 {
 		d := gDesign(t, []gSource{{"tb.vhd", src}}, "tb", EnvOptions{},
 			nil)
-		k, err := sim.New(d.Model, sim.Options{})
+		var made []diag.Diagnostic
+		k, err := sim.New(d.Model, keepAll(sim.Options{}, &made))
 		if err != nil {
 			t.Fatal(err)
 		}
 		k.Run(cut)
 		c := k.Clone()
-		k.RunAll(64, nil)
-		c.RunAll(64, nil)
+		before := slices.Clone(made)
 		for _, x := range []*sim.Kernel{k, c} {
+			made = slices.Clone(before)
+			x.RunAll(64, nil)
+			// "seven" twice, kept once.
+			if len(made) != 3 || made[2].Message != want {
+				t.Errorf("cut %d: %v", cut, made)
+			}
 			ds := x.Diagnostics()
-			if len(ds) != 3 || ds[2].Message != want {
-				t.Errorf("cut %d: %v", cut, ds)
+			if len(ds) != 2 || ds[1].Message != want {
+				t.Errorf("cut %d: %v kept", cut, ds)
 			}
 		}
 	}

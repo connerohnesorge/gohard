@@ -124,7 +124,7 @@ func SessionHeader(e env.Env, folder, version string) (repro.Header,
 	}
 	h.Config = cfg
 	found := workspace.Discover(e.FS, workspace.Options{Root: l.Root,
-		Dir: l.Root})
+		Dir: l.Root, Exclude: c.Exclude})
 	var paths []string
 	for _, f := range found.Files {
 		if !f.TooLarge {
