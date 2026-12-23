@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -315,7 +316,7 @@ func (r sideRule) allowed(n *export.Netlist) error {
 	if err := c.clocked(top, nil); err != nil {
 		return err
 	}
-	for id := range top.clocks {
+	for _, id := range slices.Sorted(maps.Keys(top.clocks)) {
 		if top.m.Wires[id].ID != `\clk` {
 			return fmt.Errorf("%s is a clock", top.m.Wires[id].ID)
 		}
@@ -917,7 +918,7 @@ func (c *sideCheck) clocked(x *modCheck, above []*modCheck) error {
 			use := isClock(k, p.ID)
 			if sub != nil && !c.mapped {
 				use = false
-				for id := range sub.clocks {
+				for _, id := range slices.Sorted(maps.Keys(sub.clocks)) {
 					use = use || sub.m.Wires[id].ID == p.ID
 				}
 			}

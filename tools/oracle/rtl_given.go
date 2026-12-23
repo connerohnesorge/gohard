@@ -128,9 +128,9 @@ func (p *proofRun) module(file string) (*yosysModule,
 			return nil, nil, fmt.Errorf("%s has two modules", file)
 		}
 		top = &m
-		for id, text := range m.Cells {
+		for _, id := range sortedKeys(m.Cells) {
 			var c yosysCell
-			if err := json.Unmarshal(text, &c); err != nil {
+			if err := json.Unmarshal(m.Cells[id], &c); err != nil {
 				return nil, nil, fmt.Errorf("%s: %w", file, err)
 			}
 			cells[id] = c
@@ -263,7 +263,8 @@ func (p *proofRun) systemGiven(t *topModule, s int, file, side string,
 		return fmt.Errorf("%s: %w", file, err)
 	}
 	regs, driven := 0, map[any]bool{}
-	for _, c := range cells {
+	for _, id := range sortedKeys(cells) {
+		c := cells[id]
 		if yosysRegister(c) {
 			regs += len(c.Connections["Q"])
 		}
