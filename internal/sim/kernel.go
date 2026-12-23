@@ -795,7 +795,10 @@ func (k *Kernel) initDelayed() {
 		for j, ni := range k.sigs[i].nets {
 			n := &k.nets[ni]
 			v := k.nets[k.sigs[s.Prefix].nets[j]].cur
-			n.cur, n.last, k.drivers[n.drivers[0]].cur = v, v, v
+			k.drivers[n.drivers[0]].cur = v
+			if k.override(n) == nil {
+				n.cur, n.last = v, v
+			}
 		}
 	}
 }

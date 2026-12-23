@@ -1,0 +1,8 @@
+# NVC output of testdata/conformance/binding/renamed.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a renamed.vhd -e renamed_cfg -r
+# source sha256: 753593f72c16aefd15a7763b78091ed46877c87119558ca0404cd456b4c8905b
+# exit: 0
+** Note: 1ns+0: 5
+   Process :renamed_tb:stim at renamed.vhd:33

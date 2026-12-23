@@ -216,6 +216,13 @@ func Elaborate(r *sema.Result, o Options) (*Design, []diag.Diagnostic) {
 			d.diags = append(d.diags, dg)
 		}
 	}
+	for _, dg := range h.Unmatched {
+		// gohard check does not report it for an entity that has a
+		// configuration declaration.
+		if dg.Severity == diag.Error {
+			d.diags = append(d.diags, dg)
+		}
+	}
 	if len(d.diags) > 0 {
 		return d, d.diags
 	}
@@ -679,6 +686,13 @@ func (d *Design) layout(in *hier.Instance, x *sema.Decl,
 	if err != nil {
 		if shape != nil && !t.Constrained() {
 			return t, *shape, true
+		}
+		if what, ok := notStatic(err); ok && x.Value == nil &&
+			t.Constrained() {
+			// Only the element type is open: the shape of the
+			// actual could constrain it (a GoHard gap).
+			d.unsupported(src, "elaborating "+x.Text+" with "+what)
+			return nil, eval.Value{}, false
 		}
 		d.runtime(src, in.Path, fmt.Errorf("the initial value of %s: %w",
 			x.Text, err))
