@@ -618,9 +618,22 @@ func (p *proc) stmt(s *sema.SeqStmt) error {
 		return p.procedure(s.Call)
 	case sema.SeqIf:
 		cs, _ := branchesOf(s.Branches)
-		if idle(s.Else) {
+		if idle(s.Else) && !(p.m.d.o.Properties && asserts(s.Else)) {
 			return p.conditional(cs, func(i int) error {
 				return p.list(s.Branches[i].Body)
+			})
+		}
+		if idle(s.Else) {
+			return p.chain(append(cs, nil), 0, func(i int) error {
+				if i == len(s.Branches) {
+					p.arm(cs[0].Node, noElse)
+					return p.list(s.Else)
+				}
+				return p.list(s.Branches[i].Body)
+			}, func() {
+				for _, x := range s.Else {
+					p.elsewhere(x)
+				}
 			})
 		}
 		return p.conditional(append(cs, nil), func(i int) error {
@@ -676,6 +689,13 @@ func idle(ss []*sema.SeqStmt) bool {
 	return true
 }
 
+// asserts reports whether one of ss, which are idle, says something.
+func asserts(ss []*sema.SeqStmt) bool {
+	return slices.ContainsFunc(ss, func(s *sema.SeqStmt) bool {
+		return s.Kind != sema.SeqNull
+	})
+}
+
 func branchesOf(bs []sema.SeqBranch) (cs, vs []*sema.Expr) {
 	for _, b := range bs {
 		cs, vs = append(cs, b.Cond), append(vs, b.Value)
@@ -698,10 +718,15 @@ func altChoices(as []sema.SeqAlt) []choices {
 
 // conditional runs body(i) for the first of cs that holds (nil: true).
 func (p *proc) conditional(cs []*sema.Expr, body func(int) error) error {
-	return p.chain(cs, 0, body)
+	return p.chain(cs, 0, body, nil)
 }
 
-func (p *proc) chain(cs []*sema.Expr, i int, body func(int) error) error {
+// chain is conditional from i on. If last is not nil, the last of cs is
+// an else with nothing but assertions: after a clock edge it is no
+// error, and last is called in its place.
+func (p *proc) chain(cs []*sema.Expr, i int, body func(int) error,
+	last func(),
+) error {
 	if i >= len(cs) {
 		if i > 0 && cs[0] != nil {
 			p.arm(cs[0].Node, noElse)
@@ -719,9 +744,11 @@ func (p *proc) chain(cs []*sema.Expr, i int, body func(int) error) error {
 	case c == b1:
 		return body(i)
 	case c == b0:
-		return p.chain(cs, i+1, body)
+		return p.chain(cs, i+1, body, last)
 	case c.isEdge():
-		if i+1 < len(cs) {
+		if last != nil && i+2 == len(cs) {
+			last()
+		} else if i+1 < len(cs) {
 			n := cst.Node{}
 			if cs[i] != nil {
 				n = cs[i].Node
@@ -743,7 +770,7 @@ func (p *proc) chain(cs []*sema.Expr, i int, body func(int) error) error {
 		if cs[i] != nil {
 			p.arm(cs[i].Node, elseBranch)
 		}
-		return p.chain(cs, i+1, body)
+		return p.chain(cs, i+1, body, last)
 	})
 	if err != nil {
 		return err

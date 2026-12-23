@@ -61,12 +61,13 @@ func (m *lowering) unchecked(name string, err error, at site) {
 	m.g.M.Notes = append(m.g.M.Notes, n)
 }
 
-// assertion executes an assertion or report statement.
-func (p *proc) assertion(s *sema.SeqStmt) {
+// severe returns the severity of an assertion or report statement, and
+// whether it is a property.
+func (p *proc) severe(s *sema.SeqStmt) (trace.Severity, bool) {
 	f := p.top()
 	if !p.m.d.o.Properties || p.quiet || f.file == nil ||
 		f.file.Bundled {
-		return
+		return trace.Note, false
 	}
 	sev := trace.Note
 	if s.Kind == sema.SeqAssert {
@@ -79,13 +80,38 @@ func (p *proc) assertion(s *sema.SeqStmt) {
 			sev = trace.Severity(v.I + 1)
 		}
 	}
-	if sev < trace.Error {
+	return sev, sev >= trace.Error
+}
+
+// nameOf is the name of the property of an assertion.
+func (p *proc) nameOf(s *sema.SeqStmt) string {
+	if p.path != "" && s.Label != nil {
+		return p.path + "." + string(s.Label.Name)
+	}
+	return p.path
+}
+
+// elsewhere notes that the idle statement s runs when there is no clock
+// edge.
+func (p *proc) elsewhere(s *sema.SeqStmt) {
+	if s.Kind == sema.SeqNull {
+		return
+	}
+	if _, ok := p.severe(s); ok {
+		p.m.unchecked(p.nameOf(s), errElse, site{p.top().file, s.Node})
+	}
+}
+
+// assertion executes an assertion or report statement.
+func (p *proc) assertion(s *sema.SeqStmt) {
+	sev, ok := p.severe(s)
+	if !ok {
 		return
 	}
 	c := check{cond: b1, ok: b0, dom: p.dom, severity: sev,
-		src: site{f.file, s.Node}, name: p.path}
-	if p.path != "" && len(p.at) > 0 && s.Label != nil {
-		c.name += "." + string(s.Label.Name)
+		src: site{p.top().file, s.Node}, name: p.path}
+	if len(p.at) > 0 {
+		c.name = p.nameOf(s)
 	}
 	if s.Kind == sema.SeqAssert {
 		ok, err := p.cond(s.Cond)
