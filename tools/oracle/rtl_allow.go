@@ -43,7 +43,8 @@ import (
 //	R8  Every module but the top has an instance, and a model of a cell of
 //	    the iCE40 is empty: Yosys's own takes its place.
 //	R9  The selects of a $pmux exclude each other: Yosys may take any
-//	    value for two at once.
+//	    value for two at once. The index of a $shiftx stays inside its A:
+//	    Yosys may take any value for a bit outside.
 //	R10 The file holds nothing that the reader here has lost: written
 //	    again, RTLIL of GoHard is the same text, and JSON follows its
 //	    schema and has no key twice.
@@ -59,7 +60,8 @@ import (
 //	setundef  R3, R4: it meets an x only where the documents say what it
 //	    means. The bits that the models of Yosys leave open are its own.
 //	opt, opt -full, opt_clean, clean  They choose for x and for undriven
-//	    bits (R3, R4), for two selects of a $pmux (R9), and drop what no
+//	    bits (R3, R4), for two selects of a $pmux and for bits outside of
+//	    the A of a $shiftx (R9), and drop what no
 //	    output reads: a property would be that (R1). What a register does
 //	    before its first load is given (init) or 0 (systemRead).
 //	opt_clean -purge, rename, splitnets  Names only (R2 has the ports).
@@ -587,6 +589,11 @@ func (c *sideCheck) cell(x *modCheck, i int) error {
 		return errors.New("two cells have this name")
 	}
 	x.cells[k.ID] = true
+	// techmap takes a cell of the module \$add for one of its own, and the
+	// checks here would not.
+	if strings.HasPrefix(k.Type, `\$`) {
+		return fmt.Errorf("the type %s is not on the list", k.Type)
+	}
 	typ := strings.TrimPrefix(k.Type, `\`)
 	rule, ok := allowedCells[typ]
 	if ok = ok && strings.HasPrefix(typ, "SB_") == c.mapped; !ok {
@@ -812,6 +819,11 @@ func (c *sideCheck) read(x *modCheck) error {
 				return fmt.Errorf("S of %s: %w", k.ID, err)
 			}
 		}
+		if k.Type == "$shiftx" {
+			if err := x.inside(k); err != nil {
+				return fmt.Errorf("B of %s: %w", k.ID, err)
+			}
+		}
 	}
 	return nil
 }
@@ -839,8 +851,9 @@ func (c *sideCheck) start(x *modCheck, id rtl.NetID, w export.Wire) error {
 			if err != nil {
 				return err
 			}
-			if d.kind != byCell || x.m.Cells[d.cell].
-				Ports[d.pin].ID != `\Q` {
+			// A module may have an output Q as well.
+			if d.kind != byCell || x.m.Cells[d.cell].Type[0] != '$' ||
+				x.m.Cells[d.cell].Ports[d.pin].ID != `\Q` {
 				return fmt.Errorf("bit %d of %s has an init and is no "+
 					"register", k, w.ID)
 			}
@@ -994,6 +1007,9 @@ func (x *modCheck) choice(b rtl.SigBit, depth int) (choice, error) {
 			return choice{}, err
 		}
 		w := k.Port("A").Width()
+		if w != len(v) && isSigned(k) {
+			return choice{}, none
+		}
 		if !constant || strings.Trim(v, "01") != "" ||
 			w < len(v) && strings.Trim(v[:len(v)-w], "0") != "" {
 			return choice{}, none
@@ -1027,6 +1043,99 @@ func (x *modCheck) choice(b rtl.SigBit, depth int) (choice, error) {
 		return out, nil
 	}
 	return choice{}, none
+}
+
+// isSigned reports whether a cell extends its inputs by their sign.
+func isSigned(k *export.Cell) bool {
+	a, _ := k.Param("A_SIGNED")
+	b, _ := k.Param("B_SIGNED")
+	return isOne(a) && isOne(b)
+}
+
+// inside checks R9 for a $shiftx: all bits that it can take are in A.
+func (x *modCheck) inside(k *export.Cell) error {
+	b := k.Port("B")
+	most, err := x.most(b, 0)
+	if err != nil {
+		return err
+	}
+	last := k.Port("A").Width() - k.Port("Y").Width()
+	if last < 0 || most > uint64(last) {
+		return fmt.Errorf("it may be %d, and %d is the last", most, last)
+	}
+	// Of a signed B, the highest bit means less than 0.
+	if v, _ := k.Param("B_SIGNED"); isOne(v) &&
+		(b.Width() < 64 && most>>(b.Width()-1) != 0) {
+		return errors.New("it may be less than 0")
+	}
+	return nil
+}
+
+// tooMuch is what most returns for all that is not less.
+const tooMuch = 1 << 31
+
+// most returns a number that s, without a sign, is never above. It looks
+// through sums and products, with which GHDL counts the bits of a choice.
+func (x *modCheck) most(s rtl.Sig, depth int) (uint64, error) {
+	bits := s.Bits()
+	var by []driver
+	top := 0 // the bits up to the last that is not always 0
+	value, constant := uint64(0), true
+	for i, b := range bits {
+		end, d, err := x.root(b)
+		if err != nil {
+			return 0, err
+		}
+		by = append(by, d)
+		if end.Net == 0 && end.Const == rtl.Zero {
+			continue
+		}
+		top = i + 1
+		constant = constant && end.Net == 0
+		if i < 31 {
+			value |= 1 << i
+		}
+	}
+	if top > 31 && constant {
+		return tooMuch, nil
+	}
+	if constant || depth > 64 {
+		return min(value, tooMuch), nil
+	}
+	all := uint64(tooMuch)
+	if top <= 31 {
+		all = 1<<top - 1
+	}
+	// The whole output of one cell, from its lowest bit on.
+	d := by[0]
+	if d.kind != byCell {
+		return all, nil
+	}
+	k := &x.m.Cells[d.cell]
+	if k.Type != "$add" && k.Type != "$mul" || isSigned(k) ||
+		k.Port("Y").Width() > top {
+		return all, nil
+	}
+	for i := range top {
+		if by[i].kind != byCell || by[i].cell != d.cell || by[i].bit != i {
+			return all, nil
+		}
+	}
+	a, err := x.most(k.Port("A"), depth+1)
+	if err != nil {
+		return 0, err
+	}
+	b, err := x.most(k.Port("B"), depth+1)
+	if err != nil {
+		return 0, err
+	}
+	// Neither is above 1<<31, so that this has no overflow. What does
+	// not fit into Y may be anything there.
+	n := a + b
+	if k.Type == "$mul" {
+		n = a * b
+	}
+	return min(n, all), nil
 }
 
 // readSide reads a file for the list (R10). exact demands that the text is

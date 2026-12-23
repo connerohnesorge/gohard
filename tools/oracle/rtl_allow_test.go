@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -97,9 +98,117 @@ func TestReadSide(t *testing.T) {
 		{"another key", "good.json", change(t, js, `"creator":`,
 			`"models": {}, "creator":`), "models"},
 		{"more text", "good.json", js + "{}", ""},
+		// Yosys reads the number as 2, which is another net.
+		{"a net above an int", "good.json", strings.ReplaceAll(js,
+			"[ 2 ]", "[ 4294967298 ]"), "is not allowed"},
 	} {
 		if _, err := readSide(c.file, []byte(c.text), true); err == nil ||
 			!strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v", c.name, err)
+		}
+	}
+}
+
+// ruleCells is a design whose cells are those of the text. s has one bit
+// more than it needs, so that an index may be outside of a.
+const ruleCells = `
+module \t
+  wire width 3 input 1 \s
+  wire width 8 input 2 \a
+  wire output 3 \y
+  wire input 4 \clk
+  wire width 2 \is
+  wire width 6 \n
+%s
+end
+`
+
+// ruleCell returns a cell with two inputs, or a $shiftx.
+func ruleCell(typ, id, a, b, y string, wa, wb, wy, sign int) string {
+	return fmt.Sprintf(`  cell %s \%s
+    parameter \A_SIGNED %d
+    parameter \A_WIDTH %d
+    parameter \B_SIGNED %[3]d
+    parameter \B_WIDTH %[5]d
+    parameter \Y_WIDTH %d
+    connect \A %s
+    connect \B %s
+    connect \Y %s
+  end
+`, typ, id, sign, wa, wb, wy, a, b, y)
+}
+
+// TestCellRules: what the list says of single cells, which the designs do
+// not have in a wrong form.
+func TestCellRules(t *testing.T) {
+	r := sideRule{top: "t", init: true, ports: []proofPort{
+		{"s", 3, false}, {"a", 8, false}, {"y", 1, true},
+		{"clk", 1, false}}}
+	shiftx := func(b string, w int) string {
+		return ruleCell("$shiftx", "x", `\a`, b, `\y`, 8, w, 1, 0)
+	}
+	mul := func(a, b string, wa int) string {
+		return ruleCell("$mul", "m", a, b, `\n`, wa, 6, 6, 0) +
+			shiftx(`\n`, 6)
+	}
+	pmux := func(b string, wb, sign int) string {
+		return ruleCell("$eq", "e0", `\s`, "3'111", `\is [0]`, 3, 3, 1,
+			sign) + ruleCell("$eq", "e1", `\s`, b, `\is [1]`, 3, wb, 1,
+			sign) + `  cell $pmux \p
+    parameter \S_WIDTH 2
+    parameter \WIDTH 1
+    connect \A 1'0
+    connect \B \a [1:0]
+    connect \S \is
+    connect \Y \y
+  end
+`
+	}
+	// A module r with an output Q, which is no register.
+	sub := func(d string) string {
+		return `  attribute \init 1'1
+  wire \q
+  connect \y \q
+` + d + "end\nmodule \\r\n  wire output 1 \\Q\n  connect \\Q 1'0\n"
+	}
+	for _, c := range []struct{ name, cells, want string }{
+		{"an index inside", shiftx(`\s`, 3), ""},
+		{"a constant inside", shiftx("6'000111", 6), ""},
+		{"a constant outside", shiftx("6'001000", 6), "it may be 8"},
+		{"a long constant", shiftx("40'1"+strings.Repeat("0", 39), 40),
+			"it may be 2147483648"},
+		{"any index", shiftx(`{ 1'0 \a [4:0] }`, 6), "it may be 31"},
+		{"a product inside", mul(`\s [1:0]`, "6'000010", 2), ""},
+		{"a product outside", mul(`\s`, "6'000010", 3), "it may be 14"},
+		{"a product too long", mul(`\s`, "6'011111", 3),
+			"it may be 63"},
+		{"a sum inside", ruleCell("$add", "m", `\s [1:0]`, "3'100",
+			`\n`, 2, 3, 6, 0) + shiftx(`\n`, 6), ""},
+		{"a sum outside", ruleCell("$add", "m", `\s`, "3'001", `\n`,
+			3, 3, 6, 0) + shiftx(`\n`, 6), "it may be 8"},
+		{"a sum with signs", ruleCell("$add", "m", `\s [1:0]`, "3'100",
+			`\n`, 2, 3, 6, 1) + shiftx(`\n`, 6), "it may be 63"},
+		{"an index below 0", strings.Replace(shiftx(`\s`, 3),
+			`\B_SIGNED 0`, `\B_SIGNED 1`, 1), "less than 0"},
+
+		{"two selects", pmux("3'011", 3, 0), ""},
+		{"two selects without signs", pmux("2'11", 2, 0), ""},
+		{"a sign makes them one", pmux("2'11", 2, 1),
+			"no comparison with a constant"},
+
+		{"a module Q with an init", sub("  cell \\r \\i\n" +
+			"    connect \\Q \\q\n  end\n"), "is no register"},
+		{"a module with the name of a cell", strings.ReplaceAll(
+			ruleCell("$xor", "x", `\a [0]`, `\a [1]`, `\y`, 1, 1, 1, 0),
+			"cell $xor", `cell \$xor`), `\$xor is not on the list`},
+	} {
+		n, err := export.ReadRTLIL(fmt.Appendf(nil, ruleCells, c.cells))
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		err = r.allowed(n)
+		if (err == nil) != (c.want == "") ||
+			err != nil && !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: %v", c.name, err)
 		}
 	}
