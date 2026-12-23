@@ -15,9 +15,10 @@ import (
 // The conformance cases (#18 Done when): one VHDL file per case under
 // ConformanceDir/<feature>/<case>.vhd with the exact gohard output in
 // <case>.want and an optional recording of NVC in <case>.nvc.txt and
-// of GHDL in <case>.ghdl.txt. The format is described in testdata/conformance/README.md. This file
-// holds the pure parts shared by the internal/cli test that runs the
-// cases and the tools/oracle conformance section that records the tools.
+// of GHDL in <case>.ghdl.txt. The format is described in
+// testdata/conformance/README.md. This file holds the pure parts shared
+// by the internal/cli test that runs the cases and the tools/oracle
+// conformance section that records the tools.
 
 // ConformanceDir is the repository-relative root of the cases.
 const ConformanceDir = "testdata/conformance"
@@ -57,10 +58,16 @@ type ConformanceCase struct {
 	// GHDLDiffers is the same for GHDL.
 	GHDLDiffers string
 	Lenient     bool
+	// Configuration is set if Top is a configuration declaration of the
+	// file: gohard.yaml names it as a testbench then.
+	Configuration bool
 }
 
 var entityRE = regexp.MustCompile(`(?im)^[ \t]*entity[ \t]+` +
 	`([a-z][a-z0-9_]*)[ \t]+is\b`)
+
+var configurationRE = regexp.MustCompile(`(?im)^[ \t]*configuration` +
+	`[ \t]+([a-z][a-z0-9_]*)[ \t]+of\b`)
 
 // ParseConformanceCase reads the header of the case feature/name with
 // source src.
@@ -130,6 +137,10 @@ func ParseConformanceCase(feature, name string, src []byte) (
 		}
 		c.Top = strings.ToLower(string(m[len(m)-1][1]))
 	}
+	for _, m := range configurationRE.FindAllSubmatch(src, -1) {
+		c.Configuration = c.Configuration ||
+			strings.EqualFold(string(m[1]), c.Top)
+	}
 	return c, nil
 }
 
@@ -167,6 +178,9 @@ func (c ConformanceCase) Config() []byte {
 	}
 	if c.Lenient {
 		b = append(b, "lenient: true\n"...)
+	}
+	if c.Configuration {
+		b = append(b, "simulation:\n  testbenches: ["+c.Top+"]\n"...)
 	}
 	return b
 }

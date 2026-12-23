@@ -5,7 +5,6 @@ package sema
 // `for i1, i2 : comp use entity lib.e(a);` may name.
 
 import (
-	"math"
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
@@ -489,18 +488,7 @@ func (a *analyzer) disconnectRules(n cst.Node, r named) {
 func (r *Result) TypeInBlock(u *Unit, reg *Region, comp *Decl,
 	n cst.Node, want *Type,
 ) (*Expr, []diag.Diagnostic) {
-	// The scratch unit takes what the analysis records; its level lets
-	// it read every unit.
-	x := &Unit{Kind: u.Kind, Name: u.Name, Library: u.Library, Of: u.Of,
-		File: u.File, Node: u.Node, Lib: u.Lib, Index: -1,
-		Level: math.MaxInt}
-	a := &analyzer{s: &session{std: r.Standard, base: r.Bundle,
-		libs: r.libs}, u: x, f: u.File, std: r.Standard, cur: reg}
-	if comp != nil && comp.Region != nil {
-		a.cur = &Region{Kind: RegionComponent, Owner: comp, Parent: reg,
-			File: u.File, Span: n.Span(), Unit: x,
-			Includes: []*Region{comp.Region}}
-	}
+	a := r.scratch(u, reg, comp, n.Span())
 	if !isRangeSyntax(n) {
 		e := a.operand(n, want)
 		if e.Kind != ExprTypeMark {
@@ -509,10 +497,11 @@ func (r *Result) TypeInBlock(u *Unit, reg *Region, comp *Decl,
 				a.expect(e, want, n)
 			}
 		}
-		return e, x.diags
+		return e, a.u.diags
 	}
 	rc := a.discreteRange(n, want)
-	return &Expr{Kind: ExprRange, Node: n, Range: rc, Type: want}, x.diags
+	return &Expr{Kind: ExprRange, Node: n, Range: rc, Type: want},
+		a.u.diags
 }
 
 // GloballyStatic reports whether e is a globally static expression or

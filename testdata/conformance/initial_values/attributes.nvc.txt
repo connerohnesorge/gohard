@@ -1,0 +1,10 @@
+# NVC output of testdata/conformance/initial_values/attributes.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a attributes.vhd -e attributes_tb -r
+# source sha256: 7b7c0803314fd0ef2ac8cef3d4bb465f2e9964d6ea0958660bc19275a06859c1
+# exit: 0
+** Note: 0ms+0: 51 ev false last 51true0
+   Process :attributes_tb:_p0 at attributes.vhd:26
+** Note: 3ns+0: woke at 3000000 fs
+   Process :attributes_tb:_p1 at attributes.vhd:32

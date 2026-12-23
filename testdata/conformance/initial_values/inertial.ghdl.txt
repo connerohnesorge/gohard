@@ -1,0 +1,30 @@
+# GHDL output of testdata/conformance/initial_values/inertial.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 inertial.vhd -r inertial_tb
+# source sha256: daba4a4549572da588fb998d1cc74f3565d39ddf7bc4bc2c7d2677d0ab823357
+# exit: 1
+inertial.vhd:29:62:error: unexpected token 'inertial' in a primary
+  whole : entity work.e generic map ("whole") port map (d => inertial a);
+                                                             ^
+inertial.vhd:29:61:error: ')' is expected instead of 'inertial'
+  whole : entity work.e generic map ("whole") port map (d => inertial a);
+                                                            ^
+inertial.vhd:29:61:error: ';' is expected instead of 'inertial'
+  whole : entity work.e generic map ("whole") port map (d => inertial a);
+                                                            ^
+inertial.vhd:29:62:error: unexpected token 'inertial' in a concurrent statement list
+  whole : entity work.e generic map ("whole") port map (d => inertial a);
+                                                             ^
+inertial.vhd:31:23:error: unexpected token 'inertial' in a primary
+    port map (v(0) => inertial b, v(1) => b);
+                      ^
+inertial.vhd:31:22:error: ')' is expected instead of 'inertial'
+    port map (v(0) => inertial b, v(1) => b);
+                     ^
+inertial.vhd:31:22:error: ';' is expected instead of 'inertial'
+    port map (v(0) => inertial b, v(1) => b);
+                     ^
+inertial.vhd:31:23:error: unexpected token 'inertial' in a concurrent statement list
+    port map (v(0) => inertial b, v(1) => b);
+                      ^

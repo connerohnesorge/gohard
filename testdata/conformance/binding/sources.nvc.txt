@@ -1,0 +1,17 @@
+# NVC output of testdata/conformance/binding/sources.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a sources.vhd -e sources_tb -r
+# source sha256: be9ed3df400760e7f3470b8a3d33c802a8d7bf9d932e807a0e18eb6729da945d
+# exit: 1
+** Fatal: (init): unresolved signal O has multiple sources
+    > sources.vhd:21
+    |
+  7 |   port (x, y : out bit);
+    |         ^ connected to OUT port X
+ ...
+ 21 |     port (o : out bit);
+    |           ^ signal O declared with unresolved type BIT
+ ...
+ 26 |   for all : c use entity work.leaf(a) port map (x => o, y => o);
+    |       ^^^ while elaborating instance LEAF

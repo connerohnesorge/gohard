@@ -1,0 +1,8 @@
+# gohard check --sim --seed 0 --tb sources_tb (VHDL-2008)
+exit 1
+== stdout
+sources.vhd:21:11: error[sema/multiple-sources]: port o of sources_tb.u has more than one source and its type is not resolved
+  sources.vhd:26:54: note: driven by port x of sources_tb.u
+  sources.vhd:26:62: note: driven by port y of sources_tb.u
+summary: 1 error, 0 warnings, 0 hints, 1 file
+== stderr

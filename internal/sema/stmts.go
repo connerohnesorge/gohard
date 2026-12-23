@@ -369,6 +369,9 @@ func (a *analyzer) assocMap(l cst.AssociationList, region *Region,
 		var want *Type
 		if f != nil {
 			want = a.substGeneric(formalType(item.Formal().Node, f))
+			if t := nestedFormal(part); t != nil {
+				want = t
+			}
 		}
 		if convType != nil && !a.conversionSyntax(item.Actual().Node) {
 			want = convType // T(formal) => actual: the actual is a T
@@ -665,6 +668,19 @@ func formalType(fn cst.Node, f *Decl) *Type {
 		}
 	}
 	return nil
+}
+
+// nestedFormal is the type of the formal part e if it is inside an element
+// of a record or an array, as in r.d(3 downto 0); else nil.
+func nestedFormal(e *Expr) *Type {
+	switch {
+	case e == nil || e.Prefix == nil || e.Kind != ExprSelect &&
+		e.Prefix.Kind == ExprName:
+		return nil
+	case e.Kind == ExprSlice:
+		return runTime(e.Type) // the slice's own length
+	}
+	return e.Type
 }
 
 func isGenericKind(k DeclKind) bool {
@@ -1537,7 +1553,7 @@ func (a *analyzer) bindingIndication(b cst.BindingIndication,
 	case a.u.Kind == UnitConfiguration:
 		// The architecture declaring the component is not a
 		// dependency of the configuration, so its ports are not
-		// known here: the actuals are checked at elaboration (#35).
+		// known here: bindingMaps types the actuals (bindmap.go).
 		saved := a.quietActuals
 		a.quietActuals = true
 		defer func() { a.quietActuals = saved }()
@@ -1546,7 +1562,9 @@ func (a *analyzer) bindingIndication(b cst.BindingIndication,
 	if !b.GenericMap().IsZero() {
 		a.bindingGenerics(gs, region, b.Entity().Node) // assocrules.go
 	}
-	a.assocMap(b.PortMap().List(), region, DeclPort)
+	ps := a.assocMap(b.PortMap().List(), region, DeclPort)
+	a.bindingPorts(ps, region, b, !b.Entity().IsZero()) // bindmap.go
+	a.openMaps(b)
 }
 
 // vunit analyzes a PSL verification unit. Its statements (directives,

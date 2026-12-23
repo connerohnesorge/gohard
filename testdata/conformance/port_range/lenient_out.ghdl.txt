@@ -1,0 +1,15 @@
+# GHDL output of testdata/conformance/port_range/lenient_out.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 lenient_out.vhd -r lenient_out_tb
+# source sha256: 9e95482b44def820a67a26b42f4383d511924c049b7e2574b946fa982d4550ca
+# exit: 1
+lenient_out.vhd:32:39:error: bounds or direction of actual don't match with port "o"
+  dut : entity work.leaf port map (i, o, p, q, r);
+                                      ^
+lenient_out.vhd:32:45:error: bounds or direction of actual don't match with port "q"
+  dut : entity work.leaf port map (i, o, p, q, r);
+                                            ^
+lenient_out.vhd:32:48:error: bounds or direction of actual don't match with port "r"
+  dut : entity work.leaf port map (i, o, p, q, r);
+                                               ^

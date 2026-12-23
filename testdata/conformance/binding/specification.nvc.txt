@@ -1,0 +1,10 @@
+# NVC output of testdata/conformance/binding/specification.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a specification.vhd -e specification_tb -r
+# source sha256: 9d6a47edcdb4ab91f0ac13b5f9ec63ff1fe16bfc944e0ed091c1218d6159db13
+# exit: 0
+** Note: 1ns+0: 147 417 -62 489 467
+   Process :specification_tb:stim at specification.vhd:45
+** Note: 2ns+0: 157 517 -62 689 567
+   Process :specification_tb:stim at specification.vhd:45

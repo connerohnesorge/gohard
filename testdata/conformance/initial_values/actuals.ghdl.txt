@@ -1,0 +1,17 @@
+# GHDL output of testdata/conformance/initial_values/actuals.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 actuals.vhd -r actuals_tb
+# source sha256: 46c7c55259c6e2948db3ed58e9dd2ea6f95040243c5aff8e6bc5fce5c9bb7d00
+# exit: 0
+actuals.vhd:19:5:@0ms:(report note): one 6
+actuals.vhd:19:5:@0ms:(report note): type 3
+actuals.vhd:19:5:@0ms:(report note): nested -7
+actuals.vhd:19:5:@0ms:(report note): two -7
+actuals.vhd:19:5:@0ms:(report note): twoconst -7
+actuals.vhd:19:5:@0ms:(report note): oneone -7
+actuals.vhd:19:5:@0ms:(report note): toint 3
+actuals.vhd:19:5:@0ms:(report note): oneone 7
+actuals.vhd:19:5:@0ms:(report note): twoconst 6
+actuals.vhd:19:5:@0ms:(report note): two 10
+actuals.vhd:19:5:@0ms:(report note): nested 2

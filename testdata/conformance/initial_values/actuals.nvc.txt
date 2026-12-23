@@ -1,0 +1,28 @@
+# NVC output of testdata/conformance/initial_values/actuals.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a actuals.vhd -e actuals_tb -r
+# source sha256: 46c7c55259c6e2948db3ed58e9dd2ea6f95040243c5aff8e6bc5fce5c9bb7d00
+# exit: 0
+** Note: 0ms+0: one 6
+   Process :actuals_tb:c0:_p0 at actuals.vhd:18
+** Note: 0ms+0: type 3
+   Process :actuals_tb:c1:_p0 at actuals.vhd:18
+** Note: 0ms+0: nested -7
+   Process :actuals_tb:c2:_p0 at actuals.vhd:18
+** Note: 0ms+0: two -7
+   Process :actuals_tb:c3:_p0 at actuals.vhd:18
+** Note: 0ms+0: twoconst -7
+   Process :actuals_tb:c4:_p0 at actuals.vhd:18
+** Note: 0ms+0: oneone -7
+   Process :actuals_tb:c5:_p0 at actuals.vhd:18
+** Note: 0ms+0: toint 3
+   Process :actuals_tb:c7:_p0 at actuals.vhd:18
+** Note: 0ms+1: nested 2
+   Process :actuals_tb:c2:_p0 at actuals.vhd:18
+** Note: 0ms+1: two 10
+   Process :actuals_tb:c3:_p0 at actuals.vhd:18
+** Note: 0ms+1: twoconst 6
+   Process :actuals_tb:c4:_p0 at actuals.vhd:18
+** Note: 0ms+1: oneone 7
+   Process :actuals_tb:c5:_p0 at actuals.vhd:18

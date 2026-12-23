@@ -136,6 +136,12 @@ at its leftmost literal in every VHDL simulator. GHDL writes no power-up
 value for it. The IR records it as `declaration`, so that proofs treat
 it as free and the simulator's value is still known.
 
+The value is that of the driver: a register that drives a port of an
+entity or block starts with the default of that port, not with that of
+the signal outside, and so does the signal from time 0. A port of mode
+out that nothing drives has its default for good, in the simulator and
+in the netlist.
+
 ```vhdl
 type state_t is (idle, run);                    -- q3_init.vhd
 signal with_default : std_logic := '1';

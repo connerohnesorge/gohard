@@ -1,0 +1,15 @@
+# GHDL output of testdata/conformance/binding/renamed.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 renamed.vhd -r renamed_cfg
+# source sha256: 753593f72c16aefd15a7763b78091ed46877c87119558ca0404cd456b4c8905b
+# exit: 1
+renamed.vhd:27:3:error: for default port binding of component instance "u":
+  u : adder port map (i, o);
+  ^
+renamed.vhd:27:3:error: signal interface "i" has no association in entity "adder"
+  u : adder port map (i, o);
+  ^
+renamed.vhd:27:3:error: signal interface "o" has no association in entity "adder"
+  u : adder port map (i, o);
+  ^

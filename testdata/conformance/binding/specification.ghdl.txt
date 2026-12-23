@@ -1,0 +1,12 @@
+# GHDL output of testdata/conformance/binding/specification.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 specification.vhd -r specification_tb
+# source sha256: 9d6a47edcdb4ab91f0ac13b5f9ec63ff1fe16bfc944e0ed091c1218d6159db13
+# exit: 0
+specification.vhd:34:28:warning: port "x" of entity "leaf" is not bound [-Wbinding]
+    port map (y => b, x => open);
+                           ^
+specification.vhd:22:14:warning: (in default configuration of specification_tb(sim))
+specification.vhd:49:7:@1ns:(report note): 147 417 -62 489 467
+specification.vhd:49:7:@2ns:(report note): 157 517 -62 689 567

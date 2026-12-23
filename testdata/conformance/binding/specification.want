@@ -1,0 +1,8 @@
+# gohard check --sim --seed 0 --tb specification_tb (VHDL-2008)
+exit 0
+== stdout
+specification.vhd:49:7: hint[sim/assert-note]: report note: 147 417 -62 489 467
+specification.vhd:49:7: hint[sim/assert-note]: report note: 157 517 -62 689 567
+summary: 0 errors, 0 warnings, 2 hints, 1 file
+== stderr
+gohard: simulated specification_tb (seed 0): quiet

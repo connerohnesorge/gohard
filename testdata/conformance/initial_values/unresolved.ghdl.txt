@@ -1,0 +1,15 @@
+# GHDL output of testdata/conformance/initial_values/unresolved.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 unresolved.vhd -r unresolved_tb
+# source sha256: 0c7e36713bd497c57c92f238a9834b8002a9289818cfc675c9a19b7c27b53eda
+# exit: 0
+unresolved.vhd:9:32:warning: declaration of "e" hides entity "e" [-Whide]
+    7; d : inout integer := 8; e : out integer := 9; i : in integer :=
+                               ^
+unresolved.vhd:17:5:@0ms:(report note): in -2147483648 6 100 8 9 6
+unresolved.vhd:17:5:@0ms:(report note): in -2147483648 6 7 8 9 3
+unresolved.vhd:33:5:@0ms:(report note): out -2147483648 6 100 8 9 6 8
+unresolved.vhd:17:5:@0ms:(report note): in -2147483648 6 7 8 4 3
+unresolved.vhd:33:5:@0ms:(report note): out -2147483648 6 100 8 7 6 8
+unresolved.vhd:17:5:@0ms:(report note): in -2147483648 6 100 8 7 6

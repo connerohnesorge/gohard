@@ -1,0 +1,10 @@
+# gohard check --sim --seed 0 --tb unbound_convert_tb (VHDL-2008)
+exit 0
+== stdout
+unbound_convert.vhd:45:5: hint[sim/assert-note]: report note: 01 0 fs true
+unbound_convert.vhd:45:5: hint[sim/assert-note]: report note: 01 4000000 fs true
+unbound_convert.vhd:45:5: hint[sim/assert-note]: report note: UU 0 fs true
+unbound_convert.vhd:45:5: hint[sim/assert-note]: report note: XX 2000000 fs true
+summary: 0 errors, 0 warnings, 4 hints, 1 file
+== stderr
+gohard: simulated unbound_convert_tb (seed 0): quiet

@@ -1,0 +1,15 @@
+# GHDL output of testdata/conformance/binding/configuration.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 configuration.vhd -r whole
+# source sha256: eab561f433fbd76184e9863a1c3180f2da36a44cbf5400678b67bf98f4b1e35f
+# exit: 0
+configuration.vhd:32:7:@1ns:(report note): cell1 d = 0101
+configuration.vhd:32:7:@1ns:(report note): cell1 d = 1010
+configuration.vhd:99:7:@2ns:(report note): 10100101 1005
+configuration.vhd:32:7:@3ns:(report note): cell2 d = 0101
+configuration.vhd:32:7:@3ns:(report note): cell2 d = 1011
+configuration.vhd:99:7:@4ns:(report note): 10110101 1105
+configuration.vhd:32:7:@5ns:(report note): cell3 d = 0101
+configuration.vhd:32:7:@5ns:(report note): cell3 d = 1001
+configuration.vhd:99:7:@6ns:(report note): 10010101 905

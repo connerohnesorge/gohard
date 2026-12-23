@@ -1,0 +1,16 @@
+# NVC output of testdata/conformance/initial_values/inertial.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a inertial.vhd -e inertial_tb -r
+# source sha256: daba4a4549572da588fb998d1cc74f3565d39ddf7bc4bc2c7d2677d0ab823357
+# exit: 0
+** Note: 0ms+0: plain 5 11
+   Process :inertial_tb:plain:_p0 at inertial.vhd:15
+** Note: 0ms+0: whole -7 00
+   Process :inertial_tb:whole:_p0 at inertial.vhd:15
+** Note: 0ms+0: part -7 01
+   Process :inertial_tb:part:_p0 at inertial.vhd:15
+** Note: 0ms+1: whole 5 00
+   Process :inertial_tb:whole:_p0 at inertial.vhd:15
+** Note: 0ms+1: part -7 11
+   Process :inertial_tb:part:_p0 at inertial.vhd:15

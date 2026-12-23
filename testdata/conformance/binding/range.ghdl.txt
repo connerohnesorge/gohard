@@ -1,0 +1,9 @@
+# GHDL output of testdata/conformance/binding/range.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 range.vhd -r range_tb
+# source sha256: 7cfc341e864f4eec39c5cbc5bb66730aee1eec435bef1b0db1a2245de1774f88
+# exit: 1
+range.vhd:25:52:error: bounds or direction of actual don't match with port "x"
+  for u : c use entity work.leaf(a) port map (x => a);
+                                                   ^
