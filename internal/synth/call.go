@@ -2,10 +2,10 @@ package synth
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
 )
 
@@ -42,8 +42,8 @@ var (
 // binding returns what the name of d means here.
 func (p *proc) binding(d *sema.Decl) (binding, bool) {
 	d = d.Denotes()
-	for i := len(p.frames) - 1; i >= 0; i-- {
-		if b, ok := p.frames[i].vars[d]; ok {
+	for _, v := range slices.Backward(p.frames) {
+		if b, ok := v.vars[d]; ok {
 			return b, true
 		}
 	}
@@ -116,8 +116,7 @@ func (p *proc) loadPlace(pl place) (eval.Value, error) {
 		}
 		n := len(v.E)
 		if !s.slice {
-			off := eval.SymbolicScalar(eval.UniversalInteger, 0, 0)
-			off = p.word(eval.UniversalInteger, s.at)
+			off := p.word(eval.UniversalInteger, s.at)
 			a := v
 			a.B = []eval.Range{{Left: 0, Right: int64(n) - 1}}
 			if v.Kind() == eval.KindRecord {
@@ -208,7 +207,7 @@ func (p *proc) lowerAttr(e *sema.Expr) (eval.Expr, bool, error) {
 	case "active", "last_event", "last_active", "last_value", "driving",
 		"driving_value", "stable", "quiet", "transaction", "delayed":
 		if _, err := p.placeOf(e.Prefix); err != nil {
-			return nil, false, nil
+			return nil, false, nil //nolint:nilerr // no signal
 		}
 		return nil, true, errors.New("the signal attribute '" +
 			string(e.Attr))
@@ -548,8 +547,8 @@ func (p *proc) procedure(e *sema.Expr) error {
 
 // GenericLayout implements sema.GenericDynamic.
 func (p *proc) GenericLayout(d *sema.Decl) (*eval.Type, bool) {
-	for i := len(p.frames) - 1; i >= 0; i-- {
-		if b, ok := p.frames[i].vars[d]; ok {
+	for _, v := range slices.Backward(p.frames) {
+		if b, ok := v.vars[d]; ok {
 			return b.t, b.t != nil
 		}
 	}
@@ -558,8 +557,7 @@ func (p *proc) GenericLayout(d *sema.Decl) (*eval.Type, bool) {
 
 // GenericSubprogram implements sema.GenericDynamic.
 func (p *proc) GenericSubprogram(d *sema.Decl) (*sema.Decl, bool) {
-	for i := len(p.frames) - 1; i >= 0; i-- {
-		f := p.frames[i]
+	for _, f := range slices.Backward(p.frames) {
 		if _, ok := f.vars[d]; !ok {
 			continue
 		}
@@ -589,5 +587,3 @@ type sigKey struct {
 	in *hier.Instance
 	d  *sema.Decl
 }
-
-func intWidth(n int) int { return rtl.IntWidth(0, int64(max(n-1, 0))) }

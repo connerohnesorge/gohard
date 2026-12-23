@@ -135,24 +135,24 @@ func (s *State) answerTokens(o *out, id jsonrpc2.ID, r tokenResult) {
 	s.respond(o, id, semTokens{ResultID: rid, Data: r.data})
 }
 
-// diffTokens returns the edits that turn the token data old into new:
+// diffTokens returns the edits that turn the token data old into next:
 // none when they are equal, else one edit replacing what lies between
 // their common prefix and common suffix.
-func diffTokens(old, new []uint32) []semEdit {
+func diffTokens(old, next []uint32) []semEdit {
 	p := 0
-	for p < len(old) && p < len(new) && old[p] == new[p] {
+	for p < len(old) && p < len(next) && old[p] == next[p] {
 		p++
 	}
-	if p == len(old) && p == len(new) {
+	if p == len(old) && p == len(next) {
 		return []semEdit{}
 	}
 	q := 0
-	for q < len(old)-p && q < len(new)-p &&
-		old[len(old)-1-q] == new[len(new)-1-q] {
+	for q < len(old)-p && q < len(next)-p &&
+		old[len(old)-1-q] == next[len(next)-1-q] {
 		q++
 	}
 	return []semEdit{{Start: p, DeleteCount: len(old) - p - q,
-		Data: append([]uint32{}, new[p:len(new)-q]...)}}
+		Data: append([]uint32{}, next[p:len(next)-q]...)}}
 }
 
 // tokensCapability is the semanticTokensProvider capability.

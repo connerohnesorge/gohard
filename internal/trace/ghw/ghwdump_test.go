@@ -215,6 +215,8 @@ func dispHie(b *strings.Builder, f *ghwFile, hs []*rhie, prefix string) {
 // ghwdumpExports are the traces TestGhwdump runs ghwdump on: the
 // sample, the shapes trace, random traces and every corpus golden.
 func ghwdumpExports(t *testing.T) map[string]*trace.Trace {
+	t.Helper()
+
 	out := map[string]*trace.Trace{
 		"sample": tracetest.Sample(),
 		"shapes": shapes(t),

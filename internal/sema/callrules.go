@@ -117,20 +117,19 @@ func zeroLiteral(e *Expr) bool {
 	if !realLiteral(e) {
 		return false
 	}
-	switch e.Lit.Kind() {
-	case token.RealLiteral:
-		for _, r := range e.Lit.Text() {
-			switch r {
-			case '0', '.', '_':
-			case 'e', 'E':
-				return true // 0.0e5 is still zero
-			default:
-				return false
-			}
-		}
-		return true
+	if e.Lit.Kind() != token.RealLiteral {
+		return false
 	}
-	return false
+	for _, r := range e.Lit.Text() {
+		switch r {
+		case '0', '.', '_':
+		case 'e', 'E':
+			return true // 0.0e5 is still zero
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // unknownFormals reports, at the formal, a named association whose

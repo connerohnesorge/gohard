@@ -44,11 +44,11 @@ func Extensions() []string {
 // FormatOf returns the format of a file by its extension, in any
 // letter case, or FormatNone.
 func FormatOf(path string) Format {
-	i := strings.LastIndexByte(path, '.')
-	if i < 0 {
+	_, after, ok := strings.CutLast(path, ".")
+	if !ok {
 		return FormatNone
 	}
-	ext := strings.ToUpper(path[i+1:])
+	ext := strings.ToUpper(after)
 	for f := PCF; f <= PDC; f++ {
 		if formatNames[f] == ext {
 			return f

@@ -43,7 +43,7 @@ func (f fakeSynth) Synthesis(snap *Snapshot) Task[*Synthesis] {
 	return step(1)
 }
 
-func (f fakeSynth) HardwareHover(q Query, hw *Snapshot) Task[[]string] {
+func (f fakeSynth) HardwareHover(_ Query, hw *Snapshot) Task[[]string] {
 	return Done([]string{fmt.Sprintf("hardware of %d", hw.ID)})
 }
 
@@ -62,20 +62,22 @@ func (f fakeSynth) StateMachines(q Query) Task[[]StateMachine] {
 		Reset: -1}})
 }
 
-func newSynthHarness(t *testing.T, slices int) *simHarness {
+func newSynthHarness(t *testing.T, steps int) *simHarness {
+	t.Helper()
+
 	h := newSimHarness(t, 1)
 	h.s = New(Options{Analyzer: logged{slow{hover: 1, diags: 1}, &h.log},
-		Synthesizer: fakeSynth{slices, &h.log}, Version: "t"})
+		Synthesizer: fakeSynth{steps, &h.log}, Version: "t"})
 	return h
 }
 
 func (h *simHarness) save() {
-	h.client(`{"jsonrpc":"2.0","method":"textDocument/didSave",`+
+	h.clientf(`{"jsonrpc":"2.0","method":"textDocument/didSave",`+
 		`"params":{"textDocument":{"uri":%q}}}`, uri)
 }
 
 func (h *simHarness) replace(version int, text string) {
-	h.client(`{"jsonrpc":"2.0","method":"textDocument/didChange",`+
+	h.clientf(`{"jsonrpc":"2.0","method":"textDocument/didChange",`+
 		`"params":{"textDocument":{"uri":%q,"version":%d},`+
 		`"contentChanges":[{"text":%q}]}}`, uri, version, text)
 }
@@ -129,7 +131,7 @@ func TestSynthesisOnSave(t *testing.T) {
 		t.Fatalf("a save published %q", got)
 	}
 	h.cfg.Synth.CheckOnSave = false
-	h.client(`{"jsonrpc":"2.0","method":"textDocument/didSave",` +
+	h.clientf(`{"jsonrpc":"2.0","method":"textDocument/didSave",` +
 		`"params":{"textDocument":{"uri":"file:///work/gohard.yaml"}}}`)
 	h.drain()
 	n = len(h.sent)
@@ -209,7 +211,7 @@ func TestSynthesisYields(t *testing.T) {
 	h.save()
 	for count(h.log, "synth") < 2 && h.step() {
 	}
-	h.client(`{"jsonrpc":"2.0","id":7,"method":"textDocument/hover",`+
+	h.clientf(`{"jsonrpc":"2.0","id":7,"method":"textDocument/hover",`+
 		`"params":{"textDocument":{"uri":%q},`+
 		`"position":{"line":0,"character":0}}}`, uri)
 	h.drain()
@@ -231,9 +233,9 @@ func TestMachineRequest(t *testing.T) {
 	h := newSynthHarness(t, 1)
 	h.start(`{}`)
 	h.open(uri, "text")
-	h.client(`{"jsonrpc":"2.0","id":1,"method":"gohard/fsm",`+
+	h.clientf(`{"jsonrpc":"2.0","id":1,"method":"gohard/fsm",`+
 		`"params":{"textDocument":{"uri":%q}}}`, uri)
-	h.client(`{"jsonrpc":"2.0","id":2,"method":"gohard/fsm",`+
+	h.clientf(`{"jsonrpc":"2.0","id":2,"method":"gohard/fsm",`+
 		`"params":{"textDocument":{"uri":%q},`+
 		`"position":{"line":0,"character":2}}}`, uri)
 	h.drain()
@@ -245,7 +247,7 @@ func TestMachineRequest(t *testing.T) {
 	h = newSimHarness(t, 1)
 	h.start(`{}`)
 	h.open(uri, "text")
-	h.client(`{"jsonrpc":"2.0","id":1,"method":"gohard/fsm",`+
+	h.clientf(`{"jsonrpc":"2.0","id":1,"method":"gohard/fsm",`+
 		`"params":{"textDocument":{"uri":%q}}}`, uri)
 	h.drain()
 	if h.response(1).Error == nil {

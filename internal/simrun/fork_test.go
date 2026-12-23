@@ -1,6 +1,7 @@
 package simrun_test
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
@@ -138,7 +139,7 @@ func TestForcesCheckpoint(t *testing.T) {
 				x.Done(), x.Now())
 		}
 		x.Kernel().SetSteps(r.Kernel().Steps())
-		if string(x.AppendState(nil)) != string(want[len(want)-1]) {
+		if !bytes.Equal(x.AppendState(nil), want[len(want)-1]) {
 			t.Fatalf("resumed after %d cycles ends elsewhere", i)
 		}
 	}

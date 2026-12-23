@@ -46,7 +46,7 @@ func TestNet(t *testing.T) {
 		_, _ = s.Write(p)
 		_, _ = io.ReadFull(s, p)
 		_, _ = s.Write(big)
-		s.Close()
+		_ = s.Close()
 	}()
 	d := New(Options{}).Net
 	c, err := d.Dial(l.Addr().String())
@@ -89,7 +89,7 @@ func TestNetRefuses(t *testing.T) {
 		t.Fatal(err)
 	}
 	addr := l.Addr().String()
-	l.Close()
+	_ = l.Close()
 	d := New(Options{}).Net
 	if _, err := d.Dial(addr); err == nil {
 		t.Error("dialed an address nobody listens on")

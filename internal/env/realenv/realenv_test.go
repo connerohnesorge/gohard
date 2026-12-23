@@ -134,7 +134,7 @@ func TestFSRelativeToDir(t *testing.T) {
 	if _, err := e.FS.Stat("missing"); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("Stat(missing) = %v", err)
 	}
-	e.Transport.Stdout.Write([]byte("hi"))
+	_, _ = e.Transport.Stdout.Write([]byte("hi"))
 	if out.String() != "hi" {
 		t.Fatal("Stdout option ignored")
 	}
@@ -295,7 +295,7 @@ func TestBrokenPipeMarked(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r.Close()
+	_ = r.Close()
 	defer w.Close()
 	if runtime.GOOS != "windows" {
 		e := New(Options{Stdout: w})
@@ -396,7 +396,7 @@ func TestWriteFileKeepsOld(t *testing.T) {
 	}
 	defer before.Close()
 	if runtime.GOOS == "windows" {
-		before.Close() // Windows does not replace an open file
+		_ = before.Close() // Windows does not replace an open file
 	}
 	if err := f.WriteFile("out.txt", []byte("new"), 0o644); err != nil {
 		t.Fatal(err)
@@ -433,7 +433,7 @@ func TestWriteFileKeepsOld(t *testing.T) {
 	if err := os.Chmod(dir, 0o555); err != nil {
 		t.Fatal(err)
 	}
-	defer os.Chmod(dir, 0o755)
+	defer func() { _ = os.Chmod(dir, 0o755) }()
 	if err := f.WriteFile("out.txt", []byte("in place"),
 		0o644); err != nil {
 		t.Errorf("writable file in a read-only folder: %v", err)

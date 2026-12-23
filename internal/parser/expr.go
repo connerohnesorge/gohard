@@ -666,7 +666,7 @@ func (p *Parser) exAttribute(m cst.Checkpoint, arg bool) cst.Kind {
 // is bounded; past the bound it is taken as an argument.
 func (p *Parser) exIndexAhead() bool {
 	depth := 0
-	for i := 0; i < 64; i++ {
+	for i := range 64 {
 		switch p.nth(i) {
 		case token.LParen:
 			depth++
@@ -768,10 +768,10 @@ func (p *Parser) exSkip() {
 }
 
 // parseSignature parses `[ [type_mark {, type_mark}] [return
-// type_mark] ]` into a Signature node; false if no `[` is here.
-func (p *Parser) parseSignature() bool {
+// type_mark] ]` into a Signature node, or nothing if no `[` is here.
+func (p *Parser) parseSignature() {
 	if !p.at(token.LBracket) {
-		return false
+		return
 	}
 	p.open(cst.KindSignature)
 	p.bump()
@@ -788,7 +788,6 @@ func (p *Parser) parseSignature() bool {
 	}
 	p.exExpect(token.RBracket)
 	p.close()
-	return true
 }
 
 // exSignatureAhead reports whether the `[` here starts a signature

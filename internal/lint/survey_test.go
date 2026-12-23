@@ -172,6 +172,8 @@ func glob(t *testing.T, dir string, patterns ...string) []string {
 // neorv32 is the core and testbench, as TestNEORV32 in internal/sema
 // analyzes them.
 func neorv32(t *testing.T) ([]sema.Source, config.Config, bool) {
+	t.Helper()
+
 	dir := filepath.Join(root, "testdata", "neorv32")
 	names := glob(t, dir, "rtl/core/*.vhd", "sim/*.vhd")
 	c := config.Defaults()
@@ -183,6 +185,8 @@ func neorv32(t *testing.T) ([]sema.Source, config.Config, bool) {
 // osvvm is OSVVM as VHDL-2019 with the files its osvvm.pro selects, as
 // TestOSVVM in internal/sema analyzes it.
 func osvvm(t *testing.T) ([]sema.Source, config.Config, bool) {
+	t.Helper()
+
 	dir := filepath.Join(root, "testdata", "libs", "osvvm")
 	var names []string
 	for _, n := range glob(t, dir, "*.vhd") {
@@ -212,6 +216,8 @@ func osvvm(t *testing.T) ([]sema.Source, config.Config, bool) {
 // removed, added to ieee. lenient: true allows the shared variables of
 // a non-protected type that the RAMs use (GHDL -frelaxed).
 func openLogic(t *testing.T) ([]sema.Source, config.Config, bool) {
+	t.Helper()
+
 	dir := filepath.Join(root, "testdata", "open-logic")
 	order, err := os.ReadFile(filepath.Join(dir, "compile_order.txt"))
 	if errors.Is(err, fs.ErrNotExist) {

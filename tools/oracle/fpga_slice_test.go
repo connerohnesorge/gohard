@@ -51,7 +51,8 @@ func sliceDesign(t *testing.T, name string) (*ctx, fpgaDesign) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return x, x.fpga(name)
+	d := x.fpga(name)
+	return x, d
 }
 
 func sliceGolden(t *testing.T, x *ctx, d fpgaDesign, name string) string {

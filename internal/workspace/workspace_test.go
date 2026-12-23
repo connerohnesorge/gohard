@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -226,7 +227,7 @@ func TestDiscoverTooLarge(t *testing.T) {
 	if d.Severity != diag.Warning ||
 		diag.ExitCode(r.Diagnostics, false, diag.NoSignal) != 0 ||
 		diag.ExitCode(r.Diagnostics, true, diag.NoSignal) != 1 {
-		t.Errorf("too large must be a warning that fails --strict")
+		t.Error("too large must be a warning that fails --strict")
 	}
 	want := "file not parsed: size 10000001 bytes exceeds the limit " +
 		"of 10000000 bytes (10 MB)"
@@ -271,7 +272,7 @@ func (reverse) Run(_, n int, job func(int)) {
 func TestReadOrderIndependent(t *testing.T) {
 	m := newMemFS(rootDir())
 	for i := range 20 {
-		m.file(ospath(fmt.Sprintf("f%02d.vhd", i)), fmt.Sprint(i))
+		m.file(ospath(fmt.Sprintf("f%02d.vhd", i)), strconv.Itoa(i))
 	}
 	m.denied[ospath("f07.vhd")] = true
 	r := discover(m)
@@ -425,16 +426,16 @@ func TestDiscoverProperties(t *testing.T) {
 		for _, d := range r.Diagnostics {
 			seen[d.Code]++
 		}
-		real := map[string]bool{}
+		resolved := map[string]bool{}
 		for i, f := range r.Files {
 			if i > 0 && r.Files[i-1].Path >= f.Path {
 				t.Fatalf("seed %d: not sorted: %q", seed, paths(r))
 			}
-			if !IsVHDL(f.Path) || real[f.Name] {
+			if !IsVHDL(f.Path) || resolved[f.Name] {
 				t.Fatalf("seed %d: bad file %+v", seed, f)
 			}
-			real[f.Name] = true
-			for _, part := range strings.Split(path.Dir(f.Path),
+			resolved[f.Name] = true
+			for part := range strings.SplitSeq(path.Dir(f.Path),
 				"/") {
 				if strings.HasPrefix(part, ".") && part != "." {
 					t.Fatalf("seed %d: walked a dot dir: %s",

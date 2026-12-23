@@ -176,7 +176,6 @@ func simulate(t testing.TB, p project, tb string) *trace.Trace {
 func simulateTop(t testing.TB, p project, top string) *trace.Trace {
 	t.Helper()
 	cfg := config.Defaults()
-	cfg.Standard = "2008"
 	cfg.Simulation.StopLevel = "failure"
 	r := simrun.Run(simrun.Options{Result: analyze(t, p),
 		Sim: cfg.Simulation, Testbench: top,

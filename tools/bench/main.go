@@ -70,7 +70,7 @@ func main() {
 	d := driver{repo: *repo, seed: *seed, warm: *warm, cold: *cold,
 		sims: *sims, maxLoad: *maxLoad, cpuprofile: *cpuprofile}
 	var rs []result
-	for _, name := range strings.Split(*projects, ",") {
+	for name := range strings.SplitSeq(*projects, ",") {
 		p, ok := projectByName(name)
 		if !ok {
 			fatal(fmt.Errorf("unknown project %q", name))
@@ -182,7 +182,7 @@ func (d *driver) spawnRSS(mode, dir string, p Project, n int,
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	t0 := time.Now()
 	if err := cmd.Run(); err != nil {
-		return childOut{}, t0, 0, fmt.Errorf("%s %s: %v: %s", p.Name,
+		return childOut{}, t0, 0, fmt.Errorf("%s %s: %w: %s", p.Name,
 			mode, err, stderr.Bytes())
 	}
 	var out childOut
@@ -290,7 +290,7 @@ func cpuModel() string {
 	if err != nil {
 		return runtime.GOARCH
 	}
-	for _, l := range strings.Split(string(b), "\n") {
+	for l := range strings.SplitSeq(string(b), "\n") {
 		if k, v, ok := strings.Cut(l, ":"); ok &&
 			strings.TrimSpace(k) == "model name" {
 			return strings.TrimSpace(v)
@@ -306,7 +306,7 @@ func memTotal() string {
 	}
 	defer f.Close()
 	b, _ := io.ReadAll(f)
-	for _, l := range strings.Split(string(b), "\n") {
+	for l := range strings.SplitSeq(string(b), "\n") {
 		if v, ok := strings.CutPrefix(l, "MemTotal:"); ok {
 			kb, _ := strconv.ParseFloat(strings.TrimSuffix(
 				strings.TrimSpace(v), " kB"), 64)

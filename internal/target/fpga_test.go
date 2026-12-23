@@ -51,7 +51,7 @@ func TestTallyConstraints(t *testing.T) {
 		return os.ReadFile(filepath.Join(tally, p))
 	}}
 	n, used := 0, 0
-	for _, c := range strings.Split(strings.TrimSpace(string(golden)),
+	for c := range strings.SplitSeq(strings.TrimSpace(string(golden)),
 		"\n\n") {
 		m := header.FindStringSubmatch(c)
 		if m == nil {

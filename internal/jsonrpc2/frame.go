@@ -77,13 +77,13 @@ type Reader struct {
 	err error // sticky terminal error
 }
 
-// NewReader returns a Reader over r that accepts bodies of at most max
-// bytes; max <= 0 means [DefaultMaxMessage].
-func NewReader(r io.Reader, max int64) *Reader {
-	if max <= 0 {
-		max = DefaultMaxMessage
+// NewReader returns a Reader over r that accepts bodies of at most limit
+// bytes; limit <= 0 means [DefaultMaxMessage].
+func NewReader(r io.Reader, limit int64) *Reader {
+	if limit <= 0 {
+		limit = DefaultMaxMessage
 	}
-	return &Reader{r: bufio.NewReaderSize(r, MaxHeaderLine+2), max: max}
+	return &Reader{r: bufio.NewReaderSize(r, MaxHeaderLine+2), max: limit}
 }
 
 // ReadFrame returns the body of the next frame. At a clean end of input
@@ -193,7 +193,7 @@ func (r *Reader) discard(n int64) error {
 }
 
 func unexpected(err error) error {
-	if err == io.EOF {
+	if errors.Is(err, io.EOF) {
 		return io.ErrUnexpectedEOF
 	}
 	return err
@@ -234,7 +234,7 @@ func (r *Reader) readHeader() (header, error) {
 func (r *Reader) readLine(inFrame bool) ([]byte, error) {
 	line, err := r.r.ReadSlice('\n')
 	switch {
-	case err == bufio.ErrBufferFull:
+	case errors.Is(err, bufio.ErrBufferFull):
 		return nil, &HeaderError{Msg: fmt.Sprintf(
 			"header line longer than %d bytes", MaxHeaderLine)}
 	case err == io.EOF && len(line) == 0 && !inFrame:

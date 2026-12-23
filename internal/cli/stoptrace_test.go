@@ -105,7 +105,7 @@ func (s *stopFS) ReadDir(name string) ([]fs.DirEntry, error) {
 
 // stopLong runs the design of sim until s stops it with intr.
 func stopLong(t *testing.T, sim *simenv.Sim, s *stopFS,
-	intr env.Interrupt,
+	intr env.InterruptError,
 ) int {
 	t.Helper()
 	ctx, cancel := context.WithCancelCause(context.Background())
@@ -141,7 +141,7 @@ func traceFiles(t *testing.T, fsys env.FS) map[string]string {
 	out := map[string]string{}
 	for n, b := range tree(t, fsys) {
 		if strings.Contains(n, ".gohard/traces/") {
-			out[path.Clean(n)] = string(b)
+			out[path.Clean(n)] = b
 		}
 	}
 	return out
@@ -152,7 +152,7 @@ func traceFiles(t *testing.T, fsys env.FS) map[string]string {
 // mark it made with a few file accesses, and leaves the files of the
 // trace recorded before byte for byte.
 func TestStopLeavesNoChunks(t *testing.T) {
-	for _, intr := range []env.Interrupt{env.SIGINT, env.SIGTERM} {
+	for _, intr := range []env.InterruptError{env.SIGINT, env.SIGTERM} {
 		for _, before := range []bool{false, true} {
 			for _, at := range []stopFS{{op: "mark", n: 1},
 				{op: "temp", n: 1}, {op: "rename", n: 1},

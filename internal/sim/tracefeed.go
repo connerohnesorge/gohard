@@ -255,10 +255,10 @@ func (k *declarer) declare(s SigID, path string, v eval.Value, first int,
 }
 
 func (k *declarer) addTraceSig(s SigID, first, n int, tmpl eval.Value,
-	logic, real bool,
+	logic, isReal bool,
 ) {
 	k.sigs = append(k.sigs, traceSig{sig: s, first: first,
-		n: n, tmpl: tmpl, logic: logic, real: real,
+		n: n, tmpl: tmpl, logic: logic, real: isReal,
 		foreign: !logic && k.m.foreignValues(s, first, tmpl.T)})
 }
 

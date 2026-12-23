@@ -158,6 +158,8 @@ func TestQueriesCorpus(t *testing.T) {
 }
 
 func testLibrary(t *testing.T, p project, stride, minCross int) {
+	t.Helper()
+
 	an := analyze(t, snapshotOf(t, p, nil))
 	st := checkQueries(t, an, stride)
 	if st.crossFile < minCross || st.closed == 0 || st.symbols == 0 ||

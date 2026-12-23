@@ -151,7 +151,7 @@ func (s *sourcer) processes(in *Instance, u *sema.Unit, r *sema.Region,
 		if pslDecl(st.Node) {
 			continue
 		}
-		name := ""
+		var name string
 		if st.Label != nil {
 			name = string(st.Label.Name)
 		} else {
@@ -648,7 +648,8 @@ func (p *place) push(s step) {
 	if n := len(steps); n > 0 && steps[n-1].slice {
 		steps = slices.Clip(steps[:n-1])
 	}
-	p.steps = append(steps, s)
+	steps = append(steps, s)
+	p.steps = steps
 }
 
 // check reports signal sig if two of its sources share an unresolved

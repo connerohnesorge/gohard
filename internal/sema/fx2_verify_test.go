@@ -12,6 +12,7 @@ package sema
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -113,7 +114,9 @@ func TestFx2MethodProfileProp(t *testing.T) {
 		var lines []int
 		for _, e := range es {
 			var n int
-			fmt.Sscanf(e, "%d:", &n)
+			if _, err := fmt.Sscanf(e, "%d:", &n); err != nil {
+				t.Fatal(err)
+			}
 			lines = append(lines, n)
 		}
 		same := act.name == use.name
@@ -138,12 +141,7 @@ func TestFx2MethodProfileProp(t *testing.T) {
 }
 
 func containsLine(ls []int, n int) bool {
-	for _, l := range ls {
-		if l == n {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(ls, n)
 }
 
 // compatibleLiteral reports whether the literal or aggregate v of
@@ -216,6 +214,7 @@ func TestFx2NoReturnError(t *testing.T) {
 	for _, ev := range []*Evaluator{static,
 		static.WithNatives(oNoNatives), static.WithDynamic(&oDyn{})} {
 		var ue *UnsupportedError
+		//nolint:errorlint // the very same error
 		if got := ev.simErr(err); got != err || errors.As(got, &ue) {
 			t.Errorf("simErr changed %v to %v", err, got)
 		}

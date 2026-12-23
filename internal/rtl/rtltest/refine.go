@@ -172,11 +172,12 @@ func refines(gold, gate *rtl.Design,
 					continue
 				}
 				defined++
-				if y.Bit(k) == rtl.X {
+				switch {
+				case y.Bit(k) == rtl.X:
 					unknown++
-				} else if x.Bit(k) != y.Bit(k) && lostClock {
+				case x.Bit(k) != y.Bit(k) && lostClock:
 					return defined, unknown, ErrClockX
-				} else if x.Bit(k) != y.Bit(k) {
+				case x.Bit(k) != y.Bit(k):
 					return defined, unknown, fmt.Errorf(
 						"step %d: %s is %s, want %s", i, n.Name, y, x)
 				}

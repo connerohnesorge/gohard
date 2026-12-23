@@ -66,8 +66,9 @@ func PrebuildBundle() []byte { return packBundle(analyzeBundle()) }
 func packBundle(r *Result) []byte {
 	var b bytes.Buffer
 	w, _ := flate.NewWriter(&b, flate.BestCompression)
-	w.Write(encodeBundle(r))
-	w.Close()
+	// A bytes.Buffer takes every write.
+	_, _ = w.Write(encodeBundle(r))
+	_ = w.Close()
 	return b.Bytes()
 }
 

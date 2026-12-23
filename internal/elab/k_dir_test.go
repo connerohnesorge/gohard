@@ -1,6 +1,7 @@
 package elab
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
@@ -341,7 +342,7 @@ func TestDirDeterministic(t *testing.T) {
 		text := trace.Encode(tr)
 		if i == 0 {
 			first = text
-		} else if string(text) != string(first) {
+		} else if !bytes.Equal(text, first) {
 			t.Errorf("gc %+v: trace differs", gc)
 		}
 	}

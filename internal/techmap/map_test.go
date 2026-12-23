@@ -235,6 +235,8 @@ func synchronous(r *rtl.Reg) {
 func random(t *testing.T, name string, n uint64, c rtltest.Config,
 	o techmap.Options,
 ) {
+	t.Helper()
+
 	defined, unknown, clockX, loops, skipped, blocks := 0, 0, 0, 0, 0, 0
 	races := 0
 	for seed := range n {

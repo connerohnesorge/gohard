@@ -294,7 +294,7 @@ func (a *analyzer) instance(g *Decl, gm cst.AssociationList,
 	at cst.Node, tok cst.Token,
 ) *Decl {
 	d := &Decl{Kind: g.Kind, Name: g.Name, Text: g.Text, File: a.f,
-		Span: cst.Range(tok.Span()), Full: at.Span(), Node: at,
+		Span: tok.Span(), Full: at.Span(), Node: at,
 		Unit: a.u, Parent: g.Parent, Target: g, Type: g.Type,
 		Params: g.Params, Pure: g.Pure}
 	d.Generics = a.instanceMap(g, gm, at)

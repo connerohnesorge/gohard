@@ -135,7 +135,7 @@ func TestTreeModel(t *testing.T) {
 				}
 			}
 		}
-		for o := 0; o < len(want); o++ {
+		for o := range len(want) {
 			tk := root.TokenAt(o)
 			if fs := tk.FullSpan(); o < fs.Start || o >= fs.End {
 				t.Fatalf("seed %d: TokenAt(%d) = %v", seed, o, fs)
@@ -170,7 +170,7 @@ func TestContentIDs(t *testing.T) {
 	b.FinishNode()
 	g := b.Finish()
 	if g.Child(0) != g.Child(1) {
-		t.Errorf("identical small nodes are not shared")
+		t.Error("identical small nodes are not shared")
 	}
 	// A fixed tree has a fixed ID in every run and on every platform
 	// (FNV-1a and the mixer use constants, never addresses).
@@ -179,10 +179,10 @@ func TestContentIDs(t *testing.T) {
 	}
 	if want := tokenHash(token.Identifier, 0, "x", 0, []Trivia{
 		{token.Whitespace, " "}}); g.Child(0).Child(0).ID() != ID(want) {
-		t.Errorf("token ID differs from tokenHash")
+		t.Error("token ID differs from tokenHash")
 	}
 	if g.ID() == g.Child(0).ID() {
-		t.Errorf("parent and child share an ID")
+		t.Error("parent and child share an ID")
 	}
 }
 
@@ -388,12 +388,12 @@ func TestTokenIDIsContentHash(t *testing.T) {
 	c1 := []Trivia{{token.LineComment, "-- one"}}
 	c2 := []Trivia{{token.LineComment, "-- two"}}
 	if id(c1, nil) == id(c2, nil) {
-		t.Errorf("leading comment text does not change the ID")
+		t.Error("leading comment text does not change the ID")
 	}
 	if id(nil, c1) == id(nil, c2) {
-		t.Errorf("trailing comment text does not change the ID")
+		t.Error("trailing comment text does not change the ID")
 	}
 	if id(c1, nil) == id(nil, c1) {
-		t.Errorf("leading and trailing trivia share an ID")
+		t.Error("leading and trailing trivia share an ID")
 	}
 }

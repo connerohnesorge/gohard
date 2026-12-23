@@ -1,7 +1,9 @@
 package format
 
 import (
+	"bytes"
 	"crypto/sha256"
+	"errors"
 	"flag"
 	"fmt"
 	"hash/fnv"
@@ -99,7 +101,7 @@ func readCorpusFile(name string) ([]byte, error) {
 	lit, ok := strings.CutPrefix(body, "[]byte(")
 	lit, ok2 := strings.CutSuffix(lit, ")")
 	if head != "go test fuzz v1" || !ok || !ok2 {
-		return nil, fmt.Errorf("not a one-argument []byte corpus file")
+		return nil, errors.New("not a one-argument []byte corpus file")
 	}
 	s, err := strconv.Unquote(lit)
 	return []byte(s), err
@@ -190,7 +192,7 @@ func TestCorpusFileEncoding(t *testing.T) {
 			t.Fatal(err)
 		}
 		got, err := readCorpusFile(p)
-		if err != nil || string(got) != string(b) {
+		if err != nil || !bytes.Equal(got, b) {
 			t.Errorf("%q: got %q, %v", b, got, err)
 		}
 	}

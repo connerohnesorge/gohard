@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -90,6 +91,8 @@ type lspClient struct {
 // newLSPClient returns a client that writes to in and reads out.
 func newLSPClient(t *testing.T, in io.WriteCloser, out io.Reader,
 ) *lspClient {
+	t.Helper()
+
 	c := &lspClient{t: t, in: in, out: bufio.NewReader(out),
 		msgs: make(chan map[string]json.RawMessage, 64)}
 	go c.readAll()
@@ -123,7 +126,7 @@ func (c *lspClient) drain() []map[string]json.RawMessage {
 				left = append(left, m)
 				continue
 			}
-			if c.err != io.EOF {
+			if !errors.Is(c.err, io.EOF) {
 				c.t.Fatalf("the output ended with %v", c.err)
 			}
 			return left
@@ -150,7 +153,7 @@ func (c *lspClient) read() (map[string]json.RawMessage, error) {
 	n := -1
 	for {
 		line, err := c.out.ReadString('\n')
-		if err == io.EOF && (line != "" || n >= 0) {
+		if errors.Is(err, io.EOF) && (line != "" || n >= 0) {
 			err = io.ErrUnexpectedEOF
 		}
 		if err != nil {
@@ -167,14 +170,15 @@ func (c *lspClient) read() (map[string]json.RawMessage, error) {
 		}
 	}
 	if n < 0 {
-		return nil, fmt.Errorf("no Content-Length header")
+		return nil, errors.New("no Content-Length header")
 	}
 	body := make([]byte, n)
 	if _, err := io.ReadFull(c.out, body); err != nil {
 		return nil, fmt.Errorf("reading a body: %w", err)
 	}
 	var m map[string]json.RawMessage
-	return m, json.Unmarshal(body, &m)
+	err := json.Unmarshal(body, &m)
+	return m, err
 }
 
 // await returns messages until match accepts one, answering server
@@ -246,7 +250,11 @@ func buildGohard(t *testing.T) string {
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
-	gobin := filepath.Join(runtime.GOROOT(), "bin", "go")
+	// The go command that runs this test, not a wrapper on PATH that may
+	// wait for it (flake.nix).
+	gobin := filepath.Join(
+		runtime.GOROOT(), //nolint:staticcheck // set by go test
+		"bin", "go")
 	cmd := exec.Command(gobin, "build", "-o", bin, ".")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)

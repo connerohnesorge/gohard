@@ -2,6 +2,7 @@ package sema
 
 import (
 	"math"
+	"slices"
 	"strconv"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
@@ -637,7 +638,7 @@ func (a *analyzer) nonObjectActual(v cst.Node, f *Decl) bool {
 			r.decls[0].Overloadable()) {
 			// The actual of an unknown formal: its errors would only
 			// follow from the formal's.
-			a.u.Exprs = append(a.u.Exprs, a.value(r, v, nil))
+			a.u.Exprs = append(a.u.Exprs, a.value(r, v))
 		}
 		a.quiet = saved
 		return true
@@ -738,7 +739,7 @@ func (a *analyzer) targetExpr(t cst.Target) *Expr {
 	n := t.Target().Node
 	if (cst.Name{}).Accepts(n.Kind()) {
 		nm := a.resolveName(n, RefWrite, nil)
-		e := a.value(nm, n, nil)
+		e := a.value(nm, n)
 		if !a.typeMarkValue(e, n) {
 			a.targetClass(e, n, t.Node.Parent())
 			a.derefRead(e)     // objrules.go
@@ -973,7 +974,7 @@ func physOverflow(e *Expr, depth int) bool {
 // It returns the typed expression, nil for a waveform or unaffected.
 func (a *analyzer) whenValue(v cst.WhenValue, t *Type) *Expr {
 	if v.Kind() == cst.KindWaveform {
-		a.waveform(cst.Waveform{Node: v.Node}, t)
+		a.waveform(cst.Waveform(v), t)
 		return nil
 	}
 	if v.Kind() == cst.KindUnaffectedExpr || v.IsZero() {
@@ -1424,10 +1425,8 @@ func (a *analyzer) inLoop(st cst.Node, tok cst.Token, lbl *Decl) {
 	if lbl == nil {
 		return
 	}
-	for _, l := range a.loops {
-		if l == lbl {
-			return
-		}
+	if slices.Contains(a.loops, lbl) {
+		return
 	}
 	a.semaError(tok.Span(), tok.Text()+" is not the label of an "+
 		"enclosing loop")
@@ -1469,10 +1468,10 @@ func (a *analyzer) blockConfiguration(bc cst.BlockConfiguration,
 	for item := range bc.Items() {
 		switch item.Kind() {
 		case cst.KindBlockConfiguration:
-			a.blockConfiguration(cst.BlockConfiguration{Node: item.Node},
+			a.blockConfiguration(cst.BlockConfiguration(item),
 				nil)
 		case cst.KindComponentConfiguration:
-			cc := cst.ComponentConfiguration{Node: item.Node}
+			cc := cst.ComponentConfiguration(item)
 			comp := a.componentSpec(cc.Spec())
 			a.bindingIndication(cc.Binding(), comp)
 			a.vunitBindings(cc.Node) // vunitbind.go

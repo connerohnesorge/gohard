@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -103,11 +104,11 @@ end architecture;
 // its characters, of any other scalar array its 'IMAGE (VHDL-2019, as
 // NVC 1.23), for every element type and length.
 func TestFxToStringArrays(t *testing.T) {
-	for n := 0; n <= 3; n++ {
+	for n := range 4 {
 		var ints, bits []string
 		for i := range n {
-			ints = append(ints, fmt.Sprint(i*7-3))
-			bits = append(bits, fmt.Sprint(i%2))
+			ints = append(ints, strconv.Itoa(i*7-3))
+			bits = append(bits, strconv.Itoa(i%2))
 		}
 		agg := func(xs []string, q string) string {
 			if len(xs) == 0 {
@@ -401,7 +402,7 @@ begin
 end architecture;
 `, init, init, n), "tb", "2019")
 		want := strings.Repeat("0", n) + " 1" + strings.Repeat("0", n-1) +
-			" " + fmt.Sprint(n) + "3"
+			" " + strconv.Itoa(n) + "3"
 		fxWant(t, r, want)
 	}
 }

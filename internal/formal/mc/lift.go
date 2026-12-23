@@ -92,8 +92,7 @@ func (l *lifter) lift(want []aig.Lit, leaf func(n int) bool,
 		l.keep[w.Node()] = true
 	}
 	var c cube
-	for i := len(l.nodes) - 1; i >= 0; i-- {
-		n := l.nodes[i]
+	for _, n := range slices.Backward(l.nodes) {
 		keep := l.keep[n]
 		v := l.val[n]
 		if keep && l.g.Kind(n) == aig.LatchNode {

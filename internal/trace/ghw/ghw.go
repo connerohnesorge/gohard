@@ -220,7 +220,7 @@ func Export(t *trace.Trace) ([]byte, error) {
 	return trace.ExportTrace(Exporter{}, t)
 }
 
-func (w *writer) fail(format string, a ...any) {
+func (w *writer) failf(format string, a ...any) {
 	if w.err == nil {
 		w.err = fmt.Errorf("ghw: "+format, a...)
 	}
@@ -231,7 +231,7 @@ func (w *writer) fail(format string, a ...any) {
 func (w *writer) str(s string) {
 	for i := range len(s) {
 		if c := s[i]; c < 32 || c >= 128 && c < 160 {
-			w.fail("name %q has a byte GHW cannot hold", s)
+			w.failf("name %q has a byte GHW cannot hold", s)
 		}
 	}
 	if s != "" && !w.strs[s] {
@@ -284,7 +284,7 @@ func (w *writer) declareTypes() {
 			w.enc[ty.Name] = rtikE8
 		case trace.Enum:
 			if len(ty.Literals) > 256 {
-				w.fail("enumeration %s has %d literals; GHW holds 256",
+				w.failf("enumeration %s has %d literals; GHW holds 256",
 					ty.Name, len(ty.Literals))
 				continue
 			}
@@ -372,7 +372,7 @@ func (w *writer) signalType(i int) int {
 		return w.sig[s.Type]
 	}
 	if !fits32(s.Left) || !fits32(s.Right) {
-		w.fail("array %s has bounds beyond 32 bits", s.Path)
+		w.failf("array %s has bounds beyond 32 bits", s.Path)
 	}
 	key := fmt.Sprintf("a %d %d %d %t", w.sig[s.Type], s.Left, s.Right,
 		s.Downto)
@@ -884,7 +884,7 @@ func (w *writer) writeValues(o *out, steps *trace.StepReader) error {
 		for _, s := range st.Changes {
 			n := w.first[s.Signal]
 			if !s.Value.Observed() {
-				w.fail("%s is not observed at %d fs, which GHW cannot "+
+				w.failf("%s is not observed at %d fs, which GHW cannot "+
 					"hold", w.t.Signals[s.Signal].Path, st.Time)
 				continue
 			}

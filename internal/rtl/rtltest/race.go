@@ -48,7 +48,7 @@ func Raced(gold, gate *rtl.Design, seed uint64, steps int) (bool, error) {
 			b.Set(g.Net(n), s.in[n])
 		}
 		if a.Settle() != nil || e.Settle() != nil || b.Settle() != nil {
-			return false, nil
+			return false, nil //nolint:nilerr // another check reports it
 		}
 		for _, n := range w.outs {
 			s.out = append(s.out, b.Get(g.Net(n)))

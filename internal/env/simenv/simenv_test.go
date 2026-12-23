@@ -56,7 +56,7 @@ func workload(e env.Env, script uint64, steps int) string {
 			if err == nil {
 				var b []byte
 				b, err = io.ReadAll(r)
-				r.Close()
+				_ = r.Close()
 				note("stream %q", b)
 			}
 			note("open %v", err)
@@ -64,7 +64,7 @@ func workload(e env.Env, script uint64, steps int) string {
 			w, err := e.FS.Append(pick())
 			if err == nil {
 				_, err = w.Write([]byte("+"))
-				w.Close()
+				_ = w.Close()
 			}
 			note("append %v", err)
 		case 8:
@@ -81,7 +81,10 @@ func workload(e env.Env, script uint64, steps int) string {
 			e.Jobs.Run(4, 6, func(j int) { got = append(got, j) })
 			note("jobs %v", got)
 		case 11:
-			e.Clock.Sleep(context.Background(), time.Duration(i)*time.Second)
+			_ = e.Clock.Sleep(
+				context.Background(),
+				time.Duration(i)*time.Second,
+			)
 			note("now %v", e.Clock.Now())
 		}
 	}
@@ -176,9 +179,9 @@ func TestFSMatchesOS(t *testing.T) {
 	}
 	for script := range uint64(150) {
 		dir := t.TempDir()
-		real := realenv.New(realenv.Options{Dir: dir})
+		disk := realenv.New(realenv.Options{Dir: dir})
 		sim := New(Options{}).Env()
-		a := workloadFS(real, script, kind)
+		a := workloadFS(disk, script, kind)
 		b := workloadFS(sim, script, kind)
 		if a != b {
 			t.Fatalf("script %d differs:\n%s", script, diffLines(a, b))
@@ -233,7 +236,7 @@ func workloadFS(e env.Env, script uint64, kind func(error) string) string {
 			w, err := e.FS.Append(pick())
 			if err == nil {
 				_, err = w.Write([]byte("+"))
-				w.Close()
+				_ = w.Close()
 			}
 			line = "append " + kind(err)
 		case 8:
@@ -287,8 +290,8 @@ func TestAlwaysFaults(t *testing.T) {
 	// A failed WriteFile leaves a strict prefix behind.
 	f.faults = Faults{}
 	b, err := f.ReadFile("f")
-	if err != nil || !bytes.HasPrefix([]byte("new content"), b) ||
-		len(b) == len("new content") {
+	if whole := []byte("new content"); err != nil ||
+		!bytes.HasPrefix(whole, b) || len(b) == len(whole) {
 		t.Fatalf("after failed write: %q, %v", b, err)
 	}
 }
@@ -297,7 +300,7 @@ func TestAlwaysFaults(t *testing.T) {
 // Rename: whatever fails, the target holds either the old or the new
 // content, never a mixture.
 func TestAtomicReplaceUnderFaults(t *testing.T) {
-	old, new := []byte("old content"), []byte("brand new content")
+	old, next := []byte("old content"), []byte("brand new content")
 	failures := 0
 	for seed := range uint64(200) {
 		s := New(Options{
@@ -305,7 +308,7 @@ func TestAtomicReplaceUnderFaults(t *testing.T) {
 			Files:  map[string][]byte{"t": old},
 			Faults: Faults{WriteError: 500},
 		})
-		tmp, err := s.FS.WriteTemp(".", ".t-", new)
+		tmp, err := s.FS.WriteTemp(".", ".t-", next)
 		if err == nil {
 			err = s.FS.Rename(tmp, "t")
 		}
@@ -314,10 +317,10 @@ func TestAtomicReplaceUnderFaults(t *testing.T) {
 		}
 		s.FS.faults = Faults{}
 		got, _ := s.FS.ReadFile("t")
-		if !bytes.Equal(got, old) && !bytes.Equal(got, new) {
+		if !bytes.Equal(got, old) && !bytes.Equal(got, next) {
 			t.Fatalf("seed %d: target is %q", seed, got)
 		}
-		if err == nil && !bytes.Equal(got, new) {
+		if err == nil && !bytes.Equal(got, next) {
 			t.Fatalf("seed %d: success but target is %q", seed, got)
 		}
 	}
@@ -455,8 +458,12 @@ func TestLoad(t *testing.T) {
 
 	// A real directory, through os.DirFS.
 	dir := t.TempDir()
-	os.MkdirAll(filepath.Join(dir, "x"), 0o755)
-	os.WriteFile(filepath.Join(dir, "x", "y.vhd"), []byte("real"), 0o644)
+	if err := os.MkdirAll(filepath.Join(dir, "x"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "x", "y.vhd"), []byte("real"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if err := f.Load("/real", os.DirFS(dir)); err != nil {
 		t.Fatal(err)
 	}
@@ -954,7 +961,7 @@ func TestDotDotAfterLinkMatchesOS(t *testing.T) {
 	if err := os.Symlink("a/b", filepath.Join(dir, "lnk")); err != nil {
 		t.Fatal(err)
 	}
-	real := realenv.New(realenv.Options{Dir: dir}).FS
+	disk := realenv.New(realenv.Options{Dir: dir}).FS
 	s := New(Options{Dir: "/work", Files: map[string][]byte{
 		"a/x": []byte("real"), "x": []byte("lexical"),
 		"a/b/y": []byte("y"),
@@ -971,7 +978,7 @@ func TestDotDotAfterLinkMatchesOS(t *testing.T) {
 			return fmt.Sprintf("%q %v | %q %v", b, err != nil, ab,
 				aerr != nil)
 		}
-		if r, m := got(real, dir), got(sim, "/work"); r != m {
+		if r, m := got(disk, dir), got(sim, "/work"); r != m {
 			t.Errorf("%s: realenv %s, simenv %s", rel, r, m)
 		}
 	}

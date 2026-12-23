@@ -2,7 +2,7 @@ package impl
 
 import (
 	"encoding/json"
-	"fmt"
+	"errors"
 	"math"
 	"strings"
 )
@@ -63,7 +63,7 @@ func parseReport(data []byte) (*report, error) {
 		return nil, err
 	}
 	if len(r.Utilization) == 0 {
-		return nil, fmt.Errorf("the report has no utilization")
+		return nil, errors.New("the report has no utilization")
 	}
 	return &r, nil
 }

@@ -66,7 +66,7 @@ func TestCachePath(t *testing.T) {
 func TestInAnyCache(t *testing.T) {
 	file := filepath.Join("ieee", "numeric_std.vhdl")
 	for _, base := range []string{filepath.Join("/home", "u", ".cache"),
-		filepath.Join("/gohard-cache"), filepath.Join("/x", "gohard",
+		filepath.FromSlash("/gohard-cache"), filepath.Join("/x", "gohard",
 			"bundle", CacheKey())} {
 		n := filepath.Join(base, "gohard", "bundle", CacheKey(), file)
 		if p, ok := InAnyCache(n); !ok || p != "ieee/numeric_std.vhdl" {

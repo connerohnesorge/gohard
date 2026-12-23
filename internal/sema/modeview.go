@@ -8,6 +8,7 @@ package sema
 // its own direction (#14).
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
@@ -394,8 +395,7 @@ func viewRoot(e *Expr) (viewPath, bool) {
 		return viewPath{}, false
 	}
 	vp := viewPath{port: d, path: d.Text, v: d.View}
-	for i := len(fields) - 1; i >= 0; i-- {
-		f := fields[i]
+	for _, f := range slices.Backward(fields) {
 		if f == nil {
 			return viewPath{}, false
 		}

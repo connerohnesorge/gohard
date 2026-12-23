@@ -175,7 +175,7 @@ func parameterHints(f *sema.File, add func(int, string, HintKind)) {
 			return
 		}
 		if act.Kind() == cst.KindSimpleName &&
-			sema.TokenKey(cst.SimpleName{Node: act.Node}.Ident()) ==
+			sema.TokenKey(cst.SimpleName(act).Ident()) ==
 				formal.Name {
 			return
 		}

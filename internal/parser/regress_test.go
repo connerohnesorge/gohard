@@ -556,6 +556,8 @@ var anyStds = []token.Standard{token.Std2008, token.Std2019,
 // cleanAnyStd reports whether src parses without errors under one of
 // anyStds, and otherwise the errors under the first.
 func cleanAnyStd(t *testing.T, file string, src []byte) []diag.Diagnostic {
+	t.Helper()
+
 	var first []diag.Diagnostic
 	for i, std := range anyStds {
 		errs := syntaxErrors(t, file, src, Options{Standard: std})
@@ -682,7 +684,7 @@ func TestParserRegression(t *testing.T) {
 			cmp.Compare(a.why, b.why))
 	})
 	if len(all) == 0 {
-		t.Logf("regression: every gated file parses without syntax errors")
+		t.Log("regression: every gated file parses without syntax errors")
 		return
 	}
 	var b strings.Builder

@@ -147,7 +147,8 @@ func (c Client) Show(tag uint64, v View) (Client, []byte, []Happened) {
 	if v.Focus != "" {
 		q = append(q, op{kind: opFocus, name: v.Focus})
 	}
-	c.queue = append(q, op{kind: opDone, tag: tag})
+	q = append(q, op{kind: opDone, tag: tag})
+	c.queue = q
 	return c.next()
 }
 
@@ -374,12 +375,13 @@ func (c Client) opened(o op) Client {
 // the error why. The Client is then the zero value.
 func (c Client) Fail(why string) (Client, []Happened) {
 	var hs []Happened
+	missing, errs := c.missing, c.errs
 	for _, o := range c.queue {
 		if o.kind == opDone {
 			hs = append(hs, Happened{Done: &Done{Tag: o.tag,
-				Missing: c.missing,
-				Errors:  append(slices.Clip(c.errs), why)}})
-			c.missing, c.errs = nil, nil
+				Missing: missing,
+				Errors:  append(slices.Clip(errs), why)}})
+			missing, errs = nil, nil
 		}
 	}
 	return Client{}, hs

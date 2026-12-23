@@ -1,8 +1,10 @@
 package sim
 
 import (
+	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -188,7 +190,7 @@ func runRef(d tinyDesign, timeLimit int64, deltaLimit int) refResult {
 				return nil
 			}
 		}
-		return fmt.Errorf("loop")
+		return errors.New("loop")
 	}
 	for i := range procs {
 		if err := exec(i); err != nil {
@@ -275,9 +277,12 @@ func runRef(d tinyDesign, timeLimit int64, deltaLimit int) refResult {
 
 func refVal(s tinySig, v int64) string {
 	if s.resolved {
-		return fmt.Sprint(v) // positions, as the rec writer shows them
+		return strconv.FormatInt(
+			v,
+			10,
+		) // positions, as the rec writer shows them
 	}
-	return fmt.Sprint(v)
+	return strconv.FormatInt(v, 10)
 }
 
 // genDesign generates a tiny design: integer signals each driven by

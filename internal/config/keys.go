@@ -166,17 +166,17 @@ func boolKey(name, def, doc string, f func(*Config) *bool) Key {
 	}
 }
 
-func intKey(name string, min int64, def, doc string,
+func intKey(name string, lo int64, def, doc string,
 	f func(*Config) *int64,
 ) Key {
-	bound := "at least " + strconv.FormatInt(min, 10)
+	bound := "at least " + strconv.FormatInt(lo, 10)
 	return Key{
-		Name: name, Type: TypeInt, Min: min, Default: def,
-		TypeDoc: "int >= " + strconv.FormatInt(min, 10), Doc: doc,
+		Name: name, Type: TypeInt, Min: lo, Default: def,
+		TypeDoc: "int >= " + strconv.FormatInt(lo, 10), Doc: doc,
 		acc: bind(f, same[int64], func(p *parser, key string,
 			n *yaml.Node,
 		) (int64, bool) {
-			v, ok := p.integer(key, n, uint64(min), math.MaxInt64,
+			v, ok := p.integer(key, n, uint64(lo), math.MaxInt64,
 				bound)
 			return int64(v), ok
 		}),
@@ -252,7 +252,7 @@ func isVarName(s string) bool {
 // '_', '-' and '.', starting with a letter or digit, so the name can
 // also be a folder name.
 func IsTargetName(s string) bool {
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		c := s[i]
 		if !isLetter(c) && (c < '0' || c > '9') &&
 			(i == 0 || c != '_' && c != '-' && c != '.') {
@@ -622,7 +622,7 @@ func (p *parser) target(key string, n *yaml.Node, t *Target) bool {
 	if !ok || bad {
 		return ok && !bad
 	}
-	lacks := ""
+	var lacks string
 	switch {
 	case t.Top == "":
 		lacks = "a mapping without a top"

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/big"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -203,9 +204,9 @@ func (r result) String() string {
 	case kU, kS, kV:
 		return fmt.Sprintf("%d'%s", r.n, r.bits.Text(2))
 	case kB:
-		return fmt.Sprint(r.b)
+		return strconv.FormatBool(r.b)
 	}
-	return fmt.Sprint(r.i)
+	return strconv.FormatInt(r.i, 10)
 }
 
 func (r result) equal(s result) bool {
@@ -514,7 +515,7 @@ func logicModel(f fn, os []operand) (result, bool) {
 		if f.res == kL { // reduction
 			acc := o.bits.Bit(0)
 			for i := 1; i < o.n; i++ {
-				acc = uint(op(acc, o.bits.Bit(i)))
+				acc = op(acc, o.bits.Bit(i))
 			}
 			if f.name == "nand" || f.name == "nor" || f.name == "xnor" {
 				// op already negated each step: recompute plainly.
@@ -538,7 +539,7 @@ func logicModel(f fn, os []operand) (result, bool) {
 	}
 	r := new(big.Int)
 	for i := range v.n {
-		x, y := uint(0), uint(0)
+		var x, y uint
 		if a.k == kL {
 			x = uint(a.i)
 		} else {
@@ -681,6 +682,8 @@ func TestNumericStdAgainstBig(t *testing.T) { againstBig(t, false) }
 func TestNumericStdNativeAgainstBig(t *testing.T) { againstBig(t, true) }
 
 func againstBig(t *testing.T, native bool) {
+	t.Helper()
+
 	e := load(t, native)
 	iters := 60
 	if testing.Short() {
@@ -754,7 +757,7 @@ func show(os []operand) string {
 		case kU, kS, kV:
 			s = append(s, fmt.Sprintf("%d'%s", o.n, o.bits.Text(2)))
 		default:
-			s = append(s, fmt.Sprint(o.i))
+			s = append(s, strconv.FormatInt(o.i, 10))
 		}
 	}
 	return strings.Join(s, ", ")

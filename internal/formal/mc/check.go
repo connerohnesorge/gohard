@@ -151,7 +151,9 @@ func Check(g *aig.Graph, p int, o Options) (*Result, error) {
 		case *pdr:
 			t = e.trace
 			if base >= 0 {
-				t, r.Shortest = shorten(engines[base].(*bmc), t, e.work())
+				if b, ok := engines[base].(*bmc); ok {
+					t, r.Shortest = shorten(b, t, e.work())
+				}
 			}
 		}
 	case sat.Unsat:

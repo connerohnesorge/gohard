@@ -1,6 +1,9 @@
 package synth
 
-import "testing"
+import (
+	"bytes"
+	"testing"
+)
 
 func TestStrip(t *testing.T) {
 	for _, c := range []struct{ in, want string }{
@@ -43,7 +46,7 @@ func FuzzStrip(f *testing.F) {
 				t.Fatalf("byte %d changed", i)
 			}
 		}
-		if string(Strip(out)) != string(out) {
+		if !bytes.Equal(Strip(out), out) {
 			t.Fatal("not idempotent")
 		}
 	})

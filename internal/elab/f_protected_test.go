@@ -2,6 +2,7 @@ package elab
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -92,7 +93,7 @@ begin
   end process;
 end architecture sim;
 `
-		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+		t.Run(strconv.FormatUint(seed, 10), func(t *testing.T) {
 			res, _ := simulate19(t, src, "tb")
 			res.wantNotes(t, want...)
 		})

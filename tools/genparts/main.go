@@ -24,6 +24,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"maps"
@@ -50,7 +51,7 @@ func main() {
 	files := map[string][]byte{}
 	if !*sums {
 		if *ice == "" || *trellis == "" {
-			fail(fmt.Errorf("-icestorm and -trellis are required"))
+			fail(errors.New("-icestorm and -trellis are required"))
 		}
 		files["ice40.txt"] = icestorm(*ice, version(*iceVer, *ice))
 		files["ecp5.txt"] = ecp5(*trellis, version(*trellisVer,

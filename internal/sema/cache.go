@@ -487,9 +487,11 @@ func nodeID(w *keyWriter, u *Unit) {
 	}
 	_, _, off, _ := u.Node.Raw()
 	k := nodeIDKey(off)
-	if d, ok := u.File.Parse.Memo().Load(k); ok {
-		w.key(d.([32]byte))
-		return
+	if v, ok := u.File.Parse.Memo().Load(k); ok {
+		if d, ok := v.([32]byte); ok {
+			w.key(d)
+			return
+		}
 	}
 	d := nodeIDSum(u)
 	u.File.Parse.Memo().Store(k, d)

@@ -1,6 +1,7 @@
 package mc
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -12,7 +13,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/formal/sat"
 )
 
-func count(t *testing.T, n int) uint64 {
+func count(_ *testing.T, n int) uint64 {
 	if testing.Short() {
 		return uint64(n / 10)
 	}
@@ -30,7 +31,7 @@ func verify(g *aig.Graph, r *Result, want int) error {
 		}
 	case Reached:
 		if want == 0 {
-			return fmt.Errorf("an unreachable property is reached")
+			return errors.New("an unreachable property is reached")
 		}
 		n := r.Trace.Steps()
 		if n < want || r.Shortest && n != want {
@@ -59,17 +60,17 @@ func TestEngines(t *testing.T) {
 			{BMC}, {KInduction}, {PDR}, nil,
 		} {
 			o := Options{Engines: es, Budget: 5_000_000, Depth: 300}
-			if es != nil && es[0] == KInduction {
+			if len(es) > 0 && es[0] == KInduction {
 				o.Budget = 200_000 // it may need every state on a path
 			}
 			r, err := Check(g, 0, o)
 			if err != nil {
 				t.Fatalf("seed %d %v: %v", seed, es, err)
 			}
-			if (es == nil || es[0] == PDR) && r.Verdict == Unknown {
+			if (len(es) == 0 || es[0] == PDR) && r.Verdict == Unknown {
 				t.Fatalf("seed %d %v: no verdict", seed, es)
 			}
-			if es != nil && es[0] == BMC && want > 0 &&
+			if len(es) > 0 && es[0] == BMC && want > 0 &&
 				r.Verdict != Reached {
 				t.Fatalf("seed %d: BMC misses a trace of %d", seed, want)
 			}
@@ -487,7 +488,7 @@ func FuzzModelCheck(f *testing.F) {
 		g := randomModel(seed, 1+int(latches%8))
 		r, err := Check(g, 0, Options{Budget: 5_000_000})
 		if err == nil && r.Verdict == Unknown {
-			err = fmt.Errorf("no verdict")
+			err = errors.New("no verdict")
 		}
 		if err == nil {
 			err = verify(g, r, enumerate(g, 0).steps())

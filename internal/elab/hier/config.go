@@ -181,7 +181,7 @@ func (bc *blockConfig) blocks(lbl string) iter.Seq[cst.BlockConfiguration] {
 			if item.Kind() != cst.KindBlockConfiguration {
 				continue
 			}
-			n := cst.BlockConfiguration{Node: item.Node}
+			n := cst.BlockConfiguration(item)
 			if string(sema.TokenKey(n.Spec().Node.FirstToken())) == lbl &&
 				!yield(n) {
 				return
@@ -414,7 +414,7 @@ func componentConfig(s *sema.Stmt, bc *blockConfig,
 	var specs []cst.ComponentSpecification
 	for item := range bc.node.Items() {
 		if item.Kind() == cst.KindComponentConfiguration {
-			cc := cst.ComponentConfiguration{Node: item.Node}
+			cc := cst.ComponentConfiguration(item)
 			ccs = append(ccs, cc)
 			specs = append(specs, cc.Spec())
 		}
@@ -467,11 +467,6 @@ func (bd *binding) add(inc *binding) {
 		}
 	}
 	bd.ports, bd.mapped = ports, true
-}
-
-// open reports a binding to open (no entity, LRM 7.3.2.1).
-func (bd *binding) open() bool {
-	return bd != nil && bd.aspect && bd.entity == nil
 }
 
 // primaryBinding is the binding of s by the configuration specification

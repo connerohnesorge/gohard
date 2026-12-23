@@ -147,7 +147,7 @@ func Kinds() []Kind {
 func keywordName(word string) string {
 	b := []byte("Kw")
 	up := true
-	for i := 0; i < len(word); i++ {
+	for i := range len(word) {
 		c := word[i]
 		if c == '_' {
 			up = true

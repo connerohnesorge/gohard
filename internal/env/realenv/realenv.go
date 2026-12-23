@@ -56,8 +56,9 @@ func New(o Options) env.Env {
 	}
 	return env.Env{
 		Clock: clock{},
-		Rand:  rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
-		FS:    osFS{dir: dir, wdErr: wdErr},
+		//nolint:gosec // seeds of simulations, not secrets
+		Rand: rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
+		FS:   osFS{dir: dir, wdErr: wdErr},
 		Transport: env.Transport{
 			Stdin: orDefault[io.Reader](o.Stdin, readyFile{os.Stdin}),
 			Stdout: pipeWriter{orDefault[io.Writer](o.Stdout,
@@ -87,6 +88,8 @@ func (p pipeWriter) Write(b []byte) (int, error) {
 }
 
 // Windows reports a closed pipe as ERROR_BROKEN_PIPE or ERROR_NO_DATA.
+//
+//nolint:errname // the names of the Windows API
 const (
 	errorBrokenPipe syscall.Errno = 109
 	errorNoData     syscall.Errno = 232
@@ -208,7 +211,7 @@ func (f osFS) WriteTemp(dir, prefix string, data []byte) (string, error) {
 	_, werr := t.Write(data)
 	cerr := t.Close()
 	if err := cmp.Or(merr, werr, cerr); err != nil {
-		os.Remove(t.Name())
+		_ = os.Remove(t.Name())
 		return "", err
 	}
 	return t.Name(), nil
@@ -253,6 +256,7 @@ func (f osFS) Create(name string) (io.WriteCloser, error) {
 }
 
 func (f osFS) Append(name string) (io.WriteCloser, error) {
+	//nolint:gosec // the mode of os.Create, before the umask
 	return os.OpenFile(f.abs(name),
 		os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o666)
 }
@@ -311,7 +315,7 @@ func (x executor) Start(c env.Command) error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	go cmd.Wait()
+	go func() { _ = cmd.Wait() }()
 	return nil
 }
 

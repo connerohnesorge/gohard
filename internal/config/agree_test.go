@@ -37,6 +37,8 @@ var scalarSlots = []struct {
 // jsonType is the JSON Schema type a YAML scalar becomes in a
 // YAML-to-JSON schema check.
 func jsonType(t *testing.T, scalar string) string {
+	t.Helper()
+
 	var n yaml.Node
 	if err := yaml.Unmarshal([]byte("v: "+scalar), &n); err != nil {
 		t.Fatalf("%q: %v", scalar, err)

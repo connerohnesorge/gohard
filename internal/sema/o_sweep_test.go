@@ -19,11 +19,9 @@ import (
 // and the assertions of the pure functions a process calls are
 // reported.
 
-// oDyn is a Dynamic that owns nothing; with report set it is also a
-// Reporter recording each report as "assertion severity: msg".
+// oDyn is a Dynamic that owns nothing.
 type oDyn struct {
-	report  bool
-	reports []string
+	reports []string // of an oReporter
 }
 
 func (*oDyn) Ref(*Decl) (eval.Ref, bool) { return nil, false }
@@ -44,7 +42,8 @@ func (*oDyn) Call(eval.Func, []eval.Value, *eval.Budget) (eval.Value,
 	return eval.Value{}, false, nil
 }
 
-// oReporter is an oDyn that reports.
+// oReporter is an oDyn that is also a Reporter, recording each report
+// as "assertion severity: msg".
 type oReporter struct{ oDyn }
 
 func (d *oReporter) Report(_ *SeqStmt, assertion bool, sev int64,
@@ -115,6 +114,7 @@ func TestOSimErrProperties(t *testing.T) {
 				t.Errorf("%q: %v lost its identity: %v", c.where, e, got)
 			}
 			var ue *UnsupportedError
+			//nolint:errorlint // the very same error
 			changed := got != e
 			if !slices.Contains(plain, e) || c.where == "" {
 				if changed {
@@ -130,6 +130,7 @@ func TestOSimErrProperties(t *testing.T) {
 			if !strings.HasSuffix(got.Error(), "please report") {
 				t.Errorf("%q: message %q", c.where, got.Error())
 			}
+			//nolint:errorlint // the very same error
 			if c.ev.simErr(got) != got {
 				t.Errorf("%q: simErr is not idempotent on %v", c.where,
 					got)
@@ -175,7 +176,7 @@ func TestOElaboration(t *testing.T) {
 		t.Fatalf("errors %q", errs)
 	}
 	var implicit []string
-	natives := func(_ *Expr, x *Decl, args []eval.Value, rt *eval.Type,
+	natives := func(_ *Expr, x *Decl, _ []eval.Value, _ *eval.Type,
 	) (eval.Value, bool, error) {
 		if x.Implicit {
 			implicit = append(implicit, string(x.Name))

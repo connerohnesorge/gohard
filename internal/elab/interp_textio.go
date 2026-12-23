@@ -285,7 +285,7 @@ func (m *machine) parse(x *sema.Decl, s string, cur eval.Value) (
 	}
 	switch valueKind(x) {
 	case "character":
-		if len(s) == 0 {
+		if s == "" {
 			return cur, 0, false
 		}
 		return eval.Value{T: cur.T, I: int64(s[0])}, 1, true

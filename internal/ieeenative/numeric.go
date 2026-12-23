@@ -276,7 +276,7 @@ func toInteger(signed bool) Func {
 		}
 		neg := signed && b[0] == 1
 		// Significant bits past the 63 of an int64 do not fit.
-		for k := 0; k < len(b)-63; k++ {
+		for k := range len(b) - 63 {
 			if (b[k] == 1) != neg {
 				return eval.Value{}, false
 			}

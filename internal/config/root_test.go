@@ -392,7 +392,7 @@ func TestLoad(t *testing.T) {
 			m := newMemFS("/p", tt.files, tt.dirs...)
 			l := Load(m, "")
 			if l.Valid() {
-				t.Errorf("Valid() = true")
+				t.Error("Valid() = true")
 			}
 			r := &diag.Report{Diagnostics: l.Diagnostics}
 			got := string(diag.RenderText(r))

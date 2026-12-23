@@ -137,7 +137,7 @@ func TestLSPRegistersWatchers(t *testing.T) {
 	}
 }
 
-func newRawDriver(t *testing.T, sim *simenv.Sim,
+func newRawDriver(_ *testing.T, sim *simenv.Sim,
 	f func(method string, params json.RawMessage),
 ) *server.Driver {
 	an := server.WithFormatting(ide.New(ide.Options{

@@ -69,7 +69,7 @@ func TestOverlayListings(t *testing.T) {
 		return e.Name() == env.Reserved
 	})
 	if got[0].SHA256 != env.ListingSHA256(rootEs) {
-		t.Errorf(". listing hash includes the run's or GoHard's entries")
+		t.Error(". listing hash includes the run's or GoHard's entries")
 	}
 	if len(o.Inputs()) != 0 {
 		t.Errorf("a listing is not a file read: %v", o.Inputs())

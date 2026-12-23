@@ -425,11 +425,11 @@ func (r *reader) symbols() error {
 		if err != nil {
 			return err
 		}
-		if key := string(r.data[start:r.pos]); seen[key] {
+		key := string(r.data[start:r.pos])
+		if seen[key] {
 			return r.errf("symbol %s appears twice", key)
-		} else {
-			seen[key] = true
 		}
+		seen[key] = true
 		if err := r.expect(' '); err != nil {
 			return err
 		}

@@ -203,7 +203,7 @@ func share(d *rtl.Design, flat *rtl.Module) map[string][]amounts {
 		if c.Inst == nil {
 			continue
 		}
-		k := 0
+		var k int
 		switch of := c.Inst.Of; {
 		case of == "SB_LUT4":
 			k = eLUTs

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -26,7 +27,7 @@ func neorv32(t testing.TB) project {
 		t.Skip("NEORV32 is not checked out")
 	}
 	var fs []string
-	for _, f := range strings.Fields(string(list)) {
+	for f := range strings.FieldsSeq(string(list)) {
 		fs = append(fs, strings.Replace(f, "$NEORV32_HOME", root, 1))
 	}
 	var p project
@@ -36,7 +37,7 @@ func neorv32(t testing.TB) project {
 
 func generics(list string) []hier.Override {
 	var out []hier.Override
-	for _, g := range strings.Fields(list) {
+	for g := range strings.FieldsSeq(list) {
 		n, v, _ := strings.Cut(g, "=")
 		out = append(out, hier.Override{Name: n, Value: v})
 	}
@@ -151,7 +152,7 @@ begin
   begin
     wait for 10 ns;
     rstn <= '1';
-    for i in 1 to ` + fmt.Sprint(cycles) + ` loop
+    for i in 1 to ` + strconv.Itoa(cycles) + ` loop
       wait for 5 ns;
       clk <= '1';
       wait for 5 ns;

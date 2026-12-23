@@ -183,7 +183,8 @@ func Decode(data []byte) (Recording, error) {
 	if err != nil {
 		return rec, err
 	}
-	return rec, json.Unmarshal(raw, &rec)
+	err = json.Unmarshal(raw, &rec)
+	return rec, err
 }
 
 // Executor plays rec back: its PATH holds the recorded programs, and a

@@ -106,7 +106,7 @@ func TestDeltaChain(t *testing.T) {
 func TestProject(t *testing.T) {
 	mk := func(spec string) []txn {
 		var out []txn
-		for _, f := range strings.Fields(spec) {
+		for f := range strings.FieldsSeq(spec) {
 			at, v, _ := strings.Cut(f, ":")
 			var a, x int64
 			for _, ch := range at {
@@ -123,8 +123,7 @@ func TestProject(t *testing.T) {
 		var b []string
 		for _, x := range ts {
 			b = append(b, strings.TrimSpace(
-				strings.Join([]string{itoa(int64(x.at)), itoa(x.v.I)},
-					":")))
+				itoa(int64(x.at))+":"+itoa(x.v.I)))
 		}
 		return strings.Join(b, " ")
 	}
@@ -319,7 +318,7 @@ func TestPostponed(t *testing.T) {
 				return forever()
 			}}},
 		{Path: "tb.mon", Postponed: true,
-			Code: &fn{f: func(c *Ctx, n int) (Wait, error) {
+			Code: &fn{f: func(c *Ctx, _ int) (Wait, error) {
 				seen = append(seen, itoa(int64(c.Now()))+"/"+
 					itoa(int64(c.Delta()))+" a="+itoa(c.Value(a).I)+
 					" b="+itoa(c.Value(b).I))
@@ -481,8 +480,8 @@ func TestCancel(t *testing.T) {
 		}}}}
 	r := &rec{}
 	k := mustKernel(t, m, Options{Writer: r})
-	slices := 0
-	st := k.RunAll(10, func() bool { slices++; return slices > 3 })
+	runs := 0
+	st := k.RunAll(10, func() bool { runs++; return runs > 3 })
 	if st != Cancelled || !r.ended || r.end != k.Now() || k.Now() > 31 {
 		t.Errorf("cancel: %v ended=%v end=%d now=%d", st, r.ended, r.end,
 			k.Now())
@@ -565,7 +564,7 @@ func TestReports(t *testing.T) {
 			t.Errorf("stop_level changed the diagnostic: %q", codes(k2))
 		}
 		if c.sev == trace.Error && k2.Status() != Quiet {
-			t.Errorf("stop_level failure halted at error")
+			t.Error("stop_level failure halted at error")
 		}
 	}
 	m := &Model{Testbench: "tb"}
@@ -651,7 +650,7 @@ func TestReplacedAssignmentQueue(t *testing.T) {
 			}
 			return waitFor(1)
 		}}},
-		{Path: "tb.w", Code: &fn{f: func(c *Ctx, n int) (Wait, error) {
+		{Path: "tb.w", Code: &fn{f: func(_ *Ctx, n int) (Wait, error) {
 			if n == loops {
 				return forever()
 			}

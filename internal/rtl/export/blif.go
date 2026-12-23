@@ -332,7 +332,8 @@ func (w *blifWriter) reg(c *rtl.Cell) {
 		load = w.names(r.Load)
 	}
 	for i := range q {
-		typ, ports := "", []string{"D=" + d[i]}
+		var typ string
+		ports := []string{"D=" + d[i]}
 		value := "0"
 		if r.Value.Bit(i) == rtl.One {
 			value = "1"

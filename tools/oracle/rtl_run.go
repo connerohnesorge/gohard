@@ -414,7 +414,7 @@ func runVerilog(dir string, i int, f *rtlFiles, iverilog *tool) (
 	var got [][]rtl.Const
 	for l := range strings.Lines(out) {
 		var step []rtl.Const
-		for _, s := range strings.Fields(l) {
+		for s := range strings.FieldsSeq(l) {
 			step = append(step, rtl.Const(s))
 		}
 		if len(step) != len(f.flatRun.out) {

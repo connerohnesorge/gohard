@@ -1,3 +1,5 @@
+// Package corpus runs the self-checking VHDL designs of
+// testdata/corpus and compares each run with its recorded outcome.
 package corpus
 
 import (

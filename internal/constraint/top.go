@@ -62,7 +62,7 @@ func NetName(ident string) string {
 		return ident
 	}
 	in := ident[1 : len(ident)-1]
-	for i := 0; i < len(in); i++ {
+	for i := range len(in) {
 		c := in[i]
 		if c != '_' && (c < '0' || c > '9') && (c|0x20 < 'a' ||
 			c|0x20 > 'z') {

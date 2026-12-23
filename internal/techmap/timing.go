@@ -129,7 +129,6 @@ type timer struct {
 	lev   []int32
 	from  []load // the input the longest path takes
 	guess wireModel
-	packs map[int32]int32 // the LUT in the logic cell of a register
 }
 
 const idle = -1 << 30 // no path from a clock

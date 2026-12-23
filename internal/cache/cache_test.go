@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"path"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/config"
@@ -331,7 +332,7 @@ func TestPrune(t *testing.T) {
 	sim := newSim(simenv.Options{})
 	s := Open(sim.FS, dir, testKey())
 	for i := range MaxEntries + 10 {
-		s.Put("syntax", fmt.Sprint(i), key(fmt.Sprint(i)), []byte("x"))
+		s.Put("syntax", strconv.Itoa(i), key(strconv.Itoa(i)), []byte("x"))
 		sim.Clock.Advance(1)
 	}
 	tmp := path.Join(dir, "sema", ".left.1.tmp")
@@ -343,7 +344,7 @@ func TestPrune(t *testing.T) {
 	if n != MaxEntries/2 {
 		t.Errorf("%d entries after pruning, want %d", n, MaxEntries/2)
 	}
-	if _, ok := o.Get("syntax", key(fmt.Sprint(MaxEntries+9))); !ok {
+	if _, ok := o.Get("syntax", key(strconv.Itoa(MaxEntries+9))); !ok {
 		t.Error("the newest entry was pruned")
 	}
 	if _, ok := o.Get("syntax", key("0")); ok {
@@ -367,7 +368,7 @@ func TestModel(t *testing.T) {
 		s := Open(sim.FS, dir, testKey())
 		hits := 0
 		for step := range 300 {
-			k := fmt.Sprint(env.Intn(r, 8))
+			k := strconv.Itoa(env.Intn(r, 8))
 			switch env.Intn(r, 6) {
 			case 0, 1:
 				s.Put("sema", k, key(k), []byte(payload(k)))

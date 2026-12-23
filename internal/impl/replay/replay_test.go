@@ -11,28 +11,28 @@ import (
 
 func TestRecordAndReplay(t *testing.T) {
 	bin := []byte{0xff, 0, 1}
-	real := simenv.New(simenv.Options{Dir: "/w"}).Env()
-	real.Executor = simenv.NewExecutor([]string{"/bin"},
+	tools := simenv.New(simenv.Options{Dir: "/w"}).Env()
+	tools.Executor = simenv.NewExecutor([]string{"/bin"},
 		map[string]simenv.Program{"/bin/pack": func(_ context.Context,
 			c env.Command,
 		) (env.Result, error) {
 			if c.Dir == "" {
 				return env.Result{Stdout: []byte("v1")}, nil
 			}
-			if err := real.FS.WriteFile(c.Dir+"/out/a.bin", bin,
+			if err := tools.FS.WriteFile(c.Dir+"/out/a.bin", bin,
 				0o644); err != nil {
 				return env.Result{}, err
 			}
 			return env.Result{ExitCode: 3, Stderr: []byte("time 5")},
 				nil
 		}})
-	if err := real.FS.MkdirAll("/w/out", 0o755); err != nil {
+	if err := tools.FS.MkdirAll("/w/out", 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := real.FS.WriteFile("/w/out/old", nil, 0o644); err != nil {
+	if err := tools.FS.WriteFile("/w/out/old", nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	r := &Recorder{Executor: real.Executor, FS: real.FS, Out: "out",
+	r := &Recorder{Executor: tools.Executor, FS: tools.FS, Out: "out",
 		CleanOutput: func(b []byte) []byte {
 			return bytes.ReplaceAll(b, []byte("5"), []byte("*"))
 		}}

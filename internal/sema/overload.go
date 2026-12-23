@@ -414,7 +414,7 @@ func sameDenotationC(cs []*candidate) bool {
 
 // certain reports whether every actual's type is known, so a failed or
 // ambiguous resolution is the design's fault and not sema's.
-func certain(acts []actual, want *Type) bool {
+func certain(acts []actual, _ *Type) bool {
 	for _, ac := range acts {
 		if ac.open {
 			continue
@@ -642,7 +642,7 @@ func (a *analyzer) indexReading(n cst.Node, tok cst.Token,
 	}
 	o.Candidates = sortedCandidates(o)
 	a.refOverload(tok, editorOverload(o), RefCall) // pkginst.go
-	var v *Expr = &Expr{Kind: ExprCall, Node: n, Decl: x.fn,
+	v := &Expr{Kind: ExprCall, Node: n, Decl: x.fn,
 		Type: methodSubst(object).result(x.fn), Overload: o,
 		Prefix: object}
 	if v.Type.Base().Class == TypeAccess {
@@ -1136,7 +1136,7 @@ func (r *Result) OverloadAt(path string, off int) (*Overload, cst.Range,
 	if best == nil {
 		return nil, cst.Range{}, false
 	}
-	return best.Overload, cst.Range(best.Node.Span()), true
+	return best.Overload, best.Node.Span(), true
 }
 
 // partType returns the type of the part of a formal of type t that the

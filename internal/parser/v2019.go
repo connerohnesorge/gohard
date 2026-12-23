@@ -407,30 +407,3 @@ func (p *Parser) parseProtectedTypeInstantiation() bool {
 	p.close()
 	return true
 }
-
-// parseSequentialBlock parses `[label :] block [is] decls begin stmts
-// end block [label];` inside a process or subprogram.
-func (p *Parser) parseSequentialBlock() bool {
-	labeled := p.nthIsIdent(0) && p.nth(1) == token.Colon &&
-		p.nthIsKw(2, token.KwBlock)
-	if !labeled && !p.atKw(token.KwBlock) {
-		return false
-	}
-	p.open(cst.KindSequentialBlockStmt)
-	if labeled {
-		p.open(cst.KindLabel)
-		p.ident()
-		p.bump()
-		p.close()
-	}
-	s, e := p.curSpan()
-	p.gateKind(cst.KindSequentialBlockStmt, s, e)
-	p.bumpKw(token.KwBlock)
-	p.eatKw(token.KwIs)
-	p.declarativePart(RegionSequentialBlock, beginOrEnd)
-	p.expectKw(token.KwBegin)
-	p.sequenceOfStatements(endOnly)
-	p.endClause(true, token.KwBlock)
-	p.close()
-	return true
-}

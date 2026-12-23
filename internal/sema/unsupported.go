@@ -641,8 +641,7 @@ const envDone = "implemented"
 // implemented one, or "".
 func envName(name string) string {
 	n := strings.ToUpper(name)
-	switch {
-	case strings.Contains(n, "PSL") || strings.HasPrefix(n, "DIR") ||
+	if strings.Contains(n, "PSL") || strings.HasPrefix(n, "DIR") ||
 		n == "FILE_DELETE_STATUS" || n == "VHDL_VERSION" ||
 		strings.HasPrefix(n, "TOOL_") ||
 		n == "GETENV" || n == "FILE_NAME" || n == "FILE_PATH" ||
@@ -650,7 +649,7 @@ func envName(name string) string {
 		strings.Contains(n, "ASSERT") ||
 		strings.Contains(n, "READSEVERITY") ||
 		strings.Contains(n, "TIME_") || strings.HasSuffix(n, "TIME") ||
-		n == "EPOCH" || n == "DAYOFWEEK" || n == "REAL":
+		n == "EPOCH" || n == "DAYOFWEEK" || n == "REAL" {
 		return envDone
 	}
 	return ""

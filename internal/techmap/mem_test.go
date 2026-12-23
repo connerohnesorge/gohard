@@ -3,6 +3,7 @@ package techmap_test
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
@@ -59,7 +60,7 @@ func randomMemory(seed uint64) *rtl.Design {
 	}
 	kind := rtl.Collision(r.Intn(3))
 	for i := range 1 + r.Intn(2) {
-		n := fmt.Sprintf("%d", i)
+		n := strconv.Itoa(i)
 		q := b.Port("q"+n, rtl.Out, w)
 		p := rtl.ReadPort{Addr: addr("ra" + n), Data: q}
 		switch r.Intn(3) {

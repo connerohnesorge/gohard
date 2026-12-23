@@ -42,8 +42,12 @@ func TestGolden(t *testing.T) {
 	sum := sha256.Sum256(got)
 	hash := hex.EncodeToString(sum[:]) + "\n"
 	if *update {
-		os.WriteFile("testdata/sample.vcd", got, 0o644)
-		os.WriteFile("testdata/sample.vcd.sha256", []byte(hash), 0o644)
+		if err := os.WriteFile("testdata/sample.vcd", got, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile("testdata/sample.vcd.sha256", []byte(hash), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		return
 	}
 	want, err := os.ReadFile("testdata/sample.vcd")

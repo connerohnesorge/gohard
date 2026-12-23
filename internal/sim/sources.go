@@ -255,7 +255,7 @@ func (sp *splitter) port(i int) {
 
 // driveNets returns the nets that the drivers of signal s are on.
 func (k *Kernel) driveNets(s SigID) []int32 {
-	if k.drive != nil && k.drive[s] != nil {
+	if len(k.drive) > 0 && k.drive[s] != nil {
 		return k.drive[s]
 	}
 	return k.sigs[s].nets
@@ -289,6 +289,7 @@ func (k *Kernel) lift(touched []int32, changed *[]int32) (rest []int32,
 			ports[n-1] > nested[0] {
 			ni, ports = ports[n-1], ports[:n-1]
 		} else {
+			//nolint:forcetypeassert // a portQueue holds nothing else
 			ni = heap.Pop(&nested).(int32)
 		}
 		if k.updateNet(ni, changed) {
@@ -341,7 +342,9 @@ type portQueue []int32
 func (q portQueue) Len() int           { return len(q) }
 func (q portQueue) Less(i, j int) bool { return q[i] > q[j] }
 func (q portQueue) Swap(i, j int)      { q[i], q[j] = q[j], q[i] }
-func (q *portQueue) Push(x any)        { *q = append(*q, x.(int32)) }
+
+//nolint:forcetypeassert // only lift pushes, net numbers
+func (q *portQueue) Push(x any) { *q = append(*q, x.(int32)) }
 
 func (q *portQueue) Pop() any {
 	old := *q

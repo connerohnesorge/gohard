@@ -83,7 +83,7 @@ func (a *analyzer) predefined(t *Type, d *Decl) {
 	}
 }
 
-func (a *analyzer) declareOp(o opSpec, d *Decl, t *Type) *Decl {
+func (a *analyzer) declareOp(o opSpec, d *Decl, t *Type) {
 	kind := DeclFunction
 	if o.ret == nil {
 		kind = DeclProcedure
@@ -130,7 +130,6 @@ func (a *analyzer) declareOp(o opSpec, d *Decl, t *Type) *Decl {
 	if !t.Universal { // the universal types are shared values
 		t.Ops = append(t.Ops, f)
 	}
-	return f
 }
 
 // deferredOps is a std.standard type whose operations wait for
@@ -220,13 +219,13 @@ func (a *analyzer) implicitOps(t *Type, d *Decl) []opSpec {
 			bin(`"/"`, eval.OpDiv, t, t, t, 0)
 			bin(`"**"`, eval.OpPow, t, integer, t, 0)
 		case TypePhysical:
-			real := a.stdType("real")
+			realT := a.stdType("real")
 			bin(`"*"`, eval.OpMul, t, integer, t, 0)
-			bin(`"*"`, eval.OpMul, t, real, t, 0)
+			bin(`"*"`, eval.OpMul, t, realT, t, 0)
 			bin(`"*"`, eval.OpMul, integer, t, t, 0)
-			bin(`"*"`, eval.OpMul, real, t, t, 0)
+			bin(`"*"`, eval.OpMul, realT, t, t, 0)
 			bin(`"/"`, eval.OpDiv, t, integer, t, 0)
-			bin(`"/"`, eval.OpDiv, t, real, t, 0)
+			bin(`"/"`, eval.OpDiv, t, realT, t, 0)
 			bin(`"/"`, eval.OpDiv, t, t, UniversalInteger, 0)
 			bin(`"mod"`, eval.OpMod, t, t, t, token.Std2008)
 			bin(`"rem"`, eval.OpRem, t, t, t, token.Std2008)
@@ -253,7 +252,7 @@ func (a *analyzer) implicitOps(t *Type, d *Decl) []opSpec {
 }
 
 // arrayOps lists the implicit operations of an array base type.
-func (a *analyzer) arrayOps(t *Type, d *Decl) []opSpec {
+func (a *analyzer) arrayOps(t *Type, _ *Decl) []opSpec {
 	var out []opSpec
 	add := func(o opSpec) { out = append(out, o) }
 	boolean := a.stdType("boolean")
@@ -432,17 +431,17 @@ func (a *analyzer) standardExtras(d *Decl) {
 			params: []*Type{d.Type, d.Type}, ret: str,
 			first: token.Std2008, pnames: []string{"value", "unit"}}, d,
 			d.Type)
-		real := a.stdType("real")
+		realT := a.stdType("real")
 		natural := a.stdType("natural")
-		if real != nil {
+		if realT != nil {
 			a.declareOp(opSpec{name: "to_string",
-				params: []*Type{real, natural}, ret: str,
+				params: []*Type{realT, natural}, ret: str,
 				first:  token.Std2008,
-				pnames: []string{"value", "digits"}}, d, real.Base())
+				pnames: []string{"value", "digits"}}, d, realT.Base())
 			a.declareOp(opSpec{name: "to_string",
-				params: []*Type{real, str}, ret: str,
+				params: []*Type{realT, str}, ret: str,
 				first:  token.Std2008,
-				pnames: []string{"value", "format"}}, d, real.Base())
+				pnames: []string{"value", "format"}}, d, realT.Base())
 		}
 	}
 }

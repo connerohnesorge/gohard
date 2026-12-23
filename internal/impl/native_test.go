@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -108,7 +109,7 @@ func TestMappedJSONPorts(t *testing.T) {
 			strings.Join(want, "\n"))
 	}
 	again, err := MappedJSON(d, ports, nil)
-	if err != nil || string(again) != string(b) {
+	if err != nil || !bytes.Equal(again, b) {
 		t.Errorf("a second netlist differs: %v", err)
 	}
 }

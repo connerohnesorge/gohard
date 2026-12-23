@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -35,7 +36,7 @@ func (f fakeSim) Testbenches(snap *Snapshot) Task[[]Testbench] {
 	return Done(out)
 }
 
-func (f fakeSim) Simulate(snap *Snapshot, tb string,
+func (f fakeSim) Simulate(_ *Snapshot, tb string,
 	seed uint64,
 ) Task[SimResult] {
 	*f.log = append(*f.log, "start "+tb)
@@ -73,7 +74,7 @@ type logged struct {
 	log *[]string
 }
 
-func (a logged) Hover(q Query) Task[*Hover] {
+func (a logged) Hover(_ Query) Task[*Hover] {
 	var step func(n int) Task[*Hover]
 	step = func(n int) Task[*Hover] {
 		return TaskFunc[*Hover](func(int) Slice[*Hover] {
@@ -97,11 +98,13 @@ type simHarness struct {
 	log     []string
 }
 
-func newSimHarness(t *testing.T, slices int) *simHarness {
+func newSimHarness(t *testing.T, steps int) *simHarness {
+	t.Helper()
+
 	h := &simHarness{harness: &harness{t: t, exit: -1},
 		cfg: config.Defaults()}
 	h.s = New(Options{Analyzer: logged{slow{hover: 1, diags: 1}, &h.log},
-		Simulator: fakeSim{slices, &h.log}, Version: "t"})
+		Simulator: fakeSim{steps, &h.log}, Version: "t"})
 	return h
 }
 
@@ -145,20 +148,20 @@ func (h *simHarness) drain() {
 }
 
 func (h *simHarness) start(caps string) {
-	h.client(`{"jsonrpc":"2.0","id":"init","method":"initialize",`+
+	h.clientf(`{"jsonrpc":"2.0","id":"init","method":"initialize",`+
 		`"params":{"rootUri":"file:///work","capabilities":%s}}`, caps)
-	h.client(`{"jsonrpc":"2.0","method":"initialized","params":{}}`)
+	h.clientf(`{"jsonrpc":"2.0","method":"initialized","params":{}}`)
 	h.drain()
 }
 
 func (h *simHarness) command(id int, cmd string, args string) {
-	h.client(`{"jsonrpc":"2.0","id":%d,"method":`+
+	h.clientf(`{"jsonrpc":"2.0","id":%d,"method":`+
 		`"workspace/executeCommand","params":{"command":%q,`+
 		`"arguments":[%s]}}`, id, cmd, args)
 }
 
 func (h *simHarness) lenses(id int) []string {
-	h.client(`{"jsonrpc":"2.0","id":%d,"method":"textDocument/codeLens",`+
+	h.clientf(`{"jsonrpc":"2.0","id":%d,"method":"textDocument/codeLens",`+
 		`"params":{"textDocument":{"uri":%q}}}`, id, uri)
 	for range 20 {
 		if r := h.response(id); r != nil {
@@ -183,7 +186,7 @@ func (h *simHarness) lenses(id int) []string {
 }
 
 func (h *simHarness) response(id int) *jsonrpc2.Response {
-	rs := h.responses()[fmt.Sprint(id)]
+	rs := h.responses()[strconv.Itoa(id)]
 	if len(rs) == 0 {
 		return nil
 	}
@@ -417,7 +420,7 @@ func TestSimProgress(t *testing.T) {
 		}
 	}
 	id, _ := create.ID.Int()
-	h.client(`{"jsonrpc":"2.0","id":%d,"result":null}`, id)
+	h.clientf(`{"jsonrpc":"2.0","id":%d,"result":null}`, id)
 	h.drain()
 	var kinds []string
 	for _, s := range notes(h.harness, "$/progress") {
@@ -439,7 +442,7 @@ func TestSimProgress(t *testing.T) {
 // none.
 func TestAutoRunOnSave(t *testing.T) {
 	save := func(h *simHarness) {
-		h.client(`{"jsonrpc":"2.0","method":"textDocument/didSave",`+
+		h.clientf(`{"jsonrpc":"2.0","method":"textDocument/didSave",`+
 			`"params":{"textDocument":{"uri":%q}}}`, uri)
 	}
 	h := newSimHarness(t, 2)
@@ -554,7 +557,7 @@ func TestRequestAfterWatchedChange(t *testing.T) {
 		h.start(`{}`)
 		h.open(uri, tbText)
 		h.drain()
-		h.client(`{"jsonrpc":"2.0","method":`+
+		h.clientf(`{"jsonrpc":"2.0","method":`+
 			`"workspace/didChangeWatchedFiles","params":{"changes":`+
 			`[{"uri":"file:///work/%s","type":3}]}}`, file)
 		h.hover(2, uri)

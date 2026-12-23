@@ -524,9 +524,9 @@ func TestSemPlanDeterministic(t *testing.T) {
 			for _, f := range r.Files {
 				seen[f.Path] = true
 			}
-			if strings.HasPrefix(r.ID, "alone:") {
+			if after, ok := strings.CutPrefix(r.ID, "alone:"); ok {
 				dir = strings.TrimSuffix(r.Files[0].Path,
-					strings.TrimPrefix(r.ID, "alone:"))
+					after)
 			}
 		}
 		if dir == "" {

@@ -45,6 +45,8 @@ func hardwareText(t *testing.T, h *Hardware, uris []string) string {
 // synthProjects are the synthesis examples, some in one project so that
 // it has several tops, and NEORV32.
 func synthProjects(t *testing.T) map[string]project {
+	t.Helper()
+
 	ps := map[string]project{"many": {}}
 	dirs, err := filepath.Glob("../../testdata/synth/*/top.vhd")
 	if err != nil || len(dirs) == 0 {

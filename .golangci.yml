@@ -1,0 +1,534 @@
+# GoHard's lint rules. Run them with `bash scripts/ci/lint.sh`, which
+# pins the golangci-lint version: with `default: all` another version may
+# bring linters this file has never seen.
+#
+# Every linter is on unless it is listed under `disable` with a reason.
+# Formatting (gofmt, golines -m 80) is scripts/ci/format.sh, and the
+# determinism rules of docs/philosophy.md are tools/detlint.
+version: "2"
+
+run:
+  timeout: 15m
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+
+linters:
+  default: all
+  disable:
+    # Deprecated names of linters that run (or are listed) under a newer
+    # name.
+    - gomodguard
+    - wsl
+
+    # Layout and naming taste. They find no defects, and following them
+    # would rewrite most files.
+    - embeddedstructfieldcheck # field order is the key order of our JSON
+    - exhaustruct # the zero value of a field is meant
+    - exhaustruct_v5
+    - funcorder
+    - lll # golines -m 80 (scripts/ci/format.sh) breaks what can be broken
+    - nlreturn
+    - noinlineerr
+    - nonamedreturns
+    - paralleltest # tests share recorded state and a memory cap
+    - tparallel # the parent holds the state that its subtests share
+    - testpackage # tests reach unexported state on purpose
+    - varnamelen
+    - wsl_v5
+
+    # Size and complexity limits. The parser, the interpreter and the
+    # mapper are long switches over the language's constructs.
+    - cyclop
+    - funlen
+    - gocognit
+    - gocyclo
+    - maintidx
+    - nestif
+
+    # Rules whose advice does not fit this code.
+    - dupword # `and and`, `in in` and `at at` are VHDL or a parameter's name
+    - errchkjson # `b, _ :=` says that plain data always encodes
+    - err113 # errors carry messages for people; callers do not match them
+    - exhaustive # a switch names the kinds it handles and skips the rest
+    - gochecknoglobals # tables: keywords, primitives, diagnostics
+    - gochecknoinits # commands register themselves in cli's table
+    - goconst # VHDL text repeats by nature
+    - musttag # encoding/json matches names that differ only by case
+    - nilnil # nil, nil is "not mine": the caller asks the next one
+    - recvcheck # a value type may have a method that builds it up (P3)
+    - ireturn # the env doors and the evaluator's nodes are interfaces
+    - mnd # widths, masks and file-format fields
+    - prealloc # a speed hint; benchmarks decide
+    - tagliatelle # LSP, DAP and our own schemas fix the key names
+    - wrapcheck # one module: the callee has already named the failure
+
+  settings:
+    dogsled:
+      max-blank-identifiers: 3
+    errcheck:
+      exclude-functions: # nobody is left to tell
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+    gocritic:
+      enabled-tags: [diagnostic, experimental, opinionated, performance, style]
+      disabled-checks:
+        - builtinShadow # revive's redefines-builtin-id
+        - commentedOutCode # it takes VHDL in comments for Go
+        - equalFold # it also folds what ToLower and ToUpper leave alone
+        - filepathJoin # Join cleans the separators of its arguments
+        - importShadow # revive's import-shadowing
+        - hugeParam # values are passed by value (P3); benchmarks decide
+        - indexAlloc # a speed hint; benchmarks decide
+        - initClause
+        - paramTypeCombine
+        - rangeValCopy
+        - regexpSimplify # [0-9] says ASCII digits
+        - typeDefFirst
+        - unnamedResult
+    # revive's exported checks how a comment starts, and leaves the
+    # heading of a group of constants alone.
+    godoclint:
+      disable: [start-with-name]
+    gosec:
+      excludes:
+        - G104 # errcheck
+        - G115 # integer conversions; the formats and widths bound them
+        - G122 # GoHard opens the files that the user names, by design,
+        - G304 # through env.FS
+        - G703
+        - G204 # depguard says who may run programs: realenv and tools/
+        - G602 # it cannot see that two slices have the same length
+      config:
+        # Files and folders of a project, readable like the sources.
+        G301: "0755"
+        G302: "0755"
+        G306: "0644"
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment # field order follows meaning and JSON key order
+        - shadow # a shadowed err in an if clause is idiom
+    # The doors of env.Env and server.Analyzer are the largest.
+    interfacebloat:
+      max: 20
+    modernize:
+      disable:
+        - embedlit # naming the embedded struct says where a field lives
+        - stringsbuilder # a speed hint; benchmarks decide
+    perfsprint:
+      concat-loop: false # a speed hint; benchmarks decide
+    revive:
+      # Left out on purpose: bool-literal-in-expr (tests compare values of
+      # type any with true), empty-block (staticcheck has SA9003; a loop
+      # may do its work in the condition), identical-switch-branches (one
+      # case per reason), modifies-value-receiver (states are values, P3)
+      # and struct-tag (govet has it).
+      rules:
+        - name: blank-imports
+        - name: call-to-gc
+        - name: constant-logical-expr
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: datarace
+        - name: defer
+          # Not call-chain: `defer p.enterStmt(n)()` is how a scope ends.
+          arguments:
+            - [immediate-recover, loop, method-call, recover, return]
+        - name: dot-imports
+        - name: duplicated-imports
+        - name: early-return
+        - name: empty-lines
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: exported
+          arguments: [disableStutteringCheck]
+        - name: get-return
+        - name: identical-branches
+        - name: identical-ifelseif-branches
+        - name: identical-ifelseif-conditions
+        - name: identical-switch-conditions
+        - name: import-shadowing
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: package-comments
+        - name: range
+        - name: range-val-address
+        - name: range-val-in-closure
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: redundant-build-tag
+        - name: redundant-import-alias
+        - name: redundant-test-main-exit
+        - name: string-of-int
+        - name: superfluous-else
+        - name: time-date
+        - name: time-equal
+        - name: time-naming
+        - name: unconditional-recursion
+        - name: unexported-return
+        - name: unnecessary-format
+        - name: unnecessary-stmt
+        - name: unreachable-code
+        - name: unused-parameter
+        - name: use-any
+        - name: use-errors-new
+        - name: use-fmt-print
+        - name: useless-break
+        - name: useless-fallthrough
+        - name: var-declaration
+        - name: var-naming
+        - name: waitgroup-by-value
+    staticcheck:
+      checks:
+        - all
+        # Rewrites of taste: De Morgan's law, the embedded field in
+        # `n.Node.Text()`, and the declared type of an interface value.
+        - -QF1001
+        - -QF1008
+        - -QF1011
+        - -ST1023
+    thelper:
+      # testing.TB is t in this repository, like testing.T.
+      tb:
+        name: false
+    # Import boundaries. docs/architecture.md, "Import rules", explains
+    # them. An entry is a plain prefix of the import path; one ending in
+    # `$` matches that package only. scripts/ci/lint.sh fails when the
+    # module path here is not the one of go.mod.
+    #
+    # The layer rules name the files of the layers *above* the denied one
+    # and exempt them. A new package is in no list, so it counts as the
+    # lowest layer until someone places it.
+    depguard:
+      rules:
+        # Third-party modules are a decision, not an accident.
+        dependencies:
+          list-mode: strict
+          files: [$all]
+          allow:
+            - $gostd
+            - go/ # part of the standard library that $gostd leaves out
+            - github.com/connerohnesorge/gohard/v2/
+            - go.yaml.in/yaml/v3$
+            - golang.org/x/tools/
+          deny:
+            - pkg: io/ioutil
+              desc: use io and os
+            - pkg: math/rand$
+              desc: use env.Rand, or math/rand/v2 in internal/env/realenv
+        # Development tools may use the product, never the reverse.
+        product:
+          list-mode: lax
+          files: ["**/internal/**", "!$test"]
+          deny:
+            - pkg: github.com/connerohnesorge/gohard/v2/cmd/
+              desc: cmd/ is the top of the program
+            - pkg: github.com/connerohnesorge/gohard/v2/tools/
+              desc: tools/ is for developers only
+            - pkg: golang.org/x/tools/
+              desc: only tools/ and tests use golang.org/x/tools
+        # P2: the world enters through the doors of env.Env.
+        world:
+          list-mode: lax
+          files: ["**/internal/**", "!**/internal/env/realenv/**", "!$test"]
+          deny:
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/env/realenv
+              desc: take an env.Env; only cmd/ and tools/ build the real one
+            - pkg: math/rand
+              desc: use env.Rand
+            - pkg: net$
+              desc: use env.Net
+            - pkg: net/http
+              desc: use env.Net
+            - pkg: os/exec
+              desc: use env.Executor
+            - pkg: os/signal
+              desc: cmd/gohard handles signals
+            - pkg: os/user
+              desc: use env.Getenv
+            - pkg: plugin
+              desc: GoHard loads no code
+            - pkg: syscall
+              desc: only internal/env/realenv talks to the system
+            - pkg: unsafe
+              desc: only internal/env/realenv talks to the system
+            - pkg: log
+              desc: log to env.Transport's stderr
+        # Fakes, generators and recordings that only tests may use.
+        test-support:
+          list-mode: lax
+          files:
+            - "**/internal/**"
+            - "!$test"
+            - "!**/internal/{corpus,gen,impl/replay,rtl/rtltest}/**"
+            - "!**/internal/{synth/synthtest,trace/tracetest}/**"
+            - "!**/internal/{techmap/ice40/icetest,wcp/wcptest}/**"
+            # An LSP recording replays on the simulated doors.
+            - "!**/internal/server/session.go"
+          deny:
+            - pkg: testing
+              desc: only tests and their helpers
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/corpus
+              desc: only tests and tools use the corpus
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/diag/junittest
+              desc: only tests use it
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/env/simenv
+              desc: take an env.Env; only tests build the simulated one
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/gen/
+              desc: only tests use it
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/impl/replay
+              desc: only tests and tools use it
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest
+              desc: only tests use it
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/synth/synthtest
+              desc: only tests and tools use it
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/techmap/ice40/icetest
+              desc: only tests and tools use it
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/trace/tracetest
+              desc: only tests use it
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/wcp/wcptest
+              desc: only tests use it
+        # Layer 2, syntax: lossless trees and the files they come from.
+        layer-2-syntax:
+          list-mode: lax
+          files:
+            - "**/internal/**"
+            - "!$test"
+            - "!**/internal/{cache,condanal,constraint,format,importer}/**"
+            - "!**/internal/{lexer,parser,stdlib,workspace}/**"
+            - &layer3 "!**/internal/{elab/hier,lint,rtl,sema,target,trace}/**"
+            - &layer4a "!**/internal/{elab/*.go,elab/psl/**}"
+            - &layer4b "!**/internal/{coverage,impl,replay,resolve}/**"
+            - &layer4c "!**/internal/{sim,simdbg,simrun,synth,techmap}/**"
+            - &layer4d "!**/internal/formal/{check,export,model,prove,ts}/**"
+            - &layer5 "!**/internal/{cli,corpus,dap,ide,server}/**"
+          deny:
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/cache
+              desc: &up a lower layer must not import a higher one
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/condanal
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/constraint
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/format
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/importer
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/lexer
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/parser
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/stdlib
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/workspace
+              desc: *up
+        # Layer 3, analysis and data models: meaning of VHDL, the RTL IR,
+        # traces.
+        layer-3-analysis:
+          list-mode: lax
+          files:
+            - "**/internal/**"
+            - "!$test"
+            - *layer3
+            - *layer4a
+            - *layer4b
+            - *layer4c
+            - *layer4d
+            - *layer5
+          deny:
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/elab/hier
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/lint
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/rtl
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/sema
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/target
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/trace
+              desc: *up
+        # Layer 4, engines: elaboration, simulation, synthesis, mapping,
+        # proofs, implementation.
+        layer-4-engines:
+          list-mode: lax
+          files:
+            - "**/internal/**"
+            - "!$test"
+            - *layer4a
+            - *layer4b
+            - *layer4c
+            - *layer4d
+            - *layer5
+          deny:
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/coverage
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/elab$
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/elab/psl
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/check
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/export
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/model
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/prove
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/ts
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/impl
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/replay
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/resolve
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/sim
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/synth
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/techmap
+              desc: *up
+        # Layer 5, front ends: what cmd/gohard serves.
+        layer-5-front-ends:
+          list-mode: lax
+          files: ["**/internal/**", "!$test", *layer5]
+          deny:
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/cli
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/dap
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/ide
+              desc: *up
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/server
+              desc: *up
+        # Boundaries inside a layer.
+        #
+        # The server is a state machine over an Analyzer; ide implements
+        # it and cli joins the two, so the server never sees VHDL
+        # semantics or a simulator.
+        server:
+          list-mode: lax
+          files: ["**/internal/server/**", "!$test"]
+          deny:
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/cli
+              desc: &viaAnalyzer reach it through server.Analyzer
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/dap
+              desc: *viaAnalyzer
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/elab
+              desc: *viaAnalyzer
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/ide
+              desc: *viaAnalyzer
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/sema
+              desc: *viaAnalyzer
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/sim
+              desc: *viaAnalyzer
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/synth
+              desc: *viaAnalyzer
+        # The front ends know each other only as above.
+        front-ends:
+          list-mode: lax
+          files: ["**/internal/{dap,ide}/**", "!$test"]
+          deny:
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/cli
+              desc: cli joins the front ends, not the reverse
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/dap$
+              desc: the debugger and the editor features are separate
+        dap:
+          list-mode: lax
+          files: ["**/internal/dap/**", "!$test"]
+          deny:
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/ide
+              desc: the debugger and the editor features are separate
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/server
+              desc: the debug adapter is a server of its own
+        # The IR and the trace are data models: tools that know no VHDL
+        # read them.
+        models:
+          list-mode: lax
+          files: ["**/internal/{rtl,trace}/**", "!$test"]
+          deny:
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/cst
+              desc: &model the RTL IR and traces know no VHDL
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/elab
+              desc: *model
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/eval
+              desc: *model
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/parser
+              desc: *model
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/sema
+              desc: *model
+        # The kernel runs a sim.Model; elaboration makes it.
+        kernel:
+          list-mode: lax
+          files: ["**/internal/sim/**", "!$test"]
+          deny:
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/cst
+              desc: &kernel the kernel knows only sim.Model
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/elab
+              desc: *kernel
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/parser
+              desc: *kernel
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/sema
+              desc: *kernel
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/simrun
+              desc: *kernel
+        # The proof checker trusts neither the engine nor what feeds it.
+        proof-checker:
+          list-mode: lax
+          files: ["**/internal/formal/{aig,proof,sat}/**", "!$test"]
+          deny:
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/check
+              desc: &proof the checker must not depend on the engine
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/export
+              desc: *proof
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/mc
+              desc: *proof
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/model
+              desc: *proof
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/prove
+              desc: *proof
+            - pkg: github.com/connerohnesorge/gohard/v2/internal/formal/ts
+              desc: *proof
+
+  exclusions:
+    generated: strict
+    paths:
+      # Inputs of tests, and other projects' code.
+      - (^|/)testdata/
+      - (^|/)third_party/
+    rules:
+      # A deferred clean-up has nobody to tell.
+      - linters: [errcheck]
+        source: ^\s*defer .*(Close|RemoveAll)\(
+      # The commands of tools/ print to standard output, the person who
+      # runs one can interrupt it, and a panic stops a generator as it
+      # should.
+      - path: ^tools/
+        linters: [forbidigo, forcetypeassert, noctx]
+      # In a test a panic is a failure too (forcetypeassert), go test has
+      # the timeout (contextcheck, fatcontext, noctx), helpers spell out
+      # their arguments (unparam), and inputs are random or in any script
+      # (gosec's G404, gosmopolitan). Its G306 is about files that a test
+      # makes executable.
+      - path: _test\.go$
+        linters:
+          - contextcheck
+          - fatcontext
+          - forcetypeassert
+          - gosmopolitan
+          - noctx
+          - unparam
+      - path: _test\.go$
+        linters: [gosec]
+        text: ^G(306|404)
+      # A test that slices at an index it did not find panics, which is
+      # the failure it should give; keys with spaces are inputs.
+      - path: _test\.go$
+        linters: [gocritic]
+        text: '^(offBy1|mapKey):'

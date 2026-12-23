@@ -50,17 +50,17 @@ func memories(d *rtl.Design, lib *library40, rep *Report, t tune) (
 	x := memMapper{
 		d: d, m: d.Module(d.Top), lib: lib, rep: rep, tune: t,
 	}
-	any := false
+	found := false
 	for _, id := range gates.ByName(x.m) {
 		if x.m.Cells[id].Kind != rtl.Mem {
 			continue
 		}
-		any = true
+		found = true
 		if err := x.memory(id); err != nil {
 			return nil, fmt.Errorf("%s: %w", x.m.Cells[id].Name, err)
 		}
 	}
-	if !any {
+	if !found {
 		return d, nil
 	}
 	return gates.Memories(d, softLimit)
@@ -552,8 +552,7 @@ func (x *memMapper) port(mem *rtl.Memory, i int) int {
 	r := mem.Reads[i]
 	b.Srcs = rtl.MergeSrcs(r.Srcs, b.Srcs)
 	name := b.Hint
-	var hold func(s rtl.Sig, en rtl.Sig, init rtl.Const) rtl.Sig
-	hold = func(s, en rtl.Sig, init rtl.Const) rtl.Sig {
+	hold := func(s, en rtl.Sig, init rtl.Const) rtl.Sig {
 		q := b.Net(name+"$hold", s.Width())
 		reg := rtl.Reg{Clock: r.Clock, ClockNeg: r.ClockNeg, D: s, En: en}
 		if init != "" {

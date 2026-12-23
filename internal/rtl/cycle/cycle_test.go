@@ -141,7 +141,6 @@ func compare(t *testing.T, seed uint64, c rtltest.Config) {
 // runs. This is what makes x sound in the agreement law.
 func TestRefinement(t *testing.T) {
 	n := *seeds
-seeds:
 	for seed := range n {
 		d := rtltest.Random(seed, rtltest.Config{
 			Mems: true, Latches: true, Hier: true, Loops: seed%2 == 1,
@@ -178,7 +177,7 @@ seeds:
 				full.Set(x.Net, fill(r, v))
 			}
 			if some.Settle() != nil || full.Settle() != nil {
-				continue seeds
+				break
 			}
 			for i := 1; i < len(f.Nets); i++ {
 				a, b := some.Get(rtl.NetID(i)), full.Get(rtl.NetID(i))

@@ -14,7 +14,7 @@ const fionread = 0x4004667f
 func bytesWaiting(fd uintptr) int {
 	var n int32
 	_, _, e := syscall.Syscall(syscall.SYS_IOCTL, fd, fionread,
-		uintptr(unsafe.Pointer(&n)))
+		uintptr(unsafe.Pointer(&n))) //nolint:gosec // FIONREAD writes n
 	if e != 0 {
 		return 0
 	}

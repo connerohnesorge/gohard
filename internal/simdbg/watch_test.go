@@ -1,6 +1,7 @@
 package simdbg_test
 
 import (
+	"bytes"
 	"slices"
 	"strconv"
 	"strings"
@@ -123,7 +124,7 @@ func TestDebuggingKeepsTrace(t *testing.T) {
 				}
 				for i, f := range got.Files {
 					if f.Path != plain.Files[i].Path ||
-						string(f.Data) != string(plain.Files[i].Data) {
+						!bytes.Equal(f.Data, plain.Files[i].Data) {
 						t.Fatalf("file %s differs", f.Path)
 					}
 				}
@@ -473,7 +474,7 @@ func FuzzCondition(f *testing.F) {
 	cfg := inline(f, condTB, "tb")
 	s := simdbg.Start(cfg)
 	s.Last()
-	f.Fuzz(func(t *testing.T, signal, cond string) {
+	f.Fuzz(func(_ *testing.T, signal, cond string) {
 		w, err := s.NewWatch(1, signal, cond, nil)
 		if err != nil {
 			return

@@ -289,14 +289,14 @@ func (s *session) libraryDiagnostics() {
 		s.note(second, at(second.File, rg, dg))
 	}
 	for _, comp := range s.cycles {
-		path := cyclePath(comp)
+		route := cyclePath(comp)
 		u := comp[0]
 		rg := u.Lib.Span()
 		if u.Decl != nil {
 			rg = u.Decl.Span
 		}
 		var names []string
-		for _, c := range path {
+		for _, c := range route {
 			names = append(names, c.Label())
 		}
 		s.note(u, at(u.File, rg, diag.New(diag.LibraryImportCycle,
@@ -324,7 +324,7 @@ func unitName(u *Unit) string {
 // dependency (in canonical order) that leads back.
 func cyclePath(comp []*Unit) []*Unit {
 	start := comp[0]
-	path := []*Unit{start}
+	route := []*Unit{start}
 	seen := map[*Unit]bool{start: true}
 	var walk func(u *Unit) bool
 	walk = func(u *Unit) bool {
@@ -333,23 +333,23 @@ func cyclePath(comp []*Unit) []*Unit {
 				continue
 			}
 			if d == start {
-				path = append(path, d)
+				route = append(route, d)
 				return true
 			}
 			if seen[d] {
 				continue
 			}
 			seen[d] = true
-			path = append(path, d)
+			route = append(route, d)
 			if walk(d) {
 				return true
 			}
-			path = path[:len(path)-1]
+			route = route[:len(route)-1]
 		}
 		return false
 	}
 	walk(start)
-	return path
+	return route
 }
 
 // lateRef is an architecture name resolved once every unit is

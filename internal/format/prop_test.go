@@ -2,6 +2,7 @@ package format
 
 import (
 	"bytes"
+	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -39,7 +40,7 @@ func checkInvariants(src []byte, popts parser.Options,
 	if !slices.IsSortedFunc(r.Edits, func(a, b Edit) int {
 		return a.Start - b.Start
 	}) {
-		return fmt.Errorf("edits not sorted")
+		return errors.New("edits not sorted")
 	}
 	for i := 1; i < len(r.Edits); i++ {
 		if r.Edits[i].Start < r.Edits[i-1].End {
@@ -51,7 +52,7 @@ func checkInvariants(src []byte, popts parser.Options,
 		return fmt.Errorf("output does not parse:\n%s", r.Text)
 	}
 	if err := sameTree(res.Tree(), res2.Tree()); err != nil {
-		return fmt.Errorf("%v\n%s", err, r.Text)
+		return fmt.Errorf("%w\n%s", err, r.Text)
 	}
 	if err := onlyLayout(src, res.Tree(), r.Edits); err != nil {
 		return err
@@ -80,6 +81,8 @@ func at(s []string, i int) string {
 // vhdlFiles lists the test inputs: the parse rule files and the oracle
 // corpus, or every .vhd file under testdata with -format.all.
 func vhdlFiles(t *testing.T) []string {
+	t.Helper()
+
 	roots := []string{"../../testdata/parse", "../../testdata/corpus"}
 	if *allFiles {
 		roots = []string{"../../testdata"}

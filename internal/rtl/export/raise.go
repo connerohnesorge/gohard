@@ -184,7 +184,7 @@ func (r *raiser) head(in *Module) error {
 		}
 	}
 	if v, ok := prop(in.Attrs, `\gohard.generics`); ok {
-		for _, s := range strings.Split(v.Text, " ") {
+		for s := range strings.SplitSeq(v.Text, " ") {
 			if p, ok := prop(in.Attrs, `\gohard.generic.`+s); ok {
 				if p.IsText {
 					p.Text = unescape(p.Text)

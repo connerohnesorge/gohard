@@ -69,6 +69,8 @@ func one[T any](m *mutator, all []T, f func(T) string) string {
 }
 
 // tops are the modules with contents, models the others.
+//
+//nolint:unparam // recorded proofs
 func (m *mutator) modules(models bool) []*export.Module {
 	var out []*export.Module
 	for _, x := range m.n.Modules {
@@ -285,6 +287,7 @@ func (m *mutator) wires(ok func(w export.Wire) bool) []*export.Wire {
 	return out
 }
 
+//nolint:unused // recorded proofs
 func isPort(w export.Wire) bool { return w.Port > 0 }
 
 // top is the module that is no model and has no instance.
@@ -528,6 +531,7 @@ var mutations = []mutation{
 		})
 	}},
 	{"pin bits swapped", false, func(m *mutator) string {
+		//nolint:revive // recorded proofs
 		return one(m, m.pins(func(c *export.Cell,
 			p export.PortConn) bool {
 			b := p.Sig.Bits()
@@ -766,6 +770,7 @@ var mutations = []mutation{
 			return w.ID
 		})
 	}},
+	//nolint:revive // recorded proofs
 	{"init bit", false, m2(func(m *mutator, w *export.Wire,
 		p *export.Prop) string {
 		v := p.Value.Bits
@@ -773,6 +778,7 @@ var mutations = []mutation{
 		p.Value.Bits = setAt(v, len(v)-1-at, v[at]^1)
 		return fmt.Sprintf("%s[%d]", w.ID, len(v)-1-at)
 	})},
+	//nolint:revive // recorded proofs
 	{"init width", true, m2(func(m *mutator, w *export.Wire,
 		p *export.Prop) string {
 		p.Value.Bits += "0"

@@ -17,7 +17,6 @@ import (
 type Plan struct {
 	src    *Source
 	header trace.Header
-	sigs   []trace.Signal
 	drives []drive
 	bySig  [][]int // signal of the trace -> drives
 	clocks []clock
@@ -98,8 +97,7 @@ func (s *Source) Bind(m *sim.Model) (*Plan, []diag.Diagnostic) {
 		err = b.p.prepare()
 	}
 	if err != nil {
-		var g *gapError
-		if errors.As(err, &g) {
+		if g, ok := errors.AsType[*gapError](err); ok {
 			return nil, []diag.Diagnostic{diag.New(diag.SimReplayGap,
 				s.Name, g.what, g.path, timeText(g.at))}
 		}
@@ -118,9 +116,7 @@ func (s *Source) Bind(m *sim.Model) (*Plan, []diag.Diagnostic) {
 			Target: c.target, Init: []eval.Value{c.off}})
 	}
 	if s.Gaps == DriveX {
-		for _, x := range b.missing {
-			proc.Overrides = append(proc.Overrides, x)
-		}
+		proc.Overrides = append(proc.Overrides, b.missing...)
 	}
 	proc.Code = newPlayer(p)
 	m.Processes = append(m.Processes, proc)
@@ -394,7 +390,7 @@ func (b *binder) uncovered() error {
 			continue
 		}
 		for first, v := range sim.Leaves(s.Init) {
-			if s.LeafDirs != nil && s.LeafDirs[first] != trace.In {
+			if len(s.LeafDirs) > 0 && s.LeafDirs[first] != trace.In {
 				continue
 			}
 			if _, ok := b.taken[b.nets[i][first]]; ok {

@@ -6,12 +6,13 @@ import (
 	"strconv"
 )
 
-// Ref identifies an object (constant, generic, signal, variable) for
-// Env.Load; Func identifies a user subprogram for Env.Call. Both are
-// opaque to the evaluator: sema passes its declarations, the simulator
-// its own handles.
+// What an Env finds is opaque to the evaluator: sema passes its
+// declarations, the simulator its own handles.
 type (
-	Ref  any
+	// Ref identifies an object (constant, generic, signal, variable)
+	// for Env.Load.
+	Ref any
+	// Func identifies a user subprogram for Env.Call.
 	Func any
 )
 
@@ -737,7 +738,7 @@ func (m *Machine) arrayAggregate(a *Aggregate) (Value, error) {
 		return flatten(t, r, out)
 	}
 	v := Value{T: t, B: []Range{r}, E: out}
-	if t.Bounds != nil && r != t.Bounds[0] {
+	if len(t.Bounds) > 0 && r != t.Bounds[0] {
 		return Check(v, t)
 	}
 	return v, nil

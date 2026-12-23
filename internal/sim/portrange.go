@@ -2,6 +2,7 @@ package sim
 
 import (
 	"errors"
+	"slices"
 	"strconv"
 
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
@@ -137,9 +138,9 @@ func leafName(v eval.Value, i int) string {
 		return leafName(v.E[e], i)
 	}
 	s, at := "", int64(e)
-	for d := len(v.B) - 1; d >= 0; d-- {
-		n := v.B[d].Len()
-		x := v.B[d].At(at % n)
+	for d, v0 := range slices.Backward(v.B) {
+		n := v0.Len()
+		x := v0.At(at % n)
 		ix := strconv.FormatInt(x, 10)
 		if ts := v.T.BaseType().Index; d < len(ts) &&
 			ts[d].Kind == eval.KindEnum {

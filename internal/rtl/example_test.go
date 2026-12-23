@@ -1,6 +1,7 @@
 package rtl_test
 
 import (
+	"bytes"
 	"flag"
 	"os"
 	"path/filepath"
@@ -72,6 +73,8 @@ func (e *example) port(name string, dir rtl.Dir, width int) rtl.NetID {
 }
 
 func counter(t testing.TB) *rtl.Design {
+	t.Helper()
+
 	e := newExample(t, "counter")
 	b, m := e.b, e.b.M
 	clk := m.Sig(e.port("clk", rtl.In, 1))
@@ -105,6 +108,8 @@ func counter(t testing.TB) *rtl.Design {
 }
 
 func fsm(t testing.TB) *rtl.Design {
+	t.Helper()
+
 	e := newExample(t, "fsm")
 	b, m := e.b, e.b.M
 	clk := m.Sig(e.port("clk", rtl.In, 1))
@@ -171,6 +176,8 @@ func fsm(t testing.TB) *rtl.Design {
 }
 
 func ram(t testing.TB) *rtl.Design {
+	t.Helper()
+
 	e := newExample(t, "ram")
 	b, m := e.b, e.b.M
 	clk := m.Sig(e.port("clk", rtl.In, 1))
@@ -221,7 +228,7 @@ func TestExamples(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if string(got) != string(want) {
+			if !bytes.Equal(got, want) {
 				t.Fatalf("got:\n%s", got)
 			}
 			back, err := rtl.Decode(got)

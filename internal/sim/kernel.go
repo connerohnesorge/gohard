@@ -400,7 +400,8 @@ func (k *Kernel) buildNets() (order []int32, err error) {
 		s := &ss[i]
 		n := leaves(s.Init)
 		st := &k.sigs[i]
-		if s.Collapsed && s.Pieces != nil {
+		switch {
+		case s.Collapsed && s.Pieces != nil:
 			st.nets = make([]int32, 0, n)
 			for _, pc := range s.Pieces {
 				if int(pc.Sig) < 0 || int(pc.Sig) >= len(ss) {
@@ -426,7 +427,7 @@ func (k *Kernel) buildNets() (order []int32, err error) {
 				return fmt.Errorf("sim: signal %s: pieces give %d of %d "+
 					"elements", s.Path, len(st.nets), n)
 			}
-		} else if s.Collapsed {
+		case s.Collapsed:
 			if int(s.Of) < 0 || int(s.Of) >= len(ss) {
 				return fmt.Errorf("sim: signal %s: bad actual", s.Path)
 			}
@@ -442,7 +443,7 @@ func (k *Kernel) buildNets() (order []int32, err error) {
 			// Signal nets never change: a collapsed signal shares
 			// its actual's.
 			st.nets = of[s.Offset : s.Offset+n : s.Offset+n]
-		} else {
+		default:
 			if s.LeafResolve != nil && len(s.LeafResolve) != n {
 				return fmt.Errorf("sim: signal %s: %d leaf resolvers "+
 					"for %d elements", s.Path, len(s.LeafResolve), n)
@@ -675,8 +676,10 @@ func (k *Kernel) Clone() *Kernel {
 // recorded so far (trace.Recorder.Clone).
 func (k *Kernel) SetWriter(w trace.Writer) { k.opts.Writer = w }
 
-// Now returns the current simulated time; Delta the current delta.
-func (k *Kernel) Now() Time     { return k.now }
+// Now returns the current simulated time.
+func (k *Kernel) Now() Time { return k.now }
+
+// Delta returns the current delta.
 func (k *Kernel) Delta() uint32 { return k.delta }
 
 // Status returns the run's status.
@@ -978,7 +981,7 @@ func (k *Kernel) updateNet(ni int32, changed *[]int32) bool {
 	if v.Equal(n.cur) {
 		return false
 	}
-	if k.checked != nil && k.checked[ni] != 0 && k.checkNet(ni, v) {
+	if len(k.checked) > 0 && k.checked[ni] != 0 && k.checkNet(ni, v) {
 		return true
 	}
 	for _, s := range n.users {
@@ -1541,7 +1544,8 @@ func (k *Kernel) heapPush(it qitem) {
 	if len(k.queue) >= max(k.compactAt, minQueueCompact) {
 		k.compactQueue()
 	}
-	q := append(k.queue, it)
+	k.queue = append(k.queue, it)
+	q := k.queue
 	i := len(q) - 1
 	for i > 0 {
 		p := (i - 1) / 2
@@ -1551,7 +1555,6 @@ func (k *Kernel) heapPush(it qitem) {
 		q[i], q[p] = q[p], q[i]
 		i = p
 	}
-	k.queue = q
 }
 
 // minQueueCompact is the smallest queue length that is compacted.

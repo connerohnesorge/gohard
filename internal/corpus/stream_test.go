@@ -101,6 +101,8 @@ func TestChunkMemory(t *testing.T) {
 	// Everything allocated to open the trace and load a chunk bounds
 	// what stays live.
 	res := testing.Benchmark(func(b *testing.B) {
+		b.Helper()
+
 		b.ReportAllocs()
 		for range b.N {
 			r, err := trace.Open(fsys, "/w/t.trace")

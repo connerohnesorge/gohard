@@ -219,7 +219,8 @@ func (s *Session) Cone(r SignalRef, depth int) (Cause, bool) {
 	if !ok {
 		return c, false
 	}
-	return c, expand(&c, min(depth, MaxConeDepth))
+	ok = expand(&c, min(depth, MaxConeDepth))
+	return c, ok
 }
 
 // traced returns the trace signals of model signal m: itself, or the

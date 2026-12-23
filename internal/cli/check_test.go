@@ -41,6 +41,8 @@ func (reverseJobs) Run(_, n int, job func(int)) {
 // project writes a random project for seed into dir and returns the
 // paths it created plus a few that do not exist.
 func project(t *testing.T, dir string, seed uint64) []string {
+	t.Helper()
+
 	r := &env.SplitMix64{State: seed}
 	var paths []string
 	for i := range 1 + env.Intn(r, 12) {

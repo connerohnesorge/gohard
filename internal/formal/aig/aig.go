@@ -457,10 +457,10 @@ func (g *Graph) Eq(a, b Lit) Lit { return g.Xor(a, b) ^ 1 }
 
 // Mux returns t when s is true and e otherwise.
 func (g *Graph) Mux(s, t, e Lit) Lit {
-	switch {
-	case t == e:
+	switch t {
+	case e:
 		return t
-	case t == e^1:
+	case e ^ 1:
 		return g.Xor(s, e)
 	}
 	return g.Or(g.And(s, t), g.And(s^1, e))

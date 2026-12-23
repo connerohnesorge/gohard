@@ -123,15 +123,17 @@ func TestCloneSize(t *testing.T) {
 	r := simrun.Start(inline(t, counters(50), "tb"))
 	r.Step(30)
 	size := r.Checkpoint().Size()
-	real := testing.Benchmark(func(b *testing.B) {
+	res := testing.Benchmark(func(b *testing.B) {
+		b.Helper()
+
 		b.ReportAllocs()
 		for b.Loop() {
 			r.Checkpoint()
 		}
 	}).AllocedBytesPerOp()
-	t.Logf("a checkpoint counts %d bytes and allocates %d", size, real)
-	if size > 2*real || real > 2*size {
+	t.Logf("a checkpoint counts %d bytes and allocates %d", size, res)
+	if size > 2*res || res > 2*size {
 		t.Errorf("a checkpoint counts %d bytes and allocates %d", size,
-			real)
+			res)
 	}
 }

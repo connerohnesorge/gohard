@@ -95,7 +95,7 @@ func (s *Statements) Concurrent(p *Proc) (*sema.SeqStmt, error) {
 func (d *Design) PortActual(in *hier.Instance, x *sema.Decl) (a *sema.Expr,
 	parts []hier.PortAssoc, file *sema.File,
 ) {
-	if parts = d.partsOf(in, x); parts != nil {
+	if parts := d.partsOf(in, x); parts != nil {
 		return nil, parts, parts[0].File
 	}
 	as := d.assocOf(in, x)

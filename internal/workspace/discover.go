@@ -225,15 +225,15 @@ func (w *walker) display(name string) string {
 }
 
 func (w *walker) arg(t target) {
-	real, err := realPath(w.fsys, t.name)
+	resolved, err := realPath(w.fsys, t.name)
 	if err == nil {
 		var fi fs.FileInfo
-		if fi, err = w.fsys.Stat(real); err == nil {
+		if fi, err = w.fsys.Stat(resolved); err == nil {
 			switch {
 			case fi.IsDir():
-				w.walk(t.disp, real, nil)
+				w.walk(t.disp, resolved, nil)
 			case fi.Mode().IsRegular() && IsVHDL(t.name):
-				w.add(t.disp, real, fi.Size())
+				w.add(t.disp, resolved, fi.Size())
 			}
 			return
 		}
@@ -272,11 +272,11 @@ func (w *walker) walk(disp, dir string, stack []string) {
 		if w.exclude[child] {
 			continue
 		}
-		real := filepath.Join(dir, name)
+		resolved := filepath.Join(dir, name)
 		mode := e.Type()
 		size := int64(-1) // unknown until stat
 		if mode&fs.ModeSymlink != 0 {
-			fi, r, err := w.follow(real)
+			fi, r, err := w.follow(resolved)
 			switch {
 			case errors.Is(err, errLoop):
 				w.report(diag.New(diag.WorkspaceSymlinkLoop, child).
@@ -291,38 +291,38 @@ func (w *walker) walk(disp, dir string, stack []string) {
 				w.unreadable(child, err)
 				continue
 			}
-			real, mode, size = r, fi.Mode().Type(), fi.Size()
+			resolved, mode, size = r, fi.Mode().Type(), fi.Size()
 		}
 		switch {
 		case mode.IsDir():
 			if !strings.HasPrefix(name, ".") {
-				w.walk(child, real, stack)
+				w.walk(child, resolved, stack)
 			}
 		case mode.IsRegular() && IsVHDL(name):
 			if size < 0 {
-				if size = w.size(child, real); size < 0 {
+				if size = w.size(child, resolved); size < 0 {
 					continue
 				}
 			}
-			w.add(child, real, size)
+			w.add(child, resolved, size)
 		}
 	}
 }
 
 // follow resolves a symbolic link to its real path and stats it.
 func (w *walker) follow(name string) (fs.FileInfo, string, error) {
-	real, err := realPath(w.fsys, name)
+	resolved, err := realPath(w.fsys, name)
 	if err != nil {
 		return nil, "", err
 	}
-	fi, err := w.fsys.Stat(real)
-	return fi, real, err
+	fi, err := w.fsys.Stat(resolved)
+	return fi, resolved, err
 }
 
 // size stats a regular file found by ReadDir; -1 means it was reported
 // unreadable.
-func (w *walker) size(disp, real string) int64 {
-	fi, err := w.fsys.Stat(real)
+func (w *walker) size(disp, resolved string) int64 {
+	fi, err := w.fsys.Stat(resolved)
 	if err != nil {
 		w.unreadable(disp, err)
 		return -1
@@ -330,12 +330,12 @@ func (w *walker) size(disp, real string) int64 {
 	return fi.Size()
 }
 
-func (w *walker) add(disp, real string, size int64) {
-	if old, ok := w.files[real]; ok && old.Path <= disp {
+func (w *walker) add(disp, resolved string, size int64) {
+	if old, ok := w.files[resolved]; ok && old.Path <= disp {
 		return
 	}
-	w.files[real] = File{
-		Path: disp, Name: real, Size: size, TooLarge: size > w.limit,
+	w.files[resolved] = File{
+		Path: disp, Name: resolved, Size: size, TooLarge: size > w.limit,
 	}
 }
 
@@ -355,8 +355,7 @@ func Unreadable(p string, err error) diag.Diagnostic {
 // Reason returns the message of err without the path that fs.PathError
 // and similar wrappers add.
 func Reason(err error) string {
-	var pe *fs.PathError
-	if errors.As(err, &pe) {
+	if pe, ok := errors.AsType[*fs.PathError](err); ok {
 		return pe.Err.Error()
 	}
 	return err.Error()

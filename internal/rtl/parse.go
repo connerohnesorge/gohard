@@ -54,7 +54,7 @@ type parser struct {
 	t       []string // fields left on the line
 }
 
-func (p *parser) fail(format string, args ...any) {
+func (p *parser) failf(format string, args ...any) {
 	if p.err == nil {
 		p.err = fmt.Errorf(format, args...)
 	}
@@ -82,7 +82,7 @@ func split(l string) ([]string, error) {
 
 func (p *parser) next(what string) string {
 	if len(p.t) == 0 {
-		p.fail("missing %s", what)
+		p.failf("missing %s", what)
 		return ""
 	}
 	s := p.t[0]
@@ -95,7 +95,7 @@ func (p *parser) nameAt(s string) (name, rest string) {
 	if strings.HasPrefix(s, `"`) {
 		q, err := strconv.QuotedPrefix(s)
 		if err != nil {
-			p.fail("bad quoted string")
+			p.failf("bad quoted string")
 			return "", ""
 		}
 		name, _ = strconv.Unquote(q)
@@ -106,7 +106,7 @@ func (p *parser) nameAt(s string) (name, rest string) {
 		i = len(s)
 	}
 	if !bare(s[:i]) {
-		p.fail("bad name %.40q", s)
+		p.failf("bad name %.40q", s)
 	}
 	return s[:i], s[i:]
 }
@@ -114,7 +114,7 @@ func (p *parser) nameAt(s string) (name, rest string) {
 func (p *parser) unquote(s string) string {
 	name, rest := p.nameAt(s)
 	if rest != "" {
-		p.fail("bad name %.40q", s)
+		p.failf("bad name %.40q", s)
 	}
 	return name
 }
@@ -126,7 +126,7 @@ func (p *parser) nextName(what string) string {
 func (p *parser) integer(s string) int {
 	v, err := strconv.ParseInt(s, 10, 32)
 	if err != nil {
-		p.fail("bad number %.40q", s)
+		p.failf("bad number %.40q", s)
 	}
 	return int(v)
 }
@@ -134,7 +134,7 @@ func (p *parser) integer(s string) int {
 func (p *parser) integer64(s string) int64 {
 	v, err := strconv.ParseInt(s, 10, 64)
 	if err != nil {
-		p.fail("bad number %.40q", s)
+		p.failf("bad number %.40q", s)
 	}
 	return v
 }
@@ -143,12 +143,12 @@ func (p *parser) integer64(s string) int64 {
 func (p *parser) constAt(s string) (Const, string) {
 	w, r, ok := strings.Cut(s, "'")
 	if !ok {
-		p.fail("bad constant %.40q", s)
+		p.failf("bad constant %.40q", s)
 		return "", ""
 	}
 	n := p.integer(w)
 	if n < 1 || n > len(r) || !Const(r[:max(0, min(n, len(r)))]).Valid() {
-		p.fail("bad constant %.40q", s)
+		p.failf("bad constant %.40q", s)
 		return "", ""
 	}
 	return Const(r[:n]), r[n:]
@@ -157,7 +157,7 @@ func (p *parser) constAt(s string) (Const, string) {
 func (p *parser) konst(s string) Const {
 	c, rest := p.constAt(s)
 	if rest != "" {
-		p.fail("bad constant %.40q", s)
+		p.failf("bad constant %.40q", s)
 	}
 	return c
 }
@@ -165,7 +165,7 @@ func (p *parser) konst(s string) Const {
 func (p *parser) net(name string) NetID {
 	id := p.nets[name]
 	if id == 0 {
-		p.fail("no net %.80q", name)
+		p.failf("no net %.80q", name)
 	}
 	return id
 }
@@ -185,7 +185,7 @@ func (p *parser) chunkAt(s string) (Chunk, string) {
 	if strings.HasPrefix(rest, "[") {
 		in, after, ok := strings.Cut(rest[1:], "]")
 		if !ok {
-			p.fail("missing ]")
+			p.failf("missing ]")
 			return c, ""
 		}
 		hi, lo, slice := strings.Cut(in, ":")
@@ -198,7 +198,7 @@ func (p *parser) chunkAt(s string) (Chunk, string) {
 		}
 		if c.Lo < 0 || c.Width < 1 ||
 			c.Lo+c.Width > p.m.Nets[c.Net].Width {
-			p.fail("slice [%.40s] outside net %.80q", in, name)
+			p.failf("slice [%.40s] outside net %.80q", in, name)
 		}
 		rest = after
 	}
@@ -221,13 +221,13 @@ func (p *parser) sig(s string) Sig {
 		}
 		after, ok := strings.CutPrefix(in, "}")
 		if !ok {
-			p.fail("bad signal %.40q", s)
+			p.failf("bad signal %.40q", s)
 		}
 		in = after
 		break
 	}
 	if in != "" {
-		p.fail("bad signal %.40q", s)
+		p.failf("bad signal %.40q", s)
 	}
 	out := make(Sig, len(rev))
 	for i, c := range rev {
@@ -242,13 +242,13 @@ func (p *parser) srcs() []Span {
 		return nil
 	}
 	var out []Span
-	for _, s := range strings.Split(p.t[len(p.t)-1][1:], "|") {
+	for s := range strings.SplitSeq(p.t[len(p.t)-1][1:], "|") {
 		id, r, _ := strings.Cut(s, ":")
 		a, b, _ := strings.Cut(r, "-")
 		x := Span{Start: p.integer(a), End: p.integer(b)}
 		f := p.integer(id)
 		if f < 0 || f > len(p.d.Files) {
-			p.fail("no file %d", f)
+			p.failf("no file %d", f)
 			return nil
 		}
 		x.File = span.FileID(f)
@@ -284,18 +284,18 @@ func enum[T ~uint8](p *parser, names []string, s string) T {
 			return T(i)
 		}
 	}
-	p.fail("bad value %.40q", s)
+	p.failf("bad value %.40q", s)
 	return 0
 }
 
 func (p *parser) record(l string) {
 	if p.last {
-		p.fail("text after an empty line")
+		p.failf("text after an empty line")
 		return
 	}
 	if p.n == 1 {
 		if l != Magic {
-			p.fail("want %q", Magic)
+			p.failf("want %q", Magic)
 		}
 		return
 	}
@@ -306,14 +306,14 @@ func (p *parser) record(l string) {
 	in, indented := strings.CutPrefix(l, "  ")
 	var err error
 	if p.t, err = split(in); err != nil {
-		p.fail("%v", err)
+		p.failf("%v", err)
 		return
 	}
 	head := p.next("record")
 	switch {
 	case indented && head == "attr":
 		if p.meta == nil {
-			p.fail("attr of nothing")
+			p.failf("attr of nothing")
 			return
 		}
 		k := p.nextName("key")
@@ -330,7 +330,7 @@ func (p *parser) record(l string) {
 		}
 	}
 	if len(p.t) > 0 {
-		p.fail("unexpected %.40q", p.t[0])
+		p.failf("unexpected %.40q", p.t[0])
 	}
 }
 
@@ -355,14 +355,14 @@ func (p *parser) global(head string) {
 		p.m.Arch = p.nextName("architecture")
 		p.m.Srcs = srcs
 		if p.modules[p.m.Name] {
-			p.fail("duplicate module %.80q", p.m.Name)
+			p.failf("duplicate module %.80q", p.m.Name)
 		}
 		p.modules[p.m.Name] = true
 		p.d.Modules = append(p.d.Modules, p.m)
 		p.nets, p.cells = map[string]NetID{}, map[string]bool{}
 		p.meta = &p.m.Meta
 	default:
-		p.fail("unknown record %.40q", head)
+		p.failf("unknown record %.40q", head)
 	}
 }
 
@@ -414,11 +414,11 @@ func (p *parser) inModule(head string) {
 			case k == "type":
 				n.Type = p.unquote(v)
 			default:
-				p.fail("unknown field %.40q", k)
+				p.failf("unknown field %.40q", k)
 			}
 		}
 		if n.Name == "" || p.nets[n.Name] != 0 {
-			p.fail("empty or duplicate net name %.80q", n.Name)
+			p.failf("empty or duplicate net name %.80q", n.Name)
 			return
 		}
 		id := m.AddNet(n)
@@ -450,7 +450,7 @@ func (p *parser) inModule(head string) {
 	case "end":
 		p.m = nil
 	default:
-		p.fail("unknown record %.40q", head)
+		p.failf("unknown record %.40q", head)
 	}
 }
 
@@ -458,13 +458,13 @@ func (p *parser) parseCell(srcs []Span) {
 	kind := p.next("kind")
 	k, ok := kindOf(kind)
 	if !ok {
-		p.fail("unknown cell kind %.40q", kind)
+		p.failf("unknown cell kind %.40q", kind)
 		return
 	}
 	c := Cell{Kind: k, Name: p.nextName("name")}
 	c.Srcs = srcs
 	if c.Name == "" || p.cells[c.Name] {
-		p.fail("empty or duplicate cell name %.80q", c.Name)
+		p.failf("empty or duplicate cell name %.80q", c.Name)
 		return
 	}
 	p.cells[c.Name] = true
@@ -481,7 +481,7 @@ func (p *parser) parseCell(srcs []Span) {
 		if !p.common(&c, k, v) && !p.reg(c.Reg, k, v) &&
 			!p.memField(c.Mem, k, v) {
 			if k != "of" || c.Inst == nil {
-				p.fail("unknown field %.40q", k)
+				p.failf("unknown field %.40q", k)
 				return
 			}
 			c.Inst.Of = p.unquote(v)
@@ -574,7 +574,7 @@ func (p *parser) memField(m *Memory, k, v string) bool {
 // sub reads the indented records of a memory or an instance.
 func (p *parser) sub(head string) {
 	if p.cell == nil {
-		p.fail("%.40q outside a cell", head)
+		p.failf("%.40q outside a cell", head)
 		return
 	}
 	srcs := p.srcs()
@@ -591,7 +591,7 @@ func (p *parser) sub(head string) {
 	}
 	m := p.cell.Mem
 	if m == nil {
-		p.fail("unexpected %.40q", head)
+		p.failf("unexpected %.40q", head)
 		return
 	}
 	switch head {
@@ -607,7 +607,7 @@ func (p *parser) sub(head string) {
 		a := p.integer(p.next("address"))
 		m.Init = append(m.Init, Word{a, p.konst(p.next("data"))})
 	default:
-		p.fail("unknown record %.40q", head)
+		p.failf("unknown record %.40q", head)
 	}
 }
 
@@ -629,12 +629,12 @@ func (p *parser) readPort(r *ReadPort) {
 		case "init":
 			r.Init = p.konst(v)
 		case "rdw":
-			for _, s := range strings.Split(v, ",") {
+			for s := range strings.SplitSeq(v, ",") {
 				r.Collide = append(r.Collide,
 					enum[Collision](p, collisionNames[:], s))
 			}
 		default:
-			p.fail("unknown field %.40q", k)
+			p.failf("unknown field %.40q", k)
 		}
 	}
 }
@@ -651,7 +651,7 @@ func (p *parser) writePort(w *WritePort) {
 		case "clk", "clkn":
 			w.Clock, w.ClockNeg = p.sig(v), k == "clkn"
 		default:
-			p.fail("unknown field %.40q", k)
+			p.failf("unknown field %.40q", k)
 		}
 	}
 }

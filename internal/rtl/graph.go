@@ -27,10 +27,7 @@ func NewResolver(m *Module) *Resolver {
 // Bit resolves one bit.
 func (r *Resolver) Bit(b SigBit) SigBit {
 	var path []SigBit
-	for {
-		if b.Net == 0 || len(r.m.Nets[b.Net].Assign) == 0 {
-			break
-		}
+	for b.Net != 0 && len(r.m.Nets[b.Net].Assign) != 0 {
 		if r.bits[b.Net] == nil {
 			r.bits[b.Net] = r.m.Nets[b.Net].Assign.Bits()
 			r.done[b.Net] = make([]uint8, len(r.bits[b.Net]))
@@ -107,7 +104,7 @@ func (m *Module) Order(r *Resolver) []Group {
 	deps := func(id CellID) []CellID {
 		var out []CellID
 		c := &m.Cells[id]
-		add := func(port string, s *Sig) {
+		add := func(_ string, s *Sig) {
 			for _, b := range r.Sig(*s) {
 				if b.Net == 0 {
 					continue
@@ -366,7 +363,7 @@ func (m *Module) bitLoops(r *Resolver, cells []CellID) []Loop {
 		}
 	}
 	inner := func() int32 {
-		edges = append(edges, nil)
+		edges = append(edges, nil) //nolint:makezero // a node after the bits
 		return int32(len(edges) - 1)
 	}
 	for _, id := range cells {

@@ -597,12 +597,12 @@ func (m *machine) now() time.Time {
 	if ep.IsZero() {
 		ep = DefaultEpoch
 	}
-	var fs int64
+	var now int64
 	if m.ctx != nil {
-		fs = int64(m.ctx.Now())
+		now = int64(m.ctx.Now())
 	}
-	// fs / 1e6 is ns; the remainder is below the clock's resolution.
-	return ep.Add(time.Duration(fs / 1e6)).UTC()
+	// now / 1e6 is ns; the remainder is below the clock's resolution.
+	return ep.Add(time.Duration(now / 1e6)).UTC()
 }
 
 // local is the zone of LOCALTIME: UTC, or the wall clock's zone

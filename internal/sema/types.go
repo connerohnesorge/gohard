@@ -24,7 +24,7 @@ import (
 type pendKind uint8
 
 const (
-	pendNone pendKind = iota
+	_ pendKind = iota // a settled operand
 	// pendChar is a character literal; cands are its enumeration
 	// literals.
 	pendChar
@@ -119,7 +119,7 @@ func (a *analyzer) literalLength(e *Expr, t *Type) {
 		return
 	}
 	cons := t.Constraints()
-	if cons == nil || cons[0] == nil || cons[0].Attr != nil {
+	if len(cons) == 0 || cons[0] == nil || cons[0].Attr != nil {
 		return
 	}
 	l, ok1 := literalInt(cons[0].Left)
@@ -291,10 +291,10 @@ func (a *analyzer) valueOperand(nm named, n cst.Node, want *Type) *Expr {
 	return unknownExpr(n)
 }
 
-// value is valueOperand settled against want.
-func (a *analyzer) value(nm named, n cst.Node, want *Type) *Expr {
-	e := a.valueOperand(nm, n, want)
-	a.settle(e, want)
+// value is valueOperand settled without a wanted type.
+func (a *analyzer) value(nm named, n cst.Node) *Expr {
+	e := a.valueOperand(nm, n, nil)
+	a.settle(e, nil)
 	return e
 }
 
@@ -436,14 +436,9 @@ func commonType(ds []*Decl) *Type {
 	return t
 }
 
-// valueFits reports whether the enumeration literal or parameterless
-// function d can be a value of type t.
-func valueFits(d *Decl, t *Type) bool {
-	return valueFitsSub(d, t, nil)
-}
-
-// valueFitsSub is valueFits for a method whose generic types the
-// object binds as sub gives (methodsubst.go).
+// valueFitsSub reports whether the enumeration literal or parameterless
+// function d can be a value of type t. For a method, sub gives the
+// types that the object binds its generic types to (methodsubst.go).
 func valueFitsSub(d *Decl, t *Type, sub typeSubst) bool {
 	x := d.Denotes()
 	if x.Type == nil {
@@ -534,10 +529,11 @@ func (a *analyzer) conversion(n cst.Node, t *Type,
 	for item := range args.Items() {
 		if count == 0 {
 			x = a.operand(item.Actual().Node, nil)
-			if a.typeMarkValue(x, item.Actual().Node) {
+			switch {
+			case a.typeMarkValue(x, item.Actual().Node):
 				x.Type = UnknownType
-			} else if a.contextOperand(x) { // typecheck.go
-			} else if x.pend != nil {
+			case a.contextOperand(x): // typecheck.go
+			case x.pend != nil:
 				if s, _ := fit(x, t); s > 0 {
 					a.settle(x, t)
 				} else {
@@ -672,13 +668,14 @@ func (a *analyzer) aggregate(n cst.Node, want *Type) *Expr {
 			for c := range choices.Items() {
 				ce, ft := a.recordChoice(c.Node, want)
 				assoc.Choices = append(assoc.Choices, ce)
-				if ce.Kind == ExprOthers {
+				switch {
+				case ce.Kind == ExprOthers:
 					assoc.Others = true
 					ft = a.recordOthers(c.Node, want, covered)
-				} else if ce.Decl != nil && ce.Decl.Pos < len(covered) {
+				case ce.Decl != nil && ce.Decl.Pos < len(covered):
 					a.recordElement(c.Node, b, ce.Decl.Pos, covered,
 						&wrong)
-				} else {
+				default:
 					wrong = true // an unknown element, reported
 				}
 				if vt == nil {

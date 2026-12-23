@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"bytes"
 	"encoding/json"
 	"maps"
 	"math"
@@ -207,8 +208,8 @@ func TestRecordAgreesWithReport(t *testing.T) {
 				t.Errorf("%s: %+v, nextpnr %+v", b, u, v)
 			}
 		}
-		if len(rec.Instances) == 0 || string(mustJSON(
-			rec.Instances[0].Cells)) != string(mustJSON(rec.Cells)) {
+		if len(rec.Instances) == 0 || !bytes.Equal(mustJSON(
+			rec.Instances[0].Cells), mustJSON(rec.Cells)) {
 			t.Errorf("%s: the top does not have every cell", b)
 		}
 		worst := map[string]float64{} // slack by clock

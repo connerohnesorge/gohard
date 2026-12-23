@@ -10,6 +10,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/trace"
 )
 
+// MarshalText writes k as its name.
 func (k Kind) MarshalText() ([]byte, error) { return []byte(k.String()), nil }
 
 func when(t trace.Time) string {
