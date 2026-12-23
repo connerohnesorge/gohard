@@ -98,7 +98,15 @@ func (d *Design) ports(in *hier.Instance, stub bool) {
 		collapse := false
 		if actual != nil && parent != nil &&
 			actual.Kind != sema.ExprOpen && !inertial(as) {
-			t, sh, err := d.Target(parent, sameValues(actual),
+			name := sameValues(actual)
+			if stub && d.converts(as, x) {
+				// Nothing reads the port, so that what converts the
+				// actual for it does not matter.
+				if e := operand(name); e != nil {
+					name = sameValues(e)
+				}
+			}
+			t, sh, err := d.Target(parent, name,
 				charging{d, parent.Evaluator()})
 			if d.stopped {
 				return
@@ -125,7 +133,8 @@ func (d *Design) ports(in *hier.Instance, stub bool) {
 		if conv {
 			_, whole := hier.FormalConverter(d.r, as)
 			if !whole || !t.Constrained() || x.Mode != sema.ModeOut &&
-				x.Mode != sema.ModeBuffer {
+				x.Mode != sema.ModeBuffer &&
+				(!stub || x.Mode != sema.ModeInout) {
 				d.unsupported(sig.Src, cConversion)
 				continue
 			}
@@ -229,22 +238,30 @@ func inertial(as hier.PortAssoc) bool {
 // It is nil if the actual is another expression.
 func (d *Design) converted(in *hier.Instance, as hier.PortAssoc,
 ) []sim.SigID {
-	e := as.Actual
-	if inertial(as) || len(e.Args) != 1 || e.Args[0] == nil ||
+	e := operand(as.Actual)
+	if inertial(as) || e == nil {
+		return nil
+	}
+	t, ok := d.staticTarget(in, e, in.Evaluator())
+	if !ok {
+		return nil
+	}
+	return []sim.SigID{t.Sig}
+}
+
+// operand returns the name that e converts with a type conversion or a
+// function call of one argument, or nil if e is another expression.
+func operand(e *sema.Expr) *sema.Expr {
+	if len(e.Args) != 1 || e.Args[0] == nil ||
 		e.Kind != sema.ExprConversion && (e.Kind != sema.ExprCall ||
 			e.Node.Kind() == cst.KindUnaryExpr) {
 		return nil
 	}
 	switch e.Args[0].Kind {
 	case sema.ExprName, sema.ExprIndex, sema.ExprSlice, sema.ExprSelect:
-	default:
-		return nil
+		return e.Args[0]
 	}
-	t, ok := d.staticTarget(in, e.Args[0], in.Evaluator())
-	if !ok {
-		return nil
-	}
-	return []sim.SigID{t.Sig}
+	return nil
 }
 
 // addDriver adds the process p, which runs pr in the instance parent for
