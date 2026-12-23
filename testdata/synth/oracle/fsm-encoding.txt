@@ -2,4 +2,4 @@
 # ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict proven
 fault refuted: exchanged mux inputs at work.top(rtl):$mux$_p0
-harness 9d6f1064eae7cacca2a387023891c9647908545a4623055f7c8606122ac98af9
+harness e658e2a9a73eea44edf3c9d2f38df24576753eb569f726741ce3b4aa7c1e7f34

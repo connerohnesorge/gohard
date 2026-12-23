@@ -2,4 +2,4 @@
 # ghdl 6.1.0 yosys 0.72+post sby unknown yices 2.7.0 bitwuzla 0.10.0
 verdict proven
 fault refuted: inverted input of $dff$q
-harness 49fb4400264c2c987f6db521a767411d280731fad6754b140584df5dcbf7d992
+harness b27e42a8bb21fa4004392e90e53602d4c880a28b394837363afd382b4e54e8ff

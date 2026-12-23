@@ -340,6 +340,44 @@ func TestEquivErrors(t *testing.T) {
 	}
 }
 
+// TestPortChecks: both sides of every harness are held to the ports of
+// the design, each way, and the miter to its outputs.
+func TestPortChecks(t *testing.T) {
+	d := &rtl.Design{Top: "top"}
+	b := newStepBuilder(d)
+	s := b.Input("a;b", 3)
+	b.Output("q", s)
+	b.Output("r", s)
+	e := export.Equiv{Gate: export.EquivSide{Top: "other"}}
+	sby, err := export.SBY(d, e)
+	fatal(t, err)
+	eqy, err := export.EQY(d, e)
+	fatal(t, err)
+	for _, top := range []string{"top", "other"} {
+		want := "hierarchy -check -top " + top + "\ncd " + top + `
+select -assert-count 1 i:a?b s:3 %i o:a?b %d
+select -assert-count 1 o:q s:3 %i i:q %d
+select -assert-count 1 o:r s:3 %i i:r %d
+select -assert-count 3 x:*
+cd ..
+`
+		for name, out := range map[string][]byte{"sby": sby, "eqy": eqy} {
+			if strings.Count(string(out), want) != 1 {
+				t.Errorf("%s has no\n%s in\n%s", name, want, out)
+			}
+		}
+	}
+	if !strings.Contains(string(sby),
+		"opt_clean\nselect -assert-count 2 t:$assert\n") {
+		t.Errorf("a lost output is no error:\n%s", sby)
+	}
+	if c := export.PortChecks("m", []export.PortShape{
+		{Name: "io", Width: 1, Dir: rtl.InOut},
+	}); c[1] != "select -assert-count 1 i:io s:1 %i o:io %i" {
+		t.Error(c)
+	}
+}
+
 // TestNames: an identifier leads back to the name it was made of, and
 // is one that every format can hold.
 func TestNames(t *testing.T) {

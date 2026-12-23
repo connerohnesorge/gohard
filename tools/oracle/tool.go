@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -18,11 +19,19 @@ type tool struct {
 	version string
 	// fake, when set, stands in for the executable (tests).
 	fake func(dir string, args []string) (string, int)
+	// limit is how many seconds of a processor each process of a run may
+	// take, if it is not 0. Unlike the time that passes, that hardly
+	// depends on what else the machine does.
+	limit int
 }
+
+// errLimit is the error of a run that was stopped.
+var errLimit = errors.New("the tool ran out of time")
 
 // toolset finds each tool once.
 type toolset struct {
 	found map[string]*tool
+	limit int
 }
 
 // get returns the named tool, or an error naming the dev shell.
@@ -35,7 +44,7 @@ func (s *toolset) get(name string) (*tool, error) {
 		return nil, fmt.Errorf("%s not found; run inside the dev shell: "+
 			"nix develop -c go run ./tools/oracle --update", name)
 	}
-	t := &tool{name: name, path: p}
+	t := &tool{name: name, path: p, limit: s.limit}
 	flag := "--version"
 	switch name {
 	case "iverilog":
@@ -101,6 +110,11 @@ func (t *tool) run(dir string, args ...string) (string, int, error) {
 		return out, code, nil
 	}
 	cmd := exec.Command(t.path, args...)
+	if t.limit > 0 {
+		cmd = exec.Command("/bin/sh", append([]string{"-c",
+			`ulimit -t "$0" && exec "$@"`, strconv.Itoa(t.limit),
+			t.path}, args...)...)
+	}
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "NVC_COLORS=never", "TERM=dumb")
 	var out bytes.Buffer
@@ -109,6 +123,9 @@ func (t *tool) run(dir string, args ...string) (string, int, error) {
 	err := cmd.Run()
 	var ee *exec.ExitError
 	if errors.As(err, &ee) {
+		if t.limit > 0 && ee.ExitCode() < 0 { // a signal
+			return "", 0, fmt.Errorf("%s: %w", t.name, errLimit)
+		}
 		return out.String(), ee.ExitCode(), nil
 	}
 	if err != nil {
