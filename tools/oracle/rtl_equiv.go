@@ -129,6 +129,10 @@ type equivRun struct {
 	name  string
 	want  string // the verdict it must have, "" for any
 	files []namedFile
+	// refused: the list of rtl_allow.go must refuse a side, see proofRun.
+	refused bool
+	// checks is the hash of checkSources.
+	checks string
 }
 
 type namedFile struct {
@@ -240,11 +244,14 @@ func equivRuns(x *ctx) ([]equivRun, error) {
 			})
 		}
 	}
-	return out, nil
+	return withChecks(x, out)
 }
 
 func (r equivRun) hash() string {
 	h := sha256.New()
+	if r.checks != "" {
+		fmt.Fprintf(h, "checks %s\n", r.checks)
+	}
 	for _, f := range r.files {
 		fmt.Fprintf(h, "%s %d\n", f.name, len(f.data))
 		h.Write(f.data)
@@ -260,8 +267,8 @@ func recordEquiv(x *ctx, tl *toolset) ([]byte, error) {
 	return recordProofs(runs, tl, false)
 }
 
-// recordProofs runs the proofs. strict refuses a z in what they read,
-// which Yosys may take for any value.
+// recordProofs runs the proofs. strict holds what they read to the list of
+// rtl_allow.go, and refuses a z, which Yosys may take for any value.
 func recordProofs(runs []equivRun, tl *toolset, strict bool) ([]byte,
 	error) {
 	yosys, err := tl.get("yosys")
@@ -277,7 +284,11 @@ func recordProofs(runs []equivRun, tl *toolset, strict bool) ([]byte,
 	fmt.Fprintf(&b, "# yosys %s, sby %s\n# design, gold>gate, sha256, "+
 		"verdict\n", yosys.version, sby.version)
 	for _, r := range runs {
-		verdict, err := proveEquiv(r, yosys, sby, strict)
+		var list *proofRun
+		if strict {
+			list = &proofRun{refused: r.refused}
+		}
+		verdict, err := proveEquiv(r, yosys, sby, list)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", r.name, err)
 		}
@@ -290,7 +301,8 @@ func recordProofs(runs []equivRun, tl *toolset, strict bool) ([]byte,
 	return b.Bytes(), nil
 }
 
-func proveEquiv(r equivRun, yosys, sby *tool, strict bool) (string,
+// proveEquiv runs a proof. With a list, it holds the sides to that.
+func proveEquiv(r equivRun, yosys, sby *tool, list *proofRun) (string,
 	error) {
 	w, err := newWorkDir(nil, nil)
 	if err != nil {
@@ -304,8 +316,12 @@ func proveEquiv(r equivRun, yosys, sby *tool, strict bool) (string,
 		}
 	}
 	top, _, _ := strings.Cut(r.files[0].name, ".")
+	then := ""
+	if list != nil { // it reads memories as one cell
+		then = "; memory_collect"
+	}
 	out, code, err := yosys.run(w.dir, "-m", "ghdl", "-q", "-p",
-		"ghdl --std=08 "+r.files[0].name+" -e "+top+
+		"ghdl --std=08 "+r.files[0].name+" -e "+top+then+
 			"; write_rtlil ghdl.il")
 	if err != nil {
 		return "", err
@@ -314,9 +330,23 @@ func proveEquiv(r equivRun, yosys, sby *tool, strict bool) (string,
 		return "", fmt.Errorf("ghdl: %s", tail(out))
 	}
 	for _, n := range []string{"ghdl.il", "gohard.il", "good.json"} {
-		if err := noHighZ(w.dir, n); strict && err != nil &&
+		if err := noHighZ(w.dir, n); list != nil && err != nil &&
 			!errors.Is(err, os.ErrNotExist) {
 			return "", err
+		}
+	}
+	if p := list; p != nil {
+		p.dir = w.dir
+		for _, f := range [][2]string{{" ghdl", "ghdl.il"},
+			{" ir", "gohard.il"}, {" netlist", "good.json"}} {
+			if err := p.side(top+f[0], f[1]); err != nil &&
+				!errors.Is(err, os.ErrNotExist) {
+				return "", err
+			}
+		}
+		if r.refused != (p.why != "") {
+			return "", errors.New("the list of rtl_allow.go refuses " +
+				"nothing")
 		}
 	}
 	out, _, err = sby.run(w.dir, "-f", "run.sby")

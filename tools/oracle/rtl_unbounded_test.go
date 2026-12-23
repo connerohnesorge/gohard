@@ -230,10 +230,10 @@ func TestHighZ(t *testing.T) {
 		{"ghdl.il", "connect \\A 1'z", true},
 	} {
 		p := unboundedProof{equivRun{files: []namedFile{{c.name,
-			[]byte(c.text)}}}, func(string, *toolset) (string, error) {
+			[]byte(c.text)}}}, func(*proofRun) (string, error) {
 			return "PASS", nil
-		}}
-		if v, err := p.prove(nil); (err != nil) != c.z ||
+		}, false}
+		if v, _, err := p.prove(nil); (err != nil) != c.z ||
 			(v == "PASS") == c.z {
 			t.Errorf("%s %s: %q %v", c.name, c.text, v, err)
 		}
@@ -266,9 +266,9 @@ func TestNoHighZ(t *testing.T) {
 	}
 }
 
-// TestCheckNetlist: what Yosys would read as something else, and pass, is
-// refused.
-func TestCheckNetlist(t *testing.T) {
+// TestNetlistRefused: what Yosys would read as something else, and pass,
+// is refused.
+func TestNetlistRefused(t *testing.T) {
 	x, _ := sliceDesign(t, "soc")
 	ps, err := bramProofs(x)
 	if err != nil {
@@ -295,7 +295,7 @@ func TestCheckNetlist(t *testing.T) {
 			0o644); err != nil {
 			t.Fatal(err)
 		}
-		return checkNetlist(dir, bramPorts)
+		return (&proofRun{dir: dir}).side("bram netlist", "good.json")
 	}
 	if err := check(func(object) {}); err != nil {
 		t.Fatal(err)
@@ -308,7 +308,7 @@ func TestCheckNetlist(t *testing.T) {
 		name, want string
 		f          func(top object)
 	}{
-		{"a direction", "port re is an output", func(top object) {
+		{"a direction", `port \re is an out`, func(top object) {
 			top["ports"].(object)["re"].(object)["direction"] = "output"
 		}},
 		{"swapped bits of a port", "port raddr is no net",
@@ -335,14 +335,14 @@ func TestCheckNetlist(t *testing.T) {
 		{"an unknown pin", "does not fit port S", func(top object) {
 			cell(top, lut)["connections"].(object)["S"] = []any{"1"}
 		}},
-		{"an assumption", "$assume is no primitive", func(top object) {
+		{"an assumption", "the type $assume is not on", func(top object) {
 			top["cells"].(object)["$no"] = object{"type": "$assume", "hide_name": 1,
 				"parameters": object{}, "attributes": object{},
 				"port_directions": object{"A": "input", "EN": "input"},
 				"connections": object{"A": []any{"0"},
 					"EN": []any{"1"}}}
 		}},
-		{"no cells", "0 modules with cells", func(top object) {
+		{"no cells", "has no driver", func(top object) {
 			top["cells"] = object{}
 		}},
 	} {

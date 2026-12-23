@@ -30,10 +30,12 @@ var sliceProofs = []struct {
 	device techmap.Device
 	fault  func(m *rtl.Module)
 	mapped bool
+	// refused: the list of rtl_allow.go does not have the fault.
+	refused bool
 }{
 	{"blinky_fsm", techmap.UP5K, func(m *rtl.Module) {
 		onCell(m, rtl.Add, func(c *rtl.Cell) { c.B = rtl.C("0010") })
-	}, true},
+	}, true, false},
 	{"bram", techmap.UP5K, func(m *rtl.Module) {
 		onCell(m, rtl.Mem, func(c *rtl.Cell) {
 			x := *c.Mem
@@ -41,10 +43,10 @@ var sliceProofs = []struct {
 			x.Reads[0].Collide = []rtl.Collision{rtl.ReadNew}
 			c.Mem = &x
 		})
-	}, false}, // the netlist is in rtl_unbounded.go
+	}, false, true}, // the netlist is in rtl_unbounded.go
 	{"carry", techmap.UP5K, func(m *rtl.Module) {
 		onCell(m, rtl.Sub, func(c *rtl.Cell) { c.Kind = rtl.Add })
-	}, true},
+	}, true, false},
 }
 
 func sliceRuns(x *ctx) ([]equivRun, error) {
@@ -54,9 +56,12 @@ func sliceRuns(x *ctx) ([]equivRun, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", p.name, err)
 		}
+		for i := range rs {
+			rs[i].refused = p.refused && rs[i].want == "FAIL"
+		}
 		out = append(out, rs...)
 	}
-	return out, nil
+	return withChecks(x, out)
 }
 
 func sliceRunsOf(x *ctx, name string, dev techmap.Device,

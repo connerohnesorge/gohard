@@ -123,7 +123,10 @@ netlist refines another: where `Gold` is 0 or 1, `Gate` is the same, and
 where `Gold` is x, `Gate` may be anything. Yosys's `xprop` gives the x
 bits of `Gold`; unknown bits of `Gate` are free. With one clock a step is
 one clock edge; with several, latches or `MultiClock` it is one instant.
-Memories become registers, so it is for small ones.
+Memories become registers, so it is for small ones. The script stops
+unless both sides have the ports of the design and no other, by name, width
+and direction, as `EQY` and `Step` do: Yosys leaves out or fits a port
+that is different.
 
 `SBY` and `Step` assume that an input of an integer or enumeration type has
 only values of its type: beyond them the tools may differ, and no
@@ -141,9 +144,9 @@ every proof needs a fault that fails.
 
 `testdata/rtl/oracle/equiv.txt` has the proofs for the examples against
 `yosys -m ghdl`, each with a fault that must fail, the same with a false
-assumption, one on a wrong clock, and the other way round. There `fsm`
-fails, rightly: GoHard gives the state register the reset value at
-power-up and GHDL leaves it x. `ice40.txt` has the proofs
+assumption, one on a wrong clock, three with another port, and the other
+way round. There `fsm` fails, rightly: GoHard gives the state register the
+reset value at power-up and GHDL leaves it x. `ice40.txt` has the proofs
 of the netlists `synth_ice40` makes. `slice.txt` has those for designs of
 the iCE40 slice (#107), from `yosys -m ghdl` to the IR and from the IR to
 the mapped netlist, as far as SymbiYosys ends.
@@ -158,20 +161,30 @@ developer-only; Yosys, its abc and z3):
 | `bram` | in `slice.txt` | induction over the contents of the memory |
 | system | signals that are always equal (`scorr`), around the memories | the same |
 
-Every register and memory must have the rising edge of the one clock: the
-proofs have no clocks any more, so that is checked first. A register with
-the other edge, and for `bram` a block RAM without a write clock, are
-faults that the proofs of the netlists must refute. An open pin or unknown
-bit in use stops the proof of the netlist of `macc`, and may have any value
-in that of `bram`, before a pass of Yosys can choose one; a LUT that needs
-such a pin at 0 is one more fault. Both sides must have the ports of the
-VHDL by name, width and direction, and no property such as `$assume`. A z
-or a reset of a read port of the system's memories stops the proof. So
-does a netlist that Yosys would read as something else without a word: with
-two drivers of a bit, a pin that does not fit its primitive, or a
-parameter that is not of 0 and 1. The recording has a hash of what the
-tools read, but not of the checks in Go, so run the proofs again after a
-change of `rtl_unbounded.go`. They take for granted:
+Yosys leaves out, fits or chooses many things without a word. So both
+sides of these proofs, and of those in `slice.txt`, are first held to a
+written list of what a design may contain (`tools/oracle/rtl_allow.go`):
+the cell types, each with its pins, their widths and directions, and its
+parameters with their values; the ports of the VHDL and no other; one
+driver for every bit that is read; no z, and an x only where the list
+below gives it a meaning; the rising edge of the one clock everywhere; the
+memories with their size and ports; and the attributes that mean nothing
+to a script. Anything else is refused with its name. The file says for
+each pass that can choose or drop something which rule makes that harmless.
+`rtl_given.go` then compares what the solver gets with the design: ports,
+registers, memories, inputs and outputs of the miter. The recording has
+these numbers.
+
+A register with the other edge, a LUT that needs an open pin at 0, and for
+`bram` a block RAM without a write clock are faults that the list must
+refuse and the proofs, without the list, must refute. `mutants.txt` has
+single changes to the real designs, of every kind that a file can have
+(`rtl_mutate.go`): each is refuted, or stopped by a check, or proved equal
+for a reason that is written down. What the solver did not decide in 15
+minutes of processor time is there as `undecided` and is no pass. The
+changes that the list must refuse are in `go test`. The hash of each proof
+covers what the tools read and the code of the checks, the scripts and the
+commands for abc (`rtl_checks.go`), but no comment. The proofs take for granted:
 
 * that Yosys reads RTLIL, JSON and `cells_sim.v` rightly;
 * for `macc` and `bram` that the registers start alike, which only
@@ -185,6 +198,11 @@ change of `rtl_unbounded.go`. They take for granted:
   compares their shape and the contents of the ROM. In the netlist it
   shows too that a word read while it is written never comes from the
   block RAM.
+
+**Open:** the proof of the system from GHDL also needs that GHDL writes its
+netlist rightly as Verilog and that Yosys reads that rightly. Yosys's
+GHDL plugin, which the others use, stops at this design. The list above did
+not say so before, and nobody has accepted it yet.
 
 `Step` is for designs too large for `pdr`. With every register and
 memory word named on both sides (`Equiv.Cuts`), it writes one step of an
