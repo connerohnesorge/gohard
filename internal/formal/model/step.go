@@ -524,9 +524,10 @@ const maxDepth = 8
 // chain of registers. One that an assumption reads is left to it, and
 // one that is active at both levels is none (see confirmed too). Any
 // input that gives a register a constant at a clock edge is a synchronous
-// reset in the IR, a clear in normal operation too. If its name does not
-// say reset it is none here, as a proof would leave out all runs without
-// it.
+// reset in the IR, a clear in normal operation too, and one that loads a
+// register with a signal at any time need not be a reset either. If its
+// name does not say reset it is none here, as a proof would leave out all
+// runs without it.
 func (b *builder) resets(f *frame, clock int) (out, clears []reset) {
 	bad, sure := map[bit]bool{}, map[bit]bool{}
 	add := func(n ts.Node, async, weak bool) {
@@ -588,7 +589,9 @@ func (b *builder) resets(f *frame, clock int) (out, clears []reset) {
 	for i := 1; i < len(b.m.Cells); i++ {
 		c, id := &b.m.Cells[i], rtl.CellID(i)
 		if c.Reg != nil && c.Reg.Reset != rtl.ResetNone {
-			add(f.active(id), c.Reg.Reset != rtl.ResetSync,
+			add(f.active(id), c.Reg.Reset == rtl.ResetAsync ||
+				c.Reg.Reset == rtl.ResetLoad &&
+					b.setsBit(f.sig(c.Reg.Load, id, "load")),
 				c.Reg.Reset == rtl.ResetSync)
 		}
 		if c.Mem != nil {
@@ -627,6 +630,18 @@ func (b *builder) resets(f *frame, clock int) (out, clears []reset) {
 		}
 	}
 	return b.confirmed(f, out), clears
+}
+
+// setsBit reports whether a bit of an asynchronous load is a constant. That
+// bit is a register with an asynchronous reset.
+func (b *builder) setsBit(load ts.Node) bool {
+	for k := range b.s.Width(load) {
+		x := b.s.Slice(load, k, 1)
+		if b.s.True(x) || b.s.False(x) {
+			return true
+		}
+	}
+	return false
 }
 
 // called returns the name of an input bit in the source and whether it

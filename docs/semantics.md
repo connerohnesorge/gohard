@@ -121,7 +121,9 @@ nobody drives.
   A register with a synchronous reset only says that an input clears it
   at an edge, which a design may also do while it runs. So such an input
   counts only if its name says `rst` or `reset` (`TestResets`), and only
-  if no register or latch gets a constant at its other level alone.
+  if no register or latch gets a constant at its other level alone. An
+  asynchronous load, which gives a register the value of a signal and not
+  a constant, is a reset only by its name too.
   [formal.md](formal.md#what-a-proof-takes-for-granted) has the exact
   rules, and `TestResetJudge` checks them without the code that finds
   the resets.
