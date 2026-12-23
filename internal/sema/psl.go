@@ -13,15 +13,14 @@ import (
 // PSL runner (#35). A name of a PSL sequence or property (a sequence
 // or property instance written as a PSL boolean, as in `cover {s}`) is
 // no value: it is resolved and left to the runner, untyped.
-func (a *analyzer) pslExpr(n cst.Node) *Expr {
+func (a *analyzer) pslExpr(n cst.Node) {
 	if a.pslDeclName(n) {
-		return nil
+		return
 	}
 	a.inPSL++
 	e := a.expr(n, nil)
 	a.inPSL--
 	a.pslRecord(n, e)
-	return e
 }
 
 // pslRecord records e as the typed expression of the PSL node n.
@@ -224,7 +223,7 @@ func PSLBuiltin(e *Expr) string {
 // pslBuiltin types n, prefix(args) inside PSL code, as a call of a PSL
 // built-in function when prefix is one and no declaration of that name
 // is visible; ok is false otherwise.
-func (a *analyzer) pslBuiltin(n cst.Node, want *Type) (*Expr, bool) {
+func (a *analyzer) pslBuiltin(n cst.Node, _ *Type) (*Expr, bool) {
 	if a.inPSL == 0 || n.Kind() != cst.KindCallOrIndexName {
 		return nil, false
 	}

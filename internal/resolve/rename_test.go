@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"testing/quick"
@@ -87,7 +88,7 @@ end architecture a;
 		{"ieee;", ErrNotRenamable},
 	} {
 		o := strings.Index(src, c.needle)
-		if _, err := Rename(r, "a.vhd", o, "x"); err != c.want {
+		if _, err := Rename(r, "a.vhd", o, "x"); !errors.Is(err, c.want) {
 			t.Errorf("%s: %v, want %v", c.needle, err, c.want)
 		}
 		if _, ok := PrepareRename(r, "a.vhd", o); ok {
@@ -126,7 +127,7 @@ end;
 `
 	r := analyzeOne(t, src)
 	o := strings.Index(src, "pair_s")
-	if _, err := Rename(r, "a.vhd", o, "x"); err != ErrOpaque {
+	if _, err := Rename(r, "a.vhd", o, "x"); !errors.Is(err, ErrOpaque) {
 		t.Errorf("opaque: %v", err)
 	}
 }

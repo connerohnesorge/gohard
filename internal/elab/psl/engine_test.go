@@ -1,6 +1,7 @@
 package psl
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env"
@@ -503,12 +504,7 @@ func check(p *prop, w [][]bool) bool {
 		}
 		obls = next
 	}
-	for _, o := range obls {
-		if pending(o) {
-			return false
-		}
-	}
-	return true
+	return !slices.ContainsFunc(obls, pending)
 }
 
 // TestProgression: formula progression agrees with the reference

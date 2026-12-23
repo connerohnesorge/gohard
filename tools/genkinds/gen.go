@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"go/format"
 	"os"
@@ -137,7 +138,7 @@ func Generate(root string) ([]File, error) {
 		src := g.fn(m)
 		data, err := format.Source([]byte(src))
 		if err != nil {
-			return nil, fmt.Errorf("%s: %v", g.path, err)
+			return nil, fmt.Errorf("%s: %w", g.path, err)
 		}
 		out = append(out, File{Path: g.path, Data: data})
 	}
@@ -152,7 +153,7 @@ func readYAML(root, path string, v any) error {
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
 	if err := dec.Decode(v); err != nil {
-		return fmt.Errorf("%s: %v", path, err)
+		return fmt.Errorf("%s: %w", path, err)
 	}
 	return nil
 }
@@ -184,7 +185,7 @@ func load(root string) (*model, error) {
 	}
 	m.hash = hex.EncodeToString(h.Sum(nil))
 	if m.kinds.Schema != 1 || kw.Schema != 1 {
-		return nil, fmt.Errorf("unsupported schema")
+		return nil, errors.New("unsupported schema")
 	}
 	if len(m.kinds.Tokens) >= firstKeyword {
 		return nil, fmt.Errorf("too many tokens (max %d)", firstKeyword-1)

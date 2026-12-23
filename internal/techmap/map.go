@@ -187,7 +187,7 @@ func (m *Mapping) plan(d *rtl.Design, o Options) {
 		func() (err error) {
 			top := d.Module(d.Top)
 			own(top)
-			if err = tristate(d, top, lib); err != nil {
+			if err := tristate(d, top, lib); err != nil {
 				return err
 			}
 			if d, err = memories(d, lib, rep, o.tune); err != nil {

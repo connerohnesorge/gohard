@@ -66,7 +66,7 @@ func testbench(e *sema.Unit, std token.Standard) (string, bool) {
 		if st.IsZero() {
 			return "", false
 		}
-		val := ""
+		var val string
 		if def := defaultOf(g.Node); !def.IsZero() {
 			val = flat(def)
 		} else if v, ok := placeholder(g.Type, st); ok {
@@ -163,7 +163,7 @@ func testbench(e *sema.Unit, std token.Standard) (string, bool) {
 		b.WriteString("  " + d + "\n")
 	}
 	b.WriteString("begin\n")
-	for _, l := range strings.Split(instanceText(inst, "work", name,
+	for l := range strings.SplitSeq(instanceText(inst, "work", name,
 		gmap, pmap), "\n") {
 		b.WriteString("  " + l + "\n")
 	}

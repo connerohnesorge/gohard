@@ -245,11 +245,11 @@ func newStep(m *Module, clock string) (*stepSide, error) {
 		}
 		hb, db := holds.Bits(), d.Bits()
 		for i, b := range q.Bits() {
-			if b, err := s.root(b); err != nil {
+			b, err := s.root(b)
+			if err != nil {
 				return nil, err
-			} else {
-				s.next[b] = &stepBit{holds: hb[i], next: db[i]}
 			}
+			s.next[b] = &stepBit{holds: hb[i], next: db[i]}
 		}
 	}
 	return s, nil
@@ -357,7 +357,7 @@ func (s *stepSide) finish(id string) error {
 	}
 	slices.Sort(left)
 	if len(left) > 0 {
-		return fmt.Errorf("%d register bits are in no cut: %s ...",
+		return fmt.Errorf("%d register bits are in no cut, such as %s",
 			len(left), left[:min(len(left), 40)])
 	}
 	return nil

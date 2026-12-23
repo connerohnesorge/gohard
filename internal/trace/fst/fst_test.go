@@ -290,7 +290,7 @@ func (f *file) parseVC(b []byte, n int) error {
 		return fmt.Errorf("index has %d entries", len(pos))
 	}
 	if debugVC {
-		fmt.Println("block", n, "times", times, "pos", pos)
+		fmt.Fprintln(os.Stderr, "block", n, "times", times, "pos", pos)
 	}
 	chainsEnd := ip - ilen - vcStart
 	total := 0
@@ -447,7 +447,7 @@ func check(t *testing.T, tr *trace.Trace, blockChanges int) *file {
 		switch h.kind {
 		case "var":
 			nv++
-			if f.lens[nv-1] != uint32(h.len) && !f.isReal[nv-1] {
+			if uint64(f.lens[nv-1]) != h.len && !f.isReal[nv-1] {
 				t.Fatalf("var %s: hierarchy length %d, geometry %d",
 					h.name, h.len, f.lens[nv-1])
 			}
@@ -532,7 +532,9 @@ func TestHierarchyAttributes(t *testing.T) {
 	golden := strings.Join(attrs, "\n") + "\n"
 	path := "testdata/sample.hier"
 	if *update {
-		os.WriteFile(path, []byte(golden), 0o644)
+		if err := os.WriteFile(path, []byte(golden), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		return
 	}
 	want, _ := os.ReadFile(path)
@@ -552,8 +554,12 @@ func TestGolden(t *testing.T) {
 	}
 	sum := fmt.Sprintf("%x\n", sha256.Sum256(data))
 	if *update {
-		os.WriteFile("testdata/sample.fst", data, 0o644)
-		os.WriteFile("testdata/sample.fst.sha256", []byte(sum), 0o644)
+		if err := os.WriteFile("testdata/sample.fst", data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile("testdata/sample.fst.sha256", []byte(sum), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		return
 	}
 	want, err := os.ReadFile("testdata/sample.fst")
@@ -571,7 +577,9 @@ func TestGolden(t *testing.T) {
 func TestStable(t *testing.T) {
 	for seed := range uint64(40) {
 		r := trace.NewRecorder(nil)
-		tracetest.Random(seed, 6, 8).Feed(r)
+		if err := tracetest.Random(seed, 6, 8).Feed(r); err != nil {
+			t.Fatal(err)
+		}
 		tr, _ := r.Trace()
 		back, err := trace.Decode(trace.Encode(tr))
 		if err != nil {
@@ -587,8 +595,8 @@ func TestStable(t *testing.T) {
 
 func TestEmpty(t *testing.T) {
 	r := trace.NewRecorder(nil)
-	r.Begin(trace.Header{Testbench: "tb"}, trace.Design{})
-	r.End(5)
+	_ = r.Begin(trace.Header{Testbench: "tb"}, trace.Design{})
+	_ = r.End(5)
 	tr, err := r.Trace()
 	if err != nil {
 		t.Fatal(err)
@@ -599,11 +607,11 @@ func TestEmpty(t *testing.T) {
 	}
 	// Signals without any change still get one block.
 	r = trace.NewRecorder(nil)
-	r.Begin(trace.Header{Testbench: "tb"}, trace.Design{
+	_ = r.Begin(trace.Header{Testbench: "tb"}, trace.Design{
 		Types:   []trace.Type{{Name: "std_logic", Kind: trace.Logic}},
 		Signals: []trace.Signal{{Path: "tb.a", Type: "std_logic", Dir: 1}},
 	})
-	r.End(5)
+	_ = r.End(5)
 	tr, _ = r.Trace()
 	if f := check(t, tr, 0); f.blocks != 1 || f.end != 5 {
 		t.Errorf("no changes: %d blocks, end %d", f.blocks, f.end)
@@ -701,7 +709,9 @@ func TestBlockPolicyPinned(t *testing.T) {
 			sha256.Sum256(data))
 	}
 	if *update {
-		os.WriteFile(path, []byte(got.String()), 0o644)
+		if err := os.WriteFile(path, []byte(got.String()), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		return
 	}
 	want, err := os.ReadFile(path)

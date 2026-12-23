@@ -47,7 +47,7 @@ func TestProblemCap(t *testing.T) {
 // TestProblemCapBelow: under the cap nothing is dropped and no
 // "too many errors" is reported.
 func TestProblemCapBelow(t *testing.T) {
-	src := bytes.Repeat([]byte{0}, MaxProblems-2)
+	src := make([]byte, MaxProblems-2)
 	r := Parse(src, Options{})
 	if len(r.Problems) != MaxProblems-1 {
 		t.Fatalf("%d problems", len(r.Problems))

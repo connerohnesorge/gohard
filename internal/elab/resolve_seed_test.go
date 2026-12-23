@@ -12,10 +12,10 @@ import (
 // The in-delta order a seed picks must never change the outcome.
 func TestResolvedSeedIndependent(t *testing.T) {
 	const lits = "01ZXLHWU-"
-	for c := 0; c < 24; c++ {
+	for c := range 24 {
 		n := 2 + c%3
 		var vs []string
-		for i := 0; i < n; i++ {
+		for i := range n {
 			vs = append(vs, fmt.Sprintf("'%c'", lits[(c*7+i*5)%9]))
 		}
 		var body strings.Builder
@@ -43,7 +43,7 @@ begin
   end process;
 end architecture;
 `
-		for seed := uint64(0); seed < 8; seed++ {
+		for seed := range uint64(8) {
 			r := simulate(t, src, "tb", runOpts{seed: seed})
 			if len(r.diags) != 0 {
 				t.Fatalf("case %d %v seed %d: %v", c, vs, seed,
@@ -70,7 +70,7 @@ begin
   end process;
 end architecture;
 `
-	for seed := uint64(0); seed < 8; seed++ {
+	for seed := range uint64(8) {
 		if r := simulate(t, gen, "tb", runOpts{seed: seed}); len(r.diags) != 0 {
 			t.Fatalf("generate seed %d: %v", seed, r.diags[0].Message)
 		}

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -143,9 +144,8 @@ func (s synthesis) mapSynth(r *diag.Report, d *rtl.Design,
 	}
 	out, m, err := techmap.Map(d, o)
 	if err != nil {
-		var at *techmap.SourceError
 		var srcs []rtl.Span
-		if errors.As(err, &at) {
+		if at, ok := errors.AsType[*techmap.SourceError](err); ok {
 			srcs = at.Srcs
 		}
 		report(srcs, diag.New(diag.SynthUnsupported, err.Error()))
@@ -394,7 +394,7 @@ func stripped(srcs []workspace.Source) ([]workspace.Source, bool) {
 	changed := false
 	for i, s := range srcs {
 		t := synth.Strip(s.Text)
-		changed = changed || string(t) != string(s.Text)
+		changed = changed || !bytes.Equal(t, s.Text)
 		s.Text = t
 		out[i] = s
 	}

@@ -119,6 +119,7 @@ func (w *rtlilWriter) sig(s rtl.Sig) string {
 	}
 	var b strings.Builder
 	b.WriteString("{ ")
+	//nolint:modernize // recorded proofs
 	for i := len(s) - 1; i >= 0; i-- {
 		b.WriteString(chunk(s[i]))
 		b.WriteByte(' ')

@@ -156,7 +156,7 @@ func (p *pdr) stuck() bool { return false }
 // touchesReset reports whether a reset state is in the cube.
 func (p *pdr) touchesReset(c cube) bool {
 	for _, l := range c {
-		want := int8(1 - 2*int8(l&1))
+		want := 1 - 2*int8(l&1)
 		if r := p.reset[l>>1]; r != 0 && r != want {
 			return false
 		}
@@ -349,7 +349,7 @@ func (p *pdr) add(c cube, k int) {
 	x := clause{c, c.sign()}
 	for i := 1; i <= k; i++ {
 		p.frames[i] = slices.DeleteFunc(p.frames[i],
-			func(d clause) bool { return x.subsumes(d) })
+			x.subsumes)
 	}
 	p.frames[k] = append(p.frames[k], x)
 	for i := 1; i <= k; i++ {
@@ -513,7 +513,8 @@ func before(a, b *obligation) bool {
 func (p *pdr) push(o *obligation) {
 	p.seq++
 	o.seq = p.seq
-	q := append(p.queue, o)
+	p.queue = append(p.queue, o)
+	q := p.queue
 	for i := len(q) - 1; i > 0; {
 		j := (i - 1) / 2
 		if !before(q[i], q[j]) {
@@ -522,7 +523,6 @@ func (p *pdr) push(o *obligation) {
 		q[i], q[j] = q[j], q[i]
 		i = j
 	}
-	p.queue = q
 }
 
 func (p *pdr) pop() {

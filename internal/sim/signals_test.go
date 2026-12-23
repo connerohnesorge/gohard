@@ -33,14 +33,14 @@ func TestForceModes(t *testing.T) {
 				return step, c.ForceMode(Whole(s), iv(9), ForceIn)
 			case 3: // 30: release in: back to the forced driving 7
 				if !c.Forced(s) {
-					t.Errorf("s is not forced at 30")
+					t.Error("s is not forced at 30")
 				}
 				return step, c.ReleaseMode(Whole(s), ForceIn)
 			case 4: // 40: release out: back to the driver's 4
 				return step, c.ReleaseMode(Whole(s), ForceOut)
 			case 5: // 50: releasing again does nothing
 				if c.Forced(s) {
-					t.Errorf("s is still forced at 50")
+					t.Error("s is still forced at 50")
 				}
 				return forever0(c.ReleaseMode(Whole(s), ForceDefault))
 			}
@@ -159,7 +159,7 @@ func TestNoRaceAcrossSeeds(t *testing.T) {
 	r := newRNG(77)
 	for i := range 300 {
 		d := genDesign(r)
-		mk := func() *Model { return d.model() }
+		mk := d.model
 		ds, err := CheckRaces(mk(), []uint64{0, 1, 2, 3},
 			func(seed uint64) (RaceRun, error) {
 				return raceRun(t, mk, seed), nil

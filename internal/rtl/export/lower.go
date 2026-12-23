@@ -300,11 +300,11 @@ func (b *build) param(name string, v Value) {
 	b.c.Params = append(b.c.Params, Prop{`\` + name, v})
 }
 
-// in connects an input; def is used if s is empty.
-func (b *build) in(name string, s rtl.Sig, def rtl.Const) {
+// in connects an input.
+func (b *build) in(name string, s rtl.Sig) {
 	x := b.l.sig(s)
 	if len(s) == 0 {
-		x = rtl.C(def)
+		x = rtl.C("")
 	}
 	b.c.Ports = append(b.c.Ports, PortConn{
 		ID: `\` + name, Dir: rtl.In, HasDir: true, Sig: x,
@@ -321,7 +321,7 @@ func (b *build) out(name string, s rtl.Sig) {
 func (b *build) operand(name string, s rtl.Sig, signed bool) {
 	b.param(name+"_SIGNED", flag(signed))
 	b.param(name+"_WIDTH", num(s.Width()))
-	b.in(name, s, "")
+	b.in(name, s)
 }
 
 func (l *lowerer) cell(c *rtl.Cell) (Cell, error) {
@@ -365,20 +365,20 @@ func (l *lowerer) cell(c *rtl.Cell) (Cell, error) {
 		}
 	case k == rtl.Tribuf:
 		b.param("WIDTH", num(c.A.Width()))
-		b.in("A", c.A, "")
-		b.in("EN", c.S, "")
+		b.in("A", c.A)
+		b.in("EN", c.S)
 		b.out("Y", l.sig(c.Bus))
 	case k.Property():
-		b.in("A", c.A, "")
-		b.in("EN", c.S, "")
+		b.in("A", c.A)
+		b.in("EN", c.S)
 	case k == rtl.Mux || k == rtl.Pmux:
 		b.param("WIDTH", num(w))
 		if k == rtl.Pmux {
 			b.param("S_WIDTH", num(c.S.Width()))
 		}
-		b.in("A", c.A, "")
-		b.in("B", c.B, "")
-		b.in("S", c.S, "")
+		b.in("A", c.A)
+		b.in("B", c.B)
+		b.in("S", c.S)
 		b.out("Y", l.whole(c.Y))
 	case k == rtl.Bmux || k == rtl.Demux:
 		b.param("WIDTH", num(w))
@@ -387,8 +387,8 @@ func (l *lowerer) cell(c *rtl.Cell) (Cell, error) {
 			b.c.Params = b.c.Params[1:]
 		}
 		b.param("S_WIDTH", num(c.S.Width()))
-		b.in("A", c.A, "")
-		b.in("S", c.S, "")
+		b.in("A", c.A)
+		b.in("S", c.S)
 		b.out("Y", l.whole(c.Y))
 	case k == rtl.Macc:
 		if err := b.macc(c); err != nil {
@@ -420,7 +420,7 @@ func (b *build) macc(c *rtl.Cell) error {
 		}
 		b.param(name+"_WIDTHS", bits(rtl.Uint(16, uint64(s.Width()))))
 		b.param(name+"_SIGNED", bits(bit(c.Signed)))
-		b.in(name, s, "")
+		b.in(name, s)
 		return nil
 	}
 	b.param("NPRODUCTS", num(1))
@@ -450,28 +450,28 @@ func (b *build) reg(c *rtl.Cell, w int) {
 	b.param("WIDTH", num(w))
 	if c.Kind == rtl.Dff {
 		b.param("CLK_POLARITY", bits(bit(!r.ClockNeg)))
-		b.in("CLK", r.Clock, "")
+		b.in("CLK", r.Clock)
 	}
 	if len(r.En) > 0 {
 		b.param("EN_POLARITY", bits("1"))
-		b.in("EN", r.En, "")
+		b.in("EN", r.En)
 	}
 	pol := bits(bit(!r.RstLow))
 	switch r.Reset {
 	case rtl.ResetAsync:
 		b.param("ARST_POLARITY", pol)
 		b.param("ARST_VALUE", bits(r.Value))
-		b.in("ARST", r.Rst, "")
+		b.in("ARST", r.Rst)
 	case rtl.ResetSync:
 		b.param("SRST_POLARITY", pol)
 		b.param("SRST_VALUE", bits(r.Value))
-		b.in("SRST", r.Rst, "")
+		b.in("SRST", r.Rst)
 	case rtl.ResetLoad:
 		b.param("ALOAD_POLARITY", pol)
-		b.in("ALOAD", r.Rst, "")
-		b.in("AD", r.Load, "")
+		b.in("ALOAD", r.Rst)
+		b.in("AD", r.Load)
 	}
-	b.in("D", r.D, "")
+	b.in("D", r.D)
 	b.out("Q", b.l.whole(c.Y))
 }
 
@@ -573,7 +573,7 @@ func (b *build) memory(c *rtl.Cell) error {
 		for i := n - 1; i >= 0; i-- {
 			s = append(s, f(i))
 		}
-		b.in(name, rtl.Cat(s...), "")
+		b.in(name, rtl.Cat(s...))
 	}
 	def := func(s rtl.Sig, c rtl.Const) rtl.Sig {
 		if len(s) == 0 {

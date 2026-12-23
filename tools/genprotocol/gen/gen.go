@@ -411,7 +411,7 @@ func stripNull(t *Type) (*Type, bool) {
 
 func (g *generator) declare(name string) error {
 	if g.emitted[name] {
-		return fmt.Errorf("Go name %s declared twice", name)
+		return fmt.Errorf("name %s declared twice", name)
 	}
 	g.emitted[name] = true
 	return nil
@@ -729,7 +729,8 @@ func (g *generator) field(parent string, p Property) (field, error) {
 	if err != nil {
 		return f, err
 	}
-	ptr, omit := false, ""
+	var ptr bool
+	var omit string
 	switch u := g.underlying(t); u.Kind {
 	case "or", "any":
 		omit = "omitzero"

@@ -67,19 +67,13 @@ var icesimSection = &section{
 			if err != nil {
 				return nil, err
 			}
-			w, err := newWorkDir(nil, nil)
-			if err != nil {
-				return nil, err
-			}
-			defer w.close()
 			dev, err := icebox.Database(part.Device)
 			if err != nil {
 				return nil, err
 			}
-			res, err := icebox.Run(context.Background(),
-				realenv.New(realenv.Options{Dir: w.dir}), icebox.Job{
-					Dir: w.dir, Bitstream: bits, PCF: pcf, Device: dev,
-					Package: part.Package, Top: d.Top, Vectors: v})
+			res, err := runIcebox(icebox.Job{Bitstream: bits, PCF: pcf,
+				Device: dev, Package: part.Package, Top: d.Top,
+				Vectors: v})
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", b.Name, err)
 			}
@@ -187,4 +181,16 @@ func simVectors(x *ctx, d fpgaDesign) ([]byte, error) {
 		}
 	}
 	return nil, errors.New(d.Vectors + " wrote no " + d.Name + ".vec")
+}
+
+// runIcebox runs j in a folder of its own.
+func runIcebox(j icebox.Job) (icebox.Result, error) {
+	w, err := newWorkDir(nil, nil)
+	if err != nil {
+		return icebox.Result{}, err
+	}
+	defer w.close()
+	j.Dir = w.dir
+	return icebox.Run(context.Background(),
+		realenv.New(realenv.Options{Dir: w.dir}), j)
 }

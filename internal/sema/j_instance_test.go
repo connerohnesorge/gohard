@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"bytes"
 	"fmt"
 	"strings"
 	"testing"
@@ -346,8 +347,7 @@ func TestJMemoKey(t *testing.T) {
 	}
 	sub := eval.String.ArraySubtype(eval.Range{Left: 1, Right: 3})
 	other := eval.String.ArraySubtype(eval.Range{Left: 1, Right: 4})
-	if string(appendLayout(nil, sub, 0)) ==
-		string(appendLayout(nil, other, 0)) {
+	if bytes.Equal(appendLayout(nil, sub, 0), appendLayout(nil, other, 0)) {
 		t.Error("subtypes of other bounds have the same layout key")
 	}
 }

@@ -232,7 +232,7 @@ func (a *analyzer) selectedName(sel cst.SelectedName, kind RefKind,
 		p.decls[0].Overloadable() && a.enclosing(p.decls) == nil:
 		// o.f.x with f a parameterless method of the protected
 		// object o returning a record: f is called (LRM 8.3, 4.5.2).
-		v := a.value(p, sel.Prefix().Node, nil)
+		v := a.value(p, sel.Prefix().Node)
 		return a.selectInValue(v, suffix, sk, kind)
 	case p.expr != nil:
 		return a.selectInValue(p.expr, suffix, sk, kind)
@@ -261,7 +261,7 @@ func (a *analyzer) selectedName(sel cst.SelectedName, kind RefKind,
 		return a.denote(ds, suffix, kind)
 	case len(p.decls) > 0 && p.decls[0].Overloadable():
 		// f.x with f a parameterless function returning a record.
-		v := a.value(p, sel.Prefix().Node, nil)
+		v := a.value(p, sel.Prefix().Node)
 		return a.selectInValue(v, suffix, sk, kind)
 	case len(p.decls) == 1:
 		x := p.decls[0].Denotes()
@@ -860,7 +860,7 @@ func (a *analyzer) sliceDirection(rc *RangeCons, t *Type) {
 		return
 	}
 	cons := t.Constraints()
-	if cons == nil || cons[0] == nil {
+	if len(cons) == 0 || cons[0] == nil {
 		return
 	}
 	idx := cons[0]
@@ -961,7 +961,7 @@ func (a *analyzer) sliceName(s cst.SliceName, kind RefKind) named {
 			a.discreteRange(sliceRange(s), nil)
 			return unknownNamed()
 		}
-		v = a.value(p, s.Prefix().Node, nil)
+		v = a.value(p, s.Prefix().Node)
 	case p.typ != nil:
 		// T(range), parsed as a slice when the range uses TO or
 		// DOWNTO: the index-constrained subtype, as the
@@ -1053,7 +1053,7 @@ var attrSince = map[Key]token.Standard{
 }
 
 // attributeName resolves prefix'designator[(arg)].
-func (a *analyzer) attributeName(an cst.AttributeName, want *Type,
+func (a *analyzer) attributeName(an cst.AttributeName, _ *Type,
 ) named {
 	dtok := an.Designator()
 	dk := TokenKey(dtok)
@@ -1087,7 +1087,7 @@ func (a *analyzer) attributeName(an cst.AttributeName, want *Type,
 		pt = pv.Type
 	case len(p.decls) > 0 && p.decls[0].Overloadable() &&
 		class != attrName:
-		pv = a.value(p, pn, nil)
+		pv = a.value(p, pn)
 		pt = pv.Type
 	}
 	if pv != nil && !pt.Unknown() && pt.Base().Class == TypeAccess &&
@@ -1515,7 +1515,7 @@ func (a *analyzer) attrDeclType(n cst.Node, d *Decl) {
 	if a.quiet || a.u.File.Bundled || t.Unknown() {
 		return
 	}
-	what := ""
+	var what string
 	switch {
 	case t.Base().Class == TypeFile:
 		what = "a file type"
@@ -1725,17 +1725,18 @@ func (a *analyzer) userAttribute(an cst.AttributeName, p named,
 		}
 	}
 	for _, d := range r.Decls {
-		if d.Denotes().Kind == DeclAttribute {
-			a.ref(dtok, d, RefRead)
-			a.unspecified(p, an.Node, d.Denotes())
-			v := &Expr{Kind: ExprAttr, Node: an.Node,
-				Attr: TokenKey(dtok), Prefix: p.expr, Decl: d,
-				Type: orUnknown(d.Denotes().Type)}
-			if argNode.IsZero() {
-				return named{expr: v}
-			}
-			return named{expr: a.attrIndex(an.Node, v, argNode)}
+		if d.Denotes().Kind != DeclAttribute {
+			continue
 		}
+		a.ref(dtok, d, RefRead)
+		a.unspecified(p, an.Node, d.Denotes())
+		v := &Expr{Kind: ExprAttr, Node: an.Node,
+			Attr: TokenKey(dtok), Prefix: p.expr, Decl: d,
+			Type: orUnknown(d.Denotes().Type)}
+		if argNode.IsZero() {
+			return named{expr: v}
+		}
+		return named{expr: a.attrIndex(an.Node, v, argNode)}
 	}
 	if !argNode.IsZero() {
 		a.expr(argNode, nil)

@@ -82,7 +82,7 @@ func TestStdlibSection(t *testing.T) {
 	if len(probs) != 1 || !strings.Contains(probs[0], "sources") {
 		t.Fatalf("missing source: %q", probs)
 	}
-	os.Remove(nvc)
+	_ = os.Remove(nvc)
 	probs, _ = doCheck(root, sel, nil)
 	if len(probs) != 1 || !strings.Contains(probs[0], "is not recorded") {
 		t.Fatalf("missing set: %q", probs)

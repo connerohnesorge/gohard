@@ -103,6 +103,8 @@ func TestGolden(t *testing.T) {
 }
 
 func runGoldenCase(t *testing.T, dir string) {
+	t.Helper()
+
 	src, err := os.ReadFile(filepath.Join(dir, "in.vhd"))
 	if err != nil {
 		t.Fatal(err)

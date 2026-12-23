@@ -45,28 +45,28 @@ func Replay(tr *trace.Trace, d *rtl.Design, warm trace.Time) (
 	return a, nil
 }
 
-// A Failure is a design that two parts of GoHard, or GoHard and a tool,
+// A MismatchError is a design that two parts of GoHard, or GoHard and a tool,
 // see differently.
-type Failure struct {
+type MismatchError struct {
 	// Stage is the comparison that failed: "analyze", "synth", "cycle",
 	// "map", "map dsp", "rtlil", "json", or one of the caller's.
 	Stage string
 	Err   error
 }
 
-func (f *Failure) Error() string { return f.Stage + ": " + f.Err.Error() }
+func (f *MismatchError) Error() string { return f.Stage + ": " + f.Err.Error() }
 
-func (f *Failure) Unwrap() error { return f.Err }
+func (f *MismatchError) Unwrap() error { return f.Err }
 
-func fail(stage, format string, a ...any) *Failure {
-	return &Failure{stage, fmt.Errorf(format, a...)}
+func fail(stage, format string, a ...any) *MismatchError {
+	return &MismatchError{stage, fmt.Errorf(format, a...)}
 }
 
 // Same reports whether g is a failure of the same kind: a design must
 // not turn into another bug while it gets smaller. What GoHard says of a
 // design must stay the same but for its places and numbers; the values
 // of a comparison may change.
-func (f *Failure) Same(g *Failure) bool {
+func (f *MismatchError) Same(g *MismatchError) bool {
 	if f == nil || g == nil || f.Stage != g.Stage {
 		return false
 	}
@@ -115,10 +115,10 @@ func firstError(ds []diag.Diagnostic) error {
 
 // Lower analyzes the text of a design with the entity top and returns
 // its IR.
-func Lower(text string) (*rtl.Design, *Failure) {
+func Lower(text string) (*rtl.Design, *MismatchError) {
 	r, _, err := analyze(sema.Source{Path: "top.vhd", Text: []byte(text)})
 	if err != nil {
-		return nil, &Failure{"analyze", err}
+		return nil, &MismatchError{"analyze", err}
 	}
 	d, ds := synth.Elaborate(r, synth.Options{Top: "top",
 		StepBudget: stepBudget})
@@ -127,10 +127,10 @@ func Lower(text string) (*rtl.Design, *Failure) {
 		if err == nil {
 			err = errors.New("no design and no error")
 		}
-		return nil, &Failure{"synth", err}
+		return nil, &MismatchError{"synth", err}
 	}
 	if err := rtl.Validate(d); err != nil {
-		return nil, &Failure{"synth", err}
+		return nil, &MismatchError{"synth", err}
 	}
 	return d, nil
 }
@@ -157,7 +157,7 @@ func Simulate(text, tb string) (*trace.Trace, error) {
 // for iCE40, without and with multiplier blocks, and against the
 // exports read back. d is the IR, if there is one.
 func Check(text string, seed uint64) (d *rtl.Design, c Counts,
-	f *Failure,
+	f *MismatchError,
 ) {
 	d, f = Lower(text)
 	if f != nil {
@@ -167,18 +167,18 @@ func Check(text string, seed uint64) (d *rtl.Design, c Counts,
 	// what an unknown enable does to it, in the IR but not in VHDL.
 	tb, err := Testbench(d, nil, 2*seed, cycles)
 	if err != nil {
-		return d, c, &Failure{"cycle", err}
+		return d, c, &MismatchError{"cycle", err}
 	}
 	tr, err := Simulate(text, tb)
 	if err != nil {
-		return d, c, &Failure{"cycle", err}
+		return d, c, &MismatchError{"cycle", err}
 	}
 	a, err := Replay(tr, d, WarmUp)
 	if err == nil {
 		err = a.Err()
 	}
 	if err != nil {
-		return d, c, &Failure{"cycle", err}
+		return d, c, &MismatchError{"cycle", err}
 	}
 	c.Equal = a.Counts[rtl.Equal]
 	if c.Equal == 0 {
@@ -190,7 +190,7 @@ func Check(text string, seed uint64) (d *rtl.Design, c Counts,
 	}{{"map", techmap.Options{}}, {"map dsp", techmap.Options{DSP: true}}} {
 		m, _, err := techmap.Map(d, x.o)
 		if err != nil {
-			return d, c, &Failure{x.stage, err}
+			return d, c, &MismatchError{x.stage, err}
 		}
 		if f := c.Refines(x.stage, d, m, seed); f != nil {
 			return d, c, f
@@ -206,15 +206,15 @@ func Check(text string, seed uint64) (d *rtl.Design, c Counts,
 	} {
 		text, err := x.write(d, export.Options{})
 		if err != nil {
-			return d, c, &Failure{x.stage, err}
+			return d, c, &MismatchError{x.stage, err}
 		}
 		n, err := x.read(text)
 		if err != nil {
-			return d, c, &Failure{x.stage, err}
+			return d, c, &MismatchError{x.stage, err}
 		}
 		back, err := n.Design("", export.ReadOptions{})
 		if err != nil {
-			return d, c, &Failure{x.stage, err}
+			return d, c, &MismatchError{x.stage, err}
 		}
 		if f := c.Refines(x.stage, d, back, seed); f != nil {
 			return d, c, f
@@ -229,9 +229,9 @@ func Check(text string, seed uint64) (d *rtl.Design, c Counts,
 // (techmap.Report.InitLost).
 func (c *Counts) Refines(stage string, gold, gate *rtl.Design,
 	seed uint64,
-) *Failure {
+) *MismatchError {
 	if err := rtl.Validate(gate); err != nil {
-		return &Failure{stage, err}
+		return &MismatchError{stage, err}
 	}
 	n, x, err := rtltest.RefinesClocked(gold, gate, ice40.Model, seed,
 		steps)
@@ -239,7 +239,7 @@ func (c *Counts) Refines(stage string, gold, gate *rtl.Design,
 	switch {
 	case errors.Is(err, rtltest.ErrClockX):
 	case err != nil:
-		return &Failure{stage, err}
+		return &MismatchError{stage, err}
 	case n == 0:
 		return fail(stage, "nothing was compared")
 	case x > 0 && !initLatch(gold):

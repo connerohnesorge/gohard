@@ -39,7 +39,7 @@ func (ev *Evaluator) nativeBody(x *Decl, args []eval.Value,
 ) (eval.Value, bool, error) {
 	nb, err := ev.nativeOf(x, b)
 	if err != nil || nb.fn == nil || len(args) != len(nb.params) {
-		return eval.Value{}, false, nil
+		return eval.Value{}, false, nil //nolint:nilerr // declines
 	}
 	// A scalar outside its parameter's subtype fails the call: the
 	// interpreted body reports it.

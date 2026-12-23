@@ -48,7 +48,7 @@ var Projects = []Project{
 		Config: "libraries:\n  olo: [src]\n",
 		Target: "src/base/vhdl/olo_base_fifo_sync.vhd",
 	},
-	{
+	{ //nolint:gosec // no credentials (G101)
 		Name: "large",
 		Copies: [][2]string{
 			{"testdata/neorv32/rtl", "rtl"},

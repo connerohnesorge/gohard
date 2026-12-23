@@ -156,7 +156,7 @@ func TestNativeErrorChain(t *testing.T) {
 		new(*nativeError)) {
 		t.Errorf("reflectFunc stub: %v", err)
 	}
-	if err := m.reflectProc(x, 7, nil); !errors.As(err,
+	if err := m.reflectProc(x); !errors.As(err,
 		new(*nativeError)) {
 		t.Errorf("reflectProc stub: %v", err)
 	}

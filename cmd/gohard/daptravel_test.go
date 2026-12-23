@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -330,8 +331,7 @@ func TestDAPFork(t *testing.T) {
 	done()
 
 	fork, first := read("wait_forms_tb-0.fork-1.trace")
-	if _, after := read("wait_forms_tb-0.trace"); string(after) !=
-		string(before) {
+	if _, after := read("wait_forms_tb-0.trace"); !bytes.Equal(after, before) {
 		t.Error("the fork changed the run's trace")
 	}
 	const traces = ".gohard/traces/wait_forms_tb-0"
@@ -375,12 +375,13 @@ func TestDAPFork(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("--sim", "--repro", repro)
-	if _, again := read("wait_forms_tb-0.fork-1.trace"); string(again) !=
-		string(first) {
+	if _, again := read("wait_forms_tb-0.fork-1.trace"); !bytes.Equal(
+		again,
+		first,
+	) {
 		t.Error("replaying the repro file gives another trace")
 	}
-	if _, after := read("wait_forms_tb-0.trace"); string(after) !=
-		string(before) {
+	if _, after := read("wait_forms_tb-0.trace"); !bytes.Equal(after, before) {
 		t.Error("replaying the fork changed the run's trace")
 	}
 
@@ -517,7 +518,7 @@ func TestDAPReplayedRun(t *testing.T) {
 	traceDiff(t, bin, dir, 0, "--strict", "first.trace",
 		run+".fork-1.trace")
 	if now, err := os.ReadFile(filepath.Join(dir, run+".trace")); err !=
-		nil || string(now) != string(was) {
+		nil || !bytes.Equal(now, was) {
 		t.Errorf("the fork changed the replayed run's trace (%v)", err)
 	}
 

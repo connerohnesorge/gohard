@@ -3,6 +3,7 @@ package cycle_test
 import (
 	"maps"
 	"math/big"
+	"slices"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 )
@@ -600,10 +601,10 @@ func (r *ref) settle(set map[rtl.NetID]rtl.Const) bool {
 // makes all unknown.
 func same(a, b []rtl.Bit) rtl.Bit {
 	for len(a) < len(b) {
-		a = append(a[:len(a):len(a)], rtl.Zero)
+		a = append(slices.Clip(a), rtl.Zero)
 	}
 	for len(b) < len(a) {
-		b = append(b[:len(b):len(b)], rtl.Zero)
+		b = append(slices.Clip(b), rtl.Zero)
 	}
 	for i := range a {
 		if a[i] == rtl.X || b[i] == rtl.X {

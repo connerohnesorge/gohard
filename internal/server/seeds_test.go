@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -94,8 +95,12 @@ type fakeTB struct {
 	errs []string
 }
 
-func (f *fakeTB) Errorf(format string, args ...any) {
+func (f *fakeTB) Errorf(format string, _ ...any) {
 	f.errs = append(f.errs, format)
+}
+
+func (f *fakeTB) Error(args ...any) {
+	f.errs = append(f.errs, fmt.Sprint(args...))
 }
 
 // TestHarnessWritesFailingSession is the deliberately failing harness
@@ -250,7 +255,7 @@ func TestFuzzLSPReplayWritesSeed(t *testing.T) {
 	seed := filepath.Join(t.TempDir(), "FuzzLSPReplay-failure.jsonl")
 	f := &fakeTB{T: t}
 	fuzzReplayOne(f, func() bool { return len(f.errs) > 0 }, h, data,
-		seed, func(t tb, _ []byte) { t.Errorf("forced failure") })
+		seed, func(t tb, _ []byte) { t.Error("forced failure") })
 	if len(f.errs) == 0 {
 		t.Fatal("the forced failure did not fail")
 	}

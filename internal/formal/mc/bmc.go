@@ -41,8 +41,8 @@ const (
 	growGroup = 2_000_000
 )
 
-func newBMC(g *aig.Graph, max int) *bmc {
-	b := &bmc{g: g, r: newUnroller(g, true), max: max, n: 1,
+func newBMC(g *aig.Graph, depth int) *bmc {
+	b := &bmc{g: g, r: newUnroller(g, true), max: depth, n: 1,
 		grow: growGroup, room: maxUnrolled,
 		s: &sat.Solver{Budget: sat.NoLimit}}
 	b.e = newEncoder(b.r.u, b.s)
@@ -55,9 +55,9 @@ func (b *bmc) stuck() bool { return b.over }
 
 // limit changes the number of frames to check, and drops the group in
 // hand, which may reach beyond it.
-func (b *bmc) limit(max int) {
-	if b.max != max {
-		b.max, b.over = max, false
+func (b *bmc) limit(depth int) {
+	if b.max != depth {
+		b.max, b.over = depth, false
 		b.bads, b.trace = nil, nil
 	}
 }

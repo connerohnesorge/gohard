@@ -91,7 +91,7 @@ func TestInstallPathsListed(t *testing.T) {
 	readme := flat(read("README.md"))
 	release := flat(read(".goreleaser.yaml"))
 	var paths []string
-	for _, l := range strings.Split(install, "\n") {
+	for l := range strings.SplitSeq(install, "\n") {
 		cells := strings.Split(l, " | ")
 		if !strings.HasPrefix(l, "| ") || len(cells) != 3 ||
 			cells[0] == "| Path" || cells[1] == "---" {

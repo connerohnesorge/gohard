@@ -192,7 +192,7 @@ func xprPath(p, proj string) (string, bool) {
 		return p, true
 	}
 	v, rest, _ := strings.Cut(p[1:], "/")
-	dir := ""
+	var dir string
 	switch v {
 	case "PPRDIR":
 		dir = "."

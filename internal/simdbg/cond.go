@@ -403,6 +403,7 @@ func (p *condParser) operand() (operand, error) {
 	sig, elem, err := p.names(name)
 	if err != nil {
 		// Perhaps an enumeration literal of the other side.
+		//nolint:nilerr // the comparison checks the literal
 		return operand{sig: -1, kind: 'a', lit: t}, nil
 	}
 	p.read(sig)
@@ -432,7 +433,7 @@ func bitString(t string) (string, error) {
 			}
 		case strings.IndexByte(trace.LogicChars, c&^0x20) >= 0 ||
 			c == '-':
-			c = byte(strings.ToUpper(string(c))[0])
+			c = strings.ToUpper(string(c))[0]
 			b.WriteString(strings.Repeat(string(c), n))
 		default:
 			return "", fmt.Errorf("bad digit %q in %s", c, t)
@@ -691,10 +692,11 @@ func (o *operand) convertArray(s *operand, bad func(string) error,
 	for i := range len(text) {
 		c := text[i]
 		k := -1
-		if s.et.Kind == trace.Logic {
+		switch s.et.Kind {
+		case trace.Logic:
 			k = strings.IndexByte(trace.LogicChars,
 				strings.ToUpper(string(rune(c)))[0])
-		} else if s.et.Kind == trace.Enum {
+		case trace.Enum:
 			k = slices.Index(s.et.Literals, "'"+string(rune(c))+"'")
 		}
 		if k < 0 {

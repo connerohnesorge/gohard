@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop.sh",
+            "timeout": 1800,
+            "statusMessage": "Running the linters and the tests"
+          }
+        ]
+      }
+    ]
+  }
+}

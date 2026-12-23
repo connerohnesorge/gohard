@@ -692,7 +692,7 @@ func (s *Server) forkCommand(o *out, req request, frame int,
 		return
 	}
 	var fs []simrun.Force
-	for _, part := range strings.Split(rest, ",") {
+	for part := range strings.SplitSeq(rest, ",") {
 		sig, val, ok := strings.Cut(part, "=")
 		if !ok {
 			o.fail(req, "fork wants SIGNAL = VALUE")

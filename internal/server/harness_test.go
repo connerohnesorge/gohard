@@ -65,7 +65,9 @@ func TestLSPSessions(t *testing.T) {
 // can run it against a recording fake.
 type tb interface {
 	Helper()
+	Error(args ...any)
 	Errorf(format string, args ...any)
+	Fatal(args ...any)
 	Fatalf(format string, args ...any)
 	Logf(format string, args ...any)
 }
@@ -152,7 +154,7 @@ func parseLines(raw []byte) ([]json.RawMessage, error) {
 		}
 		var b bytes.Buffer
 		if err := json.Compact(&b, []byte(line)); err != nil {
-			return nil, fmt.Errorf("line %d: %v", i+1, err)
+			return nil, fmt.Errorf("line %d: %w", i+1, err)
 		}
 		out = append(out, b.Bytes())
 	}
@@ -261,6 +263,11 @@ type failTB struct {
 func (f *failTB) Errorf(format string, args ...any) {
 	*f.failed = true
 	f.tb.Errorf(format, args...)
+}
+
+func (f *failTB) Error(args ...any) {
+	*f.failed = true
+	f.tb.Error(args...)
 }
 
 func writeSeed(name string, sess repro.Session) error {

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -111,7 +112,7 @@ func start(dir string) *client {
 	c.stop = cancel
 	go func() {
 		server.Serve(ctx, e, opts, 0, nil)
-		s2cW.Close()
+		_ = s2cW.Close()
 	}()
 	go c.readLoop(bufio.NewReaderSize(s2cR, 1<<20))
 	return c
@@ -147,14 +148,15 @@ func readFrame(r *bufio.Reader) (map[string]json.RawMessage, error) {
 		}
 	}
 	if n < 0 {
-		return nil, fmt.Errorf("no Content-Length header")
+		return nil, errors.New("no Content-Length header")
 	}
 	body := make([]byte, n)
 	if _, err := io.ReadFull(r, body); err != nil {
 		return nil, err
 	}
 	var m map[string]json.RawMessage
-	return m, json.Unmarshal(body, &m)
+	err := json.Unmarshal(body, &m)
+	return m, err
 }
 
 // debug logs every message on stderr (BENCH_DEBUG=1).

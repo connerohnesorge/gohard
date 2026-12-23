@@ -112,6 +112,8 @@ func TestRoundTripGenerated(t *testing.T) {
 }
 
 func corpusFiles(t testing.TB) []string {
+	t.Helper()
+
 	files, _ := filepath.Glob("../../testdata/corpus/*/*.vhd")
 	if len(files) == 0 {
 		t.Fatal("no corpus files under testdata/corpus")
@@ -472,7 +474,7 @@ func TestModeViews(t *testing.T) {
 		t.Errorf("%d InactiveBranch nodes in the dump, want 2", n)
 	}
 	if !strings.Contains(dump, `"\"old\"" inactive`) {
-		t.Errorf("the inactive constant is not marked")
+		t.Error("the inactive constant is not marked")
 	}
 	// Under 2008 the directives are gated and the built-in branch flips.
 	opts.Standard = token.Std2008

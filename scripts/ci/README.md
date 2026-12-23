@@ -24,7 +24,8 @@ Triggers: `pull_request`, pushes to `main` and `v1`, manual dispatch.
 | `gofmt` and `golines -m 80` (golines pinned to v0.13.0 in `lib.sh`) | `format.sh` | wired |
 | Generated-file sync (`go generate ./...` then compare) | `gen-check.sh` | wired; no generators exist yet |
 | Kind renumbering | `gen-check.d/*.sh` hook | later: #31 adds `10-kind-numbers.sh` |
-| Gates fail when they should: a hand-edited generated file and a renumbered kind fail `gen-check.sh`, the fuzz crash flow pushes its branch and opens (or links) the pull request | `selftest.sh` (Linux; throwaway clone, fake `go`/`gh` for the fuzz flow) | wired |
+| Gates fail when they should: a hand-edited generated file and a renumbered kind fail `gen-check.sh`, the fuzz crash flow pushes its branch and opens (or links) the pull request, Claude Code's Stop hook blocks on failing lint and tests | `selftest.sh` (Linux; throwaway clone, fake `go`/`gh` for the fuzz flow) | wired |
+| `golangci-lint` with every rule of `.golangci.yml`, including depguard's [import rules](../../docs/architecture.md#import-rules), on Linux, macOS and Windows | `lint.sh` (v2.14.0, pinned in `lib.sh` and built from the module proxy), which `detlint.sh` runs in CI; `lint.sh linux darwin windows` checks the files of all three anywhere | wired |
 | `detlint` | `detlint.sh` (`go run ./tools/detlint ./...`) | wired; needs `tools/detlint` (#30) |
 | `go test -race` on Linux | `race.sh` | wired for `internal/env/realenv`, `internal/jsonrpc2` and `internal/server` (real pipe transport), and `TestParallelJobs` and `TestCacheCorpus` of `internal/sema` (#52) |
 | `go.mod` and `go.sum` tidy (`go mod tidy -diff`) | `tidy.sh` (Linux; may download modules, so it is not a gen-check hook) | wired (#49) |

@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -45,10 +46,10 @@ func FuzzConfig(f *testing.F) {
 		if !slices.EqualFunc(d1, d2, func(a, b diag.Diagnostic) bool {
 			return diag.Compare(a, b) == 0
 		}) || !equalConfig(c1, c2) {
-			t.Fatalf("Parse is not deterministic")
+			t.Fatal("Parse is not deterministic")
 		}
 		if !slices.IsSortedFunc(d1, diag.Compare) {
-			t.Fatalf("diagnostics are not sorted")
+			t.Fatal("diagnostics are not sorted")
 		}
 		idx := span.NewIndex(src)
 		for _, d := range d1 {
@@ -86,7 +87,7 @@ func readCorpusFile(name string) ([]byte, error) {
 	lit, ok := strings.CutPrefix(body, "[]byte(")
 	lit, ok2 := strings.CutSuffix(lit, ")")
 	if head != "go test fuzz v1" || !ok || !ok2 {
-		return nil, fmt.Errorf("not a one-argument []byte corpus file")
+		return nil, errors.New("not a one-argument []byte corpus file")
 	}
 	s, err := strconv.Unquote(lit)
 	return []byte(s), err

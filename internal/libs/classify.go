@@ -109,7 +109,7 @@ func encryptedAt(text []byte) int {
 // envelope declares (its interface is often left readable), or "".
 func unitName(text []byte) string {
 	var words []string
-	for _, line := range strings.Split(string(text), "\n") {
+	for line := range strings.SplitSeq(string(text), "\n") {
 		if i := strings.Index(line, "--"); i >= 0 {
 			line = line[:i]
 		}

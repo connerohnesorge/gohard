@@ -305,12 +305,12 @@ func TestStreamErrors(t *testing.T) {
 	l := trace.LogicValue
 	for name, f := range map[string]func(w trace.Writer) error{
 		"twice": func(w trace.Writer) error {
-			w.Change(ch(1, tracetest.SigClk, l('0')))
-			w.Change(ch(1, tracetest.SigClk, l('1')))
+			_ = w.Change(ch(1, tracetest.SigClk, l('0')))
+			_ = w.Change(ch(1, tracetest.SigClk, l('1')))
 			return w.End(2)
 		},
 		"back in time": func(w trace.Writer) error {
-			w.Change(ch(1, tracetest.SigClk, l('0')))
+			_ = w.Change(ch(1, tracetest.SigClk, l('0')))
 			return w.Change(ch(0, tracetest.SigClk, l('1')))
 		},
 		"value": func(w trace.Writer) error {
@@ -327,7 +327,7 @@ func TestStreamErrors(t *testing.T) {
 				File: "a"})
 		},
 		"end": func(w trace.Writer) error {
-			w.Change(ch(5, tracetest.SigClk, l('0')))
+			_ = w.Change(ch(5, tracetest.SigClk, l('0')))
 			return w.End(4)
 		},
 	} {

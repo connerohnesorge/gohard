@@ -683,7 +683,7 @@ func (s *State) autoStart(o *out, bs []Testbench) {
 			s.running(b.Name) {
 			continue
 		}
-		b := b
+
 		t := mapTask(sim.Simulate(snap, b.Name,
 			snap.Config.Simulation.Seed), func(r SimResult) any {
 			return simDone{tb: b.Name, uri: b.URI, deps: b.Deps, res: r}

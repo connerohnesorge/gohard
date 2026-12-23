@@ -1,6 +1,8 @@
 package parser
 
 import (
+	"slices"
+
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/lexer"
 	"github.com/connerohnesorge/gohard/v2/internal/token"
@@ -66,12 +68,10 @@ func (p *Parser) parseDesignFileItem() bool { return p.parseDesignUnit() }
 
 // atUnitStart reports whether the current token starts a design unit.
 func (p *Parser) atUnitStart() bool {
-	for _, k := range []token.Kind{token.KwLibrary, token.KwUse,
+	if slices.ContainsFunc([]token.Kind{token.KwLibrary, token.KwUse,
 		token.KwContext, token.KwEntity, token.KwArchitecture,
-		token.KwPackage, token.KwConfiguration} {
-		if p.atKw(k) {
-			return true
-		}
+		token.KwPackage, token.KwConfiguration}, p.atKw) {
+		return true
 	}
 	return p.atPSLUnit()
 }
@@ -168,7 +168,7 @@ func (p *Parser) selectedNameList() {
 // where suffix is an identifier, character literal, operator symbol or
 // `all`. It builds SimpleName and SelectedName nodes and never consumes
 // parentheses, so callers can parse `entity e(arch)` themselves.
-func (p *Parser) parseSelectedName() bool {
+func (p *Parser) parseSelectedName() {
 	m := p.mark()
 	p.open(cst.KindSimpleName)
 	p.ident()
@@ -189,7 +189,6 @@ func (p *Parser) parseSelectedName() bool {
 		}
 		p.close()
 	}
-	return true
 }
 
 // parseLibraryUnit parses one library unit.

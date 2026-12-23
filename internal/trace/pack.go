@@ -241,8 +241,10 @@ const (
 	tagDontCare //
 	tagUnobserved
 	tagProc // the process follows; without, it is the last entry's
-	tagBits = iota
 )
+
+// tagBits is the number of tags.
+const tagBits = 7
 
 // raw is an entry with its value still packed.
 type raw struct {

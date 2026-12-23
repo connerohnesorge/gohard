@@ -22,7 +22,7 @@ func TestFmtNodeLimitNotParsed(t *testing.T) {
 	popts := parser.Options{MaxNodes: 2}
 	o := formatSource(s, popts, format.Default())
 	if o.res != nil {
-		t.Fatalf("a file over the node limit was formatted")
+		t.Fatal("a file over the node limit was formatted")
 	}
 	var codes []diag.Code
 	for _, d := range o.diags {

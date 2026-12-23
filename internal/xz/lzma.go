@@ -206,7 +206,7 @@ func (l *lzma) chunk(in, out []byte, dict, size int) ([]byte, bool) {
 			}
 			continue
 		}
-		n := 0
+		var n int
 		if l.bit(&l.isRep[l.state]) == 0 {
 			l.reps[3], l.reps[2], l.reps[1] = l.reps[2], l.reps[1],
 				l.reps[0]

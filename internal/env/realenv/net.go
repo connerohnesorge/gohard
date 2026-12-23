@@ -1,6 +1,7 @@
 package realenv
 
 import (
+	"context"
 	"errors"
 	"io"
 	"net"
@@ -23,7 +24,8 @@ func (loopback) Dial(addr string) (env.NetConn, error) {
 	if err != nil {
 		return nil, err
 	}
-	c, err := net.DialTimeout("tcp", addr, env.NetTimeout)
+	d := net.Dialer{Timeout: env.NetTimeout}
+	c, err := d.DialContext(context.Background(), "tcp", addr)
 	if err != nil {
 		return nil, err
 	}

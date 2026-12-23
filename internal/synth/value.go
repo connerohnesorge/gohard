@@ -767,8 +767,8 @@ func (m *merger) finish() {
 		// The first leaf is the leftmost: the most significant.
 		cat := func(c int) []bit {
 			out := make([]bit, 0, n)
-			for i := len(g.leaves) - 1; i >= 0; i-- {
-				out = append(out, g.leaves[i].cases[c]...)
+			for _, v := range slices.Backward(g.leaves) {
+				out = append(out, v.cases[c]...)
 			}
 			return out
 		}

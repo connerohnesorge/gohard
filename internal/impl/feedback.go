@@ -43,7 +43,7 @@ func (r *report) ends(l *locator, q *Path) {
 		q.Clock = net
 	}
 	if t, ok := r.required(q.From, q.To); ok {
-		q.RequiredNS, q.SlackNS = ptr(ps(t)), ptr(ps(t-q.DelayNS))
+		q.RequiredNS, q.SlackNS = new(ps(t)), new(ps(t-q.DelayNS))
 	}
 	n := len(q.Hops)
 	if n == 0 {
@@ -64,8 +64,6 @@ func (r *report) ends(l *locator, q *Path) {
 			last.To.Cell)
 	}
 }
-
-func ptr(f float64) *float64 { return &f }
 
 // bitOf is the bit of a net name, or constant.
 func (n *netlist) bitOf(net string) bit {

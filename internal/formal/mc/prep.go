@@ -158,23 +158,23 @@ func (c *classes) refine(mask uint64) {
 func (c *classes) replacements() []aig.Lit {
 	first := make([]int, c.n)
 	out := make([]aig.Lit, len(c.class))
-	any := false
+	changed := false
 	for i, l := range c.g.Latches {
 		one := l.Init == aig.Init1
 		out[i] = aig.MkLit(l.Node, false)
 		switch id := c.class[i]; {
 		case id == 0:
 			out[i] = aig.False.NotIf(one)
-			any = true
+			changed = true
 		case first[id] == 0:
 			first[id] = i + 1
 		default:
 			r := c.g.Latches[first[id]-1]
 			out[i] = aig.MkLit(r.Node, one != (r.Init == aig.Init1))
-			any = true
+			changed = true
 		}
 	}
-	if !any {
+	if !changed {
 		return nil
 	}
 	return out
@@ -247,7 +247,9 @@ func (c *classes) refuteStep(repl []aig.Lit, left *int64) ([]bool,
 // with 63 variations of it that satisfy the constraints.
 func (c *classes) split(repl []aig.Lit, in []bool) {
 	vary := func(b bool) uint64 {
-		w := c.rnd.Uint64() & c.rnd.Uint64() & c.rnd.Uint64() &^ 1
+		w := c.rnd.Uint64()
+		w &= c.rnd.Uint64()
+		w &= c.rnd.Uint64() &^ 1
 		return word(b) ^ w
 	}
 	n := len(c.g.Latches)

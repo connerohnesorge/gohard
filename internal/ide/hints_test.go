@@ -2,10 +2,10 @@ package ide
 
 import (
 	"encoding/json"
-	"fmt"
 	"maps"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -103,10 +103,10 @@ func TestInlayHintsOff(t *testing.T) {
 	p := corpus(t)["overload_ops"]
 	snap := snapshotOf(t, p, nil)
 	d := Files(snap)[0]
-	hs, slices := run(New(Options{}).InlayHints(snap, d.URI,
+	hs, runs := run(New(Options{}).InlayHints(snap, d.URI,
 		server.Span{End: len(d.Text())}))
-	if len(hs) != 0 || slices != 1 {
-		t.Fatalf("%d hints in %d slices", len(hs), slices)
+	if len(hs) != 0 || runs != 1 {
+		t.Fatalf("%d hints in %d slices", len(hs), runs)
 	}
 }
 
@@ -117,7 +117,6 @@ type hintsSession struct {
 	t    *testing.T
 	d    *server.Driver
 	sent []sentMsg
-	next int
 }
 
 type sentMsg struct {
@@ -126,6 +125,8 @@ type sentMsg struct {
 }
 
 func newHintsSession(t *testing.T, p project) *hintsSession {
+	t.Helper()
+
 	files := map[string][]byte{}
 	for k, v := range p {
 		files["/work/"+k] = v
@@ -260,7 +261,7 @@ func TestInlayHintsNeverStaleCorpus(t *testing.T) {
 				multi++
 			}
 			for id := 1; id <= ids; id++ {
-				if n := got[fmt.Sprint(id)]; n != 1 {
+				if n := got[strconv.Itoa(id)]; n != 1 {
 					t.Fatalf("%s: request %d got %d responses", name, id, n)
 				}
 			}

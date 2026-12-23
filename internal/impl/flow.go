@@ -260,7 +260,7 @@ func (f *flow) mappedTop(plan Plan) error {
 	}
 	n, err := parseNetlist(plan.Mapped)
 	if err != nil || n.name == f.Top {
-		return nil
+		return nil //nolint:nilerr // nextpnr's to reject
 	}
 	return fail(diag.CLIUsage, fmt.Sprintf(
 		"the top module of the netlist is %q, not %q", n.name, f.Top))
@@ -724,8 +724,7 @@ func (f *flow) write(name string, data []byte) error {
 
 // reason is an error without the absolute path it names.
 func reason(err error) string {
-	var pe *fs.PathError
-	if errors.As(err, &pe) {
+	if pe, ok := errors.AsType[*fs.PathError](err); ok {
 		return pe.Err.Error()
 	}
 	return clip(err.Error())

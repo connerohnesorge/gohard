@@ -343,7 +343,7 @@ func (c *client) simProgress(a childArgs, out childOut) (childOut,
 	// ("parsing"), "<tb>: elaborated", then "<tb>: <simulated time>"
 	// from the kernel. First progress is the first kernel report, or
 	// the response when the run finished before any.
-	var begin, elab, kernel float64 = -1, -1, -1
+	var begin, elab float64 = -1, -1
 	m, err := c.await("simulation progress", 2*time.Minute,
 		func(m map[string]json.RawMessage) bool {
 			if method(m) == "" && string(m["id"]) == strconv.Itoa(id) {
@@ -375,7 +375,7 @@ func (c *client) simProgress(a childArgs, out childOut) (childOut,
 	if err != nil {
 		return out, err
 	}
-	kernel = ms(m.at.Sub(t0))
+	kernel := ms(m.at.Sub(t0))
 	if method(m.m) == "" {
 		out.Notes = append(out.Notes, "the run finished before any "+
 			"kernel progress: its response counts")

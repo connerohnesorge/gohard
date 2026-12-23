@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -43,14 +44,14 @@ func TestClientReadsAllBeforeEnd(t *testing.T) {
 	d := &dapClient{io: ended(`{"type":"response","request_seq":%d}`)}
 	for i := range n {
 		m := d.next("response")
-		if got := string(m["request_seq"]); got != fmt.Sprint(i+1) {
+		if got := string(m["request_seq"]); got != strconv.Itoa(i+1) {
 			t.Fatalf("response %s, want %d", got, i+1)
 		}
 	}
 	c := ended(`{"jsonrpc":"2.0","id":%d,"result":null}`)
 	c.await("the last response", func(m map[string]json.RawMessage,
 	) bool {
-		return string(m["id"]) == fmt.Sprint(n)
+		return string(m["id"]) == strconv.Itoa(n)
 	})
 	if left := c.drain(); len(left) > 0 {
 		t.Errorf("left after the last response: %v", left)

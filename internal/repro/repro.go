@@ -205,9 +205,9 @@ type Env struct {
 // NewEnv records the environment of a run from the simulation.env.*
 // values in effect (after --env) and --real-env: of a variable the name
 // only.
-func NewEnv(e config.SimEnv, real bool) *Env {
+func NewEnv(e config.SimEnv, realEnv bool) *Env {
 	out := &Env{Epoch: config.FormatTimestamp(e.Epoch),
-		Vars: map[string]string{}, Real: real}
+		Vars: map[string]string{}, Real: realEnv}
 	for _, v := range e.Vars {
 		out.Hidden = append(out.Hidden, v.Name)
 	}

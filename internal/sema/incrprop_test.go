@@ -28,6 +28,8 @@ type incrProject struct {
 }
 
 func incrProjects(t *testing.T) []incrProject {
+	t.Helper()
+
 	var out []incrProject
 	for _, s := range corpusSnapshots(t) {
 		out = append(out, incrProject{name: s.name, cfg: s.cfg,

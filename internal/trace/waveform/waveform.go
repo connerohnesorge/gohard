@@ -62,11 +62,11 @@ func Write(fsys env.FS, name string) (string, *trace.Reader, error) {
 // found but fails to start is skipped. When none starts, the result has
 // no Viewer and the caller shows the FST path.
 func Open(fsys env.FS, x env.Executor, name string) (Result, error) {
-	fst, _, err := Write(fsys, name)
+	out, _, err := Write(fsys, name)
 	if err != nil {
 		return Result{}, err
 	}
-	r := Result{FST: fst}
+	r := Result{FST: out}
 	for _, v := range Viewers {
 		p, err := x.LookPath(v)
 		if err != nil {

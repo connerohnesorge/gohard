@@ -182,7 +182,7 @@ func TestMemoryDerivedClock(t *testing.T) {
 
 // TestStorageLimit: a short text cannot ask for a lot of memory.
 func TestStorageLimit(t *testing.T) {
-	big := design(func(b *rtl.Builder, m *rtl.Module) {
+	big := design(func(b *rtl.Builder, _ *rtl.Module) {
 		q := b.Port("q", rtl.Out, 1)
 		b.Memory("mem", rtl.Memory{
 			Depth: rtl.MaxMemBits, Width: 1,

@@ -65,6 +65,8 @@ var delta = "" +
 	"Zr4RmysAAADAz2yYchjDxAABY/QKAAAA0L88n7HEZ/sCAAAAAARZWg=="
 
 func sample(t testing.TB, s string) []byte {
+	t.Helper()
+
 	b, err := base64.StdEncoding.DecodeString(s)
 	if err != nil {
 		t.Fatal(err)
@@ -107,7 +109,7 @@ func TestDecodeErrors(t *testing.T) {
 		ErrUnsupported) {
 		t.Errorf("delta filter: %v", err)
 	}
-	for n := range len(a) {
+	for n := range a {
 		if _, err := Decode(a[:n], 1<<20); err == nil {
 			t.Errorf("cut to %d bytes: no error", n)
 		}

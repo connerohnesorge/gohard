@@ -86,7 +86,8 @@ func ParseCore(name string, src []byte, files Files) Project {
 	c := readCore(path.Base(name), name, src, &r.b)
 	switch {
 	case r.b.over:
-		r.p.Diagnostics = append(c.diags, r.b.stop)
+		c.diags = append(c.diags, r.b.stop)
+		r.p.Diagnostics = c.diags
 		return r.p
 	case c.fatal:
 		r.p.Diagnostics = c.diags

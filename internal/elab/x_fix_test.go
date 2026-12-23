@@ -6,6 +6,7 @@ package elab
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -76,7 +77,7 @@ end architecture;
 		for i := 1; i <= n; i++ {
 			s := i * 10
 			want = append(want, fmt.Sprintf("gohard%d %d 29", 3*s, s),
-				fmt.Sprint(2*s))
+				strconv.Itoa(2*s))
 		}
 		got := map[string]int{} // lookup only
 		for _, m := range r.msgs {

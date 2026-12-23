@@ -73,7 +73,7 @@ func (x *model) drive(name string, s rtl.Sig) {
 	x.b.Assign(x.b.M.FindNet(name), s)
 }
 
-func (x *model) fail(format string, a ...any) {
+func (x *model) failf(format string, a ...any) {
 	if x.err == nil {
 		x.err = fmt.Errorf(format, a...)
 	}
@@ -91,7 +91,7 @@ func (x *model) param(name string, w int) rtl.Const {
 		c, _ := rtl.C(p.Bits).Extend(w, false).Const()
 		return c
 	}
-	x.fail("parameter %s is a string", name)
+	x.failf("parameter %s is a string", name)
 	return rtl.Fill(w, rtl.Zero)
 }
 
@@ -166,7 +166,7 @@ func (x *model) io() {
 		b.Assign(n, rtl.C("x"))
 	}
 	if t.Slice(0, 2) != "01" || x.flag("NEG_TRIGGER") {
-		x.fail("PIN_TYPE %s has no model", t)
+		x.failf("PIN_TYPE %s has no model", t)
 	}
 	x.drive("D_IN_0", b.M.Sig(pin))
 	switch t.Slice(2, 4) {
@@ -176,7 +176,7 @@ func (x *model) io() {
 	case "1010":
 		b.Tribuf(b.M.Sig(pin), x.in("D_OUT_0"), x.in("OUTPUT_ENABLE"))
 	default:
-		x.fail("PIN_TYPE %s has no model", t)
+		x.failf("PIN_TYPE %s has no model", t)
 	}
 }
 
@@ -194,7 +194,7 @@ func (x *model) ram(neg [2]bool) {
 	}
 	wmode, rmode := x.number("WRITE_MODE", 32), x.number("READ_MODE", 32)
 	if wmode > 3 || rmode > 3 {
-		x.fail("a mode above 3")
+		x.failf("a mode above 3")
 		return
 	}
 	waddr, raddr := x.in("WADDR"), x.in("RADDR")

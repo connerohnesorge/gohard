@@ -1,6 +1,7 @@
 package corpus
 
 import (
+	"bytes"
 	"slices"
 	"strconv"
 	"strings"
@@ -217,7 +218,7 @@ func TestOracleRoundTrip(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if string(b.Encode()) != string(o.Encode()) {
+		if !bytes.Equal(b.Encode(), o.Encode()) {
 			t.Fatalf("round trip:\n%s\n%s", o.Encode(), b.Encode())
 		}
 	}

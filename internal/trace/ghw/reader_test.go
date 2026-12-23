@@ -90,7 +90,7 @@ type reader struct {
 	err error
 }
 
-func (r *reader) fail(format string, a ...any) {
+func (r *reader) failf(format string, a ...any) {
 	if r.err == nil {
 		r.err = fmt.Errorf("offset %d: "+format, append([]any{r.off}, a...)...)
 	}
@@ -98,7 +98,7 @@ func (r *reader) fail(format string, a ...any) {
 
 func (r *reader) take(n int) []byte {
 	if r.err != nil || n < 0 || r.off+n > len(r.b) {
-		r.fail("short file")
+		r.failf("short file")
 		return make([]byte, max(n, 0))
 	}
 	b := r.b[r.off : r.off+n]
@@ -122,7 +122,7 @@ func (r *reader) uleb() uint64 {
 			return 0
 		}
 		if sh > 63 {
-			r.fail("uleb128 too long")
+			r.failf("uleb128 too long")
 			return 0
 		}
 		v |= uint64(c&0x7f) << sh
@@ -143,7 +143,7 @@ func (r *reader) sleb() int64 {
 			return 0
 		}
 		if sh > 63 {
-			r.fail("sleb128 too long")
+			r.failf("sleb128 too long")
 			return 0
 		}
 		v |= int64(c&0x7f) << sh
@@ -160,26 +160,26 @@ func (r *reader) sleb() int64 {
 func (r *reader) sleb32() int64 {
 	v := r.sleb()
 	if v < math.MinInt32 || v > math.MaxInt32 {
-		r.fail("sleb128 %d beyond 32 bits", v)
+		r.failf("sleb128 %d beyond 32 bits", v)
 	}
 	return v
 }
 
 func (r *reader) tag(want string) {
 	if got := string(r.take(4)); got != want+"\x00" {
-		r.fail("got %q, want %q", got, want)
+		r.failf("got %q, want %q", got, want)
 	}
 }
 
 func (r *reader) zeros() {
 	if !bytes.Equal(r.take(4), []byte{0, 0, 0, 0}) {
-		r.fail("section header not zero")
+		r.failf("section header not zero")
 	}
 }
 
 func (r *reader) order() {
 	if !bytes.Equal(r.take(4), []byte{1, 4, 1, 0}) {
-		r.fail("bad size and byte order block")
+		r.failf("bad size and byte order block")
 	}
 }
 
@@ -191,7 +191,7 @@ func (r *reader) section(f *ghwFile, want string) {
 func (r *reader) strid(f *ghwFile) string {
 	id := r.uleb()
 	if id >= uint64(len(f.strs)) {
-		r.fail("string id %d of %d", id, len(f.strs))
+		r.failf("string id %d of %d", id, len(f.strs))
 		return ""
 	}
 	return f.strs[id]
@@ -200,7 +200,7 @@ func (r *reader) strid(f *ghwFile) string {
 func (r *reader) typeid(f *ghwFile) int {
 	id := r.uleb()
 	if id < 1 || id > uint64(len(f.types)) {
-		r.fail("type id %d of %d", id, len(f.types))
+		r.failf("type id %d of %d", id, len(f.types))
 		return 1
 	}
 	return int(id)
@@ -242,7 +242,7 @@ func (r *reader) rng() rrange {
 	case rtikF64:
 		g.flo, g.fhi = r.f64(), r.f64()
 	default:
-		r.fail("range kind %d", g.kind)
+		r.failf("range kind %d", g.kind)
 	}
 	return g
 }
@@ -269,7 +269,7 @@ func (r *reader) value(f *ghwFile, id int) rval {
 	case rtikF64:
 		return rval{f: r.f64()}
 	}
-	r.fail("value of type kind %d", f.typ(id).kind)
+	r.failf("value of type kind %d", f.typ(id).kind)
 	return rval{}
 }
 
@@ -316,7 +316,7 @@ func (r *reader) readStrings(f *ghwFile) {
 	r.zeros()
 	n, size := int(r.i32()), int(r.i32())
 	if n < 0 || n > len(r.b) {
-		r.fail("%d strings", n)
+		r.failf("%d strings", n)
 		return
 	}
 	f.strs = []string{""}
@@ -326,7 +326,7 @@ func (r *reader) readStrings(f *ghwFile) {
 	for i := 1; i <= n && r.err == nil; i++ {
 		prev := f.strs[i-1]
 		if prevLen > len(prev) {
-			r.fail("string %d shares %d bytes of %q", i, prevLen, prev)
+			r.failf("string %d shares %d bytes of %q", i, prevLen, prev)
 			return
 		}
 		s := []byte(prev[:prevLen])
@@ -338,7 +338,7 @@ func (r *reader) readStrings(f *ghwFile) {
 			s = append(s, c)
 		}
 		if i > 1 && string(s) <= prev {
-			r.fail("strings not sorted: %q after %q", s, prev)
+			r.failf("strings not sorted: %q after %q", s, prev)
 		}
 		f.strs = append(f.strs, string(s))
 		total += len(s)
@@ -349,10 +349,10 @@ func (r *reader) readStrings(f *ghwFile) {
 		}
 	}
 	if n > 0 && (c != 0 || prevLen != 0) {
-		r.fail("last string ends with %d", c)
+		r.failf("last string ends with %d", c)
 	}
 	if total != size {
-		r.fail("string size %d, header says %d", total, size)
+		r.failf("string size %d, header says %d", total, size)
 	}
 	r.tag("EOS")
 }
@@ -379,7 +379,7 @@ func (r *reader) readTypes(f *ghwFile) {
 			t.rng = r.rng()
 			if f.typ(t.base).kind != t.rng.kind &&
 				!(f.typ(t.base).kind == rtikB2 && t.rng.kind == rtikE8) {
-				r.fail("subtype %s: range kind %d of base kind %d",
+				r.failf("subtype %s: range kind %d of base kind %d",
 					t.name, t.rng.kind, f.typ(t.base).kind)
 			}
 		case rtikArray:
@@ -391,33 +391,33 @@ func (r *reader) readTypes(f *ghwFile) {
 			t.base = r.typeid(f)
 			b := f.typ(t.base)
 			if b.kind != rtikArray || len(b.dims) != 1 {
-				r.fail("array subtype of kind %d", b.kind)
+				r.failf("array subtype of kind %d", b.kind)
 				break
 			}
 			t.rng = r.rng()
 			if t.rng.kind != rtikI32 {
-				r.fail("array range kind %d", t.rng.kind)
+				r.failf("array range kind %d", t.rng.kind)
 			}
 			if f.scalars(b.elem) < 0 {
-				r.fail("unbounded element")
+				r.failf("unbounded element")
 			}
 			t.nscalars = rangeLen(t.rng) * f.scalars(b.elem)
 		case rtikRecord:
 			for range r.uleb() {
 				fl := field{name: r.strid(f), typ: r.typeid(f)}
 				if f.scalars(fl.typ) < 0 {
-					r.fail("unbounded field")
+					r.failf("unbounded field")
 				}
 				t.nscalars += max(f.scalars(fl.typ), 0)
 				t.fields = append(t.fields, fl)
 			}
 		default:
-			r.fail("type kind %d", t.kind)
+			r.failf("type kind %d", t.kind)
 		}
 		f.types = append(f.types, t)
 	}
 	if r.u8() != 0 {
-		r.fail("types not ended by 0")
+		r.failf("types not ended by 0")
 	}
 }
 
@@ -442,7 +442,7 @@ func (r *reader) readHier(f *ghwFile) {
 	f.nscopes, f.ndecls = int(r.i32()), int(r.i32())
 	f.nbasic = int(r.i32())
 	if f.nbasic < 0 || f.nbasic > len(r.b) {
-		r.fail("%d signals", f.nbasic)
+		r.failf("%d signals", f.nbasic)
 		return
 	}
 	f.sigType = make([]int, f.nbasic+1)
@@ -460,12 +460,12 @@ func (r *reader) readHier(f *ghwFile) {
 		switch k {
 		case 0:
 			if len(stack) != 0 {
-				r.fail("hierarchy ends inside a scope")
+				r.failf("hierarchy ends inside a scope")
 			}
 			return
 		case hieEOS:
 			if len(stack) == 0 {
-				r.fail("end of scope at the top")
+				r.failf("end of scope at the top")
 				return
 			}
 			stack = stack[:len(stack)-1]
@@ -488,7 +488,7 @@ func (r *reader) readHier(f *ghwFile) {
 			r.signalNumbers(f, h.typ, &h.sigs)
 			add(h)
 		default:
-			r.fail("hierarchy kind %d", k)
+			r.failf("hierarchy kind %d", k)
 		}
 	}
 }
@@ -502,11 +502,11 @@ func (r *reader) signalNumbers(f *ghwFile, id int, sigs *[]int) {
 	case rtikB2, rtikE8, rtikSubScalar:
 		n := r.uleb()
 		if n == 0 || n > uint64(f.nbasic) {
-			r.fail("signal number %d of %d", n, f.nbasic)
+			r.failf("signal number %d of %d", n, f.nbasic)
 			return
 		}
 		if f.sigType[n] != 0 {
-			r.fail("signal number %d used twice", n)
+			r.failf("signal number %d used twice", n)
 		}
 		f.sigType[n] = f.baseOf(id)
 		*sigs = append(*sigs, int(n))
@@ -520,14 +520,14 @@ func (r *reader) signalNumbers(f *ghwFile, id int, sigs *[]int) {
 			r.signalNumbers(f, fl.typ, sigs)
 		}
 	default:
-		r.fail("signal of type kind %d", t.kind)
+		r.failf("signal of type kind %d", t.kind)
 	}
 }
 
 func (r *reader) readValues(f *ghwFile) {
 	for i := 1; i <= f.nbasic; i++ {
 		if f.sigType[i] == 0 {
-			r.fail("signal number %d unused", i)
+			r.failf("signal number %d unused", i)
 			return
 		}
 	}
@@ -552,7 +552,7 @@ func (r *reader) readValues(f *ghwFile) {
 				}
 				n += int(d)
 				if n > f.nbasic {
-					r.fail("signal number %d of %d", n, f.nbasic)
+					r.failf("signal number %d of %d", n, f.nbasic)
 					return
 				}
 				c.nums = append(c.nums, n)
@@ -564,7 +564,7 @@ func (r *reader) readValues(f *ghwFile) {
 				break
 			}
 			if d < 0 {
-				r.fail("time goes back by %d", -d)
+				r.failf("time goes back by %d", -d)
 			}
 			at += d
 		}

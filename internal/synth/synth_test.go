@@ -1,6 +1,7 @@
 package synth_test
 
 import (
+	"bytes"
 	"slices"
 	"strings"
 	"testing"
@@ -114,8 +115,10 @@ end architecture;
 		t.Errorf("%d modules", len(d.Modules))
 	}
 	// Analyzed again, the types are other pointers.
-	if e := file(text).lower(t, "top"); string(rtl.Encode(d)) !=
-		string(rtl.Encode(e)) {
+	if e := file(text).lower(t, "top"); !bytes.Equal(
+		rtl.Encode(d),
+		rtl.Encode(e),
+	) {
 		t.Error("two runs differ")
 	}
 }

@@ -3,6 +3,7 @@ package elab
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -84,7 +85,7 @@ func TestSourcesProperty(t *testing.T) {
 				Intn(r, 6)]
 		}, logic},
 		{"total", func(r *env.SplitMix64) string {
-			return fmt.Sprint(env.Intn(r, 50))
+			return strconv.Itoa(env.Intn(r, 50))
 		}, func(vs []string) string {
 			sum := 0
 			for _, v := range vs {
@@ -92,12 +93,12 @@ func TestSourcesProperty(t *testing.T) {
 				_, _ = fmt.Sscan(v, &x)
 				sum += x
 			}
-			return fmt.Sprint(sum)
+			return strconv.Itoa(sum)
 		}},
 		{"count", func(r *env.SplitMix64) string {
-			return fmt.Sprint(env.Intn(r, 50))
+			return strconv.Itoa(env.Intn(r, 50))
 		}, func(vs []string) string {
-			return fmt.Sprint(len(vs))
+			return strconv.Itoa(len(vs))
 		}},
 	}
 	for seed := range uint64(200) {
@@ -174,7 +175,7 @@ begin
 		got := map[string][]string{}
 		for _, c := range tr.Changes {
 			p := tr.Signals[c.Signal].Path
-			v := fmt.Sprint(c.Value.Int)
+			v := strconv.FormatInt(c.Value.Int, 10)
 			if k.typ == "std_logic" {
 				v = fmt.Sprintf("'%c'", c.Value.Logic())
 			}

@@ -236,7 +236,7 @@ func (f *flow) slower() (string, error) {
 	}
 	rep, err := parseReport(text)
 	if err != nil {
-		return "", nil // finish reports it
+		return "", nil //nolint:nilerr // finish reports it
 	}
 	for _, net := range sortedKeys(rep.Fmax) {
 		now, was := rep.Fmax[net].Achieved, f.fullMHz[net]
@@ -268,7 +268,7 @@ func (f *flow) misrouted() (string, error) {
 	}
 	n, err := parseNetlist(placed)
 	if err != nil {
-		return "", nil // finish reports it
+		return "", nil //nolint:nilerr // finish reports it
 	}
 	return n.misrouted(), nil
 }

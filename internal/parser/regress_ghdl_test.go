@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"cmp"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -561,7 +562,7 @@ func ghdlCommand(c shCmd, vars map[string]string, osDir, dir,
 	}
 	if n > 0 {
 		if n < len(words) {
-			local = maps(vars)
+			local = copyVars(vars)
 		}
 		for _, w := range words[:n] {
 			name, _, _ := strings.Cut(w.literal(), "=")
@@ -634,17 +635,15 @@ func ghdlCommand(c shCmd, vars map[string]string, osDir, dir,
 	return refs
 }
 
-func maps(m map[string]string) map[string]string {
+func copyVars(m map[string]string) map[string]string {
 	out := make(map[string]string, len(m))
-	for k, v := range m {
-		out[k] = v
-	}
+	maps.Copy(out, m)
 	return out
 }
 
 // assignValue expands the value of a NAME=VALUE word (no field
 // splitting or globbing, as in the shell).
-func assignValue(w shWord, vars map[string]string, dir string) string {
+func assignValue(w shWord, vars map[string]string, _ string) string {
 	var b strings.Builder
 	for _, p := range w {
 		if p.quoted == '\'' {

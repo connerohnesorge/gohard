@@ -97,7 +97,7 @@ func (m *maker) stmts(targets []string, d int) {
 		}
 		k := m.Intn(9)
 		if d <= 0 {
-			k = k % 4
+			k %= 4
 		}
 		switch k {
 		case 0, 1:

@@ -8,3 +8,5 @@ result
 *.test
 dist
 docs/demo/.cache/
+/.claude/settings.local.json
+/.claude/worktrees/

@@ -103,16 +103,16 @@ func (c *Ctx) PartDriving(t Target) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	any := false
+	driven := false
 	for j := lo; j < hi; j++ {
 		d, ok := k.findDriver(k.current, t.Sig, j)
 		if !ok {
 			return false, errors.New("'driving of " +
 				k.m.Signals[t.Sig].Path + ": the process has no driver")
 		}
-		any = any || !k.drivers[d].null
+		driven = driven || !k.drivers[d].null
 	}
-	return any, nil
+	return driven, nil
 }
 
 // PartDrivingValues returns 'DRIVING_VALUE of each scalar subelement

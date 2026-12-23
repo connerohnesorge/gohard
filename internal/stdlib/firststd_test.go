@@ -67,6 +67,8 @@ func derive(d Decl, refs map[token.Standard]map[string]bool,
 }
 
 func readRefs(t *testing.T) map[token.Standard]map[string]bool {
+	t.Helper()
+
 	refs := map[token.Standard]map[string]bool{}
 	for _, std := range []token.Standard{token.Std1993, token.Std2008,
 		token.Std2019} {

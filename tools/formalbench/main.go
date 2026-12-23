@@ -22,6 +22,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -167,7 +168,7 @@ func (b *bench) run(file string) error {
 	}
 	g.OutputsAsBad()
 	if len(g.Props) == 0 {
-		return fmt.Errorf("no property")
+		return errors.New("no property")
 	}
 	o := b.opts
 	o.Stop = func() bool {
@@ -183,7 +184,7 @@ func (b *bench) run(file string) error {
 	if err := b.save(name, g, r); err != nil {
 		return err
 	}
-	verdict, engine, check := r.Verdict.String(), "", ""
+	var verdict, engine, check string
 	switch r.Verdict {
 	case mc.Reached:
 		verdict = fmt.Sprintf("unsafe, %d steps", r.Trace.Steps())

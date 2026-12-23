@@ -1,6 +1,7 @@
 package proof_test
 
 import (
+	"bytes"
 	"errors"
 	"strings"
 	"testing"
@@ -235,7 +236,7 @@ func FuzzProof(f *testing.F) {
 		}
 		a := c.Encode(g)
 		d, err := proof.Parse(a, g)
-		if err != nil || string(d.Encode(g)) != string(a) {
+		if err != nil || !bytes.Equal(d.Encode(g), a) {
 			t.Fatalf("not stable (%v):\n%s", err, a)
 		}
 		if c.Depth < 20 {

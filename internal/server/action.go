@@ -173,7 +173,7 @@ func init() {
 		{
 			Name: "diagnostics", Method: publishMethod,
 			Summary: "the diagnostics published for the file",
-			Params: func(uri string, _ Position, args []string) (any,
+			Params: func(_ string, _ Position, args []string) (any,
 				error,
 			) {
 				return nil, noArgs("diagnostics", args)

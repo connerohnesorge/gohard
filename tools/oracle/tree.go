@@ -92,6 +92,7 @@ func recordTree(x *ctx, tl *toolset, t target) ([]goldenFile, error) {
 	a := append([]string{"-a", "--std=" + ghdlStd(std)}, psl...)
 	a = append(a, order...)
 	if out, code, err := tt.run(w.dir, a...); err != nil || code != 0 {
+		//nolint:errorlint // err may be nil
 		return nil, fmt.Errorf("ghdl -a: exit %d %v\n%s", code, err, out)
 	}
 	r := append([]string{"--elab-run", "--std=" + ghdlStd(std)}, psl...)
@@ -107,7 +108,7 @@ func recordTree(x *ctx, tl *toolset, t target) ([]goldenFile, error) {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s\ntool ghdl %s\nsources %s\n", treeMagic,
 		tt.version, src)
-	for _, l := range strings.Split(out, "\n") {
+	for l := range strings.SplitSeq(out, "\n") {
 		if strings.HasSuffix(strings.TrimSpace(l), "]") &&
 			!strings.Contains(l, "(report") &&
 			!strings.Contains(l, "(assertion") {

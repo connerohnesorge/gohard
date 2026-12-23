@@ -202,9 +202,9 @@ func firstNonEmpty(g *Green) *Green {
 }
 
 func lastNonEmpty(g *Green) *Green {
-	for i := len(g.kids) - 1; i >= 0; i-- {
-		if g.kids[i].width > 0 {
-			return g.kids[i]
+	for _, v := range slices.Backward(g.kids) {
+		if v.width > 0 {
+			return v
 		}
 	}
 	return nil
@@ -257,8 +257,9 @@ const (
 	fnvPrime  = 1099511628211
 )
 
-func hashString(h uint64, s string) uint64 {
-	for i := 0; i < len(s); i++ {
+func hashString(s string) uint64 {
+	h := uint64(fnvOffset)
+	for i := range len(s) {
 		h ^= uint64(s[i])
 		h *= fnvPrime
 	}
@@ -276,11 +277,11 @@ func tokenHash(k token.Kind, f Flags, text string, nlead int,
 	triv []Trivia,
 ) uint64 {
 	h := mix(fnvOffset, uint64(k)|uint64(f)<<16|1<<24)
-	h = mix(h, hashString(fnvOffset, text))
+	h = mix(h, hashString(text))
 	h = mix(h, uint64(nlead))
 	for _, t := range triv {
 		h = mix(h, uint64(t.Kind))
-		h = mix(h, hashString(fnvOffset, t.Text))
+		h = mix(h, hashString(t.Text))
 	}
 	return h
 }

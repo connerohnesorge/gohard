@@ -58,11 +58,13 @@ type sent struct {
 }
 
 func newHarness(t *testing.T, an Analyzer) *harness {
+	t.Helper()
+
 	return &harness{t: t, s: New(Options{Analyzer: an, Version: "t"}),
 		exit: -1}
 }
 
-func (h *harness) client(format string, args ...any) {
+func (h *harness) clientf(format string, args ...any) {
 	h.s = h.s.Push(Message{Data: []byte(fmt.Sprintf(format, args...))},
 		PriorityClient)
 }
@@ -110,32 +112,32 @@ func (h *harness) drain() {
 }
 
 func (h *harness) start(caps string) {
-	h.client(`{"jsonrpc":"2.0","id":"init","method":"initialize",`+
+	h.clientf(`{"jsonrpc":"2.0","id":"init","method":"initialize",`+
 		`"params":{"rootUri":"file:///work","capabilities":%s}}`, caps)
-	h.client(`{"jsonrpc":"2.0","method":"initialized","params":{}}`)
+	h.clientf(`{"jsonrpc":"2.0","method":"initialized","params":{}}`)
 	h.drain()
 }
 
 func (h *harness) open(uri, text string) {
-	h.client(`{"jsonrpc":"2.0","method":"textDocument/didOpen",`+
+	h.clientf(`{"jsonrpc":"2.0","method":"textDocument/didOpen",`+
 		`"params":{"textDocument":{"uri":%q,"languageId":"vhdl",`+
 		`"version":1,"text":%q}}}`, uri, text)
 }
 
 func (h *harness) change(uri string, version int, text string) {
-	h.client(`{"jsonrpc":"2.0","method":"textDocument/didChange",`+
+	h.clientf(`{"jsonrpc":"2.0","method":"textDocument/didChange",`+
 		`"params":{"textDocument":{"uri":%q,"version":%d},`+
 		`"contentChanges":[{"text":%q}]}}`, uri, version, text)
 }
 
 func (h *harness) hover(id int, uri string) {
-	h.client(`{"jsonrpc":"2.0","id":%d,"method":"textDocument/hover",`+
+	h.clientf(`{"jsonrpc":"2.0","id":%d,"method":"textDocument/hover",`+
 		`"params":{"textDocument":{"uri":%q},"position":`+
 		`{"line":0,"character":0}}}`, id, uri)
 }
 
 func (h *harness) cancel(id int) {
-	h.client(`{"jsonrpc":"2.0","method":"$/cancelRequest",`+
+	h.clientf(`{"jsonrpc":"2.0","method":"$/cancelRequest",`+
 		`"params":{"id":%d}}`, id)
 }
 
@@ -327,6 +329,8 @@ func TestStateIsAValue(t *testing.T) {
 }
 
 func mustDoc(t *testing.T, s *Snapshot) *Document {
+	t.Helper()
+
 	d, ok := s.Document(uri)
 	if !ok {
 		t.Fatal("no document")
@@ -426,7 +430,7 @@ func TestProgress(t *testing.T) {
 	h := newHarness(t, slow{hover: 3, diags: 3})
 	h.start(`{"window":{"workDoneProgress":true}}`)
 	h.open(uri, "x")
-	h.client(`{"jsonrpc":"2.0","id":1,"method":"textDocument/hover",`+
+	h.clientf(`{"jsonrpc":"2.0","id":1,"method":"textDocument/hover",`+
 		`"params":{"textDocument":{"uri":%q},"position":`+
 		`{"line":0,"character":0},"workDoneToken":"tok"}}`, uri)
 	h.drain()
@@ -465,7 +469,7 @@ func TestProgress(t *testing.T) {
 		}
 	}
 	id, _ := create.ID.Int()
-	h.client(`{"jsonrpc":"2.0","id":%d,"result":null}`, id)
+	h.clientf(`{"jsonrpc":"2.0","id":%d,"result":null}`, id)
 	h.drain()
 	found := false
 	for _, s := range h.sent[n:] {
@@ -507,7 +511,7 @@ func TestInputBeatsNextSlice(t *testing.T) {
 			h.drain()
 			rs := h.responses()["1"]
 			if len(rs) != 1 || rs[0].Error == nil ||
-				int64(rs[0].Error.Code) != c.code {
+				rs[0].Error.Code != c.code {
 				t.Errorf("%s, %d slices: got %+v, want error %d",
 					c.name, slices, rs, c.code)
 			}

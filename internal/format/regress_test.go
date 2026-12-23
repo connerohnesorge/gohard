@@ -74,6 +74,8 @@ func TestRegressionSetInvariants(t *testing.T) {
 }
 
 func checkRegressionDir(t *testing.T, dir string) {
+	t.Helper()
+
 	root := filepath.Join("..", "..", filepath.FromSlash(dir))
 	var files []string
 	err := filepath.WalkDir(root, func(p string, e fs.DirEntry,

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -244,9 +245,7 @@ func ghdlScriptCommand(c shCmd, vars map[string]string, osDir,
 	if n > 0 {
 		if n < len(words) {
 			local = map[string]string{}
-			for k, v := range vars {
-				local[k] = v
-			}
+			maps.Copy(local, vars)
 		}
 		for _, w := range words[:n] {
 			name, _, _ := strings.Cut(w.literal(), "=")
@@ -401,12 +400,12 @@ func planVESTS(root, dir string) ([]*semRun, error) {
 	std, sub := "93c", ""
 	var flags []string
 	var runs []*semRun
-	for _, s := range strings.Split(string(src), "\n") {
+	for s := range strings.SplitSeq(string(src), "\n") {
 		if m := defRe.FindStringSubmatch(s); m != nil {
 			modeOf[m[1]] = m[2]
 		} else if m := argsRe.FindStringSubmatch(s); m != nil {
 			flags = nil
-			for _, o := range strings.Fields(m[1]) {
+			for o := range strings.FieldsSeq(m[1]) {
 				if v, ok := strings.CutPrefix(o, "--std="); ok {
 					std = v
 				} else if ghdlFlag(o) {
@@ -428,7 +427,7 @@ func planVESTS(root, dir string) ([]*semRun, error) {
 			}
 			r := &semRun{ID: "vests:" + exp, Golden: "ghdl-vests.txt",
 				Dir: path.Join(dir, path.Dir(exp)), Std: gs, GHDLStd: std}
-			for _, line := range strings.Split(string(b), "\n") {
+			for line := range strings.SplitSeq(string(b), "\n") {
 				w := strings.Fields(line)
 				if len(w) < 2 || strings.HasPrefix(w[0], "#") ||
 					modeOf[w[0]] == "" || !isVHDLName(w[1]) {
@@ -563,7 +562,7 @@ func nvcRegressRuns(root, dir string) ([]*semRun, error) {
 		return nil, err
 	}
 	var runs []*semRun
-	for _, line := range strings.Split(string(src), "\n") {
+	for line := range strings.SplitSeq(string(src), "\n") {
 		w := strings.Fields(line)
 		if len(w) == 0 || strings.HasPrefix(w[0], "#") {
 			continue

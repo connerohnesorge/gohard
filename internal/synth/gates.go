@@ -268,7 +268,8 @@ func (g *gates) free(b bit) bool { return !g.exact && b.dontCare() }
 // cell adds the cell c with an output of w bits unless there is one
 // already. key makes the operands' widths part of the identity.
 func (g *gates) cell(c rtl.Cell, w int, ops ...[]bit) []bit {
-	k := append(g.key[:0], byte(c.Kind), 0)
+	g.key = append(g.key[:0], byte(c.Kind), 0)
+	k := g.key
 	if c.Signed {
 		k[1] = 1
 	}
@@ -635,8 +636,8 @@ next:
 	}
 	if len(cs) < 3 || len(def) == 1 {
 		out := def
-		for i := len(cs) - 1; i >= 0; i-- {
-			out = g.muxv(cs[i], vs[i], out)
+		for i, c := range slices.Backward(cs) {
+			out = g.muxv(c, vs[i], out)
 		}
 		return out
 	}
@@ -701,8 +702,8 @@ next:
 		cs, vs = append(cs, c), append(vs, cases[i])
 	}
 	out := def
-	for i := len(cs) - 1; i >= 0; i-- {
-		out = g.mux(cs[i], vs[i], out)
+	for i, c := range slices.Backward(cs) {
+		out = g.mux(c, vs[i], out)
 	}
 	return out
 }

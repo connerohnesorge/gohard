@@ -318,8 +318,8 @@ func (c *iso) cmpMap(p pair) error {
 			return k.String(), true
 		case reflect.Struct:
 			s := ""
-			for i := range k.NumField() {
-				s += strconv.FormatInt(k.Field(i).Int(), 10) + ","
+			for _, field := range k.Fields() {
+				s += strconv.FormatInt(field.Int(), 10) + ","
 			}
 			return s, true
 		}

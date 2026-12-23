@@ -55,7 +55,7 @@ func setPin(n *rtl.Instance, pin string, v rtl.Bit) bool {
 }
 
 var faults = []fault{
-	{"lut table", func(r *rtltest.Rand, n *rtl.Instance) bool {
+	{"lut table", func(_ *rtltest.Rand, n *rtl.Instance) bool {
 		if n.Of != "SB_LUT4" {
 			return false
 		}
@@ -66,13 +66,13 @@ var faults = []fault{
 		n.Params[0].Bits = rtl.Const(b)
 		return true
 	}},
-	{"lut pin", func(r *rtltest.Rand, n *rtl.Instance) bool {
+	{"lut pin", func(_ *rtltest.Rand, n *rtl.Instance) bool {
 		return n.Of == "SB_LUT4" && setPin(n, "I3", rtl.Zero)
 	}},
-	{"carry", func(r *rtltest.Rand, n *rtl.Instance) bool {
+	{"carry", func(_ *rtltest.Rand, n *rtl.Instance) bool {
 		return n.Of == "SB_CARRY" && setPin(n, "CI", rtl.One)
 	}},
-	{"dff edge", func(r *rtltest.Rand, n *rtl.Instance) bool {
+	{"dff edge", func(_ *rtltest.Rand, n *rtl.Instance) bool {
 		if !isDFF(n) {
 			return false
 		}
@@ -83,30 +83,30 @@ var faults = []fault{
 		}
 		return true
 	}},
-	{"dff enable", func(r *rtltest.Rand, n *rtl.Instance) bool {
+	{"dff enable", func(_ *rtltest.Rand, n *rtl.Instance) bool {
 		return isDFF(n) && setPin(n, "E", rtl.One)
 	}},
-	{"dff reset", func(r *rtltest.Rand, n *rtl.Instance) bool {
+	{"dff reset", func(_ *rtltest.Rand, n *rtl.Instance) bool {
 		return isDFF(n) &&
 			(setPin(n, "R", rtl.Zero) || setPin(n, "S", rtl.Zero))
 	}},
-	{"ram write enable", func(r *rtltest.Rand, n *rtl.Instance) bool {
+	{"ram write enable", func(_ *rtltest.Rand, n *rtl.Instance) bool {
 		// The mask alone can hold back a write.
 		mask := isRAM(n) && setPin(n, "MASK", rtl.Zero)
 		return isRAM(n) && written(n) && setPin(n, "WCLKE", rtl.One) ||
 			mask
 	}},
-	{"ram read enable", func(r *rtltest.Rand, n *rtl.Instance) bool {
+	{"ram read enable", func(_ *rtltest.Rand, n *rtl.Instance) bool {
 		return isRAM(n) && setPin(n, "RCLKE", rtl.One)
 	}},
-	{"ram address", func(r *rtltest.Rand, n *rtl.Instance) bool {
+	{"ram address", func(_ *rtltest.Rand, n *rtl.Instance) bool {
 		return isRAM(n) && swapPins(n, "RADDR", "WADDR")
 	}},
-	{"ram mask", func(r *rtltest.Rand, n *rtl.Instance) bool {
+	{"ram mask", func(_ *rtltest.Rand, n *rtl.Instance) bool {
 		return isRAM(n) && n.Params[len(n.Params)-1].Bits.Slice(0, 2) ==
 			"00" && setPin(n, "MASK", rtl.One)
 	}},
-	{"ram contents", func(r *rtltest.Rand, n *rtl.Instance) bool {
+	{"ram contents", func(_ *rtltest.Rand, n *rtl.Instance) bool {
 		if !isRAM(n) || strings.IndexByte(string(n.Params[0].Bits), '1') < 0 {
 			return false
 		}

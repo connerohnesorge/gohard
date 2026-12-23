@@ -1,6 +1,7 @@
 package elab
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -66,7 +67,7 @@ func TestFConformance(t *testing.T) {
 			r, _ := simulate19(t, string(src), c.top)
 			r.wantNotes(t, c.want...)
 			again, _ := simulate19(t, string(src), c.top)
-			if string(again.text) != string(r.text) {
+			if !bytes.Equal(again.text, r.text) {
 				t.Error("a second run gives another trace")
 			}
 		})

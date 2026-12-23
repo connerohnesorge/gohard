@@ -2,6 +2,7 @@ package synth_test
 
 import (
 	"fmt"
+	"strconv"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
@@ -41,7 +42,7 @@ func TestRandom(t *testing.T) {
 		n = min(n, 20)
 	}
 	for seed := range n {
-		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+		t.Run(strconv.FormatUint(seed, 10), func(t *testing.T) {
 			t.Parallel()
 			checkRandom(t, seed)
 		})
@@ -66,7 +67,7 @@ func FuzzElaborate(f *testing.F) {
 		var p project
 		for _, x := range g.Files {
 			p.files = append(p.files, sema.Source{Path: x.Path,
-				Text: []byte(x.Text)})
+				Text: x.Text})
 		}
 		p.survey = true
 		r := analyze(t, p)

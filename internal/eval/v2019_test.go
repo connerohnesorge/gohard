@@ -3,6 +3,7 @@ package eval
 import (
 	"math"
 	"math/big"
+	"slices"
 	"strings"
 	"testing"
 
@@ -595,12 +596,7 @@ func hasNull(v Value) bool {
 	if v.Kind() == KindArray && len(v.E) == 0 {
 		return true
 	}
-	for _, e := range v.E {
-		if hasNull(e) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(v.E, hasNull)
 }
 
 func sameBounds(a, b Value) bool {

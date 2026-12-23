@@ -437,7 +437,6 @@ func TestShowInterrupted(t *testing.T) {
 		`{"jsonrpc":"2.0","id":9,"method":"shutdown"}`,
 		`{"jsonrpc":"2.0","method":"exit"}`,
 	} {
-
 		mute := func() simenv.Peer {
 			return simenv.PeerFunc(func([]byte) ([]byte, bool) {
 				return nil, false
@@ -459,7 +458,7 @@ func TestShowInterrupted(t *testing.T) {
 			if r, ok := m.(*jsonrpc2.Response); ok {
 				code := int64(0)
 				if r.Error != nil {
-					code = int64(r.Error.Code)
+					code = r.Error.Code
 				}
 				got = append(got, fmt.Sprint(r.ID, " ", code))
 			}

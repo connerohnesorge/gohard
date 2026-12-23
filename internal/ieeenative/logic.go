@@ -4,7 +4,11 @@ package ieeenative
 // constants, row and column in STD_ULOGIC position order (U X 0 1 Z W
 // L H -).
 
-import "github.com/connerohnesorge/gohard/v2/internal/eval"
+import (
+	"slices"
+
+	"github.com/connerohnesorge/gohard/v2/internal/eval"
+)
 
 type table [9][9]int64
 
@@ -196,8 +200,8 @@ func reduce(op binop) Func {
 	return func(args []eval.Value, rt *eval.Type) (eval.Value, bool) {
 		l := args[0].E
 		r := start
-		for i := len(l) - 1; i >= 0; i-- {
-			p, ok := logicPos(l[i])
+		for _, v := range slices.Backward(l) {
+			p, ok := logicPos(v)
 			if !ok {
 				return eval.Value{}, false
 			}

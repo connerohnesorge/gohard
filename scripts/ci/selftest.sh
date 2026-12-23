@@ -15,7 +15,9 @@
 #      the pull request with gh, and fails the job;
 #   5. when gh may not create the pull request, fuzz.sh still pushes
 #      the branch, prints the compare URL and the setting to change,
-#      and fails the job.
+#      and fails the job;
+#   6. Claude Code's Stop hook blocks on failing lint and on failing
+#      tests (.claude/hooks/stop_test.sh, with fakes of its own).
 #
 # Go and gh are replaced by fakes in steps 4 and 5; steps 1 and 2 run
 # the real go generate.
@@ -161,5 +163,8 @@ fuzzrun 5 1
 check "fuzz crash without PR permission" 1 "$url" "$tmp/f5.log" "$st"
 grep -qF "Allow" "$tmp/f5.log" ||
 	{ err "selftest 5: no repository-setting hint"; fail=1; }
+
+# --- 6. Claude Code's Stop hook ----------------------------------------
+bash .claude/hooks/stop_test.sh || fail=1
 
 exit "$fail"

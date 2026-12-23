@@ -703,9 +703,9 @@ func (c *compiler) fanout() {
 	}
 	for i := range c.ops {
 		add := func(s int32) {
-			f := c.slots[s].fan
-			if len(f) == 0 || f[len(f)-1] != int32(i) {
-				c.slots[s].fan = append(f, int32(i))
+			o := &c.slots[s]
+			if n := len(o.fan); n == 0 || o.fan[n-1] != int32(i) {
+				o.fan = append(o.fan, int32(i))
 			}
 		}
 		reads := func(x *op) {

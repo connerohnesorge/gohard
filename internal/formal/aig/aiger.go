@@ -66,7 +66,7 @@ func (g *Graph) encode(binary bool) []byte {
 	var b bytes.Buffer
 	b.WriteString("aag")
 	if binary {
-		b.Truncate(0)
+		b.Reset()
 		b.WriteString("aig")
 	}
 	head := []int{len(g.nodes) - 1, len(g.Inputs), len(g.Latches),

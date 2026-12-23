@@ -2,6 +2,7 @@ package cli_test
 
 import (
 	"bytes"
+	"maps"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
@@ -33,9 +34,7 @@ func TestCacheConfigLayout(t *testing.T) {
 	warm := simenv.New(simenv.Options{Dir: "/work", Files: files})
 	for i, yaml := range steps {
 		fresh := map[string][]byte{}
-		for k, v := range files {
-			fresh[k] = v
-		}
+		maps.Copy(fresh, files)
 		if yaml != "" {
 			fresh["/work/gohard.yaml"] = []byte(yaml)
 			if err := warm.FS.WriteFile("/work/gohard.yaml",

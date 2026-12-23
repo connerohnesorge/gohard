@@ -2,6 +2,7 @@ package config
 
 import (
 	"math/big"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -249,10 +250,5 @@ func YAML11Bools() []string {
 }
 
 func isYAML11Bool(s string) bool {
-	for _, b := range yaml11Bools {
-		if s == b {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(yaml11Bools, s)
 }

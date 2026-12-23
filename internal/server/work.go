@@ -156,19 +156,25 @@ func (s *State) slice(o *out, id uint64) {
 		if s.simFinished(o, w, res) {
 			return
 		}
-		if r, ok := res.(tokenResult); ok && w.isReq {
-			s.answerTokens(o, w.reqID, r)
-		} else if f, ok := res.(failure); ok && w.isReq {
-			s.fail(o, w.reqID, jsonrpc2.CodeRequestFailed, f.msg)
-		} else if w.isReq {
-			s.respond(o, w.reqID, res)
-		} else if r, ok := res.(*Synthesis); ok {
+		if w.isReq {
+			switch r := res.(type) {
+			case tokenResult:
+				s.answerTokens(o, w.reqID, r)
+			case failure:
+				s.fail(o, w.reqID, jsonrpc2.CodeRequestFailed, r.msg)
+			default:
+				s.respond(o, w.reqID, res)
+			}
+			return
+		}
+		switch r := res.(type) {
+		case *Synthesis:
 			s.synthesized(o, r)
-		} else if r, ok := res.(estimated); ok {
+		case estimated:
 			if r {
 				s.refreshLenses(o)
 			}
-		} else {
+		default:
 			s.publishResults(o, res)
 			s.startSynthesis()
 		}

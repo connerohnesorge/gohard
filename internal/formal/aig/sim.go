@@ -1,6 +1,9 @@
 package aig
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 // Trace is a finite run: a start state and one input vector per step.
 // With Loop >= 0 it is a lasso: the state after the last step is the
@@ -106,7 +109,7 @@ func (s *Sim) step(t *Trace, k int) error {
 // the model on which property p is reached at the last step.
 func (g *Graph) CheckTrace(p int, t *Trace) error {
 	if t.Steps() == 0 {
-		return fmt.Errorf("the trace has no step")
+		return errors.New("the trace has no step")
 	}
 	s := NewSim(g)
 	if err := s.load(t); err != nil {
@@ -184,7 +187,7 @@ func (g *Graph) Reaches(p int, t *Trace, free func(i int) bool) bool {
 // at least once.
 func (g *Graph) CheckLasso(j int, t *Trace) error {
 	if t.Loop < 0 || t.Loop >= t.Steps() {
-		return fmt.Errorf("the trace has no loop")
+		return errors.New("the trace has no loop")
 	}
 	lits := g.justiceLits(j)
 	seen := make([]bool, len(lits))

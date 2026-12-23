@@ -52,17 +52,17 @@ func (b *Builder) Token(k token.Kind, text string, lead, trail []Trivia,
 	n := nl + len(trail)
 	// Hash without building the trivia slice.
 	h := mix(fnvOffset, uint64(k)|uint64(f)<<16|1<<24)
-	h = mix(h, hashString(fnvOffset, text))
+	h = mix(h, hashString(text))
 	h = mix(h, uint64(nl))
 	w := len(text)
 	for _, t := range lead {
 		h = mix(h, uint64(t.Kind))
-		h = mix(h, hashString(fnvOffset, t.Text))
+		h = mix(h, hashString(t.Text))
 		w += len(t.Text)
 	}
 	for _, t := range trail {
 		h = mix(h, uint64(t.Kind))
-		h = mix(h, hashString(fnvOffset, t.Text))
+		h = mix(h, hashString(t.Text))
 		w += len(t.Text)
 	}
 	if g, ok := b.cache[h]; ok && g.tok && token.Kind(g.kind) == k &&

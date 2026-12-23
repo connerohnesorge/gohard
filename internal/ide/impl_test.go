@@ -431,7 +431,7 @@ func TestResources(t *testing.T) {
 		"SB_IO SB_GB TRELLIS_IO GSR":         "no logic", "": "no logic",
 	} {
 		var u impl.InstanceUse
-		for _, c := range strings.Fields(cells) {
+		for c := range strings.FieldsSeq(cells) {
 			u.Cells = append(u.Cells, impl.CellCount{Type: c, Count: 1})
 		}
 		if got := resources([]impl.InstanceUse{u}); got != want {

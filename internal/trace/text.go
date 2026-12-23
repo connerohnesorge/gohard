@@ -53,7 +53,7 @@ func (t *Trace) version() int {
 // Encode returns the canonical text form of t (see the package
 // documentation for the grammar). t must be valid.
 func Encode(t *Trace) []byte {
-	b := t.appendDecls(nil, t.version())
+	b := t.decls(t.version())
 	for e := range t.entries() {
 		if e.IsEvent {
 			b = appendEvent(b, &e.Event)
@@ -110,8 +110,9 @@ func eventFirst(e *Event, c *Change) bool {
 	return e.Delta < c.Delta
 }
 
-// appendDecls appends the text of t up to its first entry.
-func (t *Trace) appendDecls(b []byte, version int) []byte {
+// decls returns the text of t up to its first entry.
+func (t *Trace) decls(version int) []byte {
+	var b []byte
 	h := &t.Header
 	if version == 1 {
 		b = line(b, Magic)
@@ -419,7 +420,7 @@ func decode(data []byte) (*Trace, int, error) {
 	}
 	lines := strings.Split(string(data[:len(data)-1]), "\n")
 	p := &parser{t: &Trace{}}
-	version := 0
+	var version int
 	switch n, ok := strings.CutPrefix(lines[0], "gohard-trace "); {
 	case lines[0] == Magic:
 		version = 1
@@ -1044,12 +1045,12 @@ func (p *parser) event(at Time, delta uint32) error {
 	if err != nil {
 		return err
 	}
-	c := strings.LastIndexByte(loc, ':')
-	if c < 0 {
+	before, after, ok := strings.CutLast(loc, ":")
+	if !ok {
 		return p.errf("want FILE:LINE, not %s", loc)
 	}
-	e.File = loc[:c]
-	if e.Line, err = strconv.Atoi(loc[c+1:]); err != nil {
+	e.File = before
+	if e.Line, err = strconv.Atoi(after); err != nil {
 		return p.errf("bad line in %s", loc)
 	}
 	if e.Process, err = p.proc(); err != nil {

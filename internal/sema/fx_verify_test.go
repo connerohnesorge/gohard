@@ -8,6 +8,7 @@ package sema
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -41,7 +42,7 @@ func TestFxTooManyPositional(t *testing.T) {
 	for n := 1; n <= 4; n++ {
 		acts := make([]string, n)
 		for i := range acts {
-			acts[i] = fmt.Sprint(i + 1)
+			acts[i] = strconv.Itoa(i + 1)
 		}
 		gm := "generic map (" + strings.Join(acts, ", ") + ")"
 		sigs := strings.TrimSuffix(strings.Repeat("s, ", n), ", ")
@@ -67,7 +68,7 @@ func TestFxTooManyPositional(t *testing.T) {
 				msg(22, "sub", "generic"), msg(22, "sub", "port"),
 				msg(24, "pt", "generic")}
 		}
-		checkExact(t, []wantCase{{name: fmt.Sprint(n), src: src,
+		checkExact(t, []wantCase{{name: strconv.Itoa(n), src: src,
 			want: want}})
 	}
 }

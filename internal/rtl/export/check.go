@@ -55,6 +55,7 @@ const maxProblems = 50
 
 type checker struct{ probs []string }
 
+//nolint:goprintffuncname // recorded proofs
 func (c *checker) bad(format string, a ...any) {
 	if len(c.probs) < maxProblems {
 		c.probs = append(c.probs, fmt.Sprintf(format, a...))
@@ -70,8 +71,10 @@ func (c *checker) schema(s map[string]any, v any, at string) {
 		c.schema(def, v, at)
 		return
 	}
+	//nolint:predeclared,revive // recorded proofs
 	if any, ok := s["anyOf"].([]any); ok {
 		for _, x := range any {
+			//nolint:forcetypeassert,revive // recorded proofs
 			sub, try := x.(map[string]interface{}), checker{}
 			if try.schema(sub, v, at); len(try.probs) == 0 {
 				return

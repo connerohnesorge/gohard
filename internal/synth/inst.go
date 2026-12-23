@@ -79,7 +79,8 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 			p.at = append(p.at, site{p.top().file, a.Node})
 		}
 		var err error
-		if f.dir == rtl.In {
+		switch {
+		case f.dir == rtl.In:
 			var bs []bit
 			if bs, err = p.input(f, a, parts); err == nil {
 				conn(f, rtl.In, m.g.sig(bs))
@@ -88,9 +89,9 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 				m.g.bad = false
 				err = errEdgeData
 			}
-		} else if m.d.d.Converted(c, f.decl) {
+		case m.d.d.Converted(c, f.decl):
 			err = errFormalConversion
-		} else {
+		default:
 			err = p.output(f, a, parts, path, by, at,
 				func(s rtl.Sig) { conn(f, f.dir, s) })
 		}
@@ -298,7 +299,7 @@ func (p *proc) input(f formal, a *sema.Expr, parts []hier.PortAssoc,
 // span returns the bits a static place covers: the lowest and how many.
 func (p *proc) span(pl place) (lo, w int, err error) {
 	v := p.m.objs[pl.obj].shape
-	if w, err = widthOf(v); err != nil {
+	if _, err = widthOf(v); err != nil {
 		return 0, 0, err
 	}
 	for _, s := range pl.path {
@@ -329,7 +330,7 @@ func (p *proc) span(pl place) (lo, w int, err error) {
 
 // output connects the output or inout port f.
 func (p *proc) output(f formal, a *sema.Expr, parts []hier.PortAssoc,
-	path string, by int, at site, conn func(rtl.Sig),
+	path string, by int, _ site, conn func(rtl.Sig),
 ) error {
 	m := p.m
 	claimAt := func(e *sema.Expr, w int) (int, claim, error) {
@@ -339,7 +340,7 @@ func (p *proc) output(f formal, a *sema.Expr, parts []hier.PortAssoc,
 		}
 		o := m.objs[pl.obj]
 		if o.mem != nil {
-			return 0, claim{}, wholeMem{pl.obj}
+			return 0, claim{}, wholeMemError{pl.obj}
 		}
 		if !o.signal {
 			return 0, claim{}, p.located(errTarget, e.Node)
@@ -362,11 +363,12 @@ func (p *proc) output(f formal, a *sema.Expr, parts []hier.PortAssoc,
 		if err != nil {
 			return err
 		}
-		if f.from != nil {
+		switch {
+		case f.from != nil:
 			c.bits = f.from
-		} else if f.dir == rtl.InOut {
+		case f.dir == rtl.InOut:
 			c.bus = conn
-		} else {
+		default:
 			c.inst = func(n rtl.NetID) { conn(m.g.M.Sig(n)) }
 		}
 		m.claims[obj] = append(m.claims[obj], c)

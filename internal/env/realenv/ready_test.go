@@ -23,7 +23,7 @@ func TestStdinPipeReady(t *testing.T) {
 	if in.Ready() {
 		t.Fatal("empty pipe is ready")
 	}
-	if _, err := w.Write([]byte("x")); err != nil {
+	if _, err := w.WriteString("x"); err != nil {
 		t.Fatal(err)
 	}
 	if !in.Ready() {

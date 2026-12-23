@@ -155,11 +155,11 @@ func TestImplChecksFirst(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	edit := func(old, new string) string {
+	edit := func(old, repl string) string {
 		if !strings.Contains(string(pcf), old) {
 			t.Fatalf("no %q in up5k.pcf", old)
 		}
-		return strings.Replace(string(pcf), old, new, 1)
+		return strings.Replace(string(pcf), old, repl, 1)
 	}
 	for _, c := range []struct {
 		name, yaml, pcf string

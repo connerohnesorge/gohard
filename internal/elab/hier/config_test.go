@@ -2,6 +2,7 @@ package hier
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -388,8 +389,8 @@ end;
 	} {
 		r := sema.Analyze(sema.Input{Config: config.Defaults(),
 			Files: []sema.Source{{Path: "a.vhd", Text: []byte(c.src)}}})
-		ds := append(r.Diagnostics,
-			Build(r, Options{Tops: c.tops}).Diagnostics...)
+		ds := slices.Concat(r.Diagnostics,
+			Build(r, Options{Tops: c.tops}).Diagnostics)
 		if len(ds) != c.want {
 			t.Errorf("%v, configuration %v: %v", c.tops,
 				len(c.src) > len(src), ds)

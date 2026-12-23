@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
@@ -51,12 +52,12 @@ func onlyMaps(t types.Type) bool {
 		_, ok := t.Underlying().(*types.Map)
 		return ok
 	}
-	for i := range iface.NumEmbeddeds() {
-		switch e := iface.EmbeddedType(i).(type) {
+	for etyp := range iface.EmbeddedTypes() {
+		switch e := etyp.(type) {
 		case *types.Union:
 			all := e.Len() > 0
-			for j := range e.Len() {
-				_, m := e.Term(j).Type().Underlying().(*types.Map)
+			for term := range e.Terms() {
+				_, m := term.Type().Underlying().(*types.Map)
 				all = all && m
 			}
 			if all {
@@ -444,10 +445,8 @@ func (b *body) appendTo(lhs ast.Expr, call *ast.CallExpr) bool {
 	if _, ok := v.(*types.Var); !ok {
 		return false
 	}
-	for _, seen := range b.appends {
-		if seen == v {
-			return true
-		}
+	if slices.Contains(b.appends, v) {
+		return true
 	}
 	b.appends = append(b.appends, v)
 	b.sites = append(b.sites, call)

@@ -20,6 +20,7 @@ import (
 	"path"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -41,7 +42,9 @@ const devVersion = "0.0.0-dev"
 
 // Invocation is what a command's Run receives.
 type Invocation struct {
-	Ctx     context.Context
+	// Ctx is the context of the run, which every command's one
+	// argument carries.
+	Ctx     context.Context //nolint:containedctx // lives as long as Run
 	Env     env.Env
 	Command *Command
 	// Args are the positional arguments after the command name.
@@ -169,14 +172,14 @@ func Run(ctx context.Context, e env.Env, args []string) int {
 	// quietly with the run's code, but any other failure means stdout
 	// can't be trusted, so it is exit 2 (#20).
 	if stderr.Len() > 0 {
-		e.Transport.Stderr.Write(stderr.Bytes())
+		_, _ = e.Transport.Stderr.Write(stderr.Bytes())
 	}
 	if len(out) > 0 {
 		_, err := e.Transport.Stdout.Write(out)
 		if err != nil && !errors.Is(err, env.ErrBrokenPipe) {
 			var b bytes.Buffer
 			outputFailed(&b, "standard output", err)
-			e.Transport.Stderr.Write(b.Bytes())
+			_, _ = e.Transport.Stderr.Write(b.Bytes())
 			exit = diag.ExitTool
 		}
 	}
@@ -258,8 +261,7 @@ func run(ctx context.Context, e env.Env, args []string,
 		inv.Jobs = inv.Int("jobs")
 		res = safeRun(inv)
 	}
-	var intr env.Interrupt
-	if errors.As(context.Cause(ctx), &intr) {
+	if intr, ok := errors.AsType[env.InterruptError](context.Cause(ctx)); ok {
 		return interrupted(inv, res, intr), intr.Exit, target
 	}
 	if res.Report == nil {
@@ -278,10 +280,8 @@ func checkSubs(inv *Invocation) *usageError {
 		return &usageError{"gohard " + inv.Command.Name +
 			" needs a subcommand: " + want}
 	}
-	for _, s := range subs {
-		if inv.Args[0] == s {
-			return nil
-		}
+	if slices.Contains(subs, inv.Args[0]) {
+		return nil
 	}
 	return &usageError{"unknown subcommand gohard " + inv.Command.Name +
 		" " + strconv.Quote(inv.Args[0]) + "; expected " + want}
@@ -290,7 +290,7 @@ func checkSubs(inv *Invocation) *usageError {
 // interrupted renders the outcome of an interrupted run: the report so
 // far with status interrupted, or nothing for raw output (any exit other
 // than 0 or 1 means stdout can't be trusted).
-func interrupted(inv *Invocation, res Result, intr env.Interrupt) []byte {
+func interrupted(inv *Invocation, res Result, intr env.InterruptError) []byte {
 	if res.Report == nil {
 		return nil
 	}
@@ -338,12 +338,12 @@ func writeCrash(inv *Invocation, reason string, stack []byte) string {
 	fmt.Fprintf(&b, "gohard %s crashed in gohard %s\npanic: %s\n\n%s",
 		Version, inv.Command.Name, reason, stack)
 	// A crash report is written even after a signal.
-	fs := uncancelled(inv.Env.FS)
-	if err := fs.MkdirAll(filepath.Dir(filepath.FromSlash(rel)),
+	fsys := uncancelled(inv.Env.FS)
+	if err := fsys.MkdirAll(filepath.Dir(filepath.FromSlash(rel)),
 		0o755); err != nil {
 		return "(not written: " + err.Error() + ")"
 	}
-	if err := fs.WriteFile(filepath.FromSlash(rel), b.Bytes(),
+	if err := fsys.WriteFile(filepath.FromSlash(rel), b.Bytes(),
 		0o644); err != nil {
 		return "(not written: " + err.Error() + ")"
 	}

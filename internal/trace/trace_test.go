@@ -2,6 +2,7 @@ package trace_test
 
 import (
 	"bytes"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -280,7 +281,7 @@ func TestModeled(t *testing.T) {
 				modeled)
 		}
 		if c.Signal == mem && c.Process > 0 && !c.Modeled {
-			t.Errorf("model output not marked modeled")
+			t.Error("model output not marked modeled")
 		}
 	}
 	n := 0
@@ -446,48 +447,48 @@ func TestRecorderErrors(t *testing.T) {
 			return w.Change(ch(0, 0, 0, 0))
 		}, "before Begin"},
 		{"time backwards", func(w *trace.Recorder) error {
-			w.Begin(h, d)
-			w.Change(ch(5, 0, 0, 0))
+			_ = w.Begin(h, d)
+			_ = w.Change(ch(5, 0, 0, 0))
 			return w.Change(ch(4, 0, 1, 0))
 		}, "after 5+0"},
 		{"delta backwards", func(w *trace.Recorder) error {
-			w.Begin(h, d)
-			w.Change(ch(5, 2, 0, 0))
+			_ = w.Begin(h, d)
+			_ = w.Change(ch(5, 2, 0, 0))
 			return w.Change(ch(5, 1, 1, 0))
 		}, "after 5+2"},
 		{"out of range", func(w *trace.Recorder) error {
-			w.Begin(h, d)
+			_ = w.Begin(h, d)
 			return w.Change(ch(0, 0, 1, 4))
 		}, "out of range"},
 		{"bad logic", func(w *trace.Recorder) error {
-			w.Begin(h, d)
+			_ = w.Begin(h, d)
 			return w.Change(ch(0, 0, 0, 9))
 		}, "std_ulogic position"},
 		{"no signal", func(w *trace.Recorder) error {
-			w.Begin(h, d)
+			_ = w.Begin(h, d)
 			return w.Change(ch(0, 0, 2, 0))
 		}, "no signal"},
 		{"no process", func(w *trace.Recorder) error {
-			w.Begin(h, d)
+			_ = w.Begin(h, d)
 			c := ch(0, 0, 0, 0)
 			c.Process = 1
 			return w.Change(c)
 		}, "no process"},
 		{"after end", func(w *trace.Recorder) error {
-			w.Begin(h, d)
-			w.End(3)
+			_ = w.Begin(h, d)
+			_ = w.End(3)
 			return w.Change(ch(3, 0, 0, 0))
 		}, "after End"},
 		{"end early", func(w *trace.Recorder) error {
-			w.Begin(h, d)
-			w.Change(ch(3, 0, 0, 0))
+			_ = w.Begin(h, d)
+			_ = w.Change(ch(3, 0, 0, 0))
 			return w.End(2)
 		}, "End at 2"},
 		{"twice in a delta", func(w *trace.Recorder) error {
-			w.Begin(h, d)
-			w.Change(ch(0, 0, 0, 0))
-			w.Change(ch(0, 0, 0, 1))
-			w.End(0)
+			_ = w.Begin(h, d)
+			_ = w.Change(ch(0, 0, 0, 0))
+			_ = w.Change(ch(0, 0, 0, 1))
+			_ = w.End(0)
 			_, err := w.Trace()
 			return err
 		}, "changes twice"},
@@ -502,8 +503,8 @@ func TestRecorderErrors(t *testing.T) {
 			return w.Begin(h, d2)
 		}, "unknown type"},
 		{"sticky", func(w *trace.Recorder) error {
-			w.Change(ch(0, 0, 0, 0))
-			w.Begin(h, d)
+			_ = w.Change(ch(0, 0, 0, 0))
+			_ = w.Begin(h, d)
 			return w.End(0)
 		}, "before Begin"},
 	}
@@ -514,7 +515,7 @@ func TestRecorderErrors(t *testing.T) {
 		}
 	}
 	r := trace.NewRecorder(nil)
-	r.Begin(h, d)
+	_ = r.Begin(h, d)
 	if _, err := r.Trace(); err == nil {
 		t.Error("Trace before End succeeded")
 	}
@@ -528,12 +529,12 @@ func TestNoOpDropped(t *testing.T) {
 		Signals: []trace.Signal{{Path: "tb.a", Type: "std_logic", Dir: 1}},
 	}
 	r := trace.NewRecorder(nil)
-	r.Begin(trace.Header{Testbench: "tb"}, d)
+	_ = r.Begin(trace.Header{Testbench: "tb"}, d)
 	for k, c := range "0011010" {
-		r.Change(trace.Change{Time: trace.Time(k), Signal: 0,
+		_ = r.Change(trace.Change{Time: trace.Time(k), Signal: 0,
 			Value: trace.LogicValue(byte(c))})
 	}
-	r.End(10)
+	_ = r.End(10)
 	tr, err := r.Trace()
 	if err != nil {
 		t.Fatal(err)
@@ -627,14 +628,14 @@ func TestQuotedTokens(t *testing.T) {
 		},
 	}
 	r := trace.NewRecorder(nil)
-	r.Begin(trace.Header{Testbench: `\T B\`, Seed: 1}, d)
-	r.Change(trace.Change{Signal: 0, Value: trace.Int(0)})
-	r.Change(trace.Change{Signal: 1,
+	_ = r.Begin(trace.Header{Testbench: `\T B\`, Seed: 1}, d)
+	_ = r.Change(trace.Change{Signal: 0, Value: trace.Int(0)})
+	_ = r.Change(trace.Change{Signal: 1,
 		Value: trace.Elems(trace.Int(1), trace.Int(2))})
-	r.Change(trace.Change{Signal: 2, Value: trace.Vector("")})
-	r.Event(trace.Event{Kind: trace.Report, Severity: trace.Failure,
+	_ = r.Change(trace.Change{Signal: 2, Value: trace.Vector("")})
+	_ = r.Event(trace.Event{Kind: trace.Report, Severity: trace.Failure,
 		File: "my tb.vhd", Line: 3, Message: "tab\there é"})
-	r.End(0)
+	_ = r.End(0)
 	tr, err := r.Trace()
 	if err != nil {
 		t.Fatal(err)
@@ -707,5 +708,5 @@ func TestWriteRead(t *testing.T) {
 type failRename struct{ env.FS }
 
 func (failRename) Rename(string, string) error {
-	return fmt.Errorf("disk full")
+	return errors.New("disk full")
 }

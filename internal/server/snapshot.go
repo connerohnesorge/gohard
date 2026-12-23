@@ -170,9 +170,7 @@ func newSnapshot(id uint64, root string, cfg config.Config,
 	for _, d := range disk {
 		merged[d.key] = d
 	}
-	for k, d := range open {
-		merged[k] = d
-	}
+	maps.Copy(merged, open)
 	docs := make([]*Document, 0, len(merged))
 	for _, k := range slices.Sorted(maps.Keys(merged)) {
 		docs = append(docs, merged[k])

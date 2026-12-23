@@ -54,8 +54,8 @@ func TestKinds(t *testing.T) {
 		Arrow.IsPSLOnly() {
 		t.Error("flags")
 	}
-	if Kind(0).Valid() || Kind(FirstKeyword-1).Valid() ||
-		Kind(FirstKeyword+numKeywords).Valid() {
+	if Kind(0).Valid() || (FirstKeyword - 1).Valid() ||
+		(FirstKeyword + numKeywords).Valid() {
 		t.Error("out-of-range kinds are valid")
 	}
 	if Kind(9999).String() != "Kind(9999)" {

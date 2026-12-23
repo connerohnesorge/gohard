@@ -121,8 +121,7 @@ func (t *tool) run(dir string, args ...string) (string, int, error) {
 	cmd.Stdout = &out
 	cmd.Stderr = &out
 	err := cmd.Run()
-	var ee *exec.ExitError
-	if errors.As(err, &ee) {
+	if ee, ok := errors.AsType[*exec.ExitError](err); ok {
 		if t.limit > 0 && ee.ExitCode() < 0 { // a signal
 			return "", 0, fmt.Errorf("%s: %w", t.name, errLimit)
 		}
@@ -178,4 +177,4 @@ func (w *workDir) addInputs(x *ctx, d design) error {
 	return nil
 }
 
-func (w *workDir) close() { os.RemoveAll(w.dir) }
+func (w *workDir) close() { _ = os.RemoveAll(w.dir) }

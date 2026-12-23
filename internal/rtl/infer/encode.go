@@ -1,6 +1,7 @@
 package infer
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -72,7 +73,7 @@ func machines(d *rtl.Design, m *rtl.Module, o Options) []Finding {
 // anything else is "auto". The codes of the attribute enum_encoding are
 // the user's. Without an attribute the codes stay the positions, so
 // that a register is what the VHDL says.
-func encoding(d *rtl.Design, m *rtl.Module, f *FSM, o Options,
+func encoding(_ *rtl.Design, m *rtl.Module, f *FSM, o Options,
 	bad func(attr, why string),
 ) ([]rtl.Const, string) {
 	n := len(f.States)
@@ -126,7 +127,7 @@ func encoding(d *rtl.Design, m *rtl.Module, f *FSM, o Options,
 // length.
 func parseCodes(s string, n int) ([]rtl.Const, error) {
 	var out []rtl.Const
-	for _, w := range strings.Fields(s) {
+	for w := range strings.FieldsSeq(s) {
 		c := rtl.Const(w)
 		switch {
 		case !c.Defined():
@@ -144,7 +145,7 @@ func parseCodes(s string, n int) ([]rtl.Const, error) {
 			len(out), n)
 	}
 	if len(out[0]) > 256 {
-		return nil, fmt.Errorf("a code has more than 256 bits")
+		return nil, errors.New("a code has more than 256 bits")
 	}
 	return out, nil
 }

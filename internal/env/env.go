@@ -190,20 +190,20 @@ type Order interface {
 	Permute(step uint64, n int) []int
 }
 
-// Interrupt is the context cancellation cause the shell uses when the
+// InterruptError is the context cancellation cause the shell uses when the
 // process receives a signal, so commands can tell an interrupt from an
 // ordinary cancel with context.Cause.
-type Interrupt struct {
+type InterruptError struct {
 	Signal string // "SIGINT" or "SIGTERM"
 	Exit   int    // 130 or 143
 }
 
-func (i Interrupt) Error() string { return i.Signal }
+func (i InterruptError) Error() string { return i.Signal }
 
 // The two interrupts of #20.
 var (
-	SIGINT  = Interrupt{Signal: "SIGINT", Exit: 130}
-	SIGTERM = Interrupt{Signal: "SIGTERM", Exit: 143}
+	SIGINT  = InterruptError{Signal: "SIGINT", Exit: 130}
+	SIGTERM = InterruptError{Signal: "SIGTERM", Exit: 143}
 )
 
 // ErrBrokenPipe marks a Transport write that failed because the reader

@@ -83,8 +83,7 @@ func (p *driver) Resume(c *sim.Ctx) (sim.Wait, error) {
 	p.calls++
 	n := p.calls - 1 // 0: time 0; then one call every 5 ns
 	wait := sim.Wait{For: 5 * ns, HasFor: true}
-	switch {
-	case n%2 == 0: // 10i ns: drive w[i], clock low
+	if n%2 == 0 { // 10i ns: drive w[i], clock low
 		i := n / 2
 		if i > 0 {
 			// the falling edge after rising edge i-1
@@ -116,9 +115,9 @@ func (p *driver) Resume(c *sim.Ctx) (sim.Wait, error) {
 }
 
 // runState runs stateSrc on the word w with ClearPslState after the
-// ticks in clear; at cut > 0 it clones the kernel after cut kernel
+// ticks in clears; at cut > 0 it clones the kernel after cut kernel
 // slices and returns the clone's observations too.
-func runState(t *testing.T, w [][2]bool, clear []bool, cut int,
+func runState(t *testing.T, w [][2]bool, clears []bool, cut int,
 ) (*sim.Kernel, *driver, *driver) {
 	t.Helper()
 	cfg := config.Defaults()
@@ -138,7 +137,7 @@ func runState(t *testing.T, w [][2]bool, clear []bool, cut int,
 		clk, ty := stdLogic(t, d, "n.clk")
 		x, _ := stdLogic(t, d, "n.x")
 		y, _ := stdLogic(t, d, "n.y")
-		return &driver{w: w, clear: clear, clk: clk, x: x, y: y, ty: ty,
+		return &driver{w: w, clear: clears, clk: clk, x: x, y: y, ty: ty,
 			reg: &reg}, nil
 	}
 	d, ds := elab.Elaborate(r, elab.Options{Top: "n", Code: Wrap(stub)})
@@ -171,14 +170,14 @@ func runState(t *testing.T, w [][2]bool, clear []bool, cut int,
 }
 
 // refState is the reference semantics of stateSrc's directives on w
-// with ClearPslState after the ticks in clear: the observation after
+// with ClearPslState after the ticks in clears: the observation after
 // each tick. An epoch starts at the tick after a clear with no state:
 // a1 (x -> next y) fails at tick j when x held at j-1 in the epoch and
 // y does not hold at j, and is covered once x held in the epoch; c1
 // is covered once x held at j-1 and y at j in the epoch; a2 and a3
 // are covered at the first tick of the epoch, and a3 fails at every
 // tick where x and y hold.
-func refState(w [][2]bool, clear []bool) []obs {
+func refState(w [][2]bool, clears []bool) []obs {
 	var out []obs
 	start := 0
 	var failed bool
@@ -202,7 +201,7 @@ func refState(w [][2]bool, clear []bool) []obs {
 			errors++
 		}
 		o := obs{failed: failed, errors: errors, epoch: epoch,
-			clearAfter: clear[i], coverAssert: coverAssert}
+			clearAfter: clears[i], coverAssert: coverAssert}
 		o.asserts = 2 // a2 and a3, covered at the epoch's first tick
 		if a1cov {
 			o.asserts++
@@ -211,7 +210,7 @@ func refState(w [][2]bool, clear []bool) []obs {
 			o.covers = 1
 		}
 		out = append(out, o)
-		if clear[i] {
+		if clears[i] {
 			start, failed = i+1, false
 			epoch++
 		}
@@ -233,16 +232,16 @@ func TestPSLState(t *testing.T) {
 	for iter := range 60 {
 		n := 2 + r.n(14)
 		w := make([][2]bool, n)
-		clear := make([]bool, n)
+		clears := make([]bool, n)
 		for i := range n {
 			w[i] = [2]bool{r.n(2) == 1, r.n(2) == 1}
-			clear[i] = r.n(4) == 0
+			clears[i] = r.n(4) == 0
 		}
-		_, drv, _ := runState(t, w, clear, 0)
-		want := refState(w, clear)
+		_, drv, _ := runState(t, w, clears, 0)
+		want := refState(w, clears)
 		if !slices.Equal(drv.seen, want) {
 			t.Fatalf("iter %d w %v clear %v:\n got %+v\nwant %+v", iter,
-				w, clear, drv.seen, want)
+				w, clears, drv.seen, want)
 		}
 	}
 }
@@ -254,14 +253,14 @@ func TestPSLStateClone(t *testing.T) {
 	for iter := range 20 {
 		n := 4 + r.n(10)
 		w := make([][2]bool, n)
-		clear := make([]bool, n)
+		clears := make([]bool, n)
 		for i := range n {
 			w[i] = [2]bool{r.n(2) == 1, r.n(2) == 1}
-			clear[i] = r.n(3) == 0
+			clears[i] = r.n(3) == 0
 		}
-		_, a, b := runState(t, w, clear, 1+r.n(3*n))
+		_, a, b := runState(t, w, clears, 1+r.n(3*n))
 		if !slices.Equal(a.seen, b.seen) ||
-			!slices.Equal(a.seen, refState(w, clear)) {
+			!slices.Equal(a.seen, refState(w, clears)) {
 			t.Fatalf("iter %d: original %+v\nclone %+v", iter, a.seen,
 				b.seen)
 		}

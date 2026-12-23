@@ -279,12 +279,12 @@ type Cell struct {
 type InitFrom uint8
 
 const (
-	// InitNone: no power-up value; Init is empty and the state is x.
+	// InitNone is no power-up value; Init is empty and the state is x.
 	InitNone InitFrom = iota
-	// InitDecl: the declaration's default, which an FPGA bitstream can
+	// InitDecl is the declaration's default, which an FPGA bitstream can
 	// load but no reset establishes.
 	InitDecl
-	// InitReset: also the value of the register's reset.
+	// InitReset is also the value of the register's reset.
 	InitReset
 )
 
@@ -300,6 +300,7 @@ func (f InitFrom) String() string {
 // ResetKind is the kind of reset of a register.
 type ResetKind uint8
 
+// The kinds of reset.
 const (
 	ResetNone  ResetKind = iota
 	ResetAsync           // Value while Rst is active
@@ -352,6 +353,7 @@ type Word struct {
 // the same address at the same clock edge.
 type Collision uint8
 
+// What a read of the address being written gives.
 const (
 	ReadOld Collision = iota // read-first: a VHDL signal
 	ReadNew                  // write-first: a VHDL shared variable

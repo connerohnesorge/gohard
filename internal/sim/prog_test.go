@@ -1,8 +1,10 @@
 package sim
 
 import (
+	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env"
@@ -110,7 +112,7 @@ func (p *prog) Resume(c *Ctx) (Wait, error) {
 			}
 		}
 	}
-	return Wait{}, fmt.Errorf("process loops without waiting")
+	return Wait{}, errors.New("process loops without waiting")
 }
 
 func (p *prog) Until(c *Ctx) (bool, error) {
@@ -176,7 +178,7 @@ func (r *rec) lines() []string {
 
 func valText(v trace.Value) string {
 	if v.Elems == nil {
-		return fmt.Sprint(v.Int)
+		return strconv.FormatInt(v.Int, 10)
 	}
 	var b strings.Builder
 	for _, e := range v.Elems {
@@ -194,7 +196,7 @@ var (
 			"'L'", "'H'", "'-'"}, Range: eval.Range{Left: 0, Right: 8}}
 )
 
-// logic positions
+// Logic positions.
 const (
 	lU = iota
 	lX

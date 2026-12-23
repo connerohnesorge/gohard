@@ -64,7 +64,7 @@ const (
 	wire    varKind = iota + 1 // logic or bit-like, width 1 or vector
 	str                        // enum literal
 	integer                    // two's complement of width bits
-	real
+	float
 )
 
 // leaf is one VCD variable: a whole signal, or element elem of an
@@ -114,7 +114,7 @@ func scalarLeaf(ty *trace.Type) leaf {
 	case ty.Kind == trace.Enum:
 		return leaf{kind: str, width: 1}
 	case ty.Kind == trace.Real:
-		return leaf{kind: real, width: 64}
+		return leaf{kind: float, width: 64}
 	}
 	return leaf{kind: integer, width: Bits(ty.Low, ty.High)}
 }
@@ -232,7 +232,7 @@ func (Exporter) ExportSteps(t *trace.Trace, steps trace.Steps) ([]byte,
 				scopeType(t, strings.Join(open, ".")), ident(p))
 		}
 		typ := map[varKind]string{wire: "wire", str: "string",
-			integer: "integer", real: "real"}[l.kind]
+			integer: "integer", float: "real"}[l.kind]
 		fmt.Fprintf(&b, "$var %s %d %s %s $end\n", typ, l.width, l.id,
 			l.name)
 	}
@@ -306,7 +306,7 @@ func value(l *leaf, v trace.Value) string {
 		for k := l.width - 1; k >= 0; k-- {
 			b.WriteByte(byte('0' + uint64(v.Int)>>k&1))
 		}
-	case real:
+	case float:
 		b.WriteString("r" + strconv.FormatFloat(v.Real, 'g', -1, 64))
 	}
 	b.WriteString(" " + l.id + "\n")
@@ -321,7 +321,7 @@ func unobserved(l *leaf) string {
 		return "x" + l.id + "\n"
 	case l.kind == str:
 		return "s? " + l.id + "\n"
-	case l.kind == real:
+	case l.kind == float:
 		return "rnan " + l.id + "\n"
 	}
 	return "b" + strings.Repeat("x", l.width) + " " + l.id + "\n"

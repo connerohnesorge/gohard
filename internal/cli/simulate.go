@@ -196,7 +196,7 @@ func testbenches(inv *Invocation, in simInput) ([]string,
 		tb, ds := replayTop(inv, in, in.replay)
 		return []string{tb}, ds
 	}
-	want := ""
+	var want string
 	switch {
 	case in.repro.header != nil:
 		want = in.repro.header.Testbench
@@ -484,7 +484,7 @@ func removeTree(fsys env.FS, name string) error {
 // header is the repro header of the run of tb at seed (#29), with the
 // std.env environment in effect (#18).
 func header(inv *Invocation, in simInput, tb string, seed uint64,
-	real bool,
+	hostEnv bool,
 ) (repro.Header, error) {
 	s := in.cfg.Simulation
 	b := inv.build()
@@ -492,7 +492,7 @@ func header(inv *Invocation, in simInput, tb string, seed uint64,
 		Go: b.Go, Standard: in.cfg.Standard,
 		Testbench: strings.ToLower(tb), Seed: seed,
 		Defines: map[string]string{}, Models: map[string]string{},
-		Env: repro.NewEnv(s.Env, real), Replay: in.replay.rec}
+		Env: repro.NewEnv(s.Env, hostEnv), Replay: in.replay.rec}
 	if r := in.repro.header; r != nil && r.Env != nil {
 		// A file recorded before #138 has the values of its variables.
 		// They stay in it, so it can be replayed again.

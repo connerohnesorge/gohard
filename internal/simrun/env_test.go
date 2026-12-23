@@ -1,6 +1,7 @@
 package simrun
 
 import (
+	"bytes"
 	"path/filepath"
 	"testing"
 
@@ -64,7 +65,7 @@ func analyzed(t *testing.T) *sema.Result {
 	return r
 }
 
-func envOptions(t *testing.T, seed uint64, real bool) Options {
+func envOptions(t *testing.T, seed uint64, realEnv bool) Options {
 	t.Helper()
 	if DefaultCode == nil {
 		t.Skip("no interpreter registered")
@@ -75,7 +76,7 @@ func envOptions(t *testing.T, seed uint64, real bool) Options {
 	return Options{Result: analyzed(t), Sim: config.Defaults().Simulation,
 		Testbench: "tb", Seed: seed,
 		Env: Env{Root: root, FS: s.Env().FS, RunDir: ".gohard/run/x",
-			Real: real, Clock: s.Clock, Getenv: s.Env().Getenv}}
+			Real: realEnv, Clock: s.Clock, Getenv: s.Env().Getenv}}
 }
 
 // TestRunFilesAndAsserts: the design reads the project through the
@@ -94,7 +95,7 @@ func TestRunFilesAndAsserts(t *testing.T) {
 	}
 	for i, w := range want {
 		if out.Files[i].Path != w.Path ||
-			string(out.Files[i].Data) != string(w.Data) {
+			!bytes.Equal(out.Files[i].Data, w.Data) {
 			t.Errorf("file %d = %s %q, want %s %q", i, out.Files[i].Path,
 				out.Files[i].Data, w.Path, w.Data)
 		}
@@ -132,7 +133,7 @@ func TestRunsIndependent(t *testing.T) {
 			t.Fatalf("seed %d: files %+v", seed, got.Files)
 		}
 		for i := range ref.Files {
-			if string(got.Files[i].Data) != string(ref.Files[i].Data) {
+			if !bytes.Equal(got.Files[i].Data, ref.Files[i].Data) {
 				t.Errorf("seed %d: %s = %q", seed, got.Files[i].Path,
 					got.Files[i].Data)
 			}
@@ -163,7 +164,7 @@ func TestRealEnvMarked(t *testing.T) {
 		t.Fatalf("trace not marked: %+v", out.Trace)
 	}
 	a, b := trace.Encode(det.Trace), trace.Encode(out.Trace)
-	if string(b) == string(a) {
+	if bytes.Equal(b, a) {
 		t.Fatal("the encoded trace has no marker")
 	}
 	tr, err := trace.Decode(b)
@@ -171,7 +172,7 @@ func TestRealEnvMarked(t *testing.T) {
 		t.Errorf("decode: %v", err)
 	}
 	tr.Header.NonReproducible = false
-	if string(trace.Encode(tr)) != string(a) {
+	if !bytes.Equal(trace.Encode(tr), a) {
 		t.Error("--real-env changed the trace beyond the marker")
 	}
 }

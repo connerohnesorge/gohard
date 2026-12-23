@@ -17,7 +17,7 @@ import (
 // unwrapped FS (uncancelled).
 type cancelFS struct {
 	env.FS
-	ctx context.Context
+	ctx context.Context //nolint:containedctx // env.FS takes none
 }
 
 // uncancelled is the file system below a cancelFS, for the little that

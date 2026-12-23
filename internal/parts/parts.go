@@ -248,7 +248,7 @@ func resolveECP5(name, s string) (Part, error) {
 		dies = append(dies, d.name)
 	}
 	m := ecp5RE.FindStringSubmatch(s)
-	if m == nil || !slices.Contains(dies, m[1]) {
+	if len(m) == 0 || !slices.Contains(dies, m[1]) {
 		return Part{}, &PartError{name, ErrDevice, dies}
 	}
 	p := Part{Name: name, Family: ECP5, Device: m[1]}
@@ -338,11 +338,11 @@ func resolveGowin(name, s, die string) (Part, error) {
 	case len(fit) == 1:
 		p.Device = fit[0]
 	default:
-		if d := GowinDie(die); slices.Contains(fit, d) {
-			p.Device = d
-		} else {
+		d := GowinDie(die)
+		if !slices.Contains(fit, d) {
 			return Part{}, &PartError{name, ErrFamily, fit}
 		}
+		p.Device = d
 	}
 	return p, nil
 }

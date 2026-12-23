@@ -1940,7 +1940,7 @@ func ExpandBitString(s string, limit int) (string, bool) {
 	switch {
 	case size > len(out):
 		pad := byte('0')
-		if signed && len(out) > 0 {
+		if signed && out != "" {
 			pad = out[0]
 		}
 		out = strings.Repeat(string(pad), size-len(out)) + out

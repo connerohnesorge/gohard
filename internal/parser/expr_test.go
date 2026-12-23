@@ -514,8 +514,8 @@ func genAST(r *env.SplitMix64, depth int) *exAST {
 
 // render prints e with the fewest parentheses the VHDL grammar needs.
 func (e *exAST) render() string {
-	sub := func(k *exAST, min int) string {
-		if k.level < min {
+	sub := func(k *exAST, floor int) string {
+		if k.level < floor {
 			return "(" + k.render() + ")"
 		}
 		return k.render()
@@ -524,14 +524,14 @@ func (e *exAST) render() string {
 	case len(e.kids) == 0:
 		return e.op
 	case len(e.kids) == 1:
-		min := 8
+		floor := 8
 		switch e.level {
 		case 4:
-			min = 5
+			floor = 5
 		case 7:
-			min = 8
+			floor = 8
 		}
-		return e.op + " " + sub(e.kids[0], min)
+		return e.op + " " + sub(e.kids[0], floor)
 	}
 	l, r := e.kids[0], e.kids[1]
 	var ls, rs string

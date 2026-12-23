@@ -1,6 +1,7 @@
 package reports
 
 import (
+	"bytes"
 	"math"
 	"os"
 	"reflect"
@@ -65,7 +66,7 @@ func checkRecord(t *testing.T, r *impl.Record) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if again, _ := impl.Marshal(back); string(again) != string(text) {
+	if again, _ := impl.Marshal(back); !bytes.Equal(again, text) {
 		t.Error("the record does not round-trip")
 	}
 	for _, p := range r.CriticalPaths {

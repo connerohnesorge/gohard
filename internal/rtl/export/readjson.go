@@ -286,6 +286,7 @@ func jsonBit(x any) (num string, c rtl.SigBit, isNum bool, err error) {
 			return itoa(int(n)), c, true, nil
 		}
 	case string:
+		//nolint:gocritic // recorded proofs
 		if len(x) == 1 && strings.Contains("01xz", x) {
 			c.Const, _ = rtl.BitOf(x[0])
 			return "", c, false, nil
