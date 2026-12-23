@@ -43,7 +43,8 @@ func randomMac(seed uint64, acc bool) *rtl.Design {
 	}
 	w = min(32, max(11, w-4+r.Intn(12)))
 	q := b.Port("q", rtl.Out, w)
-	own, sum := m.Sig(q), rtl.Sig(nil)
+	own := m.Sig(q)
+	var sum rtl.Sig
 	mul := func() rtl.Sig {
 		p := b.MulTo(x.Width()+y.Width(), x, y, signed)
 		return p.Extend(max(w, p.Width()), signed).Slice(0, w)

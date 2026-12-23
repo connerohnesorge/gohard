@@ -656,7 +656,7 @@ func (l *Lexer) charLit(i int) (int, bool) {
 }
 
 // word scans an identifier, keyword or bit-string literal.
-func (l *Lexer) word(i int, st State, psl bool) (kind, word token.Kind,
+func (l *Lexer) word(i int, _ State, psl bool) (kind, word token.Kind,
 	end int,
 ) {
 	j := i
@@ -743,14 +743,14 @@ func (l *Lexer) stringLit(i int) int {
 	q := l.src[i]
 	j := i + 1
 	for j < len(l.src) {
-		switch c := l.src[j]; {
-		case c == q:
+		switch c := l.src[j]; c {
+		case q:
 			if l.at(j+1) == q {
 				j += 2
 				continue
 			}
 			return j + 1
-		case c == '\n', c == '\r':
+		case '\n', '\r':
 			l.syntaxError(i, j, "unterminated string literal")
 			return j
 		}

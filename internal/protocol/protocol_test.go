@@ -265,7 +265,7 @@ func TestEncodingRules(t *testing.T) {
 		{ServerCapabilities{}, `{}`},
 		{PublishDiagnosticsParams{URI: "file:///a"},
 			`{"uri":"file:///a","diagnostics":[]}`},
-		{PublishDiagnosticsParams{URI: "u", Version: Ptr[int32](0)},
+		{PublishDiagnosticsParams{URI: "u", Version: new(int32(0))},
 			`{"uri":"u","version":0,"diagnostics":[]}`},
 		{InitializeParams{},
 			`{"processId":null,"rootUri":null,"capabilities":{}}`},
@@ -279,7 +279,7 @@ func TestEncodingRules(t *testing.T) {
 		{Hover{Contents: MarkupContentOrMarkedStringOrMarkedStrings{
 			MarkupContent{Kind: MarkupKindMarkdown, Value: "v"}}},
 			`{"contents":{"kind":"markdown","value":"v"}}`},
-		{TextDocumentSyncOptions{Change: Ptr(TextDocumentSyncKindNone)},
+		{TextDocumentSyncOptions{Change: new(TextDocumentSyncKindNone)},
 			`{"change":0}`},
 		{WorkspaceEdit{Changes: map[DocumentURI][]TextEdit{
 			"b": nil, "a": {}}},

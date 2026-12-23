@@ -1,6 +1,7 @@
 package elab_test
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -73,7 +74,7 @@ func TestInterpCorpus(t *testing.T) {
 				}
 				if seed == 0 {
 					first = res.Text
-				} else if string(res.Text) != string(first) {
+				} else if !bytes.Equal(res.Text, first) {
 					t.Errorf("seed %d: the trace differs from seed 0",
 						seed)
 				}

@@ -145,7 +145,7 @@ func Parse(data []byte) (Report, error) {
 	var cur *File
 	text := string(data)
 	n := 0
-	for len(text) > 0 {
+	for text != "" {
 		n++
 		line, rest, _ := strings.Cut(text, "\n")
 		text = rest

@@ -145,7 +145,7 @@ func (h Host) pathDirs() []string {
 		sep = ";"
 	}
 	var out []string
-	for _, d := range strings.Split(h.getenv("PATH"), sep) {
+	for d := range strings.SplitSeq(h.getenv("PATH"), sep) {
 		if s := h.slash(strings.Trim(d, `"`)); s != "" {
 			out = append(out, s)
 		}

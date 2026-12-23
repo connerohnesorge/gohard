@@ -26,6 +26,7 @@ package icebox
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"maps"
 	"regexp"
@@ -64,11 +65,11 @@ func Model(in Input) ([]byte, error) {
 	}
 	end := bytes.LastIndex(v, []byte("endmodule"))
 	if end < 0 {
-		return nil, fmt.Errorf("the Verilog has no endmodule")
+		return nil, errors.New("the Verilog has no endmodule")
 	}
 	v = slices.Concat(v[:end], []byte(macs), asyncStart(v), v[end:])
 	if bytes.Contains(v, []byte("SB_PLL40")) {
-		return nil, fmt.Errorf("the bitstream uses a PLL, which has no " +
+		return nil, errors.New("the bitstream uses a PLL, which has no " +
 			"simulation model")
 	}
 	if open := undriven(v); len(open) > 0 {
@@ -87,17 +88,17 @@ var regDecl = regexp.MustCompile(`(?m)^reg (.*?) *;$`)
 func fixRegs(v []byte) ([]byte, error) {
 	start := bytes.Index(v, []byte("\nmodule "))
 	if start < 0 {
-		return nil, fmt.Errorf("the Verilog has no module")
+		return nil, errors.New("the Verilog has no module")
 	}
 	size := bytes.Index(v[start:], []byte(");"))
 	if size < 0 {
-		return nil, fmt.Errorf("the port list does not end")
+		return nil, errors.New("the port list does not end")
 	}
 	head, body := string(v[start:start+size]), v[start+size:]
 	body = regDecl.ReplaceAllFunc(body, func(line []byte) []byte {
 		decls := string(regDecl.FindSubmatch(line)[1])
 		var out []string
-		for _, d := range strings.Split(decls, ", ") {
+		for d := range strings.SplitSeq(decls, ", ") {
 			name, _, _ := strings.Cut(d, " ")
 			// Every name in the port list is followed by a space, a
 			// comma or its end.
@@ -237,7 +238,6 @@ var (
 	segLine  = regexp.MustCompile(`^// \((\d+), (\d+), '([^']+)'\)$`)
 	dspInput = regexp.MustCompile(`(?m) assign dsp\d_(\d+)_(\d+)_` +
 		`(clk|sr|in_\d_\d) = ([^;]+);$`)
-	lutInput = regexp.MustCompile(`^lutff_(\d)/in_(\d)$`)
 )
 
 // segments maps the segments in icebox_vlog's comments to net names.
@@ -294,10 +294,10 @@ func (db *chipDB) macs(in Input, v []byte) (string, error) {
 		x, _ := strconv.Atoi(string(m[1]))
 		y, _ := strconv.Atoi(string(m[2]))
 		n := string(m[3])
-		switch {
-		case n == "clk":
+		switch n {
+		case "clk":
 			n = "lutff_global/clk"
-		case n == "sr":
+		case "sr":
 			n = "lutff_global/s_r"
 		default:
 			n = "lutff_" + n[3:4] + "/in_" + n[5:]
@@ -366,7 +366,7 @@ func (db *chipDB) mac(b *strings.Builder, i int, blk map[string]seg,
 		return fmt.Errorf("DSP block %d is cascaded with another one, "+
 			"which is not modelled", i)
 	}
-	fmt.Fprintf(b, "SB_MAC16 #(")
+	fmt.Fprint(b, "SB_MAC16 #(")
 	sep := "\n"
 	for _, n := range slices.Sorted(maps.Keys(params)) {
 		fmt.Fprintf(b, "%s  .%s(%d'b%s)", sep, n, len(params[n]),

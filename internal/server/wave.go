@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"path/filepath"
@@ -105,6 +106,8 @@ type (
 		TB    string
 		Run   uint64
 		Show  []string // paths to add
+		// Cursor, if set, is where the viewer's cursor goes.
+		Cursor *trace.Time
 	}
 	// WaveExported is the result of ExportWave.
 	WaveExported struct {
@@ -394,18 +397,25 @@ func (s *State) showWave(o *out, w work, tb string, run simRun,
 			" of "+strconv.Itoa(len(paths))+" signals")
 		paths = paths[:maxShown]
 	}
-	// The request goes on as work without a slice: it can be cancelled
-	// and is answered when the server shuts down.
-	w.run, w.sim, w.wave = nil, &simJob{}, &waveWait{tb: tb, shown: paths}
+	s.waitForWave(w, waveWait{tb: tb, shown: paths})
+	s.exportWave(o, w.id, tb, run, paths)
+}
+
+// waitForWave keeps the request w open as work without a slice: it can
+// be cancelled and is answered when the server shuts down.
+func (s *State) waitForWave(w work, v waveWait) {
+	w.run, w.sim, w.wave = nil, &simJob{}, &v
 	s.setWork(w)
 	s.byRequest = cloneSet(s.byRequest, w.reqID.String(), w.id)
-	s.exportWave(o, w.id, tb, run, paths)
 }
 
 // waveWait is a request that waits for the viewer.
 type waveWait struct {
 	tb, fst string
 	shown   []string
+	// trace, if set, is opened with waveform.Open when there is no
+	// connection to a viewer.
+	trace string
 }
 
 func (s *State) exportWave(o *out, tag uint64, tb string, run simRun,
@@ -438,6 +448,10 @@ func (s *State) waveExported(o *out, e WaveExported) {
 	}
 	if s.cursor != nil && s.cursor.Testbench == e.TB {
 		at := int64(s.cursor.At)
+		v.Cursor = &at
+	}
+	if e.Cursor != nil {
+		at := int64(*e.Cursor)
 		v.Cursor = &at
 	}
 	s.wave.tb, s.wave.run = e.TB, e.Run
@@ -476,6 +490,13 @@ func (s *State) waveDialed(o *out, e WaveDialed) {
 	if e.Err != "" {
 		s.wave = waveState{}
 		for _, v := range vs {
+			if w, ok := s.work[v.tag]; ok && w.wave != nil &&
+				w.wave.trace != "" {
+				s.finish(o, w)
+				o.do(OpenWaveform{ID: w.reqID, Root: s.root,
+					Trace: w.wave.trace})
+				continue
+			}
 			s.waveDone(o, wcp.Done{Tag: v.tag, Errors: []string{e.Err}})
 		}
 		return
@@ -591,7 +612,13 @@ func (s *State) waveAsked(o *out, a wcp.Asked) {
 	if s.phase != phaseRunning {
 		return
 	}
-	run := s.runs[s.wave.tb]
+	run, ran := s.runs[s.wave.tb]
+	if !ran {
+		// showProof: only a run of a testbench has its declarations.
+		s.popup(o, LogInfo, "the declaration, drivers and loads of "+
+			a.Variable+" are only known in the run of a testbench")
+		return
+	}
 	i, ok := run.waves.Find(a.Variable)
 	if !ok {
 		s.popup(o, LogWarning, "the last run of "+s.wave.tb+
@@ -720,7 +747,7 @@ func (s *State) cursorRun(uri string) (simRun, bool) {
 func (s *State) sameText(r simRun, uri string) bool {
 	a, ok := r.snap.Document(uri)
 	b, ok2 := s.snap.Document(uri)
-	return ok && ok2 && (a == b || string(a.Text()) == string(b.Text()))
+	return ok && ok2 && (a == b || bytes.Equal(a.Text(), b.Text()))
 }
 
 // showActions adds the code action of CmdShow for the signals declared by
@@ -824,11 +851,11 @@ func (s *State) decorateWave(method string, q Query, p docParams,
 			}), same)
 		}}
 	}
-	var span Span
+	var sp Span
 	if d, ok := q.Snap.Document(q.URI); ok {
-		span.End = len(d.Text())
+		sp.End = len(d.Text())
 		if p.Range != nil {
-			span = toSpan(d.index, *p.Range, s.enc)
+			sp = toSpan(d.index, *p.Range, s.enc)
 		}
 	}
 	return thenRunner{run, func(res any) runner {
@@ -839,7 +866,7 @@ func (s *State) decorateWave(method string, q Query, p docParams,
 		_ = json.Unmarshal(marshal(res), &items)
 		var more []json.RawMessage
 		_ = json.Unmarshal(marshal(cv.inlayHints(q.URI,
-			valueHints(r, q.URI, span, c))), &more)
+			valueHints(r, q.URI, sp, c))), &more)
 		items = append(items, more...)
 		if items == nil {
 			items = []json.RawMessage{}
@@ -851,10 +878,10 @@ func (s *State) decorateWave(method string, q Query, p docParams,
 // maxHintValues is how many distinct values one inlay hint shows.
 const maxHintValues = 3
 
-// valueHints are the values at c of the signals declared in span of the
+// valueHints are the values at c of the signals declared in sp of the
 // document uri, one hint after each name. A declaration in a unit with
 // several instances has the distinct values of them all.
-func valueHints(r simRun, uri string, span Span, c WaveCursor,
+func valueHints(r simRun, uri string, sp Span, c WaveCursor,
 ) []InlayHint {
 	rd, err := openRun(*r.files)
 	if err != nil {
@@ -865,9 +892,9 @@ func valueHints(r simRun, uri string, span Span, c WaveCursor,
 		vals []string
 	}
 	var ds []decl
-	for _, i := range r.waves.Declared(uri, span) {
+	for _, i := range r.waves.Declared(uri, sp) {
 		g := r.waves.Signals[i]
-		if g.Span.End < span.Start || g.Span.End > span.End {
+		if g.Span.End < sp.Start || g.Span.End > sp.End {
 			continue
 		}
 		v, ok, err := ValueOf(rd, g.Path, c)

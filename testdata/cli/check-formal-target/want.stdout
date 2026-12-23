@@ -1,0 +1,4 @@
+power.vhd:21:7: warning[synth/latch]: latch for held: it is not assigned on every path
+  power.vhd:20:8: note: not assigned if no condition holds
+power.vhd:28:3: error[formal/refuted]: a_held can fail in step 1 (trace .gohard/traces/power-a_held.trace)
+summary: 1 error, 1 warning, 0 hints, 1 file

@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,7 +17,7 @@ func TestUncheckedQuiet(t *testing.T) {
 	// A stand-in unimplemented construct (group templates) makes p
 	// opaque, whatever GoHard leaves unimplemented.
 	saved := constructs
-	constructs = append(constructs[:len(constructs):len(constructs)],
+	constructs = append(slices.Clip(constructs),
 		construct{kind: cst.KindGroupTemplateDecl,
 			name: "group templates"})
 	defer func() { constructs = saved }()

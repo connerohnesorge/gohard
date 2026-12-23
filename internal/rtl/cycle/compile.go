@@ -17,6 +17,9 @@ type Options struct {
 	// FreeInit starts registers and memories whose power-up value comes
 	// only from a declaration at x (docs/semantics.md, Q3).
 	FreeInit bool
+	// FreeReset does the same for a register whose power-up value is
+	// that of its reset: no reset has been active yet.
+	FreeReset bool
 	// Limit bounds the nets and cells of the flat design, and the
 	// 64-bit words its nets and memories take; 0 is 1<<24.
 	Limit int
@@ -480,7 +483,8 @@ func head(s rtl.Sig) rtl.Chunk {
 }
 
 func (c *compiler) init(at int32, k rtl.Const, from rtl.InitFrom) {
-	if from == rtl.InitDecl && c.o.FreeInit {
+	if from == rtl.InitDecl && c.o.FreeInit ||
+		from == rtl.InitReset && c.o.FreeReset {
 		return
 	}
 	for i, w := range stateWords(k) {
@@ -699,9 +703,9 @@ func (c *compiler) fanout() {
 	}
 	for i := range c.ops {
 		add := func(s int32) {
-			f := c.slots[s].fan
-			if len(f) == 0 || f[len(f)-1] != int32(i) {
-				c.slots[s].fan = append(f, int32(i))
+			o := &c.slots[s]
+			if n := len(o.fan); n == 0 || o.fan[n-1] != int32(i) {
+				o.fan = append(o.fan, int32(i))
 			}
 		}
 		reads := func(x *op) {

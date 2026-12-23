@@ -122,8 +122,7 @@ func (m *machine) builtinOuts(fn *callFn, args []arg) error {
 // builtinProc executes a built-in procedure; stop reports
 // std.env.stop or finish. obj is the protected object of a method
 // call (0: none).
-func (m *machine) builtinProc(n *node, x *sema.Decl, obj int64,
-	args []arg,
+func (m *machine) builtinProc(n *node, x *sema.Decl, args []arg,
 ) (stop bool, err error) {
 	switch u := unitOf(x); {
 	case x.Implicit:
@@ -131,7 +130,7 @@ func (m *machine) builtinProc(n *node, x *sema.Decl, obj int64,
 	case u == "std.env":
 		return m.envProc(n, x, args)
 	case u == "std.reflection":
-		return false, m.reflectProc(x, obj, args)
+		return false, m.reflectProc(x)
 	case u == "std.textio":
 		return false, m.textio(x, args)
 	}

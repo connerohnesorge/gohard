@@ -24,6 +24,8 @@ func file(t testing.TB, name string) []byte {
 }
 
 func macInput(t testing.TB) Input {
+	t.Helper()
+
 	return Input{Verilog: file(t, "mac.v"), Config: file(t, "mac.asc"),
 		ChipDB: file(t, "chipdb-5k.txt"), Package: "sg48",
 		Pins: Pins(file(t, "mac.pcf"))}
@@ -176,6 +178,8 @@ func TestVectors(t *testing.T) {
 
 // world is an environment whose programs do nothing but answer.
 func world(t *testing.T, vvp string, exit map[string]int) env.Env {
+	t.Helper()
+
 	e := simenv.New(simenv.Options{Dir: "/w", Files: map[string][]byte{
 		"/t/share/icebox/chipdb-5k.txt":    file(t, "chipdb-5k.txt"),
 		"/t/share/yosys/ice40/cells_sim.v": []byte("// cells\n"),
@@ -190,7 +194,7 @@ func world(t *testing.T, vvp string, exit map[string]int) env.Env {
 				Stderr: []byte("why\n")}
 			cycles := 0
 			if i := strings.Index(vvp, "icesim: "); i >= 0 {
-				fmt.Sscanf(vvp[i:], "icesim: %d", &cycles)
+				_, _ = fmt.Sscanf(vvp[i:], "icesim: %d", &cycles)
 			}
 			switch path.Base(c.Path) {
 			case "iceunpack":
@@ -449,7 +453,7 @@ func TestRunFaults(t *testing.T) {
 
 func FuzzFaults(f *testing.F) {
 	f.Add([]byte(tiles), []byte(tilesModel))
-	f.Fuzz(func(t *testing.T, asc, model []byte) {
+	f.Fuzz(func(_ *testing.T, asc, model []byte) {
 		fs, _ := Faults(asc, nil, model)
 		for _, x := range fs {
 			x.Apply(asc)
@@ -459,7 +463,7 @@ func FuzzFaults(f *testing.F) {
 
 func FuzzVectors(f *testing.F) {
 	f.Add([]byte(vectors))
-	f.Fuzz(func(t *testing.T, b []byte) {
+	f.Fuzz(func(_ *testing.T, b []byte) {
 		if v, err := ParseVectors(b); err == nil {
 			v.Bench("top")
 		}

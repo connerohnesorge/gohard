@@ -185,12 +185,12 @@ end architecture sim;
 		}
 	}
 	write("9\n")
-	for i := len(path) - 1; i >= 0; i-- {
+	for _, p := range slices.Backward(path) {
 		r := s.Step(simdbg.StepBack, simdbg.ByStatement)
-		if where(r.Stop) != where(path[i]) ||
-			!bytes.Equal(r.Stop.State(), path[i].State()) {
+		if where(r.Stop) != where(p) ||
+			!bytes.Equal(r.Stop.State(), p.State()) {
 			t.Fatalf("back to %s, want %s", where(r.Stop),
-				where(path[i]))
+				where(p))
 		}
 	}
 }

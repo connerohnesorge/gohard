@@ -24,7 +24,8 @@ Triggers: `pull_request`, pushes to `main` and `v1`, manual dispatch.
 | `gofmt` and `golines -m 80` (golines pinned to v0.13.0 in `lib.sh`) | `format.sh` | wired |
 | Generated-file sync (`go generate ./...` then compare) | `gen-check.sh` | wired; no generators exist yet |
 | Kind renumbering | `gen-check.d/*.sh` hook | later: #31 adds `10-kind-numbers.sh` |
-| Gates fail when they should: a hand-edited generated file and a renumbered kind fail `gen-check.sh`, the fuzz crash flow pushes its branch and opens (or links) the pull request | `selftest.sh` (Linux; throwaway clone, fake `go`/`gh` for the fuzz flow) | wired |
+| Gates fail when they should: a hand-edited generated file and a renumbered kind fail `gen-check.sh`, the fuzz crash flow pushes its branch and opens (or links) the pull request, Claude Code's Stop hook blocks on failing lint and tests | `selftest.sh` (Linux; throwaway clone, fake `go`/`gh` for the fuzz flow) | wired |
+| `golangci-lint` with every rule of `.golangci.yml`, including depguard's [import rules](../../docs/architecture.md#import-rules), on Linux, macOS and Windows | `lint.sh` (v2.14.0, pinned in `lib.sh` and built from the module proxy), which `detlint.sh` runs in CI; `lint.sh linux darwin windows` checks the files of all three anywhere | wired |
 | `detlint` | `detlint.sh` (`go run ./tools/detlint ./...`) | wired; needs `tools/detlint` (#30) |
 | `go test -race` on Linux | `race.sh` | wired for `internal/env/realenv`, `internal/jsonrpc2` and `internal/server` (real pipe transport), and `TestParallelJobs` and `TestCacheCorpus` of `internal/sema` (#52) |
 | `go.mod` and `go.sum` tidy (`go mod tidy -diff`) | `tidy.sh` (Linux; may download modules, so it is not a gen-check hook) | wired (#49) |
@@ -72,6 +73,7 @@ default `10m`, and `seed_crash`, default false).
 | Synthesis against the simulator at 16 seeds | `synth-seeds.sh` (`SEEDS=16`, the default): `TestCorpus`, `TestRandom` and `TestNEORV32CPU` of `internal/synth`; pull requests run every design at `-synth.seeds` 2 | script ready (#75); needs a step in `nightly.yml` |
 | The system of #107 in the simulator again, against the vectors its bitstream was compared with | `fpga-slice.sh` (`TestSlowVectors` of `tools/oracle`, about 3 minutes); pull requests compare the hashes of the sources and of the mapped netlist | script ready (#107); needs a step in `nightly.yml` |
 | Technology mapping at 16 times the random designs | `techmap-seeds.sh` (`MORE=16`, the default): `internal/techmap` with `-techmap.more`; pull requests run every named design at 1 | script only, not in `nightly.yml` yet (#99) |
+| Proofs of random designs against the simulator | `formal-seeds.sh` (`DESIGNS=2000`, `SMALL=3000`, `BENCHES=3000`, the defaults): `TestRunsReplay`, `TestSound` and `TestBenches` of `internal/formal/prove`; pull requests run 60, 80 and 40; `TestInferred` on a tenth of `DESIGNS`, pull requests 16 | not wired: `.github/workflows` needs a nightly step (#96) |
 | Random synthesizable designs | `synthfuzz.sh` (`N=2000` new seeds each night; `TOOLS=yosys,ghdl` in the nix shell `.#fpga`): `tools/synthfuzz`; pull requests run 40 designs and every seed of `testdata/seeds/synth` | script only, not in `nightly.yml` yet (#94) |
 | Full parser-regression list (`pr` and `nightly` submodules) | `regression.sh nightly` | placeholder; later #31 |
 | Incremental place and route on scripted edits | `impl-bench.sh`: `tools/implbench` in `nix develop .#fpga` | script only, not in `nightly.yml` yet (#89) |

@@ -1,6 +1,7 @@
 package elab
 
 import (
+	"bytes"
 	"fmt"
 	"slices"
 	"testing"
@@ -69,7 +70,7 @@ end architecture;
 			t.Errorf("seed %d: output differs:\n%v\n%v", seed,
 				native.out, interp.out)
 		}
-		if string(native.text) != string(interp.text) {
+		if !bytes.Equal(native.text, interp.text) {
 			t.Errorf("seed %d: trace differs", seed)
 		}
 	}

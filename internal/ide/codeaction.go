@@ -95,7 +95,7 @@ func (an *Analysis) QuickFixes(uri string, r server.Span,
 				as = an.mapLibrary(path, s)
 			case diag.SemaUndefined:
 				as = an.addUse(path, uri, doc.Text(), s, e)
-			case diag.LintSensitivityList:
+			case diag.SynthSensitivityList, diag.LintSensitivityList:
 				as = an.addSensitivity(path, uri, doc.Text(), s, e)
 			case diag.SynthLatch, diag.LintLatch:
 				as = an.addDefault(path, uri, doc.Text(), s)
@@ -218,7 +218,7 @@ func (an *Analysis) addUse(path, uri string, text []byte, s, e int,
 		if c.lib == f.Library && !c.bundled {
 			lib = "work"
 		}
-		clause := "use " + lib + "." + string(c.pkg.Decl.Text) + ".all;"
+		clause := "use " + lib + "." + c.pkg.Decl.Text + ".all;"
 		if c.bundled {
 			clause = strings.ToLower(clause)
 		}
@@ -449,7 +449,7 @@ func insertContext(u *sema.Unit, text []byte, clause string,
 			first := ctx.FirstToken().Span().Start
 			indent := leading(text[lineStart(text, first):])
 			var b strings.Builder
-			for _, l := range strings.Split(add, "\n") {
+			for l := range strings.SplitSeq(add, "\n") {
 				b.WriteString("\n" + indent + l)
 			}
 			return server.Edit{Span: server.Span{Start: end, End: end},
@@ -460,7 +460,7 @@ func insertContext(u *sema.Unit, text []byte, clause string,
 	ls := lineStart(text, at)
 	indent := leading(text[ls:])
 	var b strings.Builder
-	for _, l := range strings.Split(add, "\n") {
+	for l := range strings.SplitSeq(add, "\n") {
 		b.WriteString(indent + l + "\n")
 	}
 	b.WriteString("\n")

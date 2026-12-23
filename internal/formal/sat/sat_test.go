@@ -3,6 +3,7 @@ package sat_test
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v2/internal/env"
@@ -229,8 +230,8 @@ func TestBudget(t *testing.T) {
 	if st := s.Solve(); st != sat.Unknown {
 		t.Fatalf("no budget gives %v", st)
 	}
-	slices := 0
-	for st := sat.Unknown; st == sat.Unknown; slices++ {
+	rounds := 0
+	for st := sat.Unknown; st == sat.Unknown; rounds++ {
 		s.Budget.Conflicts = s.Stats.Conflicts + 200
 		if st = s.Solve(); st == sat.Sat {
 			t.Fatal("the pigeons fit")
@@ -240,8 +241,8 @@ func TestBudget(t *testing.T) {
 				s.Stats.Conflicts, s.Budget.Conflicts)
 		}
 	}
-	if slices < 3 || r.Err != nil || !r.Implied(nil) {
-		t.Fatalf("%d slices, %v", slices, r.Err)
+	if rounds < 3 || r.Err != nil || !r.Implied(nil) {
+		t.Fatalf("%d slices, %v", rounds, r.Err)
 	}
 }
 
@@ -256,7 +257,7 @@ func TestDeterminism(t *testing.T) {
 		}
 		out := fmt.Sprint(s.Solve(), s.Stats)
 		for v := range f.vars {
-			out += fmt.Sprint(s.Value(sat.MkLit(v, false)))
+			out += strconv.FormatBool(s.Value(sat.MkLit(v, false)))
 		}
 		return out
 	}
@@ -289,12 +290,12 @@ func FuzzSAT(f *testing.F) {
 		s, r := form.solver()
 		var c []sat.Lit
 		for _, b := range data[:min(len(data), 400)] {
-			switch {
-			case b == 0xff:
+			switch b {
+			case 0xff:
 				s.AddClause(c...)
 				form.clauses = append(form.clauses, c)
 				c = nil
-			case b == 0xfe:
+			case 0xfe:
 				check(t, form, s, r, c)
 				c = nil
 			default:

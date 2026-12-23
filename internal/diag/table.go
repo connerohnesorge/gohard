@@ -134,10 +134,14 @@ const (
 	SynthDeadEndState     Code = "synth/dead-end-state"
 	SynthDelayIgnored     Code = "synth/delay-ignored"
 	SynthInitIgnored      Code = "synth/init-ignored"
+	SynthInitialValue     Code = "synth/initial-value"
 	SynthLatch            Code = "synth/latch"
 	SynthMemoryLogic      Code = "synth/memory-as-logic"
 	SynthMultiDriver      Code = "synth/multi-driver"
+	SynthRangeCheck       Code = "synth/range-check"
 	SynthResetMismatch    Code = "synth/reset-mismatch"
+	SynthSensitivityList  Code = "synth/sensitivity-list"
+	SynthTruncation       Code = "synth/truncation"
 	SynthUnreachableState Code = "synth/unreachable-state"
 	SynthUnsupported      Code = "synth/unsupported"
 
@@ -148,6 +152,16 @@ const (
 	FormatNotParsed   Code = "format/not-parsed"
 	FormatWouldChange Code = "format/would-change"
 	FormatWriteFailed Code = "format/write-failed"
+
+	// formal: proofs of properties (#85, #96).
+	FormalCoverUnreachable Code = "formal/cover-unreachable"
+	FormalInternal         Code = "formal/internal"
+	FormalProved           Code = "formal/proved"
+	FormalRefuted          Code = "formal/refuted"
+	FormalReplayMismatch   Code = "formal/replay-mismatch"
+	FormalUnknown          Code = "formal/unknown"
+	FormalUnsupported      Code = "formal/unsupported"
+	FormalVacuous          Code = "formal/vacuous"
 
 	// sim: elaboration and simulation (#35, #29).
 	SimAssertError      Code = "sim/assert-error"
@@ -440,6 +454,51 @@ var table = []Info{
 		Code: CoverageInvalid, Severity: Error, Class: Tool, Owner: 62,
 		Summary: "a coverage file cannot be read",
 		Message: "invalid coverage file {path}: {reason}",
+	},
+	{
+		Code: FormalCoverUnreachable, Severity: Warning, Class: Design,
+		Owner:   96,
+		Summary: "nothing can hit a PSL cover directive",
+		Message: "no run of the design hits the cover {property}",
+	},
+	{
+		Code: FormalInternal, Severity: Error, Class: Tool, Owner: 85,
+		Summary: "a proof engine gave an answer that does not check",
+		Message: "internal error in the proofs of {top}: {reason}",
+	},
+	{
+		Code: FormalProved, Severity: Hint, Class: Design, Owner: 85,
+		Summary: "an assertion cannot fail (in the editor)",
+		Message: "{property} is proved",
+	},
+	{
+		Code: FormalRefuted, Severity: Error, Class: Design, Owner: 85,
+		Summary: "an assertion can fail",
+		Message: "{property} can fail {when} (trace {file})",
+	},
+	{
+		Code: FormalReplayMismatch, Severity: Error, Class: Tool,
+		Owner:   96,
+		Summary: "the simulator does not repeat what a proof engine found",
+		Message: "internal error: the engines reach {property} on the " +
+			"run {file}, but {reason}",
+	},
+	{
+		Code: FormalUnknown, Severity: Warning, Class: Design, Owner: 85,
+		Summary: "a property is neither proved nor refuted",
+		Message: "{property} is neither proved nor refuted: {reason}",
+	},
+	{
+		Code: FormalUnsupported, Severity: Error, Class: Design,
+		Owner:   93,
+		Summary: "a design has no formal model",
+		Message: "{top} has no formal model: {reason}",
+	}, {
+		Code: FormalVacuous, Severity: Hint, Class: Design, Owner: 85,
+		Summary: "an implication is proved since nothing meets its left " +
+			"side",
+		Message: "{property} is proved, but no run of the design meets " +
+			"the left side of its implication",
 	},
 	{
 		Code: FormatNotParsed, Severity: Error, Class: Design,
@@ -961,6 +1020,13 @@ var table = []Info{
 		Message: "the initial value of {signal} is lost: {reason}",
 	},
 	{
+		Code: SynthInitialValue, Severity: Hint, Class: Design,
+		Owner:   103,
+		Summary: "a register has an initial value and no reset",
+		Message: "{signal} has no reset, so its initial value matters " +
+			"after one",
+	},
+	{
 		Code: SynthLatch, Severity: Warning, Class: Design,
 		Owner:   97,
 		Summary: "a signal keeps its value without a clock edge",
@@ -979,10 +1045,29 @@ var table = []Info{
 		Message: "{signal} has more than one driver",
 	},
 	{
+		Code: SynthRangeCheck, Severity: Error, Class: Design,
+		Owner:   103,
+		Summary: "a runtime check of VHDL can fail in hardware",
+		Message: "{problem}",
+	},
+	{
 		Code: SynthResetMismatch, Severity: Hint, Class: Design,
 		Owner:   77,
 		Summary: "a reset gives another value than the declaration",
 		Message: "the initial value of {signal} is not its reset value",
+	},
+	{
+		Code: SynthSensitivityList, Severity: Warning, Class: Design,
+		Owner:   103,
+		Summary: "logic reads a signal the sensitivity list omits",
+		Message: "the sensitivity list omits {signal}: a simulation " +
+			"keeps the old result, the hardware does not",
+	},
+	{
+		Code: SynthTruncation, Severity: Hint, Class: Design,
+		Owner:   103,
+		Summary: "the value of a generic makes a conversion drop bits",
+		Message: "{function} from {from} to {to} bits drops bits",
 	},
 	{
 		Code: SynthUnreachableState, Severity: Hint, Class: Design,

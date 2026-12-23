@@ -46,8 +46,11 @@ func (s *toolset) get(name string) (*tool, error) {
 	}
 	t := &tool{name: name, path: p, limit: s.limit}
 	flag := "--version"
-	if name == "iverilog" {
+	switch name {
+	case "iverilog":
 		flag = "-V"
+	case "yosys-abc":
+		flag = "-h"
 	}
 	out, _, err := t.run("", flag)
 	if err != nil {
@@ -67,7 +70,15 @@ func (s *toolset) get(name string) (*tool, error) {
 // parseVersion reads the version from the first line of --version:
 // "GHDL 6.0.0 (...) [...]", "nvc 1.23.0 (...)", "Yosys 0.72 (...)",
 // "Icarus Verilog version 12.0 (...)" or "Z3 version 5.4.1 - 64 bit".
+// Bitwuzla writes nothing else and ABC names it in its usage.
 func parseVersion(name, out string) (string, error) {
+	switch name {
+	case "bitwuzla":
+		out = name + " " + out
+	case "yosys-abc":
+		_, v, _ := strings.Cut(out, "UC Berkeley, ABC ")
+		out = name + " " + v
+	}
 	line, _, _ := strings.Cut(out, "\n")
 	if name == "z3" {
 		line = strings.Replace(line, "Z3 version", name, 1)
@@ -110,8 +121,7 @@ func (t *tool) run(dir string, args ...string) (string, int, error) {
 	cmd.Stdout = &out
 	cmd.Stderr = &out
 	err := cmd.Run()
-	var ee *exec.ExitError
-	if errors.As(err, &ee) {
+	if ee, ok := errors.AsType[*exec.ExitError](err); ok {
 		if t.limit > 0 && ee.ExitCode() < 0 { // a signal
 			return "", 0, fmt.Errorf("%s: %w", t.name, errLimit)
 		}
@@ -167,4 +177,4 @@ func (w *workDir) addInputs(x *ctx, d design) error {
 	return nil
 }
 
-func (w *workDir) close() { os.RemoveAll(w.dir) }
+func (w *workDir) close() { _ = os.RemoveAll(w.dir) }

@@ -1,0 +1,9 @@
+fell_was_high: proved
+rose_was_low: proved
+after_high: proved
+after_low: proved
+fell_low: refuted in step 0
+stable_same: proved
+prev_is_q: proved
+prev2: refuted in step 2
+toggles: covered in step 2

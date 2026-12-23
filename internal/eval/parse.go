@@ -45,15 +45,19 @@ func Parse(s string, t *Type) (Value, error) {
 		el[i] = v
 	}
 	n := int64(len(el))
-	b := Range{1, n, To}
+	b := Range{Left: 1, Right: n, Dir: To}
 	if t.Constrained() {
 		if b = t.Bounds[0]; b.Len() != n {
 			return Value{}, LengthError(b.Len(), n)
 		}
 	} else if ix := t.Index[0]; ix != nil {
-		b = Range{ix.Range.Left, ix.Range.Left + n - 1, To}
+		b = Range{Left: ix.Range.Left, Right: ix.Range.Left + n - 1, Dir: To}
 		if ix.Range.Dir == Downto {
-			b = Range{ix.Range.Left, ix.Range.Left - n + 1, Downto}
+			b = Range{
+				Left:  ix.Range.Left,
+				Right: ix.Range.Left - n + 1,
+				Dir:   Downto,
+			}
 		}
 		if n > 0 && !ix.Range.Contains(b.Right) {
 			return Value{}, bad
@@ -80,7 +84,7 @@ func stringLiteral(s string) (string, bool) {
 		}
 		return strings.ReplaceAll(body, "\x00", `"`), true
 	}
-	digit := 0
+	var digit int
 	switch strings.ToLower(s[:q]) {
 	case "b":
 		digit = 1

@@ -52,6 +52,7 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 		m.portMap(c.Local, prefix, by)
 	}
 	p := m.newProc(c.Outer(), path, at.file)
+	defer p.watchChecks()()
 	defer p.enterStmt(c.Stmt.Node)()
 	m.g.Hint = path
 	defer func() { m.g.Hint = "" }()
@@ -73,8 +74,13 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 		if p.top().file = file; file == nil {
 			p.top().file = at.file
 		}
+		if a != nil {
+			// What is checked of a value is said at the actual.
+			p.at = append(p.at, site{p.top().file, a.Node})
+		}
 		var err error
-		if f.dir == rtl.In {
+		switch {
+		case f.dir == rtl.In:
 			var bs []bit
 			if bs, err = p.input(f, a, parts); err == nil {
 				conn(f, rtl.In, m.g.sig(bs))
@@ -83,15 +89,21 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 				m.g.bad = false
 				err = errEdgeData
 			}
-		} else if m.d.d.Converted(c, f.decl) {
+		case m.d.d.Converted(c, f.decl):
 			err = errFormalConversion
-		} else {
+		default:
 			err = p.output(f, a, parts, path, by, at,
 				func(s rtl.Sig) { conn(f, f.dir, s) })
+		}
+		if a != nil {
+			p.at = p.at[:len(p.at)-1]
 		}
 		if err != nil {
 			m.report(p.located(err, c.Stmt.Node), at)
 		}
+	}
+	if !m.wanted && !m.failed {
+		m.finishChecks(nil, p)
 	}
 }
 
@@ -102,6 +114,7 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 func (m *lowering) portMap(in *hier.Instance, path string, by int) {
 	at := site{m.d.fileOf(in.Parent()), in.Stmt.Node}
 	p := m.newProc(in.Parent(), path, at.file)
+	defer p.watchChecks()()
 	defer p.enterStmt(in.Stmt.Node)()
 	m.g.Hint = path
 	defer func() { m.g.Hint = "" }()
@@ -114,6 +127,9 @@ func (m *lowering) portMap(in *hier.Instance, path string, by int) {
 		f := formal{decl: x, name: string(x.Name), dir: rtl.In,
 			width: o.width, shape: o.shape}
 		a, parts, _ := m.d.actual(in, x)
+		if a != nil {
+			p.at = append(p.at, site{at.file, a.Node})
+		}
 		var err error
 		switch x.Mode {
 		case sema.ModeIn, sema.ModeNone:
@@ -138,9 +154,15 @@ func (m *lowering) portMap(in *hier.Instance, path string, by int) {
 				err = errPortNet
 			}
 		}
+		if a != nil {
+			p.at = p.at[:len(p.at)-1]
+		}
 		if err != nil {
 			m.report(p.located(err, in.Stmt.Node), at)
 		}
+	}
+	if !m.wanted && !m.failed {
+		m.finishChecks(nil, p)
 	}
 }
 
@@ -277,7 +299,7 @@ func (p *proc) input(f formal, a *sema.Expr, parts []hier.PortAssoc,
 // span returns the bits a static place covers: the lowest and how many.
 func (p *proc) span(pl place) (lo, w int, err error) {
 	v := p.m.objs[pl.obj].shape
-	if w, err = widthOf(v); err != nil {
+	if _, err = widthOf(v); err != nil {
 		return 0, 0, err
 	}
 	for _, s := range pl.path {
@@ -308,7 +330,7 @@ func (p *proc) span(pl place) (lo, w int, err error) {
 
 // output connects the output or inout port f.
 func (p *proc) output(f formal, a *sema.Expr, parts []hier.PortAssoc,
-	path string, by int, at site, conn func(rtl.Sig),
+	path string, by int, _ site, conn func(rtl.Sig),
 ) error {
 	m := p.m
 	claimAt := func(e *sema.Expr, w int) (int, claim, error) {
@@ -318,7 +340,7 @@ func (p *proc) output(f formal, a *sema.Expr, parts []hier.PortAssoc,
 		}
 		o := m.objs[pl.obj]
 		if o.mem != nil {
-			return 0, claim{}, wholeMem{pl.obj}
+			return 0, claim{}, wholeMemError{pl.obj}
 		}
 		if !o.signal {
 			return 0, claim{}, p.located(errTarget, e.Node)
@@ -341,11 +363,12 @@ func (p *proc) output(f formal, a *sema.Expr, parts []hier.PortAssoc,
 		if err != nil {
 			return err
 		}
-		if f.from != nil {
+		switch {
+		case f.from != nil:
 			c.bits = f.from
-		} else if f.dir == rtl.InOut {
+		case f.dir == rtl.InOut:
 			c.bus = conn
-		} else {
+		default:
 			c.inst = func(n rtl.NetID) { conn(m.g.M.Sig(n)) }
 		}
 		m.claims[obj] = append(m.claims[obj], c)
@@ -384,7 +407,7 @@ func (p *proc) output(f formal, a *sema.Expr, parts []hier.PortAssoc,
 }
 
 // outputInt connects an integer output whose subtype takes another
-// number of bits than the signal it drives.
+// number of bits than the signal it drives, or whose values are checked.
 func (p *proc) outputInt(f formal, a *sema.Expr, path string,
 	conn func(rtl.Sig),
 	claimAt func(*sema.Expr, int) (int, claim, error),
@@ -397,7 +420,13 @@ func (p *proc) outputInt(f formal, a *sema.Expr, path string,
 		return true, p.located(err, a.Node)
 	}
 	w, err := widthOf(pl.shape)
-	if err != nil || w == f.width {
+	same := w == f.width
+	if a, b := f.shape.T, pl.shape.T; same && p.oblige != nil &&
+		a != nil && b != nil {
+		same = b.Range.Low() <= a.Range.Low() &&
+			a.Range.High() <= b.Range.High()
+	}
+	if err != nil || same {
 		return err != nil, err
 	}
 	from := f.from

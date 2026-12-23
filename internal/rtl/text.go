@@ -47,13 +47,13 @@ func Encode(d *Design) []byte {
 	return e.b.Bytes()
 }
 
-// sorted returns 0..n-1 stably sorted by cmp on indices.
-func sorted(n int, cmp func(i, j int) int) []int {
+// sorted returns 0..n-1 stably sorted by compare on indices.
+func sorted(n int, compare func(i, j int) int) []int {
 	out := make([]int, n)
 	for i := range out {
 		out[i] = i
 	}
-	slices.SortStableFunc(out, cmp)
+	slices.SortStableFunc(out, compare)
 	return out
 }
 
@@ -143,8 +143,8 @@ func (e *encoder) sig(s Sig) string {
 	}
 	var b strings.Builder
 	b.WriteByte('{')
-	for i := len(s) - 1; i >= 0; i-- {
-		b.WriteString(part(s[i]))
+	for i, v := range slices.Backward(s) {
+		b.WriteString(part(v))
 		if i > 0 {
 			b.WriteByte(',')
 		}

@@ -369,9 +369,7 @@ func kindWord(n *mnode) string {
 }
 
 // reflectProc executes a std.reflection procedure: there is none.
-func (m *machine) reflectProc(x *sema.Decl, obj int64, args []arg,
-) error {
-	_, _ = obj, args
+func (*machine) reflectProc(x *sema.Decl) error {
 	return unsupported(x)
 }
 
@@ -683,8 +681,7 @@ func (m *machine) scalarMethod(x *sema.Decl, n *mnode, rt *eval.Type,
 		"high": 3}
 	if n.class == classFloating {
 		r := et.Real
-		switch name {
-		case "ascending":
+		if name == "ascending" {
 			return eval.Bool(r.Dir == eval.To), nil
 		}
 		b, ok := bounds[name]

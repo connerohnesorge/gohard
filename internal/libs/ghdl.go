@@ -102,7 +102,7 @@ func (d *detector) index(cf string) (Library, bool) {
 	}
 	name := ghdlLibrary(path.Base(cf))
 	var srcs []string
-	for _, line := range strings.Split(string(text), "\n") {
+	for line := range strings.SplitSeq(string(text), "\n") {
 		if src, ok := d.indexFile(cf, line); ok {
 			srcs = append(srcs, src)
 		}

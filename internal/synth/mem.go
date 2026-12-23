@@ -10,7 +10,7 @@ import (
 
 // This file is about arrays that stay arrays: an array of words that
 // the design reads and writes one word at a time, at addresses that are
-// signals, is a memory. Any other use of the array (wholeMem) makes the
+// signals, is a memory. Any other use of the array (wholeMemError) makes the
 // module start over with the array as registers.
 
 type memory struct {
@@ -31,17 +31,17 @@ type memWrite struct {
 	srcs     []rtl.Span
 }
 
-// wholeMem is the error of a use of a memory object that is no read or
+// wholeMemError is the error of a use of a memory object that is no read or
 // write of a word.
-type wholeMem struct{ obj int }
+type wholeMemError struct{ obj int }
 
-func (wholeMem) Error() string { return "a use of a whole memory" }
+func (wholeMemError) Error() string { return "a use of a whole memory" }
 
 func errWholeMem(v eval.Value) error {
 	if v.F != symMem || v.Kind() != eval.KindArray {
 		return errOperands
 	}
-	return wholeMem{int(v.I)}
+	return wholeMemError{int(v.I)}
 }
 
 // maxPorts bounds the write ports of a memory.
@@ -75,6 +75,9 @@ func (m *lowering) memoryFor(o *object) {
 	}
 	m.g.Srcs = m.declSpan(o)
 	mem.cell = m.g.Memory(o.name, c)
+	if m.d.o.Properties && !o.given {
+		m.g.M.Cell(mem.cell).SetAttr(rtl.AttrImplied, "1")
+	}
 	m.g.Srcs = nil
 	o.mem = mem
 }
@@ -101,7 +104,7 @@ func (p *proc) readMem(id int, off word) (eval.Value, error) {
 	o := p.m.objs[id]
 	mem := o.mem
 	if allKnown(off.bits) {
-		return eval.Value{}, wholeMem{id}
+		return eval.Value{}, wholeMemError{id}
 	}
 	k := bitsKey(off.bits)
 	if o.shared && p.dom == 0 {
@@ -120,10 +123,10 @@ func (p *proc) readMem(id int, off word) (eval.Value, error) {
 		// A variable has its new value at once.
 		var ws []memWrite
 		for s := p.st; s != nil; s = s.up {
-			for i := len(s.writes) - 1; i >= 0; i-- {
-				if w := s.writes[i]; w.obj == id {
+			for _, w := range slices.Backward(s.writes) {
+				if w.obj == id {
 					if w.dom != p.dom {
-						return eval.Value{}, wholeMem{id}
+						return eval.Value{}, wholeMemError{id}
 					}
 					ws = append(ws, w)
 				}
@@ -157,7 +160,7 @@ func (p *proc) writeMem(pl place, v eval.Value) error {
 	o := p.m.objs[pl.obj]
 	if len(pl.path) == 0 || pl.path[0].slice || pl.path[0].static() ||
 		p.dom == 0 {
-		return wholeMem{pl.obj}
+		return wholeMemError{pl.obj}
 	}
 	mem := o.mem
 	nv, err := p.setAt(holdAll(mem.elem), pl.path[1:], v)
@@ -170,7 +173,7 @@ func (p *proc) writeMem(pl place, v eval.Value) error {
 	}
 	for i := range b.oe {
 		if b.oe[i] != b1 {
-			return wholeMem{pl.obj}
+			return wholeMemError{pl.obj}
 		}
 	}
 	p.st.writes = append(p.st.writes, memWrite{obj: pl.obj, dom: p.dom,
@@ -209,7 +212,7 @@ func (p *proc) finishMems() error {
 			En: p.g.sig(w.en), Clock: p.g.sig([]bit{d.clk}),
 			ClockNeg: d.neg, Srcs: w.srcs})
 		if len(c.Writes) > maxPorts {
-			return wholeMem{w.obj}
+			return wholeMemError{w.obj}
 		}
 	}
 	return nil
@@ -307,7 +310,10 @@ func (vs *values) eachLeaf(v, shape, hold eval.Value, end int,
 		w, err := widthOf(shape)
 		return end - w, err
 	}
-	w, err := 0, error(nil)
+	var (
+		w   int
+		err error
+	)
 	for i := range shape.E {
 		var h eval.Value
 		if hold.T != nil {

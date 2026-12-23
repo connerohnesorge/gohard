@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -566,7 +567,7 @@ end;
 // GoHard leaves unimplemented.
 func TestOpaque(t *testing.T) {
 	saved := constructs
-	constructs = append(constructs[:len(constructs):len(constructs)],
+	constructs = append(slices.Clip(constructs),
 		construct{kind: cst.KindGroupTemplateDecl,
 			name: "group templates"})
 	defer func() { constructs = saved }()
@@ -667,7 +668,7 @@ func profileKey(d *Decl) string {
 
 // standardComments parses the "-- function ..." lines of
 // std.standard into profile keys.
-func standardComments(t *testing.T, text string) []string {
+func standardComments(_ *testing.T, text string) []string {
 	var out []string
 	for line := range strings.SplitSeq(text, "\n") {
 		l := strings.TrimSpace(strings.TrimRight(line, "\r"))

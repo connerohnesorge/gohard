@@ -266,7 +266,7 @@ func goldFirstDiff(want, got string) string {
 	return "(trailing newline)"
 }
 
-func goldPending(t *testing.T, format string, args ...any) {
+func goldPendingf(t *testing.T, format string, args ...any) {
 	t.Helper()
 	if !*goldAllowPending {
 		t.Errorf("pending: "+format, args...)
@@ -284,6 +284,8 @@ func TestParseGoldens(t *testing.T) {
 }
 
 func goldCheckRule(t *testing.T, rule string) {
+	t.Helper()
+
 	dir := filepath.Join(goldDir, rule)
 	read := func(name string) ([]byte, goldHeader) {
 		src, err := os.ReadFile(filepath.Join(dir, name))
@@ -309,11 +311,11 @@ func goldCheckRule(t *testing.T, rule string) {
 			t.Fatalf("valid.vhd no longer parses cleanly:\n%s",
 				strings.Join(why, "\n"))
 		}
-		goldPending(t, "valid.vhd does not parse cleanly yet: %s", why[0])
+		goldPendingf(t, "valid.vhd does not parse cleanly yet: %s", why[0])
 		return
 	}
 	if !goldCompare(t, treePath, cst.Dump(vr.Tree())) {
-		goldPending(t, "no valid.tree; run with -update and review it")
+		goldPendingf(t, "no valid.tree; run with -update and review it")
 	}
 
 	errs := 0
@@ -322,7 +324,7 @@ func goldCheckRule(t *testing.T, rule string) {
 			errs++
 		}
 		if strings.Contains(d.Message, "not parsed yet") {
-			goldPending(t, "invalid.vhd hits a stub: %s", d.Message)
+			goldPendingf(t, "invalid.vhd hits a stub: %s", d.Message)
 			return
 		}
 	}
@@ -332,7 +334,7 @@ func goldCheckRule(t *testing.T, rule string) {
 		return
 	}
 	if !goldCompare(t, errPath, goldDiags(ir, "invalid.vhd")) {
-		goldPending(t, "no invalid.err; run with -update and review it")
+		goldPendingf(t, "no invalid.err; run with -update and review it")
 	}
 }
 
@@ -482,7 +484,7 @@ func TestModeViewsGolden(t *testing.T) {
 		}
 	}
 	if !strings.Contains(dump, "InactiveBranch ") {
-		t.Errorf("no InactiveBranch in the dump")
+		t.Error("no InactiveBranch in the dump")
 	}
 	builtin, user := false, false
 	for _, d := range r.Directives {
@@ -499,7 +501,7 @@ func TestModeViewsGolden(t *testing.T) {
 		if _, err := os.Stat(path); err == nil {
 			t.Fatalf("no longer parses cleanly: %v", why)
 		}
-		goldPending(t, "mode_views_pkg.vhd does not parse cleanly yet: %s",
+		goldPendingf(t, "mode_views_pkg.vhd does not parse cleanly yet: %s",
 			why[0])
 		return
 	}
@@ -509,7 +511,7 @@ func TestModeViewsGolden(t *testing.T) {
 		}
 	}
 	if !goldCompare(t, path, dump) {
-		goldPending(t, "no %s; run with -update and review it", path)
+		goldPendingf(t, "no %s; run with -update and review it", path)
 	}
 }
 
@@ -596,7 +598,7 @@ func TestDefineOverridesDefinesParse(t *testing.T) {
 	opts := FromConfig(c, goldenToolVersion)
 	opts.Standard = token.Std2019
 	if !goldBranchActive(t, `MODE = "slow" and WIDTH = "8"`, opts) {
-		t.Errorf("defines: not applied")
+		t.Error("defines: not applied")
 	}
 	c2, logs, ds := config.ApplyDefines(c, []string{"mode=fast"})
 	if len(ds) > 0 || len(logs) != 1 {
@@ -605,10 +607,10 @@ func TestDefineOverridesDefinesParse(t *testing.T) {
 	opts = FromConfig(c2, goldenToolVersion)
 	opts.Standard = token.Std2019
 	if !goldBranchActive(t, `MODE = "fast" and WIDTH = "8"`, opts) {
-		t.Errorf("--define did not override defines:")
+		t.Error("--define did not override defines:")
 	}
 	if goldBranchActive(t, `MODE = "slow"`, opts) {
-		t.Errorf("the defines: value survived --define")
+		t.Error("the defines: value survived --define")
 	}
 	c3, _, ds := config.ApplyDefines(c, []string{"EXTRA=1", "EXTRA=2"})
 	if len(ds) > 0 {
@@ -617,7 +619,7 @@ func TestDefineOverridesDefinesParse(t *testing.T) {
 	opts = FromConfig(c3, goldenToolVersion)
 	opts.Standard = token.Std2019
 	if !goldBranchActive(t, `EXTRA = "2" and MODE = "slow"`, opts) {
-		t.Errorf("the last --define does not win")
+		t.Error("the last --define does not win")
 	}
 }
 

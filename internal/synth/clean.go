@@ -78,7 +78,8 @@ func sweep(m *rtl.Module, keep []rtl.NetID) {
 		net(n)
 	}
 	for i := 1; i < len(m.Cells); i++ {
-		if k := m.Cells[i].Kind; k == rtl.Inst || k == rtl.Tribuf {
+		if k := m.Cells[i].Kind; k == rtl.Inst || k == rtl.Tribuf ||
+			k.Property() {
 			cell(rtl.CellID(i))
 		}
 	}

@@ -38,6 +38,7 @@ func (s *State) publishAll(o *out) {
 	if s.snap.config != nil {
 		cfg = s.snap.config.URI
 	}
+	decided := s.decided()
 	for _, fd := range s.anDiags {
 		d, ok := s.snap.Document(fd.URI)
 		if fd.URI == cfg {
@@ -50,6 +51,9 @@ func (s *State) publishAll(o *out) {
 			continue
 		}
 		for _, dg := range fd.Diagnostics {
+			if len(decided) > 0 && decided[decidedKey(dg)] {
+				continue
+			}
 			l := s.toLSPDiagnostic(d.index, dg)
 			if strings.HasPrefix(string(dg.Code), "impl/") {
 				l.Source = "gohard-impl" // of an earlier run (#87)

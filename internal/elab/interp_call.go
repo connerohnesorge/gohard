@@ -125,7 +125,7 @@ func (m *machine) procedure(n *node) (sim.Wait, bool, error) {
 		return sim.Wait{}, false, err
 	}
 	if body == nil {
-		stop, err := m.builtinProc(n, x, obj, args)
+		stop, err := m.builtinProc(n, x, args)
 		if err != nil || !stop {
 			return sim.Wait{}, false, err
 		}
@@ -420,7 +420,7 @@ func (m *machine) edge(fn *callFn, args []arg, b *eval.Budget,
 	p := *args[0].sig
 	ev, err := m.ctx.PartEvent(p.t)
 	if err != nil {
-		return eval.Value{}, false, nil
+		return eval.Value{}, false, nil //nolint:nilerr // declines
 	}
 	if err := b.Step(1); err != nil {
 		return eval.Value{}, true, err
@@ -435,14 +435,14 @@ func (m *machine) edge(fn *callFn, args []arg, b *eval.Budget,
 	v, err := m.sigValue(p)
 	x, ok := ieeenative.ToX01(v)
 	if err != nil || !ok {
-		return eval.Value{}, false, nil
+		return eval.Value{}, false, nil //nolint:nilerr // declines
 	}
 	if x != now {
 		return eval.Enum(fn.ret, 0), true, nil
 	}
 	flat, err := m.ctx.PartLastValues(p.t)
 	if err != nil || len(flat) != 1 {
-		return eval.Value{}, false, nil
+		return eval.Value{}, false, nil //nolint:nilerr // declines
 	}
 	x, ok = ieeenative.ToX01(flat[0])
 	if !ok {

@@ -255,7 +255,7 @@ func TestJobLimits(t *testing.T) {
 
 // TestPermutationsHelper: permutations yields n! distinct orders.
 func TestPermutationsHelper(t *testing.T) {
-	for n := 0; n <= 5; n++ {
+	for n := range 6 {
 		seen := map[string]bool{}
 		permutations(n, func(p []int) {
 			seen[string(rune(len(p)))+fmtInts(p)] = true

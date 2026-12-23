@@ -98,6 +98,11 @@ Env, maps SIGINT/SIGTERM to 130/143, and calls `cli.Run`.
 | 1 | `internal/formal/sat` | the deterministic, budgeted, incremental CDCL solver of the formal engine | #85 |
 | 2 | `internal/formal/proof` | proof certificates and the checker that validates them without trusting the engine or the solver; imports `aig` and `sat` | #85 |
 | 3 | `internal/formal/mc` | the model checker: BMC, k-induction and IC3/PDR as a portfolio of pure jobs | #85 |
+| 6 | `internal/formal/ts` | word-level transition systems and their translation to bits | #85 |
+| 6 | `internal/formal/model` | what an RTL design means to a proof under [semantics.md](semantics.md): time, resets, unknown values, memories | #85, #78 |
+| 6 | `internal/formal/export` | writes a model as AIGER, BTOR2 or SMT-LIB 2 | #93 |
+| 8 | `internal/formal/check` | what `check --formal` and the editor report of a design, and the files that are kept; the committed certificates and witnesses are its test | #85, #96 |
+| 7 | `internal/formal/prove` | decides the properties of a design, and repeats the runs that violate or cover them in the simulator; see [formal.md](formal.md) | #85, #96 |
 | 6 | `internal/impl` | `gohard impl`: the open FPGA flow (nextpnr and the packers) through `env.Executor` behind the `impl.Frontend` interface (GoHard's own netlist for some iCE40 parts, GHDL and Yosys, RTLIL or an already mapped netlist), and the implementation record; `impl/replay` records and replays the tool runs for tests, `impl/reports` makes a record from the reports of Quartus or Gowin EDA (#90), `incremental.go` keeps places and wires of the build before (#89); see [impl.md](impl.md) | #84 |
 | 7 | `internal/simdbg` | the simulation debugger: breakpoints, data breakpoints, stepping forward and back by replay from `simrun.Checkpoint`s, causes, forks and finished traces; see [Debugger](#debugger-68-74) | #68, #74 |
 | 7 | `internal/dap` | the Debug Adapter Protocol state machine of `gohard dap` over a `simdbg.Session` or `simdbg.Post`, and its console commands | #68, #74 |
@@ -120,6 +125,48 @@ the homes for #35, #36 and #29. Tools live under `tools/`: `tools/detlint`
 (#30) and the developer-only `tools/oracle` (#8, #88),
 `tools/constraintoracle` (#82), `tools/formalbench` (#85), `tools/implbench` (#89) and `tools/icesim` (#94, #107: does an
 iCE40 bitstream do what the simulator says), plus generators.
+
+### Import rules
+
+`.golangci.yml` states which package may import which, and depguard
+checks it on every pull request (`scripts/ci/lint.sh`). The layers there
+are coarser than the numbers above, and follow the direction in which the
+packages really depend on each other. A package may import its own layer
+and the ones below it:
+
+| Rule | Packages |
+| --- | --- |
+| 5, front ends | `cli`, `corpus`, `dap`, `ide`, `server` |
+| 4, engines | `coverage`, `elab`, `elab/psl`, `formal/check`, `formal/export`, `formal/model`, `formal/prove`, `formal/ts`, `impl`, `replay`, `resolve`, `sim`, `simdbg`, `simrun`, `synth`, `techmap` |
+| 3, analysis and data models | `elab/hier`, `lint`, `rtl`, `sema`, `target`, `trace` |
+| 2, syntax and project files | `cache`, `condanal`, `constraint`, `format`, `importer`, `lexer`, `parser`, `stdlib`, `workspace` |
+| 1, basics | every other package, so also a new one until it is given a layer |
+
+Some boundaries are inside a layer or cross them all:
+
+* Only the standard library, `go.yaml.in/yaml/v3` and, in `tools/` and
+  tests, `golang.org/x/tools` are imported from outside.
+* `internal/` never imports `cmd/` or `tools/`.
+* `net`, `os/exec`, `os/signal`, `syscall`, `unsafe`, `math/rand`, `log`
+  and `internal/env/realenv` itself stay out of `internal/`, except in
+  `internal/env/realenv` ([the env doors](#the-env-doors-29)). detlint
+  checks the functions of the packages that are allowed, such as `os` and
+  `time`.
+* `internal/env/simenv`, `corpus`, `gen` and the test helpers are for
+  tests and `tools/`. `internal/server/session.go` is the exception: a
+  recorded session replays on the simulated doors.
+* `server` reaches the analysis only through `server.Analyzer`, which
+  `ide` implements and `cli` hands over. `dap` and `ide` do not import
+  each other.
+* `rtl` and `trace` know no VHDL: no `cst`, `parser`, `sema`, `eval` or
+  `elab`.
+* `sim` runs a `sim.Model` and knows nothing of what made it.
+* `formal/aig`, `formal/proof` and `formal/sat`, which check a proof, do
+  not import the engine that found it.
+
+These rules are for code that ships; tests may import what they need,
+except new modules. To add a package to layers 2 to 5, add it to the
+`files` and the `deny` list of its layer.
 
 ## The env doors (#29)
 
@@ -163,7 +210,8 @@ wording is locked when v1.0 ships. Codes are `area/kebab-name`:
 | `unsupported/` | #20 | `unsupported/construct` ("please report") |
 | `format/` | #32 | `format/would-change` |
 | `sim/` | #35, #29 | `sim/budget-exceeded`, `sim/assert-error`, `sim/race` |
-| `synth/` | #75, #77, #97, #99 | `synth/unsupported`, `synth/latch`, `synth/comb-loop`, `synth/multi-driver`, `synth/delay-ignored`, `synth/budget-exceeded`, and the hints `synth/unreachable-state`, `synth/dead-end-state`, `synth/bad-encoding` and `synth/reset-mismatch`; with `--map` also `synth/init-ignored`, `synth/memory-as-logic` |
+| `synth/` | #75, #77, #97, #99, #103 | `synth/unsupported`, `synth/latch`, `synth/comb-loop`, `synth/multi-driver`, `synth/sensitivity-list`, `synth/range-check`, `synth/delay-ignored`, `synth/budget-exceeded`, and the hints `synth/truncation`, `synth/initial-value`, `synth/unreachable-state`, `synth/dead-end-state`, `synth/bad-encoding` and `synth/reset-mismatch`; with `--map` also `synth/init-ignored`, `synth/memory-as-logic` |
+| `formal/` | #85, #93, #96 | `formal/refuted`, `formal/unknown`, `formal/cover-unreachable`, `formal/unsupported`, `formal/internal`, `formal/replay-mismatch`, and the hints `formal/vacuous` and, in the editor, `formal/proved` |
 | `import/` | #2, #64 | `import/ignored`, `import/missing-file`, `import/standard`, `import/unresolved-dependency` |
 | `constraint/` | #82, #83 | `constraint/unknown-port`, `constraint/duplicate-pin`, `constraint/unconstrained-port`, `constraint/unknown-part` |
 | `coverage/` | #62 | `coverage/invalid` |
@@ -312,6 +360,9 @@ literal ones), and a directive whose instances expand to more than
 | `gohard config check\|schema` | config diagnostics; JSON schema | #28 |
 | `gohard lsp` | stdio LSP 3.17 server; `--record DIR` | #25 |
 | `gohard lsp <action> --at PATH:LINE:COL` | one LSP action on the server's code path; `lsp sim` (with `--env`, `--real-env`), `lsp replay FILE` | #26, #18 |
+| `gohard check --formal` | also prove or refute the assertions and cover directives of the design tops; see [formal.md](formal.md); with `--synth` also the findings of synthesis, see [synth-checks.md](synth-checks.md) | #85, #96, #103 |
+| `gohard formal export [PATH...]` | write the model of the properties: `--format aiger\|btor2\|smt2`, `--top`, `--generic`, `-o OUT` | #93 |
+| `gohard formal gen-tests [PATH...] -o DIR` | write a trace for each cover directive that can be hit | #96 |
 | `gohard synth [PATH...]` | write the netlist of a design top: `--top`, `--generic NAME=VALUE`, `--format ir\|report\|rtlil\|json\|blif\|trace` (`trace` with `--stimulus TRACE` or `--tb NAME`, and `--dut PATH`: [traces.md](traces.md)), `-o OUT`; `--map ice40 [--device up5k\|hx1k] [--dsp]` maps it first ([techmap.md](techmap.md)); see [Synthesis](#synthesis-75) | #75, #77, #92, #99 |
 | `gohard trace export --format vcd\|fst\|ghw` | export a native trace; see [Trace exports](#trace-exports) | #36, #60 |
 | `gohard trace diff A B` | compare two traces; see [traces.md](traces.md) | #76 |
@@ -483,8 +534,9 @@ quiescence fuzzer its diagnostics with `gohard check --synth`. After the diagnos
 targets as more background work, one `techmap.Mapping` step per slice
 (`estimate.go`); each cell counts for the instances its scope names.
 Later work plugs in here: implementation results (#87) as parts of the
-lens in `hwview.go`, the proofs of #103 as one more source
-in `Hardware.Check` (on the command line only, not on save).
+lens in `hwview.go`. The proofs of #103 ([synth-checks.md](synth-checks.md))
+run on demand and never on save: `gohard check --synth --formal` and the
+command that proves the properties of a design.
 
 The gate is agreement with the simulator ([semantics.md](semantics.md)):
 the tests simulate each `testdata/synth` design, random processes,
@@ -947,6 +999,7 @@ with an NVC 1.23 recording where NVC supports it).
 | `testdata/libsguide/` | the `docs/libraries.md` examples as projects CI checks | #1 |
 | `internal/rtl/testdata/` | the examples of [rtl-ir.md](rtl-ir.md) as VHDL, canonical text (golden, `-update`) and RTLIL; `semantics/` holds those of [semantics.md](semantics.md) | #72, #78 |
 | `internal/rtl/export/testdata/` | those examples in every netlist format (golden, `-update`), what GHDL makes of them, and one netlist of `synth_ice40` | #92 |
+| `testdata/formal/` | `directives.vhd` and `samples.vhd`, PSL directives of many forms, and in `oracle/` what ABC, Bitwuzla and SymbiYosys say of them and of random designs (`tools/oracle formal`) | #93 |
 | `testdata/rtl/oracle/` | how the exports behave in Yosys, Icarus Verilog, SymbiYosys and nextpnr (`tools/oracle rtl`), the iCE40 cells in Icarus Verilog, and what GoHard's own mapper makes of small designs | #92, #94, #99 |
 | `internal/techmap/testdata/` | small designs for the mapper and `neorv32_cpu` as IR, made by the synthesizer (#75), and inputs that `FuzzMap` found | #99 |
 | `testdata/synth/<rule>/` | the examples of the synthesizable-subset rule list ([synth-subset.md](synth-subset.md)): `top.vhd`, its `ghdl --synth` recording `ghdl.txt` and, if GoHard accepts it, its IR `gohard.ir` (golden, `-update`); `neorv32/` holds the NEORV32 recordings; `record.sh` writes them all | #67, #75 |

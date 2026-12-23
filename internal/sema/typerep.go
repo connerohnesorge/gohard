@@ -303,7 +303,7 @@ func unconstrainedArray(t *Type) bool {
 		return false
 	}
 	cons := t.Constraints()
-	return cons == nil || cons[0] == nil
+	return len(cons) == 0 || cons[0] == nil
 }
 
 // notFullyConstrained reports whether a composite subtype leaves an

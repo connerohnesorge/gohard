@@ -91,6 +91,8 @@ func TestConformance(t *testing.T) {
 }
 
 func runConformance(t *testing.T, c conformanceCase) {
+	t.Helper()
+
 	std, ok := token.ParseStandard(c.Std)
 	if !ok {
 		t.Fatalf("std %q", c.Std)

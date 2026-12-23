@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -141,6 +142,8 @@ func locations(t *testing.T, raw json.RawMessage) []wireLocation {
 func checkBundleSession(t *testing.T, e env.Env, root string,
 	stat func(string) (fs.FileInfo, []byte, error),
 ) {
+	t.Helper()
+
 	topURI := server.PathToURI(filepath.Join(root, "top.vhd"))
 	c := newClient(t, e, root)
 	c.open(topURI, []byte(bundleTop))
@@ -242,9 +245,7 @@ func simBundleFaults(vars map[string]string, files map[string][]byte,
 	faults simenv.Faults,
 ) *simenv.Sim {
 	all := map[string][]byte{"/work/top.vhd": []byte(bundleTop)}
-	for k, v := range files {
-		all[k] = v
-	}
+	maps.Copy(all, files)
 	return simenv.New(simenv.Options{Dir: "/work", Files: all, Vars: vars,
 		Faults: faults})
 }

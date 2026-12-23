@@ -132,12 +132,7 @@ func (r *rewriter) restore() {
 }
 
 func (c *cut) has(n uint32) bool {
-	for _, l := range c.leaves() {
-		if l == n {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(c.leaves(), n)
 }
 
 // reads reports whether a leaf of the cut is a node of kind k.

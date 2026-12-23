@@ -112,7 +112,8 @@ func (p *proc) placeOf(e *sema.Expr) (place, error) {
 			if idx[i], err = p.value(a); err != nil {
 				return pl, err
 			}
-			if !idx[i].HasSymbolic() && !sh.B[i].Contains(idx[i].I) {
+			if !idx[i].HasSymbolic() && sh.B[i].Sym == 0 &&
+				!sh.B[i].Contains(idx[i].I) {
 				return pl, p.located(eval.IndexError(idx[i].I, sh.B[i]),
 					a.Node)
 			}
@@ -135,7 +136,7 @@ func (p *proc) placeOf(e *sema.Expr) (place, error) {
 	if err != nil {
 		return pl, err
 	}
-	if !l.HasSymbolic() && !r.HasSymbolic() {
+	if !l.HasSymbolic() && !r.HasSymbolic() && sh.B[0].Sym == 0 {
 		rg := eval.Range{Left: l.I, Right: r.I, Dir: dir}
 		ar := sh.B[0]
 		if !rg.Null() && (dir != ar.Dir || !ar.Contains(l.I) ||
@@ -157,12 +158,8 @@ func (p *proc) placeOf(e *sema.Expr) (place, error) {
 		k := len(sh.E) - n - int(toUint(at.bits))
 		out.E = sh.E[k : k+n]
 	}
-	out.B = []eval.Range{downto(n)}
-	if dir == eval.To {
-		out.B[0] = eval.Range{Left: 0, Right: int64(n) - 1}
-	}
-	if !l.HasSymbolic() && !r.HasSymbolic() {
-		out.B[0] = eval.Range{Left: l.I, Right: r.I, Dir: dir}
+	if out.B, err = p.sliceBounds(l, r, dir, n); err != nil {
+		return pl, err
 	}
 	pl.shape = out
 	return pl, nil
@@ -179,8 +176,13 @@ func (p *proc) bounds(rc *sema.RangeCons) (l, r eval.Value, d eval.Dir,
 		return l, r, rc.Dir, err
 	}
 	x, err := p.ev.EvalRange(rc, p.b)
-	return eval.Int(eval.UniversalInteger, x.Left),
-		eval.Int(eval.UniversalInteger, x.Right), x.Dir, err
+	if err == nil {
+		l, err = p.Bound(eval.UniversalInteger, x, x.Left)
+	}
+	if err == nil {
+		r, err = p.Bound(eval.UniversalInteger, x, x.Right)
+	}
+	return l, r, x.Dir, err
 }
 
 // assign writes v to the target, a name or an aggregate of names.
@@ -218,7 +220,8 @@ func (p *proc) assignParts(target *sema.Expr, v eval.Value, signal bool,
 			}
 			slice = isSlice(pl.shape, v)
 		}
-		if len(a.Choices) > 0 {
+		switch {
+		case len(a.Choices) > 0:
 			pos = pos[:0]
 			for _, c := range a.Choices {
 				k, err := p.position(c, v)
@@ -227,12 +230,12 @@ func (p *proc) assignParts(target *sema.Expr, v eval.Value, signal bool,
 				}
 				pos = append(pos, k...)
 			}
-		} else if slice {
+		case slice:
 			pos = pos[:0]
 			for k := range pl.shape.E {
 				pos = append(pos, at+k)
 			}
-		} else if v.Kind() == eval.KindRecord {
+		case v.Kind() == eval.KindRecord:
 			pos[0] = i
 		}
 		at += len(pos)
@@ -284,7 +287,7 @@ func (p *proc) position(c *sema.Expr, v eval.Value) ([]int, error) {
 		}
 		return []int{c.Decl.Pos}, nil
 	}
-	r := eval.Range{}
+	var r eval.Range
 	if c.Kind == sema.ExprRange {
 		var err error
 		if r, err = p.ev.EvalRange(c.Range, p.b); err != nil {
@@ -296,6 +299,9 @@ func (p *proc) position(c *sema.Expr, v eval.Value) ([]int, error) {
 			return nil, err
 		}
 		r = eval.Range{Left: x.I, Right: x.I}
+	}
+	if r.Sym != 0 || v.B[0].Sym != 0 {
+		return nil, errBounds
 	}
 	var out []int
 	for i := range r.Len() {

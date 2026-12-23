@@ -223,6 +223,7 @@ func (c *ieeeCall) logic1164() (eval.Value, bool, error) {
 		return c.vec(y, oneTo(n))
 	case "is_x":
 		_, meta := clean(x)
+		c.vs.meta = c.vs.meta || !meta
 		return c.one(boolBit(meta))
 	case "??":
 		return c.one(norm(x[0]))
@@ -237,7 +238,8 @@ var shiftOps = map[string]eval.Op{
 	"rotate_left": eval.OpRol, "rotate_right": eval.OpRor,
 }
 
-// maxInt is the word of a vector of n bits as an INTEGER.
+// vecWord is the number a vector stands for, as a word that may leave
+// the integer type t.
 func vecWord(bs []bit, signed bool, t *eval.Type) word {
 	n := len(bs)
 	w := word{bits: bs}
@@ -249,7 +251,36 @@ func vecWord(bs []bit, signed bool, t *eval.Type) word {
 	default:
 		w.lo, w.hi = t.Range.Low(), t.Range.High()
 	}
-	return clip(w, t)
+	return w
+}
+
+// wide says that the number of the vector bs is in the integer type t
+// if vecWord cannot tell: a word has 64 bits.
+func (vs *values) wide(bs []bit, signed bool, t *eval.Type) {
+	n := rtl.IntWidth(t.Range.Low(), t.Range.High())
+	if vs.oblige == nil || n > 32 || len(bs) < 63 {
+		return
+	}
+	at := n // of the first bit that must be like the sign
+	sign := b0
+	if t.Range.Low() < 0 {
+		at--
+	}
+	if signed {
+		sign = bs[len(bs)-1]
+	}
+	vs.oblige(vs.g.eq(bs[at:], fill(sign, len(bs)-at)),
+		"a value may be outside "+rangeName(t.Range))
+}
+
+// truncated tells of a conversion from x to fewer bits r that may
+// change the number. from and to say which of them is signed.
+func (vs *values) truncated(name string, x, r []bit, from, to bool) {
+	n := max(len(x), len(r)) + 1
+	ok := vs.g.eq(extend(x, n, from), extend(r, n, to))
+	if len(r) < len(x) && ok != b1 {
+		vs.lost(ok, name, len(x), len(r))
+	}
 }
 
 func resizeBits(bs []bit, n int, signed bool) []bit {
@@ -294,12 +325,17 @@ func (c *ieeeCall) numeric() (eval.Value, bool, error) {
 	}
 	switch c.name {
 	case "to_integer":
-		return vs.word(c.rt, vecWord(xs[0], signed, c.rt)), true, nil
+		vs.wide(xs[0], signed, c.rt)
+		return vs.word(c.rt,
+			vs.within(vecWord(xs[0], signed, c.rt), c.rt)), true, nil
 	case "to_unsigned", "to_signed":
 		size, ok := count(1)
 		w, err := vs.asWord(c.args[0])
 		if !ok || err != nil {
 			return no, false, err
+		}
+		if r := extend(w.bits, size, w.signed()); vs.lost != nil {
+			vs.truncated(c.name, w.bits, r, w.signed(), signed)
 		}
 		return c.vec(extend(w.bits, size, w.signed()), downto(size))
 	case "resize":
@@ -307,7 +343,11 @@ func (c *ieeeCall) numeric() (eval.Value, bool, error) {
 		if !ok {
 			return no, false, nil
 		}
-		return c.vec(resizeBits(xs[0], size, signed), downto(size))
+		r := resizeBits(xs[0], size, signed)
+		if vs.lost != nil {
+			vs.truncated(c.name, xs[0], r, signed, signed)
+		}
+		return c.vec(r, downto(size))
 	case "shift_left", "shift_right", "rotate_left", "rotate_right",
 		"sll", "srl", "sla", "sra", "rol", "ror":
 		o := shiftOps[c.name]
@@ -340,6 +380,7 @@ func (c *ieeeCall) numeric() (eval.Value, bool, error) {
 		return no, false, nil // of the std_logic_1164 function
 	case "is_x":
 		_, meta := clean(c.bits(0))
+		c.vs.meta = c.vs.meta || !meta
 		return c.one(boolBit(meta))
 	case "std_match", "?=", "?/=":
 		if c.kinds != "uu" && c.kinds != "ss" && c.kinds != "vv" &&
@@ -424,6 +465,10 @@ func (c *ieeeCall) numeric() (eval.Value, bool, error) {
 		}
 		return c.vec(g.mul(w, x, y, signed), downto(w))
 	case "/", "rem", "mod":
+		if vs.oblige != nil {
+			vs.oblige(g.reduce(rtl.ReduceOr, ns[1].bits),
+				"a divisor may be 0")
+		}
 		k, w := rtl.Div, len(xs[0])
 		switch c.name {
 		case "rem":

@@ -19,6 +19,8 @@ import (
 )
 
 func newEnv(t *testing.T) (env.Env, *bytes.Buffer, *bytes.Buffer) {
+	t.Helper()
+
 	var out, errb bytes.Buffer
 	return realenv.New(realenv.Options{
 		Dir: t.TempDir(), Stdout: &out, Stderr: &errb,
@@ -123,8 +125,8 @@ func TestParseArgs(t *testing.T) {
 }
 
 func TestCommandTable(t *testing.T) {
-	want := []string{"check", "config", "coverage", "dap", "fmt", "help",
-		"impl", "import", "libs", "lsp", "parse", "synth", "trace",
+	want := []string{"check", "config", "coverage", "dap", "fmt", "formal",
+		"help", "impl", "import", "libs", "lsp", "parse", "synth", "trace",
 		"version"}
 	var got []string
 	for _, c := range commands {
@@ -323,7 +325,7 @@ func TestStdoutWriteError(t *testing.T) {
 }
 
 func TestInterrupt(t *testing.T) {
-	for _, intr := range []env.Interrupt{env.SIGINT, env.SIGTERM} {
+	for _, intr := range []env.InterruptError{env.SIGINT, env.SIGTERM} {
 		ctx, cancel := context.WithCancelCause(context.Background())
 		cancel(intr)
 		e, out, _ := newEnv(t)
@@ -357,7 +359,7 @@ func TestCrash(t *testing.T) {
 		if code != 2 {
 			t.Fatalf("exit %d", code)
 		}
-		line := strings.SplitN(out.String(), "\n", 2)[0]
+		line, _, _ := strings.Cut(out.String(), "\n")
 		const prefix = "gohard: error[internal/crash]: internal " +
 			"error: kaboom; crash report written to "
 		if !strings.HasPrefix(line, prefix) ||

@@ -117,16 +117,34 @@ nobody drives.
 * **Default: the reset is inferred.** The registers name their reset
   signals (`Rst`, `RstLow`). The proof starts with the resets of the top
   module active for at least one edge of each clock, then releases them.
+  A register with a synchronous reset only says that an input clears it
+  at an edge, which a design may also do while it runs. So such an input
+  counts only if its name says `rst` or `reset` (`TestResets`), and only
+  if no register or latch gets a constant at its other level alone.
+  [formal.md](formal.md#what-a-proof-takes-for-granted) has the exact
+  rules, and `TestResetJudge` checks them without the code that finds
+  the resets.
 * **The user can replace it** with PSL `assume` on the reset input. A
   configuration key is left to #85.
 * **Before the reset** a register holds what the power-up rule says:
 
   | `InitFrom` | Simulator, synthesis | Proof |
   | --- | --- | --- |
-  | `reset` | the value | the value |
-  | `declaration` | the value | free by default (`cycle.Options.FreeInit`); the value if the target loads it, as iCE40 bitstreams do for 0 |
+  | `reset` | the value | the value if the reset sequence reaches the register; else like `declaration` |
+  | `declaration` | the value | free (`cycle.Options.FreeInit`) unless the target loads it, as below |
   | none | `U`, unknown | free |
 
+* **Whether the target loads a declared value** is what the project's
+  `targets` say: those that may build the unit, since their `top` is it
+  or contains it, or else all. If every one is an iCE40 part the value counts: registers start at 0 there, the
+  mapper inverts one that starts at 1, and block RAM has contents. The
+  value of a latch is lost (`synth/init-ignored`,
+  [techmap.md](techmap.md)) and stays free. So does a value that no
+  declaration writes but only the type gives: GHDL, a front end of
+  `gohard impl`, drops it for signals. For any other part, and
+  without a target, it is free. `formal.initial_values: free` or
+  `declared` overrides this, and every report names the rule that
+  applied (`TestInitialValues`).
 * A latch holds its power-up value until its enable is known.
 * A register without reset and init is free in the first state and stays
   so until it is loaded.
@@ -175,9 +193,12 @@ and the design settles; there are no delta cycles and no delays.
   released together with the edge, the register loads D, as the VHDL
   process does (measured in GoHard and GHDL). Yosys's `async2sync`
   keeps the reset value instead. Real hardware violates its recovery
-  time there, so a design must not depend on it.
-* Proof with one clock: one step is one active edge. With several, or
-  with asynchronous resets that matter between edges, one step is one
+  time there, so a design must not depend on it. What is true
+  only if the reset input changes before or after an edge is unknown to
+  a proof, with that as its reason (`TestResetAtEdge`).
+* Proof with one clock: one step is one active edge, if that is shown
+  to lose nothing. With several clocks, latches, or state that changes
+  between edges by more than the pulse of a reset, one step is one
   instant and the clocks are free inputs with constraints: SymbiYosys's
   [`multiclock on`](https://yosyshq.readthedocs.io/projects/sby/en/latest/reference.html).
   Declared ratios only add constraints. This is the default when more
@@ -188,7 +209,8 @@ and the design settles; there are no delta cycles and no delays.
 
 A clock made from other signals is looked at once the logic is at rest.
 Its registers and memory ports see the values from before the registers
-and memories that made the edge changed; with a clock gated from inputs
+and memories that made the edge changed, but an input that changed with
+the first clock is seen with its new value; with a clock gated from inputs
 that is the state before the instant. VHDL can differ: every signal
 assignment in a clock path adds one delta cycle.
 
@@ -289,8 +311,8 @@ settled state while its enable is 1. A clocked PSL directive samples its
 operands like a register, from before the edge. On every finite trace
 the proof model must give the verdict of `internal/elab/psl`; what
 happens after the end of the trace is only the model checker's to say.
-No test covers this part of the law yet, because nothing lowers PSL to
-the IR so far.
+`TestPropertiesAgree` (`internal/synth`) and `TestMonitorIsRunner`
+(`internal/elab/psl`) check it.
 
 **As a test.** `TestAgreement` holds the law on the counter, FSM and RAM
 examples and pins where each example above breaks it.
@@ -301,7 +323,8 @@ or 1 never changes a defined output, which is Q1's rule.
 ## What was decided
 
 1. The table, with `Z` as a defined value (Q2, last row).
-2. `declaration` power-up values free by default in proofs (Q3).
+2. `declaration` power-up values free by default in proofs, unless the
+   target loads them (Q3).
 3. An inferred reset sequence that `assume` can replace (Q3).
 4. Clock edges at rest without delta cycles (Q4), so that `q4_delta` is
    a mismatch, not an accepted difference.

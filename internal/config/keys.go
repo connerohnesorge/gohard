@@ -166,17 +166,17 @@ func boolKey(name, def, doc string, f func(*Config) *bool) Key {
 	}
 }
 
-func intKey(name string, min int64, def, doc string,
+func intKey(name string, lo int64, def, doc string,
 	f func(*Config) *int64,
 ) Key {
-	bound := "at least " + strconv.FormatInt(min, 10)
+	bound := "at least " + strconv.FormatInt(lo, 10)
 	return Key{
-		Name: name, Type: TypeInt, Min: min, Default: def,
-		TypeDoc: "int >= " + strconv.FormatInt(min, 10), Doc: doc,
+		Name: name, Type: TypeInt, Min: lo, Default: def,
+		TypeDoc: "int >= " + strconv.FormatInt(lo, 10), Doc: doc,
 		acc: bind(f, same[int64], func(p *parser, key string,
 			n *yaml.Node,
 		) (int64, bool) {
-			v, ok := p.integer(key, n, uint64(min), math.MaxInt64,
+			v, ok := p.integer(key, n, uint64(lo), math.MaxInt64,
 				bound)
 			return int64(v), ok
 		}),
@@ -252,7 +252,7 @@ func isVarName(s string) bool {
 // '_', '-' and '.', starting with a letter or digit, so the name can
 // also be a folder name.
 func IsTargetName(s string) bool {
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		c := s[i]
 		if !isLetter(c) && (c < '0' || c > '9') &&
 			(i == 0 || c != '_' && c != '-' && c != '.') {
@@ -552,6 +552,38 @@ var keys = []Key{
 	intKey("synth.step_budget", 1, "20000000",
 		"Evaluation steps allowed per synthesized top.",
 		func(c *Config) *int64 { return &c.Synth.StepBudget }),
+	intKey("formal.depth", 0, "0",
+		"Steps (clock cycles) that the bounded search of `check "+
+			"--formal` looks at; 0 is no bound. The engines that "+
+			"prove may find a later violation, and a proof covers "+
+			"all steps.",
+		func(c *Config) *int64 { return &c.Formal.Depth }),
+	enumKey("formal.initial_values", []string{"declared", "free",
+		"target"}, `"target"`,
+		"The first values of registers without a reset: the ones in the "+
+			"declarations (`declared`), any value (`free`), or as the "+
+			"`targets` of the design do: iCE40 parts load the declared "+
+			"values that are written, but for those of latches; for "+
+			"other parts, and without a target, any value.",
+		func(c *Config) *string { return &c.Formal.InitialValues }),
+	boolKey("formal.on_save", "false",
+		"When on, the editor proves the properties of the design tops "+
+			"that changed after a short debounce on save, to "+
+			"`formal.on_save_depth`. The code lens and the CLI always "+
+			"prove.",
+		func(c *Config) *bool { return &c.Formal.OnSave }),
+	intKey("formal.on_save_depth", 1, "10",
+		"`formal.depth` for `formal.on_save`.",
+		func(c *Config) *int64 { return &c.Formal.OnSaveDepth }),
+	enumKey("formal.reset", []string{"first", "free", "once"},
+		`"first"`,
+		"The reset inputs that were found: active `first` and then "+
+			"like any other input, active only `once` at the start, or "+
+			"`free` all the time.",
+		func(c *Config) *string { return &c.Formal.Reset }),
+	intKey("formal.step_budget", 1, "200000000",
+		"Work allowed to each proof engine for each property.",
+		func(c *Config) *int64 { return &c.Formal.StepBudget }),
 }
 
 func (p *parser) timestamp(key string, n *yaml.Node) (time.Time, bool) {
@@ -622,7 +654,7 @@ func (p *parser) target(key string, n *yaml.Node, t *Target) bool {
 	if !ok || bad {
 		return ok && !bad
 	}
-	lacks := ""
+	var lacks string
 	switch {
 	case t.Top == "":
 		lacks = "a mapping without a top"
@@ -722,6 +754,7 @@ var groupDocs = map[string]string{
 	"inlay_hints":    inlayHintsDoc,
 	"simulation":     "Elaboration and simulation (#35).",
 	"simulation.env": "The deterministic `std.env` environment (v1.1).",
+	"formal":         "Proofs (`check --formal`, `gohard formal`; #85).",
 	"debug":          "The simulation debugger (`gohard dap`, #74).",
 	"synth":          "Synthesis (`gohard synth`, `check --synth`; #75).",
 }

@@ -74,6 +74,7 @@ var portsSection = &section{
 		out, code, err := yosys.run(w.dir, "-q", "-p", "read_verilog "+
 			"design.v; proc; write_json design.json")
 		if err != nil || code != 0 {
+			//nolint:errorlint // err may be nil
 			return nil, fmt.Errorf("yosys: exit %d: %s%v", code, out,
 				err)
 		}

@@ -307,10 +307,7 @@ func randomScalar(r env.Rand, ty *trace.Type) trace.Value {
 	case trace.Real:
 		return trace.Float(float64(int64(r.Uint64()>>11)-1<<52) / 1024)
 	}
-	span := uint64(ty.High - ty.Low)
-	if span > 1000 {
-		span = 1000
-	}
+	span := min(uint64(ty.High-ty.Low), 1000)
 	return trace.Int(ty.Low + int64(r.Uint64()%(span+1)))
 }
 

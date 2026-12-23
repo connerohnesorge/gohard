@@ -52,12 +52,14 @@ func recordCells(_ *ctx, tl *toolset) ([]byte, error) {
 	out, code, err := iverilog.run(w.dir, "-g2012", "-o", "tb.vvp", "tb.v",
 		lib)
 	if err != nil || code != 0 {
+		//nolint:errorlint // err may be nil
 		return nil, fmt.Errorf("iverilog: %v %s", err, tail(out))
 	}
 	vvp := *iverilog
 	vvp.name = "vvp"
 	vvp.path = filepath.Join(filepath.Dir(vvp.path), "vvp")
 	if out, code, err = vvp.run(w.dir, "tb.vvp"); err != nil || code != 0 {
+		//nolint:errorlint // err may be nil
 		return nil, fmt.Errorf("vvp: %v %s", err, tail(out))
 	}
 	got := map[string][]string{}

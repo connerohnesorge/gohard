@@ -361,9 +361,6 @@ func (m *machine) clone() *machine {
 	return &c
 }
 
-// errDead is returned by a machine that already failed.
-var errDead = errors.New("the process stopped after an error")
-
 func (m *machine) resume() (sim.Wait, error) {
 	if m.dead {
 		return sim.Wait{}, nil

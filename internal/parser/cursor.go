@@ -306,15 +306,6 @@ func (p *Parser) nth(n int) token.Kind {
 	return token.EOF
 }
 
-// nthWord returns the keyword spelled by the nth visible token (its
-// Word), or 0.
-func (p *Parser) nthWord(n int) token.Kind {
-	if r := p.peek(n); r != nil {
-		return r.Word
-	}
-	return 0
-}
-
 // nthText returns the text of the nth visible token.
 func (p *Parser) nthText(n int) string {
 	if r := p.peek(n); r != nil && r.Kind != token.EOF {
@@ -415,13 +406,11 @@ func (p *Parser) eatKw(k token.Kind) bool {
 }
 
 // expectKw consumes keyword k or reports it missing.
-func (p *Parser) expectKw(k token.Kind) bool {
-	if p.eatKw(k) {
-		return true
+func (p *Parser) expectKw(k token.Kind) {
+	if !p.eatKw(k) {
+		p.errorExpected(describeKind(k))
+		p.missing(k)
 	}
-	p.errorExpected(describeKind(k))
-	p.missing(k)
-	return false
 }
 
 // atIdent reports whether the current token can be consumed by ident: an
@@ -449,18 +438,16 @@ func (p *Parser) nthIsIdent(n int) bool {
 	return kw.Class == token.ClassPSL2008
 }
 
-// ident consumes an identifier, reporting false (and inserting a missing
-// Identifier) when there is none. It applies the PSL reservation rules
+// ident consumes an identifier, or reports that there is none and
+// inserts a missing Identifier. It applies the PSL reservation rules
 // (#6, #11 entry 3): outside PSL, a PSL-only 2008 word gives the
 // portability hint syntax/psl-identifier, or with psl.strict_keywords
 // the error syntax/psl-keyword; the token becomes an Identifier.
-func (p *Parser) ident() bool {
-	if p.identOpt() {
-		return true
+func (p *Parser) ident() {
+	if !p.identOpt() {
+		p.errorExpected("an identifier")
+		p.missing(token.Identifier)
 	}
-	p.errorExpected("an identifier")
-	p.missing(token.Identifier)
-	return false
 }
 
 // identOpt is ident without the error: it consumes an identifier if

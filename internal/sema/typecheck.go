@@ -231,7 +231,7 @@ func (a *analyzer) contextOperand(x *Expr) bool {
 	if p == nil {
 		return false
 	}
-	what := ""
+	var what string
 	switch p.kind {
 	case pendString:
 		what = "a string literal"
@@ -416,7 +416,7 @@ func (a *analyzer) constraintFits(c cst.Node, base *Type) bool {
 		!b.Designated.Unknown() {
 		b = b.Designated.Base()
 	}
-	what := ""
+	var what string
 	switch c.Kind() {
 	case cst.KindRangeConstraint:
 		if b.IsScalar() || genericScalar(b) {

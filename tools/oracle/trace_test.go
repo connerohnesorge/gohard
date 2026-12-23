@@ -49,8 +49,10 @@ func traceTools(vcd map[string]string) *toolset {
 		return func(dir string, args []string) (string, int) {
 			if slices.Contains(args, "--elab-run") ||
 				slices.Contains(args, "-r") {
-				os.WriteFile(filepath.Join(dir, "dump.vcd"),
-					[]byte(vcd[name]), 0o644)
+				if err := os.WriteFile(filepath.Join(dir, "dump.vcd"),
+					[]byte(vcd[name]), 0o644); err != nil {
+					panic(err)
+				}
 			}
 			return "", 0
 		}

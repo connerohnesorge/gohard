@@ -3,6 +3,7 @@ package eval
 import (
 	"math"
 	"math/big"
+	"slices"
 	"strings"
 	"testing"
 
@@ -20,9 +21,9 @@ func TestStdIntegers(t *testing.T) {
 		if std >= token.Std2019 {
 			lo, hi = math.MinInt64, math.MaxInt64
 		}
-		if i.Range != (Range{lo, hi, To}) ||
-			n.Range != (Range{0, hi, To}) ||
-			p.Range != (Range{1, hi, To}) {
+		if i.Range != (Range{Left: lo, Right: hi, Dir: To}) ||
+			n.Range != (Range{Left: 0, Right: hi, Dir: To}) ||
+			p.Range != (Range{Left: 1, Right: hi, Dir: To}) {
 			t.Fatalf("%d: %v %v %v", std, i.Range, n.Range, p.Range)
 		}
 		for _, x := range []*Type{i, n, p} {
@@ -170,7 +171,7 @@ func TestCheckedLen(t *testing.T) {
 	for _, l := range vals {
 		for _, r := range vals {
 			for _, d := range []Dir{To, Downto} {
-				rg := Range{l, r, d}
+				rg := Range{Left: l, Right: r, Dir: d}
 				n, err := rg.CheckedLen()
 				want := big.NewInt(0)
 				if !rg.Null() {
@@ -200,15 +201,30 @@ var (
 		Index: []*Type{Natural}, Elem: Integer}
 	ulogicT = &Type{Kind: KindEnum, Name: "STD_ULOGIC",
 		Literals: []string{"'U'", "'X'", "'0'", "'1'", "'Z'", "'W'",
-			"'L'", "'H'", "'-'"}, Range: Range{0, 8, To}}
+			"'L'", "'H'", "'-'"}, Range: Range{Left: 0, Right: 8, Dir: To}}
 	sulvT = &Type{Kind: KindArray, Name: "STD_ULOGIC_VECTOR",
 		Index: []*Type{Natural}, Elem: ulogicT}
-	quoteT = &Type{Kind: KindEnum, Name: "QE",
-		Literals: []string{"'\"'", "'a'", "'b'"}, Range: Range{0, 2, To}}
+	quoteT = &Type{
+		Kind: KindEnum,
+		Name: "QE",
+		Literals: []string{
+			"'\"'",
+			"'a'",
+			"'b'",
+		},
+		Range: Range{Left: 0, Right: 2, Dir: To},
+	}
 	quoteVecT = &Type{Kind: KindArray, Name: "QV",
 		Index: []*Type{Natural}, Elem: quoteT}
-	mixedT = &Type{Kind: KindEnum, Name: "ME",
-		Literals: []string{"'x'", "idle"}, Range: Range{0, 1, To}}
+	mixedT = &Type{
+		Kind: KindEnum,
+		Name: "ME",
+		Literals: []string{
+			"'x'",
+			"idle",
+		},
+		Range: Range{Left: 0, Right: 1, Dir: To},
+	}
 	mixedVecT = &Type{Kind: KindArray, Name: "MV",
 		Index: []*Type{Natural}, Elem: mixedT}
 	// An array of unconstrained BIT_VECTORs (2008 open element).
@@ -233,7 +249,11 @@ func ints(t *Type, l int64, xs ...int64) Value {
 	for i, x := range xs {
 		e[i] = Int(Integer, x)
 	}
-	return Array(t, []Range{{l, l + int64(len(xs)) - 1, To}}, e)
+	return Array(
+		t,
+		[]Range{{Left: l, Right: l + int64(len(xs)) - 1, Dir: To}},
+		e,
+	)
 }
 
 func enums(t, et *Type, lits ...int64) Value {
@@ -241,11 +261,15 @@ func enums(t, et *Type, lits ...int64) Value {
 	for i, x := range lits {
 		e[i] = Enum(et, x)
 	}
-	return Array(t, []Range{{0, int64(len(lits)) - 1, To}}, e)
+	return Array(t, []Range{{Left: 0, Right: int64(len(lits)) - 1, Dir: To}}, e)
 }
 
 func list(t *Type, l int64, xs ...Value) Value {
-	return Array(t, []Range{{l, l + int64(len(xs)) - 1, To}}, xs)
+	return Array(
+		t,
+		[]Range{{Left: l, Right: l + int64(len(xs)) - 1, Dir: To}},
+		xs,
+	)
 }
 
 // TestImageOf: composite 'IMAGE matches NVC 1.23 --std=2019 byte for
@@ -254,7 +278,7 @@ func list(t *Type, l int64, xs ...Value) Value {
 func TestImageOf(t *testing.T) {
 	strArr := &Type{Kind: KindArray, Name: "SARR",
 		Index: []*Type{Natural}, Elem: String.ArraySubtype(
-			Range{1, 2, To})}
+			Range{Left: 1, Right: 2, Dir: To})}
 	recArr := &Type{Kind: KindArray, Name: "RARR",
 		Index: []*Type{Natural}, Elem: recT}
 	nestT := &Type{Kind: KindRecord, Name: "NEST", Fields: []Field{
@@ -272,11 +296,19 @@ func TestImageOf(t *testing.T) {
 		Index: []*Type{Natural}, Elem: Boolean}
 	vecVec := &Type{Kind: KindArray, Name: "IAA",
 		Index: []*Type{Natural}, Elem: intVecT}
-	m2 := Array(m2T, []Range{{1, 2, To}, {1, 2, To}}, []Value{
-		Int(Integer, 1), Int(Integer, 2), Int(Integer, 3),
-		Int(Integer, 4)})
-	bm := Array(bm2T, []Range{{1, 2, To}, {1, 2, To}}, []Value{
-		Enum(Bit, 0), Enum(Bit, 1), Enum(Bit, 1), Enum(Bit, 0)})
+	m2 := Array(
+		m2T,
+		[]Range{{Left: 1, Right: 2, Dir: To}, {Left: 1, Right: 2, Dir: To}},
+		[]Value{
+			Int(Integer, 1), Int(Integer, 2), Int(Integer, 3),
+			Int(Integer, 4)},
+	)
+	bm := Array(
+		bm2T,
+		[]Range{{Left: 1, Right: 2, Dir: To}, {Left: 1, Right: 2, Dir: To}},
+		[]Value{
+			Enum(Bit, 0), Enum(Bit, 1), Enum(Bit, 1), Enum(Bit, 0)},
+	)
 	cases := []struct {
 		v    Value
 		want string
@@ -302,7 +334,7 @@ func TestImageOf(t *testing.T) {
 		{Record(rvT, []Value{bitVec("01")}), `("01")`},
 		{list(timeArr, 1, Phys(Time, 1_000_000), Phys(Time, 2000)),
 			"(1000000 fs,2000 fs)"},
-		{Array(String, []Range{{1, 2, To}}, []Value{
+		{Array(String, []Range{{Left: 1, Right: 2, Dir: To}}, []Value{
 			Enum(Character, 0), Enum(Character, 'a')}), "(nul,a)"},
 		{list(vecVec, 1, ints(intVecT, 1, 1, 2), ints(intVecT, 1, 3, 4)),
 			"((1,2),(3,4))"},
@@ -311,9 +343,19 @@ func TestImageOf(t *testing.T) {
 		// whole value as a nested aggregate.
 		{m2, "((1,2),(3,4))"},
 		{bm, `("01","10")`},
-		{Array(intVecT, []Range{{1, 0, To}}, nil), "()"},
-		{Array(BitVector, []Range{{1, 0, To}}, nil), `""`},
-		{Array(m2T, []Range{{1, 0, To}, {1, 2, To}}, nil), "()"},
+		{Array(intVecT, []Range{{Left: 1, Right: 0, Dir: To}}, nil), "()"},
+		{Array(BitVector, []Range{{Left: 1, Right: 0, Dir: To}}, nil), `""`},
+		{
+			Array(
+				m2T,
+				[]Range{
+					{Left: 1, Right: 0, Dir: To},
+					{Left: 1, Right: 2, Dir: To},
+				},
+				nil,
+			),
+			"()",
+		},
 	}
 	for _, c := range cases {
 		if got := ImageOf(c.v); got != c.want {
@@ -374,7 +416,11 @@ func randValue(r *env.SplitMix64, depth int) Value {
 		at := &Type{Kind: KindArray, Name: "A",
 			Index: []*Type{Integer}, Elem: el.T}
 		l := int64(r.Uint64()%10) - 5
-		return Array(at, []Range{{l, l + int64(len(e)) - 1, To}}, e)
+		return Array(
+			at,
+			[]Range{{Left: l, Right: l + int64(len(e)) - 1, Dir: To}},
+			e,
+		)
 	}
 	n := 1 + int(r.Uint64()%3)
 	rt := &Type{Kind: KindRecord, Name: "R"}
@@ -459,8 +505,10 @@ func TestImageAttr(t *testing.T) {
 func TestInferSubtype(t *testing.T) {
 	bv := bitVec("10110")
 	s := InferSubtype(BitVector, bv)
-	if !FullyConstrained(s) || s.Bounds[0] != (Range{4, 0, Downto}) ||
-		s.BaseType() != BitVector || s.Bounds[0].Len() != 5 {
+	if !FullyConstrained(s) ||
+		s.Bounds[0] != (Range{Left: 4, Right: 0, Dir: Downto}) ||
+		s.BaseType() != BitVector ||
+		s.Bounds[0].Len() != 5 {
 		t.Fatalf("bit_vector: %+v", s)
 	}
 	if InferSubtype(s, bv) != s {
@@ -472,15 +520,16 @@ func TestInferSubtype(t *testing.T) {
 	// Element constraint from the first element.
 	vv := list(bvVecT, 0, bitVec("101"), bitVec("011"))
 	s = InferSubtype(bvVecT, vv)
-	if s.Bounds[0] != (Range{0, 1, To}) ||
-		s.Elem.Bounds[0] != (Range{2, 0, Downto}) ||
+	if s.Bounds[0] != (Range{Left: 0, Right: 1, Dir: To}) ||
+		s.Elem.Bounds[0] != (Range{Left: 2, Right: 0, Dir: Downto}) ||
 		s.Elem.BaseType() != BitVector {
 		t.Fatalf("element: %+v %+v", s, s.Elem)
 	}
 	// Partially constrained: bounds given, element open.
-	pc := bvVecT.ArraySubtype(Range{1, 2, To})
+	pc := bvVecT.ArraySubtype(Range{Left: 1, Right: 2, Dir: To})
 	s = InferSubtype(pc, list(bvVecT, 1, bitVec("11"), bitVec("00")))
-	if s.Bounds[0] != (Range{1, 2, To}) || s.Elem.Bounds[0].Len() != 2 {
+	if s.Bounds[0] != (Range{Left: 1, Right: 2, Dir: To}) ||
+		s.Elem.Bounds[0].Len() != 2 {
 		t.Fatalf("partial: %+v", s)
 	}
 	// Record fields, each from its own value.
@@ -489,12 +538,15 @@ func TestInferSubtype(t *testing.T) {
 	s = InferSubtype(openRecT, rv)
 	if s.Fields[0].Type != Integer ||
 		s.Fields[1].Type.Bounds[0].Len() != 1 ||
-		s.Fields[2].Type.Bounds[0] != (Range{1, 3, To}) ||
+		s.Fields[2].Type.Bounds[0] != (Range{Left: 1, Right: 3, Dir: To}) ||
 		s.BaseType() != openRecT || openRecT.Fields[1].Type != BitVector {
 		t.Fatalf("record: %+v", s)
 	}
 	// Null array value: outer bounds inferred, the open element stays.
-	s = InferSubtype(bvVecT, Array(bvVecT, []Range{{0, -1, To}}, nil))
+	s = InferSubtype(
+		bvVecT,
+		Array(bvVecT, []Range{{Left: 0, Right: -1, Dir: To}}, nil),
+	)
 	if s.Bounds == nil || s.Elem != BitVector {
 		t.Fatalf("null: %+v", s)
 	}
@@ -544,12 +596,7 @@ func hasNull(v Value) bool {
 	if v.Kind() == KindArray && len(v.E) == 0 {
 		return true
 	}
-	for _, e := range v.E {
-		if hasNull(e) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(v.E, hasNull)
 }
 
 func sameBounds(a, b Value) bool {
@@ -583,7 +630,7 @@ func TestImageOfNoHandles(t *testing.T) {
 		if got := ImageOf(r); got != "(3,access)" {
 			t.Errorf("handle %d: %q, want (3,access)", h, got)
 		}
-		a := Array(at, []Range{{0, 1, To}}, []Value{{T: ptr},
+		a := Array(at, []Range{{Left: 0, Right: 1, Dir: To}}, []Value{{T: ptr},
 			{T: ptr, I: h}})
 		if got := ImageOf(a); got != "(null,access)" {
 			t.Errorf("handle %d: %q, want (null,access)", h, got)

@@ -1,6 +1,7 @@
 package coverage_test
 
 import (
+	"bytes"
 	"os"
 	"slices"
 	"strconv"
@@ -113,7 +114,7 @@ func TestCoverageReruns(t *testing.T) {
 		b := coverage.Encode(*res.Coverage)
 		if first == nil {
 			first = b
-		} else if string(b) != string(first) {
+		} else if !bytes.Equal(b, first) {
 			t.Fatalf("run %d differs:\n%s\n---\n%s", i, first, b)
 		}
 	}

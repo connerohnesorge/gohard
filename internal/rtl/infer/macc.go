@@ -6,12 +6,9 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 )
 
-// maccs makes one macc cell of a product and the sum that alone reads
-// it, and notes the products with the registers around them: hard
-// multipliers have an adder and registers of their own.
-//
-// A product with a constant stays: it is a few additions.
-func maccs(d *rtl.Design, m *rtl.Module) {
+// fuseProducts makes one macc cell of a product and the sum that alone
+// reads it. A product with a constant stays: it is a few additions.
+func fuseProducts(m *rtl.Module) {
 	x := newIndex(m)
 	for i := 1; i < len(m.Cells); i++ {
 		c := m.Cell(rtl.CellID(i))
@@ -24,6 +21,12 @@ func maccs(d *rtl.Design, m *rtl.Module) {
 			x = newIndex(m)
 		}
 	}
+}
+
+// noteMaccs notes the products with the registers around them: hard
+// multipliers have an adder and registers of their own.
+func noteMaccs(m *rtl.Module) {
+	x := newIndex(m)
 	for i := 1; i < len(m.Cells); i++ {
 		c := m.Cell(rtl.CellID(i))
 		if x.users(c.Y) == 0 {

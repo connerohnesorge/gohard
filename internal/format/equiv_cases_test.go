@@ -216,6 +216,6 @@ func TestPSLTailWhitespace(t *testing.T) {
 	a := tree("architecture B of A is\nbegin --psl end; x\n")
 	b := tree("architecture B of A is\nbegin --psl end;\n")
 	if sameTree(a, b) == nil {
-		t.Errorf("text after a psl directive's `;` was ignored")
+		t.Error("text after a psl directive's `;` was ignored")
 	}
 }

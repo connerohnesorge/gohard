@@ -1,6 +1,9 @@
 package aig
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 // LiveToSafe returns the graph whose only property, a bad state, is
 // reachable exactly when justice property j of g has a counterexample
@@ -71,7 +74,7 @@ func (g *Graph) LassoOf(t *Trace) (*Trace, error) {
 		}
 	}
 	if out.Loop < 0 {
-		return nil, fmt.Errorf("the trace saves no state")
+		return nil, errors.New("the trace saves no state")
 	}
 	return out, nil
 }

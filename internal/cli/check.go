@@ -109,6 +109,11 @@ func runCheck(inv *Invocation) Result {
 	if synthRequested(inv) {
 		checkSynth(inv, r, in)
 	}
+	if formalRequested(inv) {
+		checkFormal(inv, r, in)
+	} else {
+		closeCovers(inv, r, in)
+	}
 	return Result{Report: r}
 }
 
@@ -361,14 +366,9 @@ func searched(args []string) string {
 }
 
 func simRequested(inv *Invocation) bool {
-	for _, f := range []string{"sim", "tb", "seed", "repro", "env",
+	return slices.ContainsFunc([]string{"sim", "tb", "seed", "repro", "env",
 		"real-env", "coverage", "replay", "replay-gap", "replay-map",
-		"replay-setup"} {
-		if inv.IsSet(f) {
-			return true
-		}
-	}
-	return false
+		"replay-setup"}, inv.IsSet)
 }
 
 func hasTool(ds []diag.Diagnostic) bool {

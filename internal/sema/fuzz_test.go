@@ -2,6 +2,7 @@ package sema
 
 import (
 	"hash/fnv"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -126,9 +127,7 @@ func TestNoPanicPrefixes(t *testing.T) {
 					continue
 				}
 				texts := map[string][]byte{}
-				for k, v := range s.texts {
-					texts[k] = v
-				}
+				maps.Copy(texts, s.texts)
 				texts[p] = text[:end]
 				func() {
 					defer func() {

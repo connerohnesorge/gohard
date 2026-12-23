@@ -1,0 +1,4 @@
+targets:
+  board:
+    top: power
+    board: icebreaker

@@ -105,6 +105,8 @@ func TestToolLimit(t *testing.T) {
 // hunting writes a miter and stands in for yosys, which says nothing, and
 // for its abc, which says abc.
 func hunting(t *testing.T, miter, abc string) *proofRun {
+	t.Helper()
+
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "miter.aig"),
 		[]byte(miter), 0o644); err != nil {

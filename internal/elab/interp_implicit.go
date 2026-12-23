@@ -7,6 +7,7 @@ package elab
 // through world (in memory) and InterpOptions.FS only.
 
 import (
+	"bytes"
 	"errors"
 	"io/fs"
 	"maps"
@@ -259,12 +260,11 @@ func formatReal(f float64, format string) string {
 	verb := s[len(s)-1]
 	s = s[:len(s)-1]
 	prec := -1
-	width := 0
 	if i := strings.IndexByte(s, '.'); i >= 0 {
 		prec, _ = strconv.Atoi(s[i+1:])
 		s = s[:i]
 	}
-	width, _ = strconv.Atoi(s)
+	width, _ := strconv.Atoi(s)
 	switch verb {
 	case 'f', 'e', 'g', 'E', 'G':
 	default:
@@ -347,7 +347,7 @@ func (f *fileState) readLine() (string, bool) {
 		return "", false
 	}
 	rest := f.data[f.pos:]
-	i := strings.IndexByte(string(rest), '\n')
+	i := bytes.IndexByte(rest, '\n')
 	var line string
 	if i < 0 {
 		line, f.pos = string(rest), len(f.data)

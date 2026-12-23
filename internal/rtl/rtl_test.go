@@ -49,14 +49,14 @@ func TestStdTable(t *testing.T) {
 	for _, r := range rtl.StdTable {
 		s := string(r.Char)
 		want := rtl.Equal
-		if strings.Contains("UXW-", s) {
+		if strings.IndexByte("UXW-", r.Char) >= 0 {
 			want = rtl.Refined
 		}
 		if got := rtl.Agree(s, rtl.Const(r.Bit.String())); got != want {
 			t.Errorf("%s against itself: %s", s, got)
 		}
 		if r.Defined != (want == rtl.Equal) ||
-			r.Weak != strings.Contains("WLH", s) || r.Uninit != (s == "U") {
+			r.Weak != (strings.IndexByte("WLH", r.Char) >= 0) || r.Uninit != (s == "U") {
 			t.Errorf("wrong flags for %s", s)
 		}
 	}
@@ -314,27 +314,27 @@ func TestValidate(t *testing.T) {
 		want  string
 		spoil func(d *rtl.Design, m *rtl.Module)
 	}{
-		{"no such top", func(d *rtl.Design, m *rtl.Module) { d.Top = "x" }},
-		{"has no body", func(d *rtl.Design, m *rtl.Module) { d.Top = "box" }},
+		{"no such top", func(d *rtl.Design, _ *rtl.Module) { d.Top = "x" }},
+		{"has no body", func(d *rtl.Design, _ *rtl.Module) { d.Top = "box" }},
 		{"duplicate module", func(d *rtl.Design, m *rtl.Module) {
 			d.Modules = append(d.Modules, m)
 		}},
-		{"file path", func(d *rtl.Design, m *rtl.Module) {
+		{"file path", func(d *rtl.Design, _ *rtl.Module) {
 			d.Files = append(d.Files, d.Files[0])
 		}},
-		{"width is 3, want 2", func(d *rtl.Design, m *rtl.Module) {
+		{"width is 3, want 2", func(d *rtl.Design, _ *rtl.Module) {
 			d.Types[1].Width = 3
 		}},
-		{"no type \"gone\"", func(d *rtl.Design, m *rtl.Module) {
+		{"no type \"gone\"", func(_ *rtl.Design, m *rtl.Module) {
 			m.Nets[1].Type = "gone"
 		}},
-		{"contains itself", func(d *rtl.Design, m *rtl.Module) {
+		{"contains itself", func(d *rtl.Design, _ *rtl.Module) {
 			d.Types = append(d.Types, rtl.Type{
 				Name: "r", Kind: rtl.RecordType, Width: 1,
 				Fields: []rtl.Field{{Name: "a", Type: "r"}},
 			})
 		}},
-		{"duplicate code", func(d *rtl.Design, m *rtl.Module) {
+		{"duplicate code", func(d *rtl.Design, _ *rtl.Module) {
 			d.Types = append(d.Types, rtl.Type{
 				Name: "e", Kind: rtl.EnumType, Width: 1,
 				Literals: []rtl.Literal{
@@ -342,133 +342,133 @@ func TestValidate(t *testing.T) {
 				},
 			})
 		}},
-		{"0 drivers", func(d *rtl.Design, m *rtl.Module) {
+		{"0 drivers", func(_ *rtl.Design, m *rtl.Module) {
 			m.AddNet(rtl.Net{Name: "n", Width: 1})
 		}},
-		{"2 drivers", func(d *rtl.Design, m *rtl.Module) {
+		{"2 drivers", func(_ *rtl.Design, m *rtl.Module) {
 			m.Nets[1].Assign = one
 		}},
-		{"driver that is no tribuf", func(d *rtl.Design, m *rtl.Module) {
+		{"driver that is no tribuf", func(_ *rtl.Design, m *rtl.Module) {
 			m.Net(m.FindNet("pad")).Assign = one
 		}},
-		{"duplicate cell name", func(d *rtl.Design, m *rtl.Module) {
+		{"duplicate cell name", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[1].Name = "clk"
 		}},
-		{"bad or duplicate net name", func(d *rtl.Design, m *rtl.Module) {
+		{"bad or duplicate net name", func(_ *rtl.Design, m *rtl.Module) {
 			m.Nets[1].Name = "a\n"
 		}},
-		{"bad width 0", func(d *rtl.Design, m *rtl.Module) {
+		{"bad width 0", func(_ *rtl.Design, m *rtl.Module) {
 			m.Nets[1].Width = 0
 		}},
-		{"b: width is 1, want 2", func(d *rtl.Design, m *rtl.Module) {
+		{"b: width is 1, want 2", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[1].B = one
 		}},
-		{"a: not connected", func(d *rtl.Design, m *rtl.Module) {
+		{"a: not connected", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[1].A = nil
 		}},
-		{"s: width is 1, want 0", func(d *rtl.Design, m *rtl.Module) {
+		{"s: width is 1, want 0", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[1].S = one
 		}},
-		{"takes no sign", func(d *rtl.Design, m *rtl.Module) {
+		{"takes no sign", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[1].Signed = true
 		}},
-		{"sub on add", func(d *rtl.Design, m *rtl.Module) {
+		{"sub on add", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[1].Sub = true
 		}},
-		{"no output net", func(d *rtl.Design, m *rtl.Module) {
+		{"no output net", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[1].Y = 0
 		}},
-		{"bad slice", func(d *rtl.Design, m *rtl.Module) {
+		{"bad slice", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[1].A = rtl.Sig{{Net: 1, Lo: 1, Width: 2}}
 		}},
-		{"no net 99", func(d *rtl.Design, m *rtl.Module) {
+		{"no net 99", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[1].A = rtl.Sig{{Net: 99, Width: 2}}
 		}},
-		{"bad constant", func(d *rtl.Design, m *rtl.Module) {
+		{"bad constant", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[1].A = rtl.C("1U")
 		}},
-		{"bad kind", func(d *rtl.Design, m *rtl.Module) {
+		{"bad kind", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[1].Kind = 250
 		}},
-		{"wrong operand block", func(d *rtl.Design, m *rtl.Module) {
+		{"wrong operand block", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[2].Reg = nil
 		}},
-		{"clk: not connected", func(d *rtl.Design, m *rtl.Module) {
+		{"clk: not connected", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[2].Reg.Clock = nil
 		}},
-		{"without a reset kind", func(d *rtl.Design, m *rtl.Module) {
+		{"without a reset kind", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[2].Reg.Rst = one
 		}},
-		{"value: want a constant", func(d *rtl.Design, m *rtl.Module) {
+		{"value: want a constant", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[2].Reg.Rst, m.Cells[2].Reg.Reset = one, rtl.ResetSync
 		}},
-		{"init: want a constant of 0", func(d *rtl.Design, m *rtl.Module) {
+		{"init: want a constant of 0", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[2].Reg.Init = "00"
 		}},
-		{"does not give it", func(d *rtl.Design, m *rtl.Module) {
+		{"does not give it", func(_ *rtl.Design, m *rtl.Module) {
 			r := m.Cells[2].Reg
 			r.Init, r.InitFrom = "00", rtl.InitReset
 		}},
-		{"does not give it", func(d *rtl.Design, m *rtl.Module) {
+		{"does not give it", func(_ *rtl.Design, m *rtl.Module) {
 			r := m.Cells[2].Reg
 			r.Reset, r.Rst, r.Value = rtl.ResetSync, one, "01"
 			r.Init, r.InitFrom = "00", rtl.InitReset
 		}},
-		{"origin disagree", func(d *rtl.Design, m *rtl.Module) {
+		{"origin disagree", func(_ *rtl.Design, m *rtl.Module) {
 			x := m.Cells[5].Mem
 			x.InitFrom = rtl.InitReset
 			x.Init = []rtl.Word{{Addr: 1, Data: "00"}}
 		}},
-		{"bad or duplicate cell name", func(d *rtl.Design, m *rtl.Module) {
+		{"bad or duplicate cell name", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[4].Name = ""
 		}},
-		{"bad range", func(d *rtl.Design, m *rtl.Module) {
+		{"bad range", func(d *rtl.Design, _ *rtl.Module) {
 			d.Types = append(d.Types, rtl.Type{
 				Name: "far", Kind: rtl.ArrayType, Width: 2, Elem: "bit",
 				Left: math.MaxInt64, Right: math.MinInt64,
 			})
 		}},
-		{"gated needs", func(d *rtl.Design, m *rtl.Module) {
+		{"gated needs", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[2].Reg.EnGatesReset = true
 		}},
-		{"a latch has no clock", func(d *rtl.Design, m *rtl.Module) {
+		{"a latch has no clock", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[3].Reg.Clock = one
 		}},
-		{"only an asynchronous reset", func(d *rtl.Design, m *rtl.Module) {
+		{"only an asynchronous reset", func(_ *rtl.Design, m *rtl.Module) {
 			r := m.Cells[3].Reg
 			r.Reset, r.Rst, r.Value = rtl.ResetSync, one, "00"
 		}},
-		{"not a slice of a tri net", func(d *rtl.Design, m *rtl.Module) {
+		{"not a slice of a tri net", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[4].Bus = m.Sig(1)
 		}},
-		{"bad size", func(d *rtl.Design, m *rtl.Module) {
+		{"bad size", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[5].Mem.Depth = 1 << 40
 		}},
-		{"collision rules", func(d *rtl.Design, m *rtl.Module) {
+		{"collision rules", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[5].Mem.Reads[0].Collide = nil
 		}},
-		{"without a clock", func(d *rtl.Design, m *rtl.Module) {
+		{"without a clock", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[5].Mem.Reads[0].Clock = nil
 		}},
-		{"unsorted init address", func(d *rtl.Design, m *rtl.Module) {
+		{"unsorted init address", func(_ *rtl.Design, m *rtl.Module) {
 			x := m.Cells[5].Mem
 			x.InitFrom = rtl.InitDecl
 			x.Init = []rtl.Word{{Addr: 1, Data: "00"}, {Addr: 0, Data: "00"}}
 		}},
-		{"origin disagree", func(d *rtl.Design, m *rtl.Module) {
+		{"origin disagree", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[5].Mem.InitFrom = rtl.InitDecl
 		}},
-		{"no module", func(d *rtl.Design, m *rtl.Module) {
+		{"no module", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[6].Inst.Of = "gone"
 		}},
-		{"input \"i\" is not connected", func(d *rtl.Design, m *rtl.Module) {
+		{"input \"i\" is not connected", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[6].Inst.Conns = nil
 		}},
-		{"unsorted or duplicate port", func(d *rtl.Design, m *rtl.Module) {
+		{"unsorted or duplicate port", func(_ *rtl.Design, m *rtl.Module) {
 			x := m.Cells[6].Inst
 			x.Conns[0], x.Conns[1] = x.Conns[1], x.Conns[0]
 		}},
-		{"one whole net", func(d *rtl.Design, m *rtl.Module) {
+		{"one whole net", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[6].Inst.Conns[2].Sig = rtl.C("00")
 		}},
 		{"instantiates itself", func(d *rtl.Design, m *rtl.Module) {
@@ -477,23 +477,23 @@ func TestValidate(t *testing.T) {
 				{Port: "a", Sig: rtl.C("00")}, {Port: "clk", Sig: one},
 			}})
 		}},
-		{"no inout port", func(d *rtl.Design, m *rtl.Module) {
+		{"no inout port", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[6].Inst.Conns[0].Dir = rtl.InOut
 		}},
-		{"is a tri net", func(d *rtl.Design, m *rtl.Module) {
+		{"is a tri net", func(_ *rtl.Design, m *rtl.Module) {
 			m.Ports[0].Dir = rtl.InOut
 		}},
-		{"which does not exist", func(d *rtl.Design, m *rtl.Module) {
+		{"which does not exist", func(_ *rtl.Design, m *rtl.Module) {
 			m.Ports[0].Net = 77
 		}},
-		{"has no cells", func(d *rtl.Design, m *rtl.Module) {
+		{"has no cells", func(d *rtl.Design, _ *rtl.Module) {
 			d.Modules[1].AddCell(rtl.Cell{Name: "c", Kind: rtl.Assert,
 				A: one, S: one})
 		}},
-		{"bad origin", func(d *rtl.Design, m *rtl.Module) {
+		{"bad origin", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[1].Srcs = []rtl.Span{{File: 3}}
 		}},
-		{"not sorted", func(d *rtl.Design, m *rtl.Module) {
+		{"not sorted", func(_ *rtl.Design, m *rtl.Module) {
 			m.Cells[1].Attrs = []rtl.Attr{{Key: "b"}, {Key: "a"}}
 		}},
 	} {
@@ -508,11 +508,11 @@ func TestValidate(t *testing.T) {
 
 func TestDecodeErrors(t *testing.T) {
 	good := string(rtl.Encode(counter(t)))
-	edit := func(old, new string) string {
+	edit := func(old, repl string) string {
 		if !strings.Contains(good, old) {
 			t.Fatalf("no %q", old)
 		}
-		return strings.Replace(good, old, new, 1)
+		return strings.Replace(good, old, repl, 1)
 	}
 	for _, x := range []struct{ text, want string }{
 		{"", "line 1: want"},
@@ -577,7 +577,7 @@ func TestLoops(t *testing.T) {
 		build func(b *rtl.Builder, a, f rtl.Sig) rtl.Sig
 		want  string
 	}{
-		{"none", func(b *rtl.Builder, a, f rtl.Sig) rtl.Sig {
+		{"none", func(b *rtl.Builder, a, _ rtl.Sig) rtl.Sig {
 			return b.Not(a)
 		}, ""},
 		{"ripple", func(b *rtl.Builder, a, f rtl.Sig) rtl.Sig {

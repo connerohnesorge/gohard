@@ -79,6 +79,8 @@ type session struct {
 }
 
 func newSession(t *testing.T, sim *simenv.Sim, jobs int) *session {
+	t.Helper()
+
 	s := &session{t: t, pubs: map[string][]lspDiag{},
 		texts: map[string][]byte{}}
 	an := server.WithFormatting(ide.New(ide.Options{
@@ -229,7 +231,7 @@ func randomEdit(s *session, rng *env.SplitMix64, rel string) {
 		return off
 	}
 	a := start(pick(len(text) + 1))
-	b := a
+	var b int
 	switch pick(3) {
 	case 0: // delete
 		b = start(min(len(text), a+1+pick(12)))
@@ -277,6 +279,8 @@ var compared int
 func quiescence(t *testing.T, files map[string][]byte, vhd []string,
 	seed uint64,
 ) {
+	t.Helper()
+
 	sim := simenv.New(simenv.Options{Files: files, Dir: "/work"})
 	s := newSession(t, sim, 1+int(seed%4))
 	compareQuiet(t, s, sim, "initial")
@@ -357,12 +361,12 @@ func TestLSPDiagnosticsFixturesEqualCheck(t *testing.T) {
 				t.Fatal(err)
 			}
 			var at string
-			for _, l := range strings.Split(string(cmd), "\n") {
+			for l := range strings.SplitSeq(string(cmd), "\n") {
 				if f := strings.Fields(l); len(f) == 5 && f[0] == "gohard" {
 					at = f[4]
 				}
 			}
-			rel := strings.Split(at, ":")[0]
+			rel, _, _ := strings.Cut(at, ":")
 			sim := simenv.New(simenv.Options{Files: files, Dir: "/work"})
 			want := checkDiags(t, sim)[rel]
 			s := newSession(t, sim, 1)

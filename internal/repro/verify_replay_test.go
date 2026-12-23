@@ -1,6 +1,7 @@
 package repro
 
 import (
+	"bytes"
 	"slices"
 	"strings"
 	"testing"
@@ -24,7 +25,7 @@ func TestReplay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if again, _ := Marshal(back); string(again) != string(data) {
+	if again, _ := Marshal(back); !bytes.Equal(again, data) {
 		t.Errorf("not the same:\n%s\n%s", data, again)
 	}
 	if n := h.FileName(); n != TraceDir+"/cnt-3.replay.repro.json" {

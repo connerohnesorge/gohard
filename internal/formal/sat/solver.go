@@ -103,8 +103,6 @@ const (
 	lbdPos      = 8
 )
 
-const noLevel = math.MaxInt32
-
 // Solver is an incremental SAT solver. The zero Solver is ready to use.
 type Solver struct {
 	// Budget is the limit on Stats; the zero value permits nothing, so
@@ -306,7 +304,7 @@ func (s *Solver) propagate() cref {
 		ws := s.watches[np]
 		steps += 1 + int64(len(ws)>>3)
 		j := 0
-		for i := 0; i < len(ws); i++ {
+		for i := range ws {
 			w := ws[i]
 			bv := vals[w.blocker]
 			if bv > 0 {
@@ -338,14 +336,15 @@ func (s *Solver) propagate() cref {
 			}
 			found := false
 			for k := 2; k < len(ls); k++ {
-				if l := ls[k]; vals[l] >= 0 {
-					ls[0], ls[1] = first, l
-					ls[k] = np
-					s.watches[l] = append(s.watches[l],
-						watch{first, w.c})
-					found = true
-					break
+				l := ls[k]
+				if vals[l] < 0 {
+					continue
 				}
+				ls[0], ls[1] = first, l
+				ls[k] = np
+				s.watches[l] = append(s.watches[l], watch{first, w.c})
+				found = true
+				break
 			}
 			if found {
 				continue

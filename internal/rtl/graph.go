@@ -27,10 +27,7 @@ func NewResolver(m *Module) *Resolver {
 // Bit resolves one bit.
 func (r *Resolver) Bit(b SigBit) SigBit {
 	var path []SigBit
-	for {
-		if b.Net == 0 || len(r.m.Nets[b.Net].Assign) == 0 {
-			break
-		}
+	for b.Net != 0 && len(r.m.Nets[b.Net].Assign) != 0 {
 		if r.bits[b.Net] == nil {
 			r.bits[b.Net] = r.m.Nets[b.Net].Assign.Bits()
 			r.done[b.Net] = make([]uint8, len(r.bits[b.Net]))
@@ -107,7 +104,7 @@ func (m *Module) Order(r *Resolver) []Group {
 	deps := func(id CellID) []CellID {
 		var out []CellID
 		c := &m.Cells[id]
-		add := func(port string, s *Sig) {
+		add := func(_ string, s *Sig) {
 			for _, b := range r.Sig(*s) {
 				if b.Net == 0 {
 					continue
@@ -137,7 +134,7 @@ func (m *Module) Order(r *Resolver) []Group {
 			roots = append(roots, CellID(i))
 		}
 	}
-	comps := components(len(m.Cells), roots, deps)
+	comps := Components(len(m.Cells), roots, deps)
 	clear(seen) // each cell is asked at most once more below
 	var out []Group
 	for _, g := range comps {
@@ -147,9 +144,9 @@ func (m *Module) Order(r *Resolver) []Group {
 	return out
 }
 
-// components returns the strongly connected components reachable from
+// Components returns the strongly connected components reachable from
 // roots, each sorted, dependencies first (Tarjan, without recursion).
-func components[T ~int32](n int, roots []T, deps func(T) []T) [][]T {
+func Components[T ~int32](n int, roots []T, deps func(T) []T) [][]T {
 	type frame struct {
 		v    T
 		deps []T
@@ -366,7 +363,7 @@ func (m *Module) bitLoops(r *Resolver, cells []CellID) []Loop {
 		}
 	}
 	inner := func() int32 {
-		edges = append(edges, nil)
+		edges = append(edges, nil) //nolint:makezero // a node after the bits
 		return int32(len(edges) - 1)
 	}
 	for _, id := range cells {
@@ -481,7 +478,7 @@ func (m *Module) bitLoops(r *Resolver, cells []CellID) []Loop {
 		roots[i] = int32(i)
 	}
 	var out []Loop
-	for _, g := range components(len(edges), roots, deps) {
+	for _, g := range Components(len(edges), roots, deps) {
 		// The first node is a bit: inner nodes alone have no cycle.
 		if len(g) == 1 && !slices.Contains(edges[g[0]], g[0]) {
 			continue
@@ -527,4 +524,68 @@ func shortest(g []int32, deps func(int32) []int32) []int32 {
 			queue = append(queue, d)
 		}
 	}
+}
+
+// Knots returns the sets of bits that depend on each other, each sorted:
+// all bits of what Loops shows one loop of. Bits that drive themselves
+// through assignments only are not among them; see Resolver.Loops.
+func (m *Module) Knots(r *Resolver) [][]SigBit {
+	nodes := map[SigBit]int32{}
+	var bits []SigBit
+	var by []CellID
+	for _, g := range m.Order(r) {
+		if !g.Cyclic {
+			continue
+		}
+		for _, id := range g.Cells {
+			c := &m.Cells[id]
+			add := func(b SigBit) {
+				if _, ok := nodes[b]; !ok {
+					nodes[b] = int32(len(bits))
+					bits, by = append(bits, b), append(by, id)
+				}
+			}
+			c.Outputs(func(_ string, n NetID) {
+				for i := range m.Nets[n].Width {
+					add(SigBit{Net: n, Bit: i})
+				}
+			})
+			for _, b := range c.Bus.Bits() {
+				add(b)
+			}
+		}
+	}
+	drivers := m.Drivers()
+	deps := func(n int32) []int32 {
+		var out []int32
+		b := bits[n]
+		cells := []CellID{by[n]}
+		if m.Nets[b.Net].Tri {
+			cells = drivers[b.Net]
+		}
+		for _, id := range cells {
+			m.BitDeps(&m.Cells[id], b.Net, b.Bit, func(x SigBit) {
+				if k, ok := nodes[r.Bit(x)]; ok {
+					out = append(out, k)
+				}
+			})
+		}
+		return out
+	}
+	roots := make([]int32, len(bits))
+	for i := range roots {
+		roots[i] = int32(i)
+	}
+	var out [][]SigBit
+	for _, g := range Components(len(bits), roots, deps) {
+		if len(g) == 1 && !slices.Contains(deps(g[0]), g[0]) {
+			continue
+		}
+		knot := make([]SigBit, len(g))
+		for i, n := range g {
+			knot[i] = bits[n]
+		}
+		out = append(out, knot)
+	}
+	return out
 }

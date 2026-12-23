@@ -9,6 +9,7 @@ Commands:
   coverage  sum lcov coverage files of several runs
   dap       debug a testbench over the Debug Adapter Protocol on stdio
   fmt       format VHDL files in place (- for stdin to stdout), or check formatting
+  formal    write the model of a design's properties for other tools, or a trace for each cover directive
   help      show help for gohard or one command
   impl      build a bitstream with the open FPGA tools (Yosys, nextpnr) and record the result
   import    write gohard.yaml from a ModelSim, Vivado, Quartus, FuseSoC or OSVVM project file

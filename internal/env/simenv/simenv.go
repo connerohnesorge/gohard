@@ -20,6 +20,7 @@ package simenv
 import (
 	"bytes"
 	"io"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -106,9 +107,7 @@ func New(o Options) *Sim {
 		}
 	}
 	vars := make(map[string]string, len(o.Vars))
-	for k, v := range o.Vars {
-		vars[k] = v
-	}
+	maps.Copy(vars, o.Vars)
 	path := o.Path
 	if path == nil {
 		path = splitPath(vars["PATH"])

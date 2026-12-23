@@ -2,6 +2,7 @@ package elab
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -182,7 +183,7 @@ architecture sim of tb is
 				"hint sim/assert-note report note: v%d = %d", j, want[j]))
 		}
 		b.WriteString("    wait;\n  end process;\nend architecture sim;\n")
-		t.Run(fmt.Sprint(iter), func(t *testing.T) {
+		t.Run(strconv.Itoa(iter), func(t *testing.T) {
 			r, _ := simulate19(t, b.String(), "tb")
 			r.wantNotes(t, notes...)
 		})

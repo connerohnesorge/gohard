@@ -43,7 +43,7 @@ func TestEndAnswersEveryRequest(t *testing.T) {
 				h.step()
 				h.step()
 				h.hold = true
-				h.client(`{"jsonrpc":"2.0","method":` +
+				h.clientf(`{"jsonrpc":"2.0","method":` +
 					`"workspace/didChangeWatchedFiles","params":` +
 					`{"changes":[{"uri":"file:///work/b.vhd","type":1}]}}`)
 				h.step()
@@ -51,7 +51,7 @@ func TestEndAnswersEveryRequest(t *testing.T) {
 				h.step()
 				want = append(want, 1, 2)
 			}
-			h.client("%s", end.msg)
+			h.clientf("%s", end.msg)
 			h.hover(3, uri)
 			h.drain()
 			got := h.responses()
@@ -121,7 +121,7 @@ func TestAdoptsFolderOfFirstFile(t *testing.T) {
 	for _, c := range cases {
 		h := newHarness(t, slow{hover: 1, diags: 1})
 		for _, m := range c.msgs {
-			h.client("%s", m)
+			h.clientf("%s", m)
 		}
 		h.hover(2, "file:///work/sub/a.vhd")
 		h.drain()

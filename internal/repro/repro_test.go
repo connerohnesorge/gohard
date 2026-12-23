@@ -89,7 +89,9 @@ func TestGolden(t *testing.T) {
 		t.Fatal(err)
 	}
 	var want bytes.Buffer
-	json.Compact(&want, []byte(golden))
+	if err := json.Compact(&want, []byte(golden)); err != nil {
+		t.Fatal(err)
+	}
 	want.WriteByte('\n')
 	if !bytes.Equal(line, want.Bytes()) {
 		t.Fatalf("line form\n%s", line)
@@ -417,9 +419,15 @@ func TestWriteReadVerify(t *testing.T) {
 		t.Fatalf("version diagnostic = %+v", ds)
 	}
 
-	fsys.WriteFile("/proj/src/b.vhd", []byte("changed"), 0o644)
-	fsys.Remove("/proj/src/a.vhd")
-	fsys.WriteFile("/proj/gohard.yaml", []byte("lenient: true\n"), 0o644)
+	if err := fsys.WriteFile("/proj/src/b.vhd", []byte("changed"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := fsys.Remove("/proj/src/a.vhd"); err != nil {
+		t.Fatal(err)
+	}
+	if err := fsys.WriteFile("/proj/gohard.yaml", []byte("lenient: true\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	c = check("1.0.0")
 	want := []string{"gohard.yaml", "src/a.vhd", "src/b.vhd"}
 	if !slices.Equal(c.Changed, want) || exit(c, false) != 2 {
@@ -434,8 +442,12 @@ func TestWriteReadVerify(t *testing.T) {
 	// A config file that appears after the recording is a change.
 	noCfg := back
 	noCfg.Config = nil
-	fsys.WriteFile("/proj/src/a.vhd", []byte("entity a is end;"), 0o644)
-	fsys.WriteFile("/proj/src/b.vhd", []byte("entity b is end;"), 0o644)
+	if err := fsys.WriteFile("/proj/src/a.vhd", []byte("entity a is end;"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := fsys.WriteFile("/proj/src/b.vhd", []byte("entity b is end;"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	c, _ = Verify(fsys, "/proj", noCfg, "1.0.0")
 	if !slices.Equal(c.Changed, []string{"gohard.yaml"}) {
 		t.Fatalf("new config: %v", c.Changed)
@@ -552,6 +564,7 @@ func TestRecorder(t *testing.T) {
 	}
 	e1 := r.Record([]byte(`{}`))
 	e2 := r.Record([]byte(`{}`))
+	//nolint:errorlint // the very same error
 	if e1 == nil || e1 != e2 {
 		t.Fatalf("errors %v, %v", e1, e2)
 	}
@@ -564,10 +577,14 @@ func TestNextSession(t *testing.T) {
 	if err != nil || n != 1 {
 		t.Fatalf("missing dir: %d %v", n, err)
 	}
-	fsys.MkdirAll("rec", 0o755)
+	if err := fsys.MkdirAll("rec", 0o755); err != nil {
+		t.Fatal(err)
+	}
 	for _, f := range []string{"1.jsonl", "3.jsonl", "10.jsonl",
 		"x.jsonl", "07.jsonl", "99.json", "-5.jsonl", "0.jsonl"} {
-		fsys.WriteFile("rec/"+f, nil, 0o644)
+		if err := fsys.WriteFile("rec/"+f, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	n, err = NextSession(fsys, "rec")
 	if err != nil || n != 11 {

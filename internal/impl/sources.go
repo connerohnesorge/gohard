@@ -2,6 +2,7 @@ package impl
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -48,7 +49,7 @@ func Select(r *sema.Result, top string) (Design, error) {
 		found = slices.Compact(found)
 		switch len(found) {
 		case 0:
-			return Design{}, fmt.Errorf("no top-level entity with " +
+			return Design{}, errors.New("no top-level entity with " +
 				"ports; name one with --top")
 		case 1:
 			top = found[0]

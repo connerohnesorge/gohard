@@ -284,15 +284,15 @@ func (w *bindWalk) block(bc cst.BlockConfiguration, reg *Region,
 	for item := range bc.Items() {
 		if item.Kind() == cst.KindComponentConfiguration {
 			specs = append(specs,
-				cst.ComponentConfiguration{Node: item.Node}.Spec())
+				cst.ComponentConfiguration(item).Spec())
 		}
 	}
 	for item := range bc.Items() {
 		switch item.Kind() {
 		case cst.KindBlockConfiguration:
-			w.nested(cst.BlockConfiguration{Node: item.Node}, body, au)
+			w.nested(cst.BlockConfiguration(item), body, au)
 		case cst.KindComponentConfiguration:
-			cc := cst.ComponentConfiguration{Node: item.Node}
+			cc := cst.ComponentConfiguration(item)
 			var seen [][2]*Decl
 			for _, st := range body {
 				if st.Kind != StmtInstance ||

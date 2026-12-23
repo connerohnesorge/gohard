@@ -1,0 +1,403 @@
+# Recorded by go run ./tools/oracle --update formal
+# yosys 0.72+post, yosys-abc 1.01, bitwuzla 0.10.0
+# property | gohard | abc | bitwuzla | sby
+design random0 64da67fb99ee25ffa3841e0cbd6d4263e70cd207e43be5c18922d67e68e0310b
+p_ok | never | never | within 12 | -
+c0 | at 2 | at 2 | at 2 | -
+a0 | at 3 | at 3 | at 3 | -
+c1 | at 5 | at 5 | at 5 | -
+a1 | at 3 | at 3 | at 3 | -
+c2 | at 2 | at 2 | at 2 | -
+a2 | at 2 | at 2 | at 2 | -
+c3 | at 2 | at 2 | at 2 | -
+a3 | at 2 | at 2 | at 2 | -
+design random1 4282a680bad1756c82fbfa53e16bb49b4318002c9f4470c688825891456df3b3
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random2 c92db021fc858cc2e37e0d692f63bbcaa484692d49346289c29cf24bd71ec069
+p_ok | at 2 | at 2 | at 2 | -
+c0 | at 2 | at 2 | at 2 | -
+a0 | at 2 | at 2 | at 2 | -
+c1 | never | never | within 12 | -
+a1 | at 2 | at 2 | at 2 | -
+c2 | at 2 | at 2 | at 2 | -
+a2 | at 2 | at 2 | at 2 | -
+c3 | at 2 | at 2 | at 2 | -
+a3 | at 2 | at 2 | at 2 | -
+design random3 bf51cfb27c07d1ac2f160702367711ebdcd878ea8b3ddda0a7f892380070a094
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random4 89167b1f04bc78bd352bc804e8455fe9b9b7324c110fd8ff8f265c3fbb6d869e
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random5 2e2655f2c3bb0030433e45f5b5770929f6bac03507c11f47a5f49bc80ea58c86
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random6 89027bac35cd0bb6fff4c6b786461d83d8d6bfba6b0268f3df8eaf83c4d424c5
+p_ok | never | never | within 12 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random7 69f4ffbfa15d9374159c241cb9c88d5efbedcecd9c5be7cba1d653b119179fdb
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | never | never | within 12 | -
+a2 | never | never | within 12 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random8 923b16ca3ace0fae50f5aea157e8c9e59be7808fb310811bac538bc378997d2e
+p_ok | at 3 | at 3 | at 3 | -
+c0 | at 3 | at 3 | at 3 | -
+a0 | never | never | within 12 | -
+c1 | at 4 | at 4 | at 4 | -
+a1 | at 3 | at 3 | at 3 | -
+c2 | at 3 | at 3 | at 3 | -
+a2 | at 3 | at 3 | at 3 | -
+c3 | at 3 | at 3 | at 3 | -
+a3 | at 3 | at 3 | at 3 | -
+design random9 f86a04f691bc6637e5e79618e68b018d6294752ee11816d749086b7fe13705c3
+p_ok | at 3 | at 3 | at 3 | -
+c0 | at 3 | at 3 | at 3 | -
+a0 | at 3 | at 3 | at 3 | -
+c1 | at 4 | at 4 | at 4 | -
+a1 | at 3 | at 3 | at 3 | -
+c2 | at 3 | at 3 | at 3 | -
+a2 | at 3 | at 3 | at 3 | -
+c3 | at 4 | at 4 | at 4 | -
+a3 | at 4 | at 4 | at 4 | -
+design random10 14ac8189e626265d3519bcfd5a4f18bb626e4ee762415b8fa4f2fb1a649c1e94
+p_ok | unknown | at 0 | at 0 | -
+c0 | unknown | at 0 | at 0 | -
+a0 | unknown | at 0 | at 0 | -
+c1 | unknown | at 0 | at 0 | -
+a1 | unknown | at 0 | at 0 | -
+c2 | unknown | at 0 | at 0 | -
+a2 | unknown | at 0 | at 0 | -
+c3 | unknown | at 0 | at 0 | -
+a3 | unknown | at 0 | at 0 | -
+design random11 8ccd6367c7d173c1ca1032448447770a0acb6e1bc952810da47baacbdd0b35f4
+p_ok | never | never | within 12 | -
+c0 | at 4 | at 4 | at 4 | -
+a0 | at 3 | at 3 | at 3 | -
+c1 | unknown | never | within 12 | -
+a1 | unknown | never | within 12 | -
+c2 | at 4 | at 4 | at 4 | -
+a2 | at 4 | at 4 | at 4 | -
+c3 | at 3 | at 3 | at 3 | -
+a3 | at 3 | at 3 | at 3 | -
+design random12 2469c7e5d99bcc22d1c95b410f8027dc68c13b077848bb367c5c74eca5de272f
+p_ok | at 2 | at 2 | at 2 | -
+c0 | never | never | within 12 | -
+a0 | at 3 | at 3 | at 3 | -
+c1 | at 2 | at 2 | at 2 | -
+a1 | at 2 | at 2 | at 2 | -
+c2 | at 2 | at 2 | at 2 | -
+a2 | at 2 | at 2 | at 2 | -
+c3 | at 3 | at 3 | at 3 | -
+a3 | at 3 | at 3 | at 3 | -
+design random13 06775c0b273b0b69b5f4ab6008ad15bcbfadc4559c0d9c518c7d082130f68147
+p_ok | unknown | never | within 12 | -
+c0 | unknown | at 0 | at 0 | -
+a0 | unknown | at 0 | at 0 | -
+c1 | unknown | at 0 | at 0 | -
+a1 | unknown | at 0 | at 0 | -
+c2 | unknown | at 0 | at 0 | -
+a2 | unknown | at 0 | at 0 | -
+c3 | unknown | at 0 | at 0 | -
+a3 | unknown | at 0 | at 0 | -
+design random14 4d8a4ef8641872280bb7edb35d95380484102c9d26b9b0dc909331ee5fbf17dc
+p_ok | unknown | at 0 | at 0 | -
+c0 | unknown | at 0 | at 0 | -
+a0 | unknown | at 0 | at 0 | -
+c1 | unknown | at 0 | at 0 | -
+a1 | unknown | at 0 | at 0 | -
+c2 | unknown | at 0 | at 0 | -
+a2 | unknown | at 0 | at 0 | -
+c3 | unknown | at 0 | at 0 | -
+a3 | unknown | at 0 | at 0 | -
+design random15 a8ca1c9db70727f17127c7eea98aceb57a81ace7396afafdbe3d176559b39501
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random16 461335bdb9675dfadaf3cfd911ef988bf4bd542838f2a4efac52227112dcf611
+p_ok | at 2 | at 2 | at 2 | -
+c0 | at 2 | at 2 | at 2 | -
+a0 | at 2 | at 2 | at 2 | -
+c1 | at 2 | at 2 | at 2 | -
+a1 | at 2 | at 2 | at 2 | -
+c2 | at 3 | at 3 | at 3 | -
+a2 | at 3 | at 3 | at 3 | -
+c3 | at 3 | at 3 | at 3 | -
+a3 | at 3 | at 3 | at 3 | -
+design random17 9a9e9ba2393601a732ae3977fab8fe82d43a5298eb7ed514283e63b42e1c18de
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random18 e3958b4d23ef658864380c292602ecc6d4521058c018ddc06576e169c7d3be42
+p_ok | at 2 | at 2 | at 2 | -
+c0 | at 2 | at 2 | at 2 | -
+a0 | at 2 | at 2 | at 2 | -
+c1 | never | never | within 12 | -
+a1 | never | never | within 12 | -
+c2 | at 2 | at 2 | at 2 | -
+a2 | unknown | never | within 12 | -
+c3 | never | never | within 12 | -
+a3 | never | never | within 12 | -
+design random19 59a58b5665a984f1cea60418b7a1265022efd2ce3459b6adc39d3c5862539356
+p_ok | unknown | at 0 | at 0 | -
+c0 | unknown | at 0 | at 0 | -
+a0 | unknown | at 0 | at 0 | -
+c1 | unknown | at 0 | at 0 | -
+a1 | unknown | at 0 | at 0 | -
+c2 | unknown | at 0 | at 0 | -
+a2 | unknown | at 0 | at 0 | -
+c3 | unknown | at 0 | at 0 | -
+a3 | unknown | at 0 | at 0 | -
+design random20 f537d2f7624495305efdd6f222ef13325b1c8d7917413bd4d8166225a0f177d7
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random21 23dae36d57a755cabaac3e88e52fa4fc2f78b575a5c911535185deadf038cbea
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random22 3866c0625894b8cfb66b97d69cfea7fb4771b82a9815f494be2afcc57176b822
+p_ok | at 3 | at 3 | at 3 | -
+c0 | at 3 | at 3 | at 3 | -
+a0 | at 3 | at 3 | at 3 | -
+c1 | at 3 | at 3 | at 3 | -
+a1 | at 3 | at 3 | at 3 | -
+c2 | at 3 | at 3 | at 3 | -
+a2 | at 3 | at 3 | at 3 | -
+c3 | at 3 | at 3 | at 3 | -
+a3 | at 3 | at 3 | at 3 | -
+design random23 f9533f5986bad13f7aa69edb27597760f18eb95e8a1e78c4316d6e1b9232534a
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random24 b200db8edf600fb7ec6a127f4532526f801d8a65dd441c0f5bf893e0ee753cac
+p_ok | never | never | within 12 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random25 b5d650a59772026bb773a66755d898d7901dea567c18434223fee02b70eddc6d
+p_ok | unknown | at 0 | at 0 | -
+c0 | unknown | at 0 | at 0 | -
+a0 | unknown | at 0 | at 0 | -
+c1 | unknown | at 0 | at 0 | -
+a1 | unknown | at 0 | at 0 | -
+c2 | unknown | at 0 | at 0 | -
+a2 | unknown | at 0 | at 0 | -
+c3 | unknown | at 0 | at 0 | -
+a3 | unknown | at 0 | at 0 | -
+design random26 1782fbed9f5de16953d844071a50325f1009006582b3da80f06f36bd5186e6e6
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random27 f39fa0e04a9fec9e7de819bb1ac503ed5ec02e04890223ccc82cc6c3381ff2cc
+p_ok | at 2 | at 2 | at 2 | -
+c0 | at 2 | at 2 | at 2 | -
+a0 | at 2 | at 2 | at 2 | -
+c1 | at 2 | at 2 | at 2 | -
+a1 | at 2 | at 2 | at 2 | -
+c2 | at 2 | at 2 | at 2 | -
+a2 | at 2 | at 2 | at 2 | -
+c3 | at 2 | at 2 | at 2 | -
+a3 | at 2 | at 2 | at 2 | -
+design random28 5e948d936ff6901da641eb93bfe0248f9daf5829d5623444b53830c3e1bb7135
+p_ok | unknown | at 2 | at 2 | -
+c0 | unknown | at 3 | at 3 | -
+a0 | unknown | at 3 | at 3 | -
+c1 | unknown | at 2 | at 2 | -
+a1 | unknown | at 2 | at 2 | -
+c2 | unknown | at 2 | at 2 | -
+a2 | unknown | at 2 | at 2 | -
+c3 | unknown | at 2 | at 2 | -
+a3 | unknown | at 2 | at 2 | -
+design random29 8027a567dc7e7e7dd2d9d24061fdd526e8e53727868fe716c5471cfead266b53
+p_ok | at 2 | at 2 | at 2 | -
+c0 | at 3 | at 3 | at 3 | -
+a0 | at 3 | at 3 | at 3 | -
+c1 | at 2 | at 2 | at 2 | -
+a1 | at 2 | at 2 | at 2 | -
+c2 | at 2 | at 2 | at 2 | -
+a2 | at 2 | at 2 | at 2 | -
+c3 | at 5 | at 5 | at 5 | -
+a3 | at 5 | at 5 | at 5 | -
+design random30 7f2bef207108afb50f6789fcd784e84e4cb18d46978396d3806c1a97b4558725
+p_ok | unknown | at 2 | at 2 | -
+c0 | unknown | at 3 | at 3 | -
+a0 | unknown | at 3 | at 3 | -
+c1 | unknown | at 2 | at 2 | -
+a1 | unknown | at 2 | at 2 | -
+c2 | unknown | at 2 | at 2 | -
+a2 | unknown | at 2 | at 2 | -
+c3 | unknown | at 2 | at 2 | -
+a3 | unknown | at 2 | at 2 | -
+design random31 d445dd315f290d9d4e1618c7a19b3e5bfe3251252adc872c3c0aa67c0ee364e4
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random32 8229855721d6f9abd7715aea2422019102360739b51e4871ee173fa4f16f793f
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random33 5508bca1b59bd1792d15deb6e00d04d2291feb2a17eed100a255465bc893c00f
+p_ok | unknown | never | within 12 | -
+c0 | unknown | never | within 12 | -
+a0 | unknown | never | within 12 | -
+c1 | unknown | never | within 12 | -
+a1 | unknown | never | within 12 | -
+c2 | unknown | never | within 12 | -
+a2 | unknown | never | within 12 | -
+c3 | unknown | never | within 12 | -
+a3 | unknown | never | within 12 | -
+design random34 b90941d2d1f7fd4fb3fd7426097e616bfadd645c8c5eb5b3a671bccce5bb6334
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random35 74db644f6bed14f81d650b318b73bf9f939eeb36b64f42b848493ba247f760f4
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random36 83070399973591bf88ccc2ca25dd29d3b083847a3d505c4299e64aef373f4cbc
+p_ok | at 0 | at 0 | at 0 | -
+c0 | at 0 | at 0 | at 0 | -
+a0 | at 0 | at 0 | at 0 | -
+c1 | at 0 | at 0 | at 0 | -
+a1 | at 0 | at 0 | at 0 | -
+c2 | at 0 | at 0 | at 0 | -
+a2 | at 0 | at 0 | at 0 | -
+c3 | at 0 | at 0 | at 0 | -
+a3 | at 0 | at 0 | at 0 | -
+design random37 f052d7adda1b93a0049e183eebee2523be4ae8bcc7517385745c305ee37c8f25
+p_ok | at 4 | at 4 | at 4 | -
+c0 | at 3 | at 3 | at 3 | -
+a0 | at 4 | at 4 | at 4 | -
+c1 | at 3 | at 3 | at 3 | -
+a1 | at 4 | at 4 | at 4 | -
+c2 | at 4 | at 4 | at 4 | -
+a2 | at 3 | at 3 | at 3 | -
+c3 | at 3 | at 3 | at 3 | -
+a3 | at 3 | at 3 | at 3 | -
+design random38 45cc8e96fbf252d7e517382873a6e78306346434dce96819c944dc6270b3b2dd
+p_ok | at 3 | at 3 | at 3 | -
+c0 | at 3 | at 3 | at 3 | -
+a0 | at 3 | at 3 | at 3 | -
+c1 | at 4 | at 4 | at 4 | -
+a1 | at 4 | at 4 | at 4 | -
+c2 | at 3 | at 3 | at 3 | -
+a2 | at 3 | at 3 | at 3 | -
+c3 | at 3 | at 3 | at 3 | -
+a3 | at 3 | at 3 | at 3 | -
+design random39 1df28d60e91660993e8822a6251db4214a2b4805e91a2169fbd7384893869ed3
+p_ok | at 3 | at 3 | at 3 | -
+c0 | at 3 | at 3 | at 3 | -
+a0 | at 3 | at 3 | at 3 | -
+c1 | at 3 | at 3 | at 3 | -
+a1 | at 4 | at 4 | at 4 | -
+c2 | never | never | within 12 | -
+a2 | at 3 | at 3 | at 3 | -
+c3 | at 3 | at 3 | at 3 | -
+a3 | at 4 | at 4 | at 4 | -

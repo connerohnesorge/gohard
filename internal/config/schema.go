@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -112,12 +113,7 @@ func groupSchema(prefix string) obj {
 }
 
 func containsStr(xs []string, s string) bool {
-	for _, x := range xs {
-		if x == s {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(xs, s)
 }
 
 func keySchema(k Key) obj {
@@ -267,7 +263,7 @@ func writeString(b *bytes.Buffer, s string) {
 	var sb bytes.Buffer
 	enc := json.NewEncoder(&sb)
 	enc.SetEscapeHTML(false)
-	enc.Encode(s)
+	_ = enc.Encode(s) // a string always encodes
 	b.Write(bytes.TrimSuffix(sb.Bytes(), []byte("\n")))
 }
 

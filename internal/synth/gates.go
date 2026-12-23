@@ -114,6 +114,9 @@ type gates struct {
 	vec   map[string][]bit
 	defs  map[bit]gate
 	edges []edge
+	// exact keeps each unknown constant in the cells: a proof has to hold
+	// for all that it may be, not for what makes the logic smallest.
+	exact bool
 	// bad is set when a clock edge reaches a cell as data.
 	bad  bool
 	key  []byte
@@ -253,22 +256,34 @@ func extend(bs []bit, w int, signed bool) []bit {
 	return out
 }
 
+// unsure reports whether bs has an unknown constant that proofs look at.
+// Two cells with one have two unknown values.
+func (g *gates) unsure(bs ...bit) bool {
+	return g.exact && slices.ContainsFunc(bs, bit.dontCare)
+}
+
+// free reports whether the logic may give b the value it likes.
+func (g *gates) free(b bit) bool { return !g.exact && b.dontCare() }
+
 // cell adds the cell c with an output of w bits unless there is one
 // already. key makes the operands' widths part of the identity.
 func (g *gates) cell(c rtl.Cell, w int, ops ...[]bit) []bit {
-	k := append(g.key[:0], byte(c.Kind), 0)
+	g.key = append(g.key[:0], byte(c.Kind), 0)
+	k := g.key
 	if c.Signed {
 		k[1] = 1
 	}
 	k = binary.AppendUvarint(k, uint64(w))
+	own := false
 	for _, o := range ops {
+		own = own || g.unsure(o...)
 		k = binary.AppendUvarint(k, uint64(len(o)))
 		for _, b := range o {
 			k = binary.AppendVarint(k, int64(b))
 		}
 	}
 	g.key = k
-	if y, ok := g.vec[string(k)]; ok {
+	if y, ok := g.vec[string(k)]; ok && !own {
 		return y
 	}
 	_, n := g.Cell(c, 0, w)
@@ -279,7 +294,7 @@ func (g *gates) cell(c rtl.Cell, w int, ops ...[]bit) []bit {
 
 func (g *gates) gate1(op gateOp, a, b, s bit) bit {
 	k := gateKey{op, a, b, s}
-	if y, ok := g.memo[k]; ok {
+	if y, ok := g.memo[k]; ok && !g.unsure(a, b, s) {
 		return y
 	}
 	one := func(b bit) rtl.Sig { return g.sig([]bit{b}) }
@@ -355,6 +370,8 @@ func (g *gates) and(a, b bit) bit {
 		return g.andEdge(a, b)
 	case a == b:
 		return a
+	case g.unsure(a, b):
+		return g.gate1(gAnd, min(a, b), max(a, b), 0)
 	case a == bX || b == bX:
 		return bX
 	case g.isNot(a, b):
@@ -446,6 +463,8 @@ func (g *gates) or(a, b bit) bit {
 		return a
 	case a.isEdge() || b.isEdge():
 		return g.badEdge()
+	case g.unsure(a, b):
+		return g.gate1(gOr, min(a, b), max(a, b), 0)
 	case a == bX || b == bX:
 		return bX
 	case g.isNot(a, b):
@@ -525,9 +544,9 @@ func (g *gates) mux(s, a, b bit) bit {
 		b = d.b
 	}
 	switch {
-	case a == b || b == bX:
+	case a == b || b == bX && !g.exact:
 		return a
-	case a == bX:
+	case a == bX && !g.exact:
 		return b
 	case a == b1:
 		return g.or(s, b)
@@ -565,9 +584,9 @@ func (g *gates) muxv(s bit, a, b []bit) []bit {
 	for i := range a {
 		x, y := a[i], b[i]
 		switch {
-		case x == y || y.dontCare() && !x.isEdge():
+		case x == y || g.free(y) && !x.isEdge():
 			out[i] = x
-		case x.dontCare():
+		case g.free(x):
 			out[i] = y
 		case x.isEdge() || y.isEdge():
 			out[i] = g.mux(s, x, y)
@@ -617,8 +636,8 @@ next:
 	}
 	if len(cs) < 3 || len(def) == 1 {
 		out := def
-		for i := len(cs) - 1; i >= 0; i-- {
-			out = g.muxv(cs[i], vs[i], out)
+		for i, c := range slices.Backward(cs) {
+			out = g.muxv(c, vs[i], out)
 		}
 		return out
 	}
@@ -628,8 +647,8 @@ next:
 		same, x := true, def[i]
 		for _, v := range vs {
 			switch {
-			case v[i] == x || v[i].dontCare():
-			case x.dontCare():
+			case v[i] == x || g.free(v[i]):
+			case g.free(x):
 				x = v[i]
 			default:
 				same = false
@@ -683,8 +702,8 @@ next:
 		cs, vs = append(cs, c), append(vs, cases[i])
 	}
 	out := def
-	for i := len(cs) - 1; i >= 0; i-- {
-		out = g.mux(cs[i], vs[i], out)
+	for i, c := range slices.Backward(cs) {
+		out = g.mux(c, vs[i], out)
 	}
 	return out
 }
@@ -787,7 +806,7 @@ func (g *gates) reduce(k rtl.Kind, a []bit) bit {
 		y = g.or(x[0], x[1])
 	case len(x) == 2:
 		y = g.xor(x[0], x[1])
-	case slices.Contains(x, bX):
+	case slices.Contains(x, bX) && (!g.exact || k == rtl.ReduceXor):
 		y = bX
 	default:
 		y = g.cell(rtl.Cell{Kind: k, A: g.sig(x)}, 1, x)[0]
@@ -983,6 +1002,9 @@ func (g *gates) bmux(w int, a, s []bit) []bit {
 	}
 	if len(s) == 1 {
 		hi := fill(bX, w)
+		if g.exact {
+			hi = a[:w] // no word: a runtime error in VHDL
+		}
 		if n > 1 {
 			hi = a[w : 2*w]
 		}
@@ -995,8 +1017,8 @@ func (g *gates) bmux(w int, a, s []bit) []bit {
 		x, same := a[i], true
 		for j := 1; j < n; j++ {
 			switch y := a[j*w+i]; {
-			case y == x || y.dontCare():
-			case x.dontCare():
+			case y == x || g.free(y):
+			case g.free(x):
 				x = y
 			default:
 				same = false

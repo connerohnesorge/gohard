@@ -246,7 +246,7 @@ func writeLit(w *bytes.Buffer, indent, prefix, lit string) {
 	inner := lit[1 : len(lit)-1]
 	var fields []string
 	depth, start := 0, 0
-	for i := 0; i < len(inner); i++ {
+	for i := range len(inner) {
 		switch inner[i] {
 		case '{', '[':
 			depth++
@@ -411,8 +411,8 @@ func comment(w *bytes.Buffer, indent, doc string, deprecated ...string) {
 		return strings.TrimSpace(spaceRE.ReplaceAllString(s, " "))
 	}
 	text := para(doc)
-	if strings.HasSuffix(text, ":") {
-		text = strings.TrimSuffix(text, ":") + "."
+	if before, ok := strings.CutSuffix(text, ":"); ok {
+		text = before + "."
 	}
 	width := 80 - 3 - 8*len(indent)
 	wrap(w, indent, text, width)

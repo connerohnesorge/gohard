@@ -241,12 +241,12 @@ func TestUseAllReuse(t *testing.T) {
 		return Analyze(Input{Files: srcs, Config: cfg, Prev: prev})
 	}
 	prev := run(nil)
-	edit := func(path, old, new string, remade int) {
+	edit := func(path, old, repl string, remade int) {
 		t.Helper()
 		if !strings.Contains(texts[path], old) {
 			t.Fatalf("%s has no %q", path, old)
 		}
-		texts[path] = strings.Replace(texts[path], old, new, 1)
+		texts[path] = strings.Replace(texts[path], old, repl, 1)
 		r := run(prev)
 		fresh := 0
 		for i, u := range r.Units {

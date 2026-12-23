@@ -67,7 +67,7 @@ func readAll(t *testing.T, r *Reader) [][]byte {
 	var got [][]byte
 	for i := 0; ; i++ {
 		body, err := r.ReadFrame()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			return got
 		}
 		if err != nil {
@@ -113,7 +113,7 @@ func TestFramingRoundTrip(t *testing.T) {
 				t.Fatalf("seed %d frame %d: %v", seed, i, err)
 			}
 		}
-		if _, err := r.ReadFrame(); err != io.EOF {
+		if _, err := r.ReadFrame(); !errors.Is(err, io.EOF) {
 			t.Fatalf("seed %d: after EOF got %v", seed, err)
 		}
 	}
@@ -185,12 +185,13 @@ func TestMalformedHeaders(t *testing.T) {
 		body, err := r.ReadFrame()
 		var he *HeaderError
 		switch {
-		case tt.eof && err != io.ErrUnexpectedEOF,
+		case tt.eof && !errors.Is(err, io.ErrUnexpectedEOF),
 			!tt.eof && !errors.As(err, &he):
 			t.Errorf("%q: got %q, %v", tt.in, body, err)
 			continue
 		}
 		// Terminal errors are sticky.
+		//nolint:errorlint // the very same error
 		if _, again := r.ReadFrame(); again != err {
 			t.Errorf("%q: second read %v, want %v", tt.in, again, err)
 		}
@@ -215,12 +216,12 @@ func TestSkippedFrames(t *testing.T) {
 	if b, err := r.ReadFrame(); err != nil || string(b) != "ok" {
 		t.Fatalf("after skips: %q, %v", b, err)
 	}
-	if _, err := r.ReadFrame(); err != io.EOF {
+	if _, err := r.ReadFrame(); !errors.Is(err, io.EOF) {
 		t.Fatalf("end: %v", err)
 	}
 	// An oversized frame cut short is unexpected EOF, not a skip.
 	r = NewReader(strings.NewReader("Content-Length: 99\r\n\r\nabc"), 10)
-	if _, err := r.ReadFrame(); err != io.ErrUnexpectedEOF {
+	if _, err := r.ReadFrame(); !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Fatalf("truncated oversized: %v", err)
 	}
 }
@@ -275,8 +276,10 @@ func TestWriteFrame(t *testing.T) {
 	if w.calls != 1 || w.buf.String() != "Content-Length: 2\r\n\r\n{}" {
 		t.Fatalf("%d calls, %q", w.calls, w.buf.String())
 	}
-	if err := WriteFrame(shortWriter{}, []byte(`{}`)); err !=
-		io.ErrShortWrite {
+	if err := WriteFrame(shortWriter{}, []byte(`{}`)); !errors.Is(
+		err,
+		io.ErrShortWrite,
+	) {
 		t.Fatalf("short write: %v", err)
 	}
 }

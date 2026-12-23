@@ -1,0 +1,6 @@
+gohard-proof 1
+model f9d64ddc140a5a8a086279ecd91975c0802c1b31ac1822bc2c25ee9d53ea5a81
+property 0 "fell_was_high$assert"
+depth 1
+clause "fell_was_high$assert$s0"
+end

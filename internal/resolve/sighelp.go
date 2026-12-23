@@ -165,7 +165,7 @@ func inside(l cst.AssociationList, off int) bool {
 	if off < sp.Start || off > sp.End {
 		return false
 	}
-	open, close := cst.Token{}, cst.Token{}
+	open, closing := cst.Token{}, cst.Token{}
 	for t := range l.Tokens() {
 		switch t.Kind() {
 		case token.LParen:
@@ -174,14 +174,14 @@ func inside(l cst.AssociationList, off int) bool {
 			}
 		case token.RParen:
 			if !t.Missing() {
-				close = t
+				closing = t
 			}
 		}
 	}
 	if open.IsZero() || off < open.Span().End {
 		return false
 	}
-	return close.IsZero() || off <= close.Span().Start
+	return closing.IsZero() || off <= closing.Span().Start
 }
 
 // innermostCall returns the call whose association list holds off,

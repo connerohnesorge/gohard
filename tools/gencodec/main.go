@@ -25,6 +25,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"flag"
 	"fmt"
 	"go/format"
@@ -92,7 +93,7 @@ func generate(root string) ([]byte, error) {
 	}
 	obj := pkgs[0].Types.Scope().Lookup("Result")
 	if obj == nil {
-		return nil, fmt.Errorf("sema.Result not found")
+		return nil, errors.New("sema.Result not found")
 	}
 	g := &gen{sema: pkgs[0].Types, done: map[string]bool{},
 		imports: map[string]string{}}
@@ -168,9 +169,8 @@ func (g *gen) walk(t types.Type) error {
 		}
 		return g.walk(u.Elem())
 	case *types.Basic:
-		switch u.Info() & (types.IsInteger | types.IsFloat |
-			types.IsBoolean | types.IsString) {
-		case 0:
+		if u.Info()&(types.IsInteger|types.IsFloat|
+			types.IsBoolean|types.IsString) == 0 {
 			return fmt.Errorf("unsupported basic type %s", u)
 		}
 		if u.Kind() == types.Float32 || u.Kind() == types.Uintptr {
@@ -331,7 +331,7 @@ func (g *gen) dec(t types.Type, x string) string {
 		return g.decBasic(u, u, x)
 	case *types.Slice:
 		if b, ok := u.Elem().(*types.Basic); ok && b.Kind() == types.Byte {
-			return fmt.Sprintf("%s = d.bytes()\n", x)
+			return x + " = d.bytes()\n"
 		}
 		n, i := g.v("n"), g.v("i")
 		return fmt.Sprintf("if %s, ok := d.count(); ok {\n"+

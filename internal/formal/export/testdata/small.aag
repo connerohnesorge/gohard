@@ -1,0 +1,95 @@
+aag 56 8 4 0 44 3 1
+2
+4
+6
+8
+10
+12
+14
+16
+18 85
+20 91
+22 97
+24 0 1
+100
+113
+1
+11
+26 24 12
+28 24 14
+30 24 16
+32 27 19
+34 29 21
+36 31 23
+38 32 6
+40 33 7
+42 41 39
+44 33 6
+46 34 8
+48 35 9
+50 49 47
+52 50 44
+54 51 45
+56 55 53
+58 35 8
+60 51 44
+62 61 59
+64 36 10
+66 37 11
+68 67 65
+70 68 62
+72 69 63
+74 73 71
+76 37 10
+78 77 73
+80 43 4
+82 33 5
+84 83 81
+86 57 4
+88 35 5
+90 89 87
+92 74 4
+94 37 5
+96 95 93
+98 36 34
+100 98 32
+102 34 32
+104 35 33
+106 105 103
+108 106 36
+110 107 37
+112 111 109
+i0 clk
+i1 en
+i2 step[0]
+i3 step[1]
+i4 step[2]
+i5 q.init[0]
+i6 q.init[1]
+i7 q.init[2]
+l0 q[0]
+l1 q[1]
+l2 q[2]
+l3 $first_step
+b0 bad cover \a |b;\
+b1 cover odd
+b2 cover $alive
+c0 small step
+c
+gohard 1
+i0 port clk rtl/a%20b.vhd:2.3-2.7
+i1 port en rtl/a%20b.vhd:2.3-2.7
+i2 port step[0] rtl/a%20b.vhd:2.3-2.7
+i3 port step[1] rtl/a%20b.vhd:2.3-2.7
+i4 port step[2] rtl/a%20b.vhd:2.3-2.7
+i5 power q.init[0] rtl/a%20b.vhd:2.3-2.7
+i6 power q.init[1] rtl/a%20b.vhd:2.3-2.7
+i7 power q.init[2] rtl/a%20b.vhd:2.3-2.7
+l0 state q[0] rtl/a%20b.vhd:2.3-2.7
+l1 state q[1] rtl/a%20b.vhd:2.3-2.7
+l2 state q[2] rtl/a%20b.vhd:2.3-2.7
+l3 state $first_step
+b0 assert cover%20%5Ca%20%7Cb%3B%5C rtl/a%20b.vhd:2.3-2.7
+b1 cover odd rtl/a%20b.vhd:2.3-2.7
+b2 cover $alive
+c0 assume small%20step rtl/a%20b.vhd:2.3-2.7

@@ -1,6 +1,7 @@
 package corpus
 
 import (
+	"bytes"
 	"flag"
 	"fmt"
 	"maps"
@@ -179,6 +180,8 @@ func pending(t *testing.T, r Run, res *Result) {
 }
 
 func runDesign(t *testing.T, r Run, read ReadFunc) {
+	t.Helper()
+
 	src, err := r.Sources(read)
 	if err != nil {
 		t.Fatal(err)
@@ -510,7 +513,7 @@ func TestTransformsChangeText(t *testing.T) {
 				if !isVHDL(k) {
 					continue
 				}
-				if string(out[k]) != string(src[k]) {
+				if !bytes.Equal(out[k], src[k]) {
 					changed++
 				}
 				before := len(parser.Parse(src[k], po).Problems)

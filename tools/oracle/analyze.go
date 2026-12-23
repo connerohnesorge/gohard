@@ -28,7 +28,7 @@ var (
 // parseGHDL returns the errors of `ghdl -a file` output.
 func parseGHDL(out, file string) []toolDiag {
 	var ds []toolDiag
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		line = strings.TrimRight(line, "\r")
 		if m := ghdlErr.FindStringSubmatch(line); m != nil {
 			l, _ := strconv.Atoi(m[2])
@@ -47,7 +47,7 @@ func parseGHDL(out, file string) []toolDiag {
 func parseNVC(out, file string) []toolDiag {
 	var ds []toolDiag
 	open := false // the last header was an error without a position
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		line = strings.TrimRight(line, "\r")
 		if m := nvcErr.FindStringSubmatch(line); m != nil {
 			ds = append(ds, toolDiag{File: file, Msg: m[1]})

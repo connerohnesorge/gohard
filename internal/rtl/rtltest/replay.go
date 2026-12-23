@@ -25,6 +25,15 @@ import (
 func Replay(
 	t *trace.Trace, dut string, p *cycle.Program, a *rtl.Agreement,
 ) error {
+	return ReplaySteps(t, dut, p, a, nil)
+}
+
+// ReplaySteps is Replay that also calls after, if not nil, with the
+// settled machine of each time step.
+func ReplaySteps(
+	t *trace.Trace, dut string, p *cycle.Program, a *rtl.Agreement,
+	after func(at trace.Time, m *cycle.Machine),
+) error {
 	s, err := nettrace.Bind(t, dut, p)
 	if err != nil {
 		return err
@@ -33,7 +42,10 @@ func Replay(
 		return fmt.Errorf("the trace has no signal %s.%s", dut, n)
 	}
 	m := p.New()
-	return s.Run(m, true, func(n int, _ trace.Time) error {
+	return s.Run(m, true, func(n int, at trace.Time) error {
+		if after != nil {
+			after(at, m)
+		}
 		s.Compare(m, func(path string, want, got rtl.Const) {
 			a.Add(path, n, want, got)
 		})

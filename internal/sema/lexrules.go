@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -124,10 +125,10 @@ func directiveRules(f *File, std token.Standard) []diag.Diagnostic {
 	for t := range f.Root().DescendantTokens() {
 		lead := t.Leading()
 		off := t.Span().Start
-		for i := len(lead) - 1; i >= 0; i-- {
-			off -= len(lead[i].Text)
-			if lead[i].Kind == token.Directive {
-				check(lead[i].Text, off)
+		for _, l := range slices.Backward(lead) {
+			off -= len(l.Text)
+			if l.Kind == token.Directive {
+				check(l.Text, off)
 			}
 		}
 		off = t.Span().End

@@ -127,7 +127,7 @@ end architecture;
 	}
 	got := errorLines(analyzeOpen(t, "2008", src))
 	if len(got) == 0 {
-		t.Errorf("2008: no error for a bound past 32 bits")
+		t.Error("2008: no error for a bound past 32 bits")
 	}
 }
 

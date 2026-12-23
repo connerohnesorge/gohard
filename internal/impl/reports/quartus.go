@@ -219,8 +219,8 @@ func (quartus) arrival(t table, p path) []step {
 		}
 		s := step{ns: ns, node: pin{cell: name(r)}}
 		if n := s.node.cell; n != p.from && n != p.to {
-			if i := strings.LastIndexByte(n, '|'); i >= 0 {
-				s.node = pin{n[:i], n[i+1:]}
+			if before, after, ok := strings.CutLast(n, "|"); ok {
+				s.node = pin{before, after}
 			}
 		}
 		switch k := cell(r, kind); k {

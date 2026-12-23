@@ -1,0 +1,1 @@
+{"unit":"top","properties":[],"diagnostics":[{"path":"top.vhd","line":13,"col":15,"severity":"error","code":"synth/comb-loop","message":"combinational loop through x, y"}],"initialValues":"free (no target is configured)","resets":"none found"}

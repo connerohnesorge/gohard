@@ -103,6 +103,12 @@ var commands = []Command{
 			defineFlag,
 			envFlag,
 			checkFormatFlag,
+			{
+				Name: "formal", Kind: Bool,
+				Usage: "also prove or refute the assertions and cover " +
+					"directives of the --top unit; with --synth also " +
+					"the findings of synthesis",
+			},
 			checkGenericFlag,
 			realEnvFlag,
 			replayFlags[0], replayFlags[1], replayFlags[2],
@@ -167,6 +173,31 @@ var commands = []Command{
 			defineFlag,
 			formatFlag,
 			strictFlag,
+		},
+	},
+	{
+		Name: "formal", Args: "export|gen-tests [PATH...]",
+		Summary: "write the model of a design's properties for other " +
+			"tools, or a trace for each cover directive",
+		Subs: []string{"export", "gen-tests"},
+		Flags: []Flag{
+			defineFlag,
+			{
+				Name: "format", Kind: String, Value: "FORMAT",
+				Default: formalFormats[0].Name,
+				Enum:    formalFormatNames(),
+				Usage: "export: model format: " +
+					strings.Join(formalFormatNames(), ", "),
+			},
+			genericFlag,
+			{
+				Name: "out", Short: "o", Kind: String, Value: "PATH",
+				Usage: "export: write the model to the file PATH " +
+					"instead of standard output; gen-tests: the " +
+					"folder of the traces (needed)",
+			},
+			strictFlag,
+			topFlag,
 		},
 	},
 	{

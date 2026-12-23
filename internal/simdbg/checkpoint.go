@@ -91,8 +91,8 @@ func keeps(newest, k, window int64) bool {
 // before returns the latest checkpoint of cps at or before cycle cyc,
 // or best when that is later.
 func before(cps []checkpoint, cyc int64, best checkpoint) checkpoint {
-	for i := len(cps) - 1; i >= 0; i-- {
-		if c := cps[i]; c.cyc <= cyc {
+	for _, c := range slices.Backward(cps) {
+		if c.cyc <= cyc {
 			if best.cp == nil || c.cyc > best.cyc {
 				return c
 			}

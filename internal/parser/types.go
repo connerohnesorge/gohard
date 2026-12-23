@@ -16,18 +16,12 @@ var typeStop = token.NewSet(token.Semicolon, token.Comma, token.RParen,
 // maxLookahead bounds the token scans that tell constraint forms apart.
 const maxLookahead = 64
 
-// parseTypeDefinition parses the definition after `type t is` into one
-// of the TypeDef group's nodes (including protected types and bodies
-// and the 2019 protected type instantiation, see v2019.go). It returns
-// false, consuming nothing, if no definition starts here.
-func (p *Parser) parseTypeDefinition() bool {
-	ok, _ := p.typeDefinition()
-	return ok
-}
-
-// typeDefinition is parseTypeDefinition; ended reports that the
-// definition ended with its own end clause, `;` included (physical,
-// record and protected types).
+// typeDefinition parses the definition after `type t is` into one of
+// the TypeDef group's nodes (including protected types and bodies and
+// the 2019 protected type instantiation, see v2019.go). ok is false,
+// with nothing consumed, if no definition starts here; ended reports
+// that the definition ended with its own end clause, `;` included
+// (physical, record and protected types).
 func (p *Parser) typeDefinition() (ok, ended bool) {
 	if !p.enter() {
 		p.tooDeep()
@@ -35,7 +29,7 @@ func (p *Parser) typeDefinition() (ok, ended bool) {
 		return true, true
 	}
 	defer p.leave()
-	switch p.kwAt(0) {
+	switch p.kwHere() {
 	case token.LParen:
 		p.parseEnumerationDef()
 	case token.KwRange:

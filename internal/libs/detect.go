@@ -1,3 +1,5 @@
+// Package libs finds the VHDL library sources of installed vendor tools
+// and proposes the libraries lines of gohard.yaml for them.
 package libs
 
 import (

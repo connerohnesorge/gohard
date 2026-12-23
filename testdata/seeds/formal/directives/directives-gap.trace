@@ -1,0 +1,26 @@
+gohard-trace 2
+testbench directives
+end 50000000
+source formal
+property covered directives.gap directives.vhd:75.3-75.38
+input formal-job directives.gap 01e8a3e6219e15f4b9c6deda84546cd3dab75cefceba606a86c353baf13e18e8
+stream 0 directives.clk 10000000 0
+type std_ulogic logic
+type std_ulogic_vector array std_ulogic
+type unresolved_unsigned array std_ulogic
+signal directives.a std_ulogic in
+signal directives.b std_ulogic in
+signal directives.n unresolved_unsigned signal 2 downto 0
+signal directives.past std_ulogic_vector signal 3 downto 0
+signal directives.rst std_ulogic in
+0 0 directives.a 0 -
+0 0 directives.b 0 -
+0 0 directives.n 000 -
+0 0 directives.past 0000 -
+0 0 directives.rst 1 -
+10000000 0 directives.a 1 -
+10000000 0 directives.rst 0 -
+20000000 0 directives.a 0 -
+40000000 0 directives.a 1 -
+50000000 0 directives.a 0 -
+50000000 0 ! cover-hit - directives.vhd:75 - "cover gap"

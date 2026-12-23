@@ -1,0 +1,2 @@
+gate.vhd:30:3: hint[formal/vacuous]: full is proved, but no run of the design meets the left side of its implication
+summary: 0 errors, 0 warnings, 1 hint, 1 file

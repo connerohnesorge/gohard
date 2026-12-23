@@ -53,6 +53,7 @@ type state struct {
 	vals   map[slot]eval.Value
 	keys   []slot // in order of first assignment
 	writes []memWrite
+	checks []check
 	// objs is the number of objects when the state was forked: later
 	// ones are local to it.
 	objs int
@@ -153,11 +154,21 @@ type proc struct {
 	at     []site // the statements being executed, innermost last
 	// wrote are the first assignments of each object.
 	wrote map[slot]write
+	// calls are the values of the PSL built-in calls (property.go).
+	calls map[*sema.Expr]eval.Value
+	// sens are the objects in the sensitivity list, nil if there is none
+	// or it says all.
+	sens map[int]bool
+	// quiet switches assertions off.
+	quiet bool
 	// open are the branches that leave an object unassigned that a
 	// branch next to them assigns, without a clock edge.
 	open map[int][]arm
-	n    int
-	nest int // the forks we are in
+	// under are the conditions on which the operand being evaluated is
+	// evaluated at all (eval.Guarded).
+	under []bit
+	n     int
+	nest  int // the forks we are in
 }
 
 type write struct {
@@ -196,6 +207,7 @@ func (p *proc) located(err error, n cst.Node) error {
 func (m *lowering) newProc(in *hier.Instance, path string,
 	file *sema.File,
 ) *proc {
+	m.vs.meta = false
 	p := &proc{values: m.vs, m: m, in: in, b: m.d.budget, path: path,
 		st: &state{}, wrote: map[slot]write{}, open: map[int][]arm{}}
 	p.frames = []*frame{{file: file, ret: -1, done: -1,
@@ -393,6 +405,10 @@ func (p *proc) join(conds []bit, ss []*state, def *state) error {
 	}
 	none := b1
 	for i, s := range ss {
+		for _, x := range s.checks {
+			x.cond = p.g.and(conds[i], x.cond)
+			p.st.checks = append(p.st.checks, x)
+		}
 		for _, w := range s.writes {
 			if w.cond = p.g.and(conds[i], w.cond); w.cond != b0 {
 				p.st.writes = append(p.st.writes, w)
@@ -401,6 +417,10 @@ func (p *proc) join(conds []bit, ss []*state, def *state) error {
 		none = p.g.and(none, p.g.not(conds[i]))
 	}
 	if def != nil {
+		for _, x := range def.checks {
+			x.cond = p.g.and(none, x.cond)
+			p.st.checks = append(p.st.checks, x)
+		}
 		for _, w := range def.writes {
 			if w.cond = p.g.and(none, w.cond); w.cond != b0 {
 				p.st.writes = append(p.st.writes, w)
@@ -569,7 +589,10 @@ func (p *proc) stmt(s *sema.SeqStmt) error {
 	}
 	p.n++
 	switch s.Kind {
-	case sema.SeqNull, sema.SeqAssert, sema.SeqReport:
+	case sema.SeqNull:
+		return nil
+	case sema.SeqAssert, sema.SeqReport:
+		p.assertion(s)
 		return nil
 	case sema.SeqVarAssign:
 		v, err := p.valueFor(s.Value, s.Target)
@@ -595,9 +618,22 @@ func (p *proc) stmt(s *sema.SeqStmt) error {
 		return p.procedure(s.Call)
 	case sema.SeqIf:
 		cs, _ := branchesOf(s.Branches)
-		if idle(s.Else) {
+		if idle(s.Else) && !(p.m.d.o.Properties && asserts(s.Else)) {
 			return p.conditional(cs, func(i int) error {
 				return p.list(s.Branches[i].Body)
+			})
+		}
+		if idle(s.Else) {
+			return p.chain(append(cs, nil), 0, func(i int) error {
+				if i == len(s.Branches) {
+					p.arm(cs[0].Node, noElse)
+					return p.list(s.Else)
+				}
+				return p.list(s.Branches[i].Body)
+			}, func() {
+				for _, x := range s.Else {
+					p.elsewhere(x)
+				}
 			})
 		}
 		return p.conditional(append(cs, nil), func(i int) error {
@@ -653,6 +689,13 @@ func idle(ss []*sema.SeqStmt) bool {
 	return true
 }
 
+// asserts reports whether one of ss, which are idle, says something.
+func asserts(ss []*sema.SeqStmt) bool {
+	return slices.ContainsFunc(ss, func(s *sema.SeqStmt) bool {
+		return s.Kind != sema.SeqNull
+	})
+}
+
 func branchesOf(bs []sema.SeqBranch) (cs, vs []*sema.Expr) {
 	for _, b := range bs {
 		cs, vs = append(cs, b.Cond), append(vs, b.Value)
@@ -675,10 +718,15 @@ func altChoices(as []sema.SeqAlt) []choices {
 
 // conditional runs body(i) for the first of cs that holds (nil: true).
 func (p *proc) conditional(cs []*sema.Expr, body func(int) error) error {
-	return p.chain(cs, 0, body)
+	return p.chain(cs, 0, body, nil)
 }
 
-func (p *proc) chain(cs []*sema.Expr, i int, body func(int) error) error {
+// chain is conditional from i on. If last is not nil, the last of cs is
+// an else with nothing but assertions: after a clock edge it is no
+// error, and last is called in its place.
+func (p *proc) chain(cs []*sema.Expr, i int, body func(int) error,
+	last func(),
+) error {
 	if i >= len(cs) {
 		if i > 0 && cs[0] != nil {
 			p.arm(cs[0].Node, noElse)
@@ -696,9 +744,11 @@ func (p *proc) chain(cs []*sema.Expr, i int, body func(int) error) error {
 	case c == b1:
 		return body(i)
 	case c == b0:
-		return p.chain(cs, i+1, body)
+		return p.chain(cs, i+1, body, last)
 	case c.isEdge():
-		if i+1 < len(cs) {
+		if last != nil && i+2 == len(cs) {
+			last()
+		} else if i+1 < len(cs) {
 			n := cst.Node{}
 			if cs[i] != nil {
 				n = cs[i].Node
@@ -720,7 +770,7 @@ func (p *proc) chain(cs []*sema.Expr, i int, body func(int) error) error {
 		if cs[i] != nil {
 			p.arm(cs[i].Node, elseBranch)
 		}
-		return p.chain(cs, i+1, body)
+		return p.chain(cs, i+1, body, last)
 	})
 	if err != nil {
 		return err
@@ -841,6 +891,9 @@ func (p *proc) choice(c *sema.Expr, v eval.Value, matching bool,
 	if err != nil || r.Null() {
 		return b0, err
 	}
+	if r.Sym != 0 {
+		return b0, errBounds
+	}
 	w, err := p.asWord(v)
 	if err != nil {
 		return b0, err
@@ -918,7 +971,7 @@ func (p *proc) loop(s *sema.SeqStmt) error {
 		f.flags = f.flags[:nf]
 	}()
 	if s.Param == nil {
-		return p.iterate(s, l, func(i int64) (bool, error) {
+		return p.iterate(s, l, func(_ int64) (bool, error) {
 			c, err := p.cond(s.Cond)
 			if err == nil && !c.known() || p.stopped() != b0 {
 				err = errLoop
@@ -934,12 +987,18 @@ func (p *proc) loop(s *sema.SeqStmt) error {
 	if err != nil {
 		return err
 	}
+	if r.Sym != 0 {
+		t = t.BaseType()
+	}
 	return p.iterate(s, l, func(i int64) (bool, error) {
 		if i >= r.Len() {
 			return false, nil
 		}
-		f.vars[s.Param] = binding{obj: p.local(s.Param,
-			eval.Value{T: t, I: r.At(i)}), t: t}
+		v, err := p.Bound(t, r, r.At(i))
+		if err != nil {
+			return false, p.located(err, s.Range.Node)
+		}
+		f.vars[s.Param] = binding{obj: p.local(s.Param, v), t: t}
 		return true, nil
 	})
 }
@@ -979,8 +1038,7 @@ func (p *proc) iterate(s *sema.SeqStmt, l loopFrame,
 
 func (p *proc) jump(label *sema.Decl, exit bool) error {
 	f := p.top()
-	for i := len(f.loops) - 1; i >= 0; i-- {
-		l := f.loops[i]
+	for _, l := range slices.Backward(f.loops) {
 		if label != nil && l.label != label {
 			// Leaving an inner loop for good.
 			if err := p.raise(l.exit); err != nil {
@@ -1039,11 +1097,12 @@ func (p *proc) clipTo(v eval.Value, t *eval.Type) eval.Value {
 	if k, id := v.Symbolic(); k == symWord && t != nil &&
 		v.Kind() == eval.KindInteger {
 		w := p.words[id]
-		if c := clip(w, t); c.lo != w.lo || c.hi != w.hi {
+		if c := p.within(w, t); c.lo != w.lo || c.hi != w.hi {
 			c.bits = extend(c.bits, rtl.IntWidth(c.lo, c.hi), w.signed())
 			return p.word(t, c)
 		}
 	}
+	p.inEnum(v, t)
 	v.T = t
 	return v
 }

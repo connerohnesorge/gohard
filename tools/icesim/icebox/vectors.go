@@ -2,6 +2,7 @@ package icebox
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -101,11 +102,11 @@ func ParseVectors(data []byte) (*Vectors, error) {
 	}
 	switch {
 	case v.Clock == "":
-		return nil, fmt.Errorf("no clock line")
+		return nil, errors.New("no clock line")
 	case len(v.Out) == 0:
-		return nil, fmt.Errorf("no out line")
+		return nil, errors.New("no out line")
 	case len(v.Rows) == 0:
-		return nil, fmt.Errorf("no rows")
+		return nil, errors.New("no rows")
 	}
 	if n := len(v.Runs); n > maxRuns || v.Runs[n-1] == len(v.Rows) {
 		return nil, fmt.Errorf("the last run is empty, or there are "+

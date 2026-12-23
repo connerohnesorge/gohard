@@ -56,7 +56,7 @@ func TestCommands(t *testing.T) {
 	}
 	var sent []string
 	kinds := map[wcp.Kind]int{}
-	for _, l := range strings.Split(transcript(t, "surfer-commands.txt"),
+	for l := range strings.SplitSeq(transcript(t, "surfer-commands.txt"),
 		"\n") {
 		if m, ok := strings.CutPrefix(l, "> "); ok &&
 			!strings.Contains(m, "bogus") {
@@ -282,7 +282,7 @@ func TestTranscripts(t *testing.T) {
 			if len(b) == 0 {
 				break
 			}
-			for _, m := range strings.Split(strings.TrimSuffix(
+			for m := range strings.SplitSeq(strings.TrimSuffix(
 				string(b), "\x00"), "\x00") {
 				if strings.Contains(m, `"response"`) {
 					continue
@@ -452,7 +452,7 @@ func FuzzReceive(f *testing.F) {
 			f.Fatal(err)
 		}
 		var in []byte
-		for _, l := range strings.Split(string(b), "\n") {
+		for l := range strings.SplitSeq(string(b), "\n") {
 			if m, ok := strings.CutPrefix(l, "< "); ok {
 				in = append(append(in, m...), 0)
 			}

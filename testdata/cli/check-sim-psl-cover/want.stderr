@@ -1,2 +1,4 @@
 gohard: simulated psl_simple_tb (seed 0): stopped
 gohard: repro: gohard check --repro .gohard/traces/psl_simple_tb-0.repro.json
+gohard: formal work.psl_simple: declared initial values are free (no target is configured)
+gohard: formal work.psl_simple: resets: none found

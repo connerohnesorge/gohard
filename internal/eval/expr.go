@@ -6,12 +6,13 @@ import (
 	"strconv"
 )
 
-// Ref identifies an object (constant, generic, signal, variable) for
-// Env.Load; Func identifies a user subprogram for Env.Call. Both are
-// opaque to the evaluator: sema passes its declarations, the simulator
-// its own handles.
+// What an Env finds is opaque to the evaluator: sema passes its
+// declarations, the simulator its own handles.
 type (
-	Ref  any
+	// Ref identifies an object (constant, generic, signal, variable)
+	// for Env.Load.
+	Ref any
+	// Func identifies a user subprogram for Env.Call.
 	Func any
 )
 
@@ -259,7 +260,9 @@ func (o *Operation) eval(m *Machine) (Value, error) {
 				return Value{T: o.T, I: v}, nil
 			}
 		}
+		done := m.under(x, o.Op == OpAnd || o.Op == OpNand)
 		y, err := m.Eval(o.Args[1])
+		done()
 		if err != nil {
 			return Value{}, err
 		}
@@ -314,7 +317,7 @@ func (x *Index) eval(m *Machine) (Value, error) {
 		if err != nil {
 			return Value{}, err
 		}
-		if (iv.F != 0 || a.F != 0) && m.Sym != nil {
+		if (iv.F != 0 || a.F != 0 || dim(a, d).Sym != 0) && m.Sym != nil {
 			return m.symIndex(x, a, d, iv)
 		}
 		r := dim(a, d)
@@ -370,7 +373,8 @@ func (s *Slice) eval(m *Machine) (Value, error) {
 	if err != nil {
 		return Value{}, err
 	}
-	if m.Sym != nil && (l.F != 0 || h.F != 0 || a.F != 0) {
+	if m.Sym != nil && (l.F != 0 || h.F != 0 || a.F != 0 ||
+		dim(a, 0).Sym != 0) {
 		return m.Sym.Slice(m.Budget, a, l, h, r.Dir)
 	}
 	ar := dim(a, 0)
@@ -410,7 +414,7 @@ func (q *Qualify) eval(m *Machine) (Value, error) {
 	if err != nil {
 		return Value{}, err
 	}
-	return Check(v, q.T)
+	return m.check(v, q.T)
 }
 
 func (c *Convert) eval(m *Machine) (Value, error) {
@@ -441,6 +445,17 @@ func (c *Convert) eval(m *Machine) (Value, error) {
 			out.B = convertBounds(v, t)
 		}
 		return Check(out, t)
+	}
+	return m.check(v, t)
+}
+
+// check is Check, which the Symbolic is told of if v is a signal.
+func (m *Machine) check(v Value, t *Type) (Value, error) {
+	if s, ok := m.Sym.(Checked); ok && v.F != 0 && t != nil &&
+		(t.Kind == KindInteger || t.Kind == KindEnum) {
+		if err := s.Checking(v, t); err != nil {
+			return Value{}, err
+		}
 	}
 	return Check(v, t)
 }
@@ -474,13 +489,17 @@ func (c *Cond) eval(m *Machine) (Value, error) {
 			return Value{}, err
 		}
 		if b.F != 0 && m.Sym != nil {
+			done := m.under(b, true)
 			x, err := m.Eval(c.Values[i])
+			done()
 			if err != nil {
 				return Value{}, err
 			}
 			rest := &Cond{Conds: c.Conds[i+1:], Values: c.Values[i+1:],
 				Else: c.Else}
+			done = m.under(b, false)
 			y, err := rest.eval(m)
+			done()
 			if err != nil {
 				return Value{}, err
 			}
@@ -503,7 +522,10 @@ func (m *Machine) EvalRange(r RangeExpr) (Range, error) {
 
 func (m *Machine) evalRange(r RangeExpr) (Range, error) {
 	out, l, h, err := m.bounds(r)
-	if err == nil && (l.F != 0 || h.F != 0) {
+	if err == nil && out.Sym == 0 && (l.F != 0 || h.F != 0) {
+		if s, ok := m.Sym.(Bounded); ok {
+			return s.Between(l, h, out.Dir)
+		}
 		return Range{}, NotStatic("a range whose bounds are signals")
 	}
 	return out, err
@@ -531,9 +553,15 @@ func (m *Machine) bounds(r RangeExpr) (out Range, l, h Value, err error) {
 		out = Range{Left: l.I, Right: h.I, Dir: r.Dir}
 	}
 	if r.Reverse {
-		out = Range{Left: out.Right, Right: out.Left, Dir: 1 - out.Dir}
+		out = Range{Left: out.Right, Right: out.Left, Dir: 1 - out.Dir,
+			Sym: out.Sym}
 	}
-	return out, l, h, nil
+	if r.Type != nil || r.Of != nil {
+		if l, err = m.bound(UniversalInteger, out, out.Left); err == nil {
+			h, err = m.bound(UniversalInteger, out, out.Right)
+		}
+	}
+	return out, l, h, err
 }
 
 func (a *Aggregate) eval(m *Machine) (Value, error) {
@@ -610,6 +638,7 @@ func (m *Machine) arrayAggregate(a *Aggregate) (Value, error) {
 	}
 	type item struct {
 		lo, hi int64 // index span, or positional slot
+		sym    int32 // Range.Sym of the span
 		v      Value
 		pos    bool
 		others bool
@@ -646,7 +675,7 @@ func (m *Machine) arrayAggregate(a *Aggregate) (Value, error) {
 				}
 				if !r.Null() {
 					items = append(items, item{lo: r.Low(), hi: r.High(),
-						v: v})
+						v: v, sym: r.Sym})
 				}
 				named = true
 			case ChoiceOthers:
@@ -671,10 +700,11 @@ func (m *Machine) arrayAggregate(a *Aggregate) (Value, error) {
 		return Value{}, NotStatic("an aggregate with others " +
 			"without a constrained context")
 	case named:
-		lo, hi := int64(math.MaxInt64), int64(math.MinInt64)
+		lo, hi, sym := int64(math.MaxInt64), int64(math.MinInt64), int32(0)
 		for _, it := range items {
 			if !it.pos && !it.others {
 				lo, hi = min(lo, it.lo), max(hi, it.hi)
+				sym = it.sym
 			}
 		}
 		// The direction is that of the context's constraint, if any.
@@ -683,13 +713,19 @@ func (m *Machine) arrayAggregate(a *Aggregate) (Value, error) {
 			dir = t.Bounds[0].Dir
 		}
 		if dir == Downto {
-			r = Range{Left: hi, Right: lo, Dir: Downto}
+			r = Range{Left: hi, Right: lo, Dir: Downto, Sym: sym}
 		} else {
-			r = Range{Left: lo, Right: hi, Dir: To}
+			r = Range{Left: lo, Right: hi, Dir: To, Sym: sym}
 		}
 	default:
 		r = Range{Left: idx.Left, Dir: idx.Dir}
 		r.Right = r.At(npos - 1)
+	}
+	for _, it := range items {
+		if !it.pos && !it.others && it.sym != r.Sym {
+			return Value{}, NotStatic("an aggregate choice outside a " +
+				"range whose bounds are signals")
+		}
 	}
 	n := r.Len()
 	if err := m.Budget.Step(n); err != nil {
@@ -737,7 +773,7 @@ func (m *Machine) arrayAggregate(a *Aggregate) (Value, error) {
 		return flatten(t, r, out)
 	}
 	v := Value{T: t, B: []Range{r}, E: out}
-	if t.Bounds != nil && r != t.Bounds[0] {
+	if len(t.Bounds) > 0 && r != t.Bounds[0] {
 		return Check(v, t)
 	}
 	return v, nil
@@ -801,7 +837,7 @@ func (a *Attr) eval(m *Machine) (Value, error) {
 			// O'IMAGE of an object prefix (VHDL-2019).
 			return imageAttr(m, v)
 		}
-		return arrayAttr(a, dim(v, a.Dim))
+		return m.arrayAttr(a, dim(v, a.Dim))
 	}
 	t := a.Type
 	if t == nil {
@@ -819,7 +855,7 @@ func (a *Attr) eval(m *Machine) (Value, error) {
 			return Value{}, NotStatic("'" + a.Kind.String() +
 				" of an unconstrained array type")
 		}
-		return arrayAttr(a, t.Bounds[a.Dim])
+		return m.arrayAttr(a, t.Bounds[a.Dim])
 	}
 	if arg.HasSymbolic() && m.Sym != nil {
 		rt := a.T
@@ -852,20 +888,20 @@ func scalars(v Value) int64 {
 	return n
 }
 
-func arrayAttr(a *Attr, r Range) (Value, error) {
+func (m *Machine) arrayAttr(a *Attr, r Range) (Value, error) {
 	rt := a.T
 	if rt == nil {
 		rt = UniversalInteger
 	}
 	switch a.Kind {
 	case AttrLeft:
-		return Value{T: rt, I: r.Left}, nil
+		return m.bound(rt, r, r.Left)
 	case AttrRight:
-		return Value{T: rt, I: r.Right}, nil
+		return m.bound(rt, r, r.Right)
 	case AttrHigh:
-		return Value{T: rt, I: r.High()}, nil
+		return m.bound(rt, r, r.High())
 	case AttrLow:
-		return Value{T: rt, I: r.Low()}, nil
+		return m.bound(rt, r, r.Low())
 	case AttrLength:
 		n, err := r.CheckedLen()
 		if err != nil {
@@ -873,6 +909,9 @@ func arrayAttr(a *Attr, r Range) (Value, error) {
 		}
 		return Value{T: rt, I: n}, nil
 	case AttrAscending:
+		if _, err := m.bound(rt, r, r.Left); err != nil {
+			return Value{}, err // not even the direction is known
+		}
 		return Bool(r.Dir == To), nil
 	}
 	return Value{}, Unsupported("'" + a.Kind.String() + " of an array")

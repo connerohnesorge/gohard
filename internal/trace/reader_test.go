@@ -98,6 +98,8 @@ func TestUnobservedMemory(t *testing.T) {
 		t.Fatal(err)
 	}
 	res := testing.Benchmark(func(b *testing.B) {
+		b.Helper()
+
 		b.ReportAllocs()
 		for range b.N {
 			r, err := trace.TraceReader(tr)

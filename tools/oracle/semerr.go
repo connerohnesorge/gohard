@@ -573,8 +573,7 @@ func runTool(tt *tool, dir string, args []string) (string, int, error) {
 	if ctx.Err() != nil {
 		return string(out), -1, nil
 	}
-	var ee *exec.ExitError
-	if errors.As(err, &ee) {
+	if ee, ok := errors.AsType[*exec.ExitError](err); ok {
 		return string(out), ee.ExitCode(), nil
 	}
 	if err != nil {

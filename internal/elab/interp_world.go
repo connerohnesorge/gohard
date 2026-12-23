@@ -98,6 +98,7 @@ func (w *world) fork(idx int) *world {
 			cf := *f
 			// Only appended to: the copy shares the bytes, clipped
 			// so that its first append reallocates.
+			//nolint:modernize // to detlint, slices.Clip may depend on order
 			cf.data = f.data[:len(f.data):len(f.data)]
 			c.files[h] = &cf
 		}

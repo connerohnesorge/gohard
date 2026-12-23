@@ -205,6 +205,10 @@ func (s samples) clone() samples {
 	return s
 }
 
+// Default is the value that prev has for a tick before time 0 of an
+// argument that is v now.
+func Default(v eval.Value) (eval.Value, error) { return defaultLike(v) }
+
 // defaultLike returns v with every scalar replaced by the default
 // value of its subtype.
 func defaultLike(v eval.Value) (eval.Value, error) {

@@ -24,10 +24,10 @@ func (p Problem) String() string {
 	return s
 }
 
-// Problems is the error Validate returns.
-type Problems []Problem
+// ValidationErrors is the error Validate returns.
+type ValidationErrors []Problem
 
-func (p Problems) Error() string {
+func (p ValidationErrors) Error() string {
 	s := make([]string, 0, len(p))
 	for i, x := range p {
 		if i == 20 {
@@ -41,7 +41,7 @@ func (p Problems) Error() string {
 
 // Validate checks every rule of docs/rtl-ir.md except the absence of
 // combinational loops, which are legal IR (see Loops). It returns nil
-// or a Problems in a deterministic order, and never panics.
+// or ValidationErrors in a deterministic order, and never panics.
 func Validate(d *Design) error {
 	v := validator{d: d, types: map[string]*Type{}, mods: map[string]*Module{}}
 	v.design()
@@ -64,10 +64,10 @@ type validator struct {
 	m     *Module
 	types map[string]*Type
 	mods  map[string]*Module
-	out   Problems
+	out   ValidationErrors
 }
 
-func (v *validator) bad(obj, format string, args ...any) {
+func (v *validator) badf(obj, format string, args ...any) {
 	p := Problem{Object: obj, Msg: fmt.Sprintf(format, args...)}
 	if v.m != nil {
 		p.Module = v.m.Name
@@ -91,10 +91,10 @@ func (v *validator) meta(obj string, m *Meta) {
 	v.spans(obj, m.Srcs)
 	for i, a := range m.Attrs {
 		if !goodName(a.Key) {
-			v.bad(obj, "bad attribute name %q", a.Key)
+			v.badf(obj, "bad attribute name %q", a.Key)
 		}
 		if i > 0 && m.Attrs[i-1].Key >= a.Key {
-			v.bad(obj, "attributes not sorted at %q", a.Key)
+			v.badf(obj, "attributes not sorted at %q", a.Key)
 		}
 	}
 }
@@ -103,7 +103,7 @@ func (v *validator) spans(obj string, srcs []Span) {
 	for _, s := range srcs {
 		if s.File < 1 || int(s.File) > len(v.d.Files) || s.Start < 0 ||
 			s.End < s.Start {
-			v.bad(obj, "bad origin %v", s)
+			v.badf(obj, "bad origin %v", s)
 		}
 	}
 }
@@ -113,14 +113,14 @@ func (v *validator) design() {
 	files := map[string]bool{}
 	for _, f := range d.Files {
 		if !goodName(f.Path) || files[f.Path] {
-			v.bad(f.Path, "empty, bad or duplicate file path")
+			v.badf(f.Path, "empty, bad or duplicate file path")
 		}
 		files[f.Path] = true
 	}
 	for i := range d.Types {
 		t := &d.Types[i]
 		if !goodName(t.Name) || v.types[t.Name] != nil {
-			v.bad(t.Name, "empty, bad or duplicate type name")
+			v.badf(t.Name, "empty, bad or duplicate type name")
 			continue
 		}
 		v.types[t.Name] = t
@@ -130,15 +130,15 @@ func (v *validator) design() {
 	}
 	for _, m := range d.Modules {
 		if !goodName(m.Name) || v.mods[m.Name] != nil {
-			v.bad(m.Name, "empty, bad or duplicate module name")
+			v.badf(m.Name, "empty, bad or duplicate module name")
 			continue
 		}
 		v.mods[m.Name] = m
 	}
 	if m := v.mods[d.Top]; m == nil {
-		v.bad(d.Top, "no such top module")
+		v.badf(d.Top, "no such top module")
 	} else if m.Kind != Logic {
-		v.bad(d.Top, "the top module has no body")
+		v.badf(d.Top, "the top module has no body")
 	}
 }
 
@@ -149,7 +149,7 @@ func (v *validator) ports() bool {
 	for _, m := range v.d.Modules {
 		for _, p := range m.Ports {
 			if p.Net < 1 || int(p.Net) >= len(m.Nets) {
-				v.bad(m.Name, "port of net %d, which does not exist",
+				v.badf(m.Name, "port of net %d, which does not exist",
 					p.Net)
 			}
 		}
@@ -159,7 +159,7 @@ func (v *validator) ports() bool {
 
 func (v *validator) typ(t *Type) {
 	if t.Width < 1 || t.Width > MaxWidth {
-		v.bad(t.Name, "bad width %d", t.Width)
+		v.badf(t.Name, "bad width %d", t.Width)
 		return
 	}
 	// An element is strictly narrower or equal; a cycle is caught by
@@ -168,7 +168,7 @@ func (v *validator) typ(t *Type) {
 	elem := func(name string) int {
 		e := v.types[name]
 		if e == nil {
-			v.bad(t.Name, "no type %q", name)
+			v.badf(t.Name, "no type %q", name)
 			return 0
 		}
 		return e.Width
@@ -183,26 +183,26 @@ func (v *validator) typ(t *Type) {
 		for _, l := range t.Literals {
 			if l.Code.Width() != t.Width || !l.Code.Defined() ||
 				seen[l.Code] {
-				v.bad(t.Name, "bad or duplicate code of %s", l.Name)
+				v.badf(t.Name, "bad or duplicate code of %s", l.Name)
 			}
 			if !goodName(l.Name) || names[l.Name] {
-				v.bad(t.Name, "bad or duplicate literal %q", l.Name)
+				v.badf(t.Name, "bad or duplicate literal %q", l.Name)
 			}
 			seen[l.Code], names[l.Name] = true, true
 		}
 		if len(t.Literals) == 0 {
-			v.bad(t.Name, "no literals")
+			v.badf(t.Name, "no literals")
 		}
 	case IntType:
 		if t.Low > t.High {
-			v.bad(t.Name, "empty range")
+			v.badf(t.Name, "empty range")
 			return
 		}
 		want = IntWidth(t.Low, t.High)
 	case ArrayType:
 		n, w := t.Elems(), elem(t.Elem)
 		if n < 1 || n > MaxWidth {
-			v.bad(t.Name, "bad range")
+			v.badf(t.Name, "bad range")
 			return
 		}
 		want = int(min(n*int64(w), MaxWidth+1))
@@ -211,19 +211,19 @@ func (v *validator) typ(t *Type) {
 		names := map[string]bool{}
 		for _, f := range t.Fields {
 			if !goodName(f.Name) || names[f.Name] {
-				v.bad(t.Name, "bad or duplicate field %q", f.Name)
+				v.badf(t.Name, "bad or duplicate field %q", f.Name)
 			}
 			names[f.Name] = true
 			want += elem(f.Type)
 		}
 	default:
-		v.bad(t.Name, "bad kind")
+		v.badf(t.Name, "bad kind")
 	}
 	if want != t.Width {
-		v.bad(t.Name, "width is %d, want %d", t.Width, want)
+		v.badf(t.Name, "width is %d, want %d", t.Width, want)
 	}
 	if v.typeCycle(t) {
-		v.bad(t.Name, "contains itself")
+		v.badf(t.Name, "contains itself")
 	}
 }
 
@@ -254,26 +254,26 @@ func (v *validator) sig(obj, port string, s Sig, width int) bool {
 		switch {
 		case c.Net == 0:
 			if c.Width != len(c.Const) || c.Width < 1 || !c.Const.Valid() {
-				v.bad(obj, "%s: bad constant", port)
+				v.badf(obj, "%s: bad constant", port)
 				return false
 			}
 		case c.Net < 0 || int(c.Net) >= len(v.m.Nets) ||
 			v.m.Nets[c.Net].Name == "":
-			v.bad(obj, "%s: no net %d", port, c.Net)
+			v.badf(obj, "%s: no net %d", port, c.Net)
 			return false
 		case c.Const != "" || c.Width < 1 || c.Lo < 0 ||
 			c.Lo > v.m.Nets[c.Net].Width-c.Width:
-			v.bad(obj, "%s: bad slice of %s", port, v.m.Nets[c.Net].Name)
+			v.badf(obj, "%s: bad slice of %s", port, v.m.Nets[c.Net].Name)
 			return false
 		}
 		w += c.Width
 	}
 	if w == 0 && width != 0 {
-		v.bad(obj, "%s: not connected", port)
+		v.badf(obj, "%s: not connected", port)
 		return false
 	}
 	if width >= 0 && w != width {
-		v.bad(obj, "%s: width is %d, want %d", port, w, width)
+		v.badf(obj, "%s: width is %d, want %d", port, w, width)
 		return false
 	}
 	return true
@@ -286,7 +286,7 @@ func (v *validator) tri(obj, port string, s Sig, width int) {
 	}
 	for _, c := range s {
 		if c.Net == 0 || !v.m.Nets[c.Net].Tri {
-			v.bad(obj, "%s: not a slice of a tri net", port)
+			v.badf(obj, "%s: not a slice of a tri net", port)
 			return
 		}
 	}
@@ -299,13 +299,13 @@ func (v *validator) module(m *Module) {
 	v.params("", m.Generics, false)
 	if len(m.Nets) == 0 || len(m.Cells) == 0 ||
 		m.Nets[0].Name != "" || m.Cells[0].Name != "" {
-		v.bad("", "nets and cells must start with an unused entry")
+		v.badf("", "nets and cells must start with an unused entry")
 		return
 	}
 	names := map[string]bool{}
 	name := func(what, s string) {
 		if !goodName(s) || names[s] {
-			v.bad(s, "bad or duplicate %s name", what)
+			v.badf(s, "bad or duplicate %s name", what)
 		}
 		names[s] = true
 	}
@@ -325,13 +325,13 @@ func (v *validator) module(m *Module) {
 	for _, p := range m.Ports {
 		if p.Net < 1 || int(p.Net) >= len(m.Nets) || ports[p.Net] ||
 			m.Nets[p.Net].Name == "" {
-			v.bad("", "bad or duplicate port of net %d", p.Net)
+			v.badf("", "bad or duplicate port of net %d", p.Net)
 			continue
 		}
 		ports[p.Net] = true
 		n := &m.Nets[p.Net]
 		if p.Dir > InOut || (p.Dir == InOut) != n.Tri {
-			v.bad(n.Name, "an inout port, and no other, is a tri net")
+			v.badf(n.Name, "an inout port, and no other, is a tri net")
 		}
 		if p.Dir == In {
 			drivers[p.Net]++
@@ -355,12 +355,12 @@ func (v *validator) module(m *Module) {
 		for i := 1; i < len(m.Nets); i++ {
 			if m.Nets[i].Name != "" && !ports[NetID(i)] ||
 				len(m.Nets[i].Assign) > 0 {
-				v.bad("", "a %s has ports only", m.Kind)
+				v.badf("", "a %s has ports only", m.Kind)
 				break
 			}
 		}
 		if len(m.Cells) > 1 {
-			v.bad("", "a %s has no cells", m.Kind)
+			v.badf("", "a %s has no cells", m.Kind)
 		}
 	} else {
 		for i := 1; i < len(m.Nets); i++ {
@@ -368,9 +368,9 @@ func (v *validator) module(m *Module) {
 			switch {
 			case n.Name == "":
 			case n.Tri && drivers[i] > 0:
-				v.bad(n.Name, "a tri net has a driver that is no tribuf")
+				v.badf(n.Name, "a tri net has a driver that is no tribuf")
 			case !n.Tri && drivers[i] != 1:
-				v.bad(n.Name, "%d drivers, want 1", drivers[i])
+				v.badf(n.Name, "%d drivers, want 1", drivers[i])
 			}
 		}
 	}
@@ -380,14 +380,14 @@ func (v *validator) module(m *Module) {
 		v.typed(a.Path, a.Type, a.Sig.Width())
 		v.sig(a.Path, "alias", a.Sig, -1)
 		if !goodName(a.Path) {
-			v.bad(a.Path, "bad alias path")
+			v.badf(a.Path, "bad alias path")
 		}
 	}
 	for i := range m.Notes {
 		n := &m.Notes[i]
 		v.meta(n.Subject, &n.Meta)
 		if !goodName(n.Kind) || !goodName(n.Subject) {
-			v.bad(n.Subject, "bad note")
+			v.badf(n.Subject, "bad note")
 		}
 	}
 }
@@ -397,16 +397,16 @@ func (v *validator) typed(obj, typ string, width int) {
 		return
 	}
 	if t := v.types[typ]; t == nil {
-		v.bad(obj, "no type %q", typ)
+		v.badf(obj, "no type %q", typ)
 	} else if t.Width != width {
-		v.bad(obj, "width is %d, but %s has %d", width, typ, t.Width)
+		v.badf(obj, "width is %d, but %s has %d", width, typ, t.Width)
 	}
 }
 
 func (v *validator) net(n *Net) {
 	v.meta(n.Name, &n.Meta)
 	if n.Width < 1 || n.Width > MaxWidth {
-		v.bad(n.Name, "bad width %d", n.Width)
+		v.badf(n.Name, "bad width %d", n.Width)
 	}
 	v.typed(n.Name, n.Type, n.Width)
 	if len(n.Assign) > 0 {
@@ -418,11 +418,11 @@ func (v *validator) params(obj string, ps []Param, sorted bool) {
 	for i, p := range ps {
 		if !goodName(p.Name) ||
 			sorted && i > 0 && ps[i-1].Name >= p.Name {
-			v.bad(obj, "bad, unsorted or duplicate parameter %q", p.Name)
+			v.badf(obj, "bad, unsorted or duplicate parameter %q", p.Name)
 		}
 		if p.Kind > ParamText ||
 			p.Kind == ParamBits && (p.Bits == "" || !p.Bits.Valid()) {
-			v.bad(obj, "bad value of parameter %q", p.Name)
+			v.badf(obj, "bad value of parameter %q", p.Name)
 		}
 		x := Param{Name: p.Name, Kind: p.Kind}
 		switch p.Kind {
@@ -434,7 +434,7 @@ func (v *validator) params(obj string, ps []Param, sorted bool) {
 			x.Text = p.Text
 		}
 		if x != p {
-			v.bad(obj, "parameter %q has two values", p.Name)
+			v.badf(obj, "parameter %q has two values", p.Name)
 		}
 	}
 }
@@ -442,7 +442,7 @@ func (v *validator) params(obj string, ps []Param, sorted bool) {
 // out checks an output net and returns its width, or -1.
 func (v *validator) output(obj string, id NetID) int {
 	if id < 1 || int(id) >= len(v.m.Nets) || v.m.Nets[id].Name == "" {
-		v.bad(obj, "no output net")
+		v.badf(obj, "no output net")
 		return -1
 	}
 	return v.m.Nets[id].Width
@@ -450,26 +450,26 @@ func (v *validator) output(obj string, id NetID) int {
 
 func (v *validator) cell(c *Cell) {
 	if c.Kind == NoKind || c.Kind >= kindEnd {
-		v.bad(c.Name, "bad kind")
+		v.badf(c.Name, "bad kind")
 		return
 	}
 	if c.Scope != "" && !goodName(c.Scope) {
-		v.bad(c.Name, "bad scope")
+		v.badf(c.Name, "bad scope")
 	}
 	if c.Signed && !c.Kind.TakesSigned() {
-		v.bad(c.Name, "%s takes no sign", c.Kind)
+		v.badf(c.Name, "%s takes no sign", c.Kind)
 	}
 	if c.Sub && c.Kind != Macc {
-		v.bad(c.Name, "sub on %s", c.Kind)
+		v.badf(c.Name, "sub on %s", c.Kind)
 	}
 	isReg := c.Kind == Dff || c.Kind == Latch
 	if (c.Reg != nil) != isReg || (c.Mem != nil) != (c.Kind == Mem) ||
 		(c.Inst != nil) != (c.Kind == Inst) {
-		v.bad(c.Name, "wrong operand block for %s", c.Kind)
+		v.badf(c.Name, "wrong operand block for %s", c.Kind)
 		return
 	}
 	if (len(c.Bus) > 0) != (c.Kind == Tribuf) {
-		v.bad(c.Name, "bus of %s", c.Kind)
+		v.badf(c.Name, "bus of %s", c.Kind)
 	}
 	w := 0
 	if c.Kind.Comb() || isReg {
@@ -477,7 +477,7 @@ func (v *validator) cell(c *Cell) {
 			return
 		}
 	} else if c.Y != 0 {
-		v.bad(c.Name, "%s has no output y", c.Kind)
+		v.badf(c.Name, "%s has no output y", c.Kind)
 	}
 	switch {
 	case isReg:
@@ -511,7 +511,7 @@ func (v *validator) operands(c *Cell, a, b, cc, s int) {
 func (v *validator) comb(c *Cell, w int) {
 	one := func() {
 		if w != 1 {
-			v.bad(c.Name, "y: width is %d, want 1", w)
+			v.badf(c.Name, "y: width is %d, want 1", w)
 		}
 	}
 	switch c.Kind {
@@ -539,13 +539,13 @@ func (v *validator) comb(c *Cell, w int) {
 		}
 	case Bmux:
 		if n := c.S.Width(); n < 1 || n > 20 || w<<n > MaxWidth<<1 {
-			v.bad(c.Name, "s: bad width %d", n)
+			v.badf(c.Name, "s: bad width %d", n)
 		} else {
 			v.operands(c, w<<n, 0, 0, n)
 		}
 	case Demux:
 		if n := c.S.Width(); n < 1 || n > 20 || w>>n<<n != w {
-			v.bad(c.Name, "s: bad width %d", n)
+			v.badf(c.Name, "s: bad width %d", n)
 		} else {
 			v.operands(c, w>>n, 0, 0, n)
 		}
@@ -563,10 +563,10 @@ func (v *validator) reg(c *Cell, w int) {
 	} else {
 		v.sig(n, "en", r.En, 1)
 		if len(r.Clock) > 0 || r.ClockNeg {
-			v.bad(n, "a latch has no clock")
+			v.badf(n, "a latch has no clock")
 		}
 		if r.Reset != ResetNone && r.Reset != ResetAsync {
-			v.bad(n, "a latch has only an asynchronous reset")
+			v.badf(n, "a latch has only an asynchronous reset")
 		}
 	}
 	value, load := 0, 0
@@ -577,12 +577,12 @@ func (v *validator) reg(c *Cell, w int) {
 	case ResetLoad:
 		load = w
 	default:
-		v.bad(n, "bad reset kind")
+		v.badf(n, "bad reset kind")
 		return
 	}
 	if r.Reset == ResetNone {
 		if len(r.Rst) > 0 || r.RstLow {
-			v.bad(n, "reset signal without a reset kind")
+			v.badf(n, "reset signal without a reset kind")
 		}
 	} else {
 		v.sig(n, "rst", r.Rst, 1)
@@ -590,20 +590,20 @@ func (v *validator) reg(c *Cell, w int) {
 	v.sig(n, "load", r.Load, load)
 	v.konst(n, "value", r.Value, value)
 	if r.EnGatesReset && (r.Reset != ResetSync || len(r.En) == 0) {
-		v.bad(n, "gated needs a synchronous reset and an enable")
+		v.badf(n, "gated needs a synchronous reset and an enable")
 	}
 	v.init(n, "init", r.Init, r.InitFrom, w)
 	// FreeInit trusts this origin, so it must be true. An asynchronous
 	// load gives a signal, which cannot be checked.
 	if r.InitFrom == InitReset && r.Reset != ResetLoad &&
 		(r.Reset == ResetNone || r.Init != r.Value) {
-		v.bad(n, "init is from the reset, which does not give it")
+		v.badf(n, "init is from the reset, which does not give it")
 	}
 }
 
 func (v *validator) konst(obj, port string, c Const, w int) {
 	if c.Width() != w || !c.Valid() {
-		v.bad(obj, "%s: want a constant of %d bits", port, w)
+		v.badf(obj, "%s: want a constant of %d bits", port, w)
 	}
 }
 
@@ -612,7 +612,7 @@ func (v *validator) init(obj, port string, c Const, from InitFrom, w int) {
 		w = 0
 	}
 	if from > InitReset {
-		v.bad(obj, "bad origin of %s", port)
+		v.badf(obj, "bad origin of %s", port)
 	}
 	v.konst(obj, port, c, w)
 }
@@ -621,7 +621,7 @@ func (v *validator) memory(c *Cell) {
 	m, n := c.Mem, c.Name
 	if m.Depth < 1 || m.Width < 1 || m.Width > MaxWidth ||
 		m.Depth > MaxMemBits/m.Width {
-		v.bad(n, "bad size %d x %d", m.Depth, m.Width)
+		v.badf(n, "bad size %d x %d", m.Depth, m.Width)
 		return
 	}
 	for i := range m.Reads {
@@ -629,12 +629,12 @@ func (v *validator) memory(c *Cell) {
 		v.spans(n, r.Srcs)
 		v.sig(n, p+" addr", r.Addr, -1)
 		if w := v.output(n, r.Data); w >= 0 && w != m.Width {
-			v.bad(n, "%s data: width is %d, want %d", p, w, m.Width)
+			v.badf(n, "%s data: width is %d, want %d", p, w, m.Width)
 		}
 		if len(r.Clock) == 0 {
 			if r.ClockNeg || len(r.En) > 0 || len(r.Rst) > 0 ||
 				r.Value != "" || r.Init != "" || len(r.Collide) > 0 {
-				v.bad(n, "%s: only an address without a clock", p)
+				v.badf(n, "%s: only an address without a clock", p)
 			}
 			continue
 		}
@@ -652,12 +652,12 @@ func (v *validator) memory(c *Cell) {
 			v.konst(n, p+" init", r.Init, m.Width)
 		}
 		if len(r.Collide) != len(m.Writes) {
-			v.bad(n, "%s: %d collision rules for %d write ports", p,
+			v.badf(n, "%s: %d collision rules for %d write ports", p,
 				len(r.Collide), len(m.Writes))
 		}
 		for _, x := range r.Collide {
 			if x > ReadX {
-				v.bad(n, "%s: bad collision rule", p)
+				v.badf(n, "%s: bad collision rule", p)
 			}
 		}
 	}
@@ -671,12 +671,12 @@ func (v *validator) memory(c *Cell) {
 	}
 	if (m.InitFrom == InitNone) != (len(m.Init) == 0) ||
 		m.InitFrom > InitDecl {
-		v.bad(n, "init words and their origin disagree")
+		v.badf(n, "init words and their origin disagree")
 	}
 	for i, w := range m.Init {
 		if w.Addr < 0 || w.Addr >= m.Depth ||
 			i > 0 && m.Init[i-1].Addr >= w.Addr {
-			v.bad(n, "bad or unsorted init address %d", w.Addr)
+			v.badf(n, "bad or unsorted init address %d", w.Addr)
 		}
 		v.konst(n, "init word "+itoa(w.Addr), w.Data, m.Width)
 	}
@@ -687,21 +687,21 @@ func (v *validator) instance(c *Cell) {
 	v.params(obj, n.Params, true)
 	of := v.mods[n.Of]
 	if of == nil {
-		v.bad(obj, "no module %q", n.Of)
+		v.badf(obj, "no module %q", n.Of)
 		return
 	}
 	if of.Kind == Logic && len(n.Params) > 0 {
-		v.bad(obj, "parameters on a module with a body")
+		v.badf(obj, "parameters on a module with a body")
 	}
 	seen := map[string]bool{}
 	for i, x := range n.Conns {
 		if i > 0 && n.Conns[i-1].Port >= x.Port {
-			v.bad(obj, "bad, unsorted or duplicate port %q", x.Port)
+			v.badf(obj, "bad, unsorted or duplicate port %q", x.Port)
 		}
 		seen[x.Port] = true
 		p, ok := of.Port(x.Port)
 		if !ok || p.Dir != x.Dir {
-			v.bad(obj, "%s has no %s port %q", n.Of, x.Dir, x.Port)
+			v.badf(obj, "%s has no %s port %q", n.Of, x.Dir, x.Port)
 			continue
 		}
 		w := of.Nets[p.Net].Width
@@ -713,13 +713,13 @@ func (v *validator) instance(c *Cell) {
 			continue
 		}
 		if _, whole := v.m.Whole(x.Sig); !whole || len(x.Sig) != 1 {
-			v.bad(obj, "%s: an output drives one whole net", x.Port)
+			v.badf(obj, "%s: an output drives one whole net", x.Port)
 		}
 	}
 	for _, p := range of.Ports {
 		name := of.Nets[p.Net].Name
 		if p.Dir == In && !seen[name] {
-			v.bad(obj, "input %q is not connected", name)
+			v.badf(obj, "input %q is not connected", name)
 		}
 	}
 }
@@ -740,7 +740,7 @@ func (v *validator) recursion() {
 			case 0:
 				walk(of)
 			case 1:
-				v.bad(m.Name, "instantiates itself through %q", n.Of)
+				v.badf(m.Name, "instantiates itself through %q", n.Of)
 			}
 		}
 		state[m] = 2

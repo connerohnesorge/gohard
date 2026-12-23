@@ -2,7 +2,6 @@ package synthtest
 
 import (
 	"flag"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -57,7 +56,7 @@ func TestSeeds(t *testing.T) {
 func TestDesigns(t *testing.T) {
 	for i := range *count {
 		seed := *from + i
-		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+		t.Run(strconv.FormatUint(seed, 10), func(t *testing.T) {
 			t.Parallel()
 			text := Design(seed)
 			if _, _, f := Check(text, seed); f != nil {

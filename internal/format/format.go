@@ -111,7 +111,7 @@ func Range(res *parser.Result, opts Options, start, end int) []Edit {
 	var out []Edit
 	for _, e := range Format(res, opts).Edits {
 		inside := e.Start >= start && e.End <= end
-		if e.Start == e.End && e.Start == end && end > start {
+		if e.Start == end && e.End == end && end > start {
 			inside = false
 		}
 		if inside {

@@ -1,0 +1,6 @@
+gohard-proof 1
+model dcf4c8b8cc626946df2f4c22cd23f06f37f9777eec8e3d450bfa5835e620bf9d
+property 6 "delay3$assert"
+depth 3
+clause "delay3$assert$s0"
+end

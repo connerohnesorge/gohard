@@ -14,6 +14,7 @@ package main
 import (
 	"bytes"
 	"crypto/sha256"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -137,7 +138,7 @@ func parse(text []byte) (map[string]int, error) {
 		}
 	}
 	if len(rows) == 0 {
-		return nil, fmt.Errorf("no delays")
+		return nil, errors.New("no delays")
 	}
 	return rows, nil
 }

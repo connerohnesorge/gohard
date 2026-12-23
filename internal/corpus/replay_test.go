@@ -57,6 +57,8 @@ var forcedNets = map[string][]string{
 func selfReplay(t *testing.T, o simrun.Options, in *hier.Instance,
 	seed uint64,
 ) {
+	t.Helper()
+
 	o.Seed = seed
 	was := simrun.Run(o)
 	if was.Trace == nil {

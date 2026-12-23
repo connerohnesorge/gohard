@@ -204,6 +204,28 @@ export function copyText(command: string, result: unknown): string | undefined {
   return undefined;
 }
 
+/** The server command that answers with a launch configuration of the
+ * debugger for the run of a property (internal/server/proof.go). */
+export const debugRunCommand = 'gohard.debugCounterexample';
+
+/** launchOf returns the debug configuration to start for the result of a
+ * server command, or undefined. */
+export function launchOf(
+  command: string,
+  result: unknown,
+): { type: string; request: string; name: string } | undefined {
+  const c = result as { type?: unknown; request?: unknown; name?: unknown };
+  if (
+    command === debugRunCommand &&
+    c?.type === debugType &&
+    typeof c.request === 'string' &&
+    typeof c.name === 'string'
+  ) {
+    return { ...c, type: debugType, request: c.request, name: c.name };
+  }
+  return undefined;
+}
+
 /** A step of a critical path as gohard.criticalPath answers it. */
 interface TimingStep {
   location?: {

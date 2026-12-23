@@ -2,9 +2,9 @@ package cli_test
 
 import (
 	"encoding/json"
-	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -160,7 +160,7 @@ func TestLSPLivenessRealAnalyzer(t *testing.T) {
 			lastAt)
 	}
 	for i := 1; i <= id; i++ {
-		if n := answers[fmt.Sprint(i)]; n != 1 {
+		if n := answers[strconv.Itoa(i)]; n != 1 {
 			t.Fatalf("request %d: %d responses", i, n)
 		}
 	}

@@ -1,0 +1,7 @@
+gohard-proof 1
+model ff6c07736025cffa70cd2cb1e77107333b9d902afe62a5bd8bcfa9da39abce8d
+property 1 "both$cover"
+depth 1
+clause !"both$cover$s0" !"both$cover$s1"
+clause "both$cover$s0" "both$cover$s1"
+end

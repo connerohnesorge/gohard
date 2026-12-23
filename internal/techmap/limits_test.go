@@ -2,6 +2,7 @@ package techmap_test
 
 import (
 	"bytes"
+	"errors"
 	"math"
 	"strings"
 	"testing"
@@ -157,7 +158,7 @@ func FuzzMap(f *testing.F) {
 			t.Fatal(err)
 		}
 		if _, _, err := same(d, out, seed, 40); err != nil &&
-			err != rtltest.ErrClockX {
+			!errors.Is(err, rtltest.ErrClockX) {
 			t.Fatal(err)
 		}
 	})

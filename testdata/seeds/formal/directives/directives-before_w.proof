@@ -1,0 +1,7 @@
+gohard-proof 1
+model dcf4c8b8cc626946df2f4c22cd23f06f37f9777eec8e3d450bfa5835e620bf9d
+property 13 "before_w$assert"
+depth 5
+unique
+clause "before_w$assert$s0"
+end

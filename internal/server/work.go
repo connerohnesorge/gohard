@@ -45,6 +45,13 @@ type runner interface {
 type taskRunner[T any] struct {
 	t    Task[T]
 	conv func(T) any
+	free func() // Slice.Drop
+}
+
+func (r taskRunner[T]) drop() {
+	if r.free != nil {
+		r.free()
+	}
 }
 
 func (r taskRunner[T]) step(budget int) (runner, any, bool, *Report) {
@@ -52,11 +59,11 @@ func (r taskRunner[T]) step(budget int) (runner, any, bool, *Report) {
 	if sl.Done || sl.Next == nil {
 		return nil, r.conv(sl.Value), true, sl.Report
 	}
-	return taskRunner[T]{sl.Next, r.conv}, nil, false, sl.Report
+	return taskRunner[T]{sl.Next, r.conv, sl.Drop}, nil, false, sl.Report
 }
 
 func runTask[T any](t Task[T], conv func(T) any) runner {
-	return taskRunner[T]{t, conv}
+	return taskRunner[T]{t: t, conv: conv}
 }
 
 func (s *State) setWork(w work) { s.work = cloneSet(s.work, w.id, w) }
@@ -83,6 +90,9 @@ func (s *State) dropWork(id uint64) {
 	w, ok := s.work[id]
 	if !ok {
 		return
+	}
+	if r, ok := w.run.(interface{ drop() }); ok {
+		r.drop()
 	}
 	s.work = cloneDelete(s.work, id)
 	if w.isReq {
@@ -146,19 +156,25 @@ func (s *State) slice(o *out, id uint64) {
 		if s.simFinished(o, w, res) {
 			return
 		}
-		if r, ok := res.(tokenResult); ok && w.isReq {
-			s.answerTokens(o, w.reqID, r)
-		} else if f, ok := res.(failure); ok && w.isReq {
-			s.fail(o, w.reqID, jsonrpc2.CodeRequestFailed, f.msg)
-		} else if w.isReq {
-			s.respond(o, w.reqID, res)
-		} else if r, ok := res.(*Synthesis); ok {
+		if w.isReq {
+			switch r := res.(type) {
+			case tokenResult:
+				s.answerTokens(o, w.reqID, r)
+			case failure:
+				s.fail(o, w.reqID, jsonrpc2.CodeRequestFailed, r.msg)
+			default:
+				s.respond(o, w.reqID, res)
+			}
+			return
+		}
+		switch r := res.(type) {
+		case *Synthesis:
 			s.synthesized(o, r)
-		} else if r, ok := res.(estimated); ok {
+		case estimated:
 			if r {
 				s.refreshLenses(o)
 			}
-		} else {
+		default:
 			s.publishResults(o, res)
 			s.startSynthesis()
 		}

@@ -204,11 +204,11 @@ func (a Arrival) Line() []byte {
 		Message: b.Bytes()})
 }
 
-// FileLine returns the session line that embeds a project file; path
+// FileLine returns the session line that embeds a project file; name
 // is relative to the session folder.
-func FileLine(path string, data []byte) []byte {
+func FileLine(name string, data []byte) []byte {
 	return marshalEntry(entry{Kind: entryFile,
-		Path: filepath.ToSlash(path), Data: data})
+		Path: filepath.ToSlash(name), Data: data})
 }
 
 // AnalyzerLine returns the session line that names the analyzer.
@@ -281,7 +281,7 @@ func parseLines(lines []json.RawMessage) ([]input, project, error) {
 		}
 		var e entry
 		if err := json.Unmarshal(line, &e); err != nil {
-			return nil, p, fmt.Errorf("message %d: %v", i+1, err)
+			return nil, p, fmt.Errorf("message %d: %w", i+1, err)
 		}
 		in := input{}
 		if e.Step != nil {

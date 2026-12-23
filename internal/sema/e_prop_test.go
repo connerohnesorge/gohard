@@ -97,7 +97,7 @@ func TestECondReturnForms(t *testing.T) {
 // variable.
 func TestEProtectedNesting(t *testing.T) {
 	for depth := 1; depth <= 3; depth++ {
-		for shape := 0; shape < 1<<depth; shape++ {
+		for shape := range 1 << depth {
 			for _, leaf := range []string{"integer", "pt"} {
 				eNesting(t, depth, shape, leaf)
 			}

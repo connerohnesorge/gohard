@@ -30,6 +30,10 @@ type FSM struct {
 	Partial bool
 
 	at state
+	// folded is the bit of a reset that the register does not show, 0 if
+	// there is none, and active the level at which it resets.
+	folded rtl.SigBit
+	active tri
 }
 
 // A State is one literal of the type.
@@ -95,6 +99,63 @@ func Extract(d *rtl.Design, m *rtl.Module, steps int) []FSM {
 	return out
 }
 
+// A Loads says how a state register changes at its clock edge.
+type Loads struct {
+	*rtl.Reg
+	// Next adds the logic of the value that it has after an edge at
+	// which NoReset, if that is a signal, holds.
+	Next, NoReset func(b *rtl.Builder) rtl.Sig
+}
+
+// Register returns the register of f in m. Its resets that are
+// transitions of the machine are part of Next.
+func (f *FSM) Register(m *rtl.Module) *Loads {
+	c := m.Cell(f.at.reg)
+	if c.Kind != rtl.Dff {
+		return nil
+	}
+	r := c.Reg
+	cut := func(s rtl.Sig) rtl.Sig { return s.Slice(f.at.at, f.at.w) }
+	plain := r.Reset == rtl.ResetSync && !NamedReset(m, r.Rst) ||
+		OwnReset(m, f.at.reg)
+	active := func(b *rtl.Builder) rtl.Sig {
+		if r.RstLow {
+			return b.Not(r.Rst)
+		}
+		return r.Rst
+	}
+	return &Loads{Reg: r, Next: func(b *rtl.Builder) rtl.Sig {
+		v := cut(r.D)
+		reset := func() {
+			if plain {
+				v = b.Mux(active(b), cut(rtl.C(r.Value)), v)
+			}
+		}
+		if r.EnGatesReset {
+			reset()
+		}
+		if len(r.En) > 0 {
+			v = b.Mux(r.En, v, f.Sig)
+		}
+		if !r.EnGatesReset {
+			reset()
+		}
+		return v
+	}, NoReset: func(b *rtl.Builder) rtl.Sig {
+		if f.folded.Net != 0 {
+			s := rtl.FromBits([]rtl.SigBit{f.folded})
+			if f.active == tri1 {
+				s = b.Not(s)
+			}
+			return s
+		}
+		if plain || r.Reset == rtl.ResetNone {
+			return nil
+		}
+		return b.Not(active(b))
+	}}
+}
+
 func codeIndex(t *rtl.Type, c rtl.Const) int {
 	return slices.IndexFunc(t.Literals,
 		func(l rtl.Literal) bool { return l.Code == c })
@@ -118,9 +179,12 @@ func (x *index) extract(s state, enum map[rtl.SigBit]rtl.SigBit,
 			first = append(first, i)
 		}
 	}
-	// A constant next value under a condition on the state is a reset for
-	// the register, and a transition for the reader.
+	// A constant next value under a condition is a reset for the
+	// register, and a transition for the reader unless the signal says
+	// reset: "if done = '1' then u <= idle" leaves a state.
 	own := x.ownReset(s.reg)
+	plain := !own && r.Reset == rtl.ResetSync && !NamedReset(x.m, r.Rst)
+	own = own || plain
 	switch r.Reset {
 	case rtl.ResetAsync, rtl.ResetSync:
 		if !own {
@@ -129,8 +193,16 @@ func (x *index) extract(s state, enum map[rtl.SigBit]rtl.SigBit,
 	case rtl.ResetLoad:
 		return f, false
 	}
+	if own || r.Reset == rtl.ResetNone {
+		if n := f.fold(x, steps); n != "" {
+			start(n)
+		}
+	}
 	if r.InitFrom != rtl.InitNone {
 		start(r.Init)
+	}
+	if plain && len(first) == 0 {
+		start(r.Value) // nothing else says where it starts
 	}
 	if len(first) > 0 {
 		f.Reset = first[0]
@@ -143,6 +215,9 @@ func (x *index) extract(s state, enum map[rtl.SigBit]rtl.SigBit,
 			off = tri1
 		}
 		c.fix(r.Rst.Bits()[0], off)
+	}
+	if f.folded.Net != 0 {
+		c.fix(f.folded, tri1-f.active)
 	}
 	g := &walk{cofactor: c, s: s, next: r.D.Slice(s.at, s.w).Bits(),
 		enum: enum}
@@ -192,6 +267,19 @@ func (x *index) extract(s state, enum map[rtl.SigBit]rtl.SigBit,
 	})
 	f.reach(first)
 	return f, true
+}
+
+// fold looks for a reset that the register does not show and returns the
+// value that it gives, "" if there is none.
+func (f *FSM) fold(x *index, steps *int) rtl.Const {
+	for _, b := range x.named() {
+		on, value, ok := x.folded(f.at.reg, b, steps)
+		if ok && codeIndex(f.at.typ, value.Slice(f.at.at, f.at.w)) >= 0 {
+			f.folded, f.active = b, on
+			return value
+		}
+	}
+	return ""
 }
 
 // reach marks the states that no path from the first ones leads to, and

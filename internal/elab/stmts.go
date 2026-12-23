@@ -89,13 +89,35 @@ func (s *Statements) Concurrent(p *Proc) (*sema.SeqStmt, error) {
 	return n.s, nil
 }
 
+// Sensitivity returns the names in the sensitivity list of the process
+// p; listed is false if it has none, or one that says all.
+func (s *Statements) Sensitivity(p *Proc) (names []*sema.Expr,
+	listed bool, err error,
+) {
+	if p.Stmt.Kind != sema.StmtProcess {
+		return nil, false, nil
+	}
+	l := cst.ProcessStmt{Node: p.Stmt.Node}.Sensitivity()
+	if l.IsZero() || !l.All().IsZero() {
+		return nil, false, nil
+	}
+	for n := range l.Names() {
+		e, err := s.pc.mustExpr(p.File, n.Node)
+		if err != nil {
+			return nil, true, err
+		}
+		names = append(names, e)
+	}
+	return names, true, nil
+}
+
 // PortActual returns the actual of port x of the entity instance in:
 // nil if there is none, or the subelement associations of x if it is
 // associated in parts. They are names of in.Outer(), written in file.
 func (d *Design) PortActual(in *hier.Instance, x *sema.Decl) (a *sema.Expr,
 	parts []hier.PortAssoc, file *sema.File,
 ) {
-	if parts = d.partsOf(in, x); parts != nil {
+	if parts := d.partsOf(in, x); parts != nil {
 		return nil, parts, parts[0].File
 	}
 	as := d.assocOf(in, x)

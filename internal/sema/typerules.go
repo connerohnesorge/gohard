@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"maps"
 	"strconv"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
@@ -68,7 +69,7 @@ func (a *analyzer) genericOnly(n cst.Node, k DeclKind) {
 	if a.quiet || k == DeclGeneric {
 		return
 	}
-	what := ""
+	var what string
 	switch n.Kind() {
 	case cst.KindInterfaceTypeDecl:
 		what = "type"
@@ -166,7 +167,7 @@ func (a *analyzer) genericArrayClass(def cst.TypeDef, d *Decl) {
 	if def.Kind() == cst.KindAccessIncompleteTypeDef {
 		// type t is access d: t designates d (LRM 6.5.3), so p.all
 		// and DEALLOCATE (predef.go) apply to its objects.
-		si := cst.AccessIncompleteTypeDef{Node: def.Node}.Subtype()
+		si := cst.AccessIncompleteTypeDef(def).Subtype()
 		if !si.IsZero() {
 			d.Type.Designated = a.subtypeIndication(si)
 		}
@@ -300,9 +301,7 @@ func (a *analyzer) packageActual(d *Decl) {
 	if a.instSubst == nil {
 		a.instSubst = map[*Type]*Type{}
 	}
-	for k, v := range d.instTypes {
-		a.instSubst[k] = v
-	}
+	maps.Copy(a.instSubst, d.instTypes)
 }
 
 // typeConvFormal reads the formal part T(x) as a type conversion of

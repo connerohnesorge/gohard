@@ -11,6 +11,21 @@ import (
 // target: AIGER has no section for covers.
 const coverPrefix = "cover "
 
+// badPrefix marks a bad state whose own name looks like the mark of a
+// cover target, or like this one.
+const badPrefix = "bad "
+
+// marked reports whether a name must not be a symbol as it is.
+func marked(name string) bool {
+	for {
+		rest, ok := strings.CutPrefix(name, badPrefix)
+		if !ok {
+			return strings.HasPrefix(name, coverPrefix)
+		}
+		name = rest
+	}
+}
+
 // DefaultMaxVars is the variable limit of Read.
 const DefaultMaxVars = 1 << 24
 
@@ -51,7 +66,7 @@ func (g *Graph) encode(binary bool) []byte {
 	var b bytes.Buffer
 	b.WriteString("aag")
 	if binary {
-		b.Truncate(0)
+		b.Reset()
 		b.WriteString("aig")
 	}
 	head := []int{len(g.nodes) - 1, len(g.Inputs), len(g.Latches),
@@ -149,9 +164,12 @@ func (g *Graph) symbols(b *bytes.Buffer) {
 		sym('o', i, x.Name)
 	}
 	for i, x := range g.Props {
-		if x.Kind == Cover {
+		switch {
+		case x.Kind == Cover:
 			sym('b', i, coverPrefix+x.Name)
-		} else {
+		case marked(x.Name):
+			sym('b', i, badPrefix+x.Name)
+		default:
 			sym('b', i, x.Name)
 		}
 	}

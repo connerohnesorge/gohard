@@ -70,7 +70,7 @@ func TestPipeEcho(t *testing.T) {
 		var ids []ID
 		for {
 			body, err := r.ReadFrame()
-			if err == io.EOF {
+			if errors.Is(err, io.EOF) {
 				replies <- reply{ids: ids}
 				return
 			}
@@ -109,7 +109,7 @@ loop:
 			switch {
 			case errors.As(ev.In.Err, &de):
 				err = c.Send(de.Response())
-			case ev.In.Err != io.EOF:
+			case !errors.Is(ev.In.Err, io.EOF):
 				t.Fatalf("read: %v", ev.In.Err)
 			}
 		}
@@ -171,7 +171,10 @@ func TestSendNeverBlocks(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatal(err)
 	}
-	if err := c.Send(&Notification{Method: "late"}); err != ErrClosed {
+	if err := c.Send(&Notification{Method: "late"}); !errors.Is(
+		err,
+		ErrClosed,
+	) {
 		t.Fatalf("send after close: %v", err)
 	}
 	if err := c.Close(); err != nil {
@@ -191,10 +194,10 @@ func TestWriteErrorSticky(t *testing.T) {
 	if err := c.Send(&Notification{Method: "a"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.Close(); err != boom {
+	if err := c.Close(); !errors.Is(err, boom) {
 		t.Fatalf("close: %v", err)
 	}
-	if err := c.Send(&Notification{Method: "b"}); err != boom {
+	if err := c.Send(&Notification{Method: "b"}); !errors.Is(err, boom) {
 		t.Fatalf("send: %v", err)
 	}
 	if err := c.Send(&Request{Method: "no id"}); err == nil {
@@ -223,8 +226,8 @@ func TestNextEvents(t *testing.T) {
 	frame := AppendFrame(nil, []byte(`{"jsonrpc":"2.0","method":"x"}`))
 	frame = append(frame, "Content-Length: 1\r\n\r\n{"...)
 	go func() {
-		inW.Write(frame)
-		inW.Close()
+		_, _ = inW.Write(frame)
+		_ = inW.Close()
 	}()
 	ev := c.Next(nil, nil)
 	if ev.Kind != EventMessage || ev.In.Msg.(*Notification).Method != "x" ||
@@ -238,7 +241,7 @@ func TestNextEvents(t *testing.T) {
 		t.Fatalf("parse error: %+v", ev)
 	}
 	ev = c.Next(nil, nil)
-	if ev.In.Err != io.EOF || !ev.In.Terminal() {
+	if !errors.Is(ev.In.Err, io.EOF) || !ev.In.Terminal() {
 		t.Fatalf("eof: %+v", ev)
 	}
 	if ev := c.Next(nil, nil); ev.Kind != EventClosed {

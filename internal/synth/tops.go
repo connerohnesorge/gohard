@@ -65,11 +65,23 @@ func named(list []string, names ...string) bool {
 	})
 }
 
-// Covers returns whether a place is in an architecture that the designs
-// ds synthesize. What synthesis says about it wins over the lint rules
-// that guess the same hardware (Supersedes).
+// Covers returns whether what the designs ds synthesize decides a lint
+// finding, which guesses the same hardware (Supersedes). They decide the
+// latches of an architecture as a whole. A sensitivity list is wrong
+// whatever hardware there is, so only that of a process that was
+// synthesized is decided: not one in a generate that no instance has.
 func Covers(r *sema.Result, ds ...*rtl.Design) func(g diag.Diagnostic) bool {
 	type unit struct{ lib, ent, arch string }
+	type place struct{ line, col int }
+	type part struct{ from, to place }
+	units, lists := map[string][]part{}, map[string][]part{}
+	files := map[string]*sema.File{}
+	add := func(to map[string][]part, f *sema.File, start, end int) {
+		var x part
+		x.from.line, x.from.col = f.Lines.LineCol(start)
+		x.to.line, x.to.col = f.Lines.LineCol(end)
+		to[f.Path] = append(to[f.Path], x)
+	}
 	have := map[unit]bool{}
 	for _, d := range ds {
 		if d == nil {
@@ -81,22 +93,37 @@ func Covers(r *sema.Result, ds ...*rtl.Design) func(g diag.Diagnostic) bool {
 			}
 		}
 	}
-	type lines struct{ from, to int }
-	in := map[string][]lines{}
 	for _, u := range r.Units {
-		if u.Kind != sema.UnitArchitecture || u.File == nil ||
-			!have[unit{string(u.Library), string(u.Of),
-				string(u.Name)}] {
+		if u.File == nil {
 			continue
 		}
-		s := u.Node.Span()
-		a, _ := u.File.Lines.LineCol(s.Start)
-		b, _ := u.File.Lines.LineCol(s.End)
-		in[u.File.Path] = append(in[u.File.Path], lines{a, b})
+		files[u.File.Path] = u.File
+		if u.Kind == sema.UnitArchitecture && have[unit{
+			string(u.Library), string(u.Of), string(u.Name)}] {
+			s := u.Node.Span()
+			add(units, u.File, s.Start, s.End)
+		}
+	}
+	for _, d := range ds {
+		if d == nil {
+			continue
+		}
+		for _, s := range d.Processes {
+			if f := files[d.FilePath(s.File)]; f != nil {
+				add(lists, f, s.Start, s.End)
+			}
+		}
+	}
+	before := func(a, b place) bool {
+		return a.line < b.line || a.line == b.line && a.col <= b.col
 	}
 	return func(g diag.Diagnostic) bool {
-		return slices.ContainsFunc(in[g.Path], func(l lines) bool {
-			return l.from <= g.Line && g.Line <= l.to
+		in, at := units, place{g.Line, g.Col}
+		if g.Code == diag.LintSensitivityList {
+			in = lists
+		}
+		return slices.ContainsFunc(in[g.Path], func(x part) bool {
+			return before(x.from, at) && before(at, x.to)
 		})
 	}
 }
@@ -108,10 +135,18 @@ func Supersedes(ds, found []diag.Diagnostic,
 ) []diag.Diagnostic {
 	return slices.DeleteFunc(slices.Clone(ds),
 		func(l diag.Diagnostic) bool {
-			return l.Code == diag.LintLatch && (covers(l) ||
+			by := diag.SynthLatch
+			switch l.Code {
+			case diag.LintLatch:
+			case diag.LintSensitivityList:
+				by = diag.SynthSensitivityList
+			default:
+				return false
+			}
+			return covers(l) ||
 				slices.ContainsFunc(found, func(g diag.Diagnostic) bool {
-					return g.Code == diag.SynthLatch && g.Path == l.Path &&
+					return g.Code == by && g.Path == l.Path &&
 						g.Line == l.Line && g.Col == l.Col
-				}))
+				})
 		})
 }

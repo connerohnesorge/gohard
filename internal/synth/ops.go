@@ -92,7 +92,7 @@ func (vs *values) Operation(_ *eval.Budget, o eval.Op, rt *eval.Type,
 	if err != nil {
 		return eval.Value{}, err
 	}
-	return vs.word(rt, clip(w, rt)), nil
+	return vs.word(rt, vs.within(w, rt)), nil
 }
 
 func (vs *values) unary(o eval.Op, rt *eval.Type, x eval.Value,
@@ -136,7 +136,7 @@ func (vs *values) unary(o eval.Op, rt *eval.Type, x eval.Value,
 			n = word{lo: 0, hi: hi, bits: g.muxv(neg,
 				extend(n.bits, k, n.signed()), extend(w.bits, k, true))}
 		}
-		return vs.word(rt, clip(n, rt)), nil
+		return vs.word(rt, vs.within(n, rt)), nil
 	case eval.OpMinimum, eval.OpMaximum:
 		if x.Kind() != eval.KindArray || x.F != 0 || len(x.E) == 0 {
 			break
@@ -280,7 +280,7 @@ func (c *comparison) add(x, y eval.Value) error {
 	if pok && qok {
 		// A signal is never equal to a metavalue in hardware.
 		if xk == 0 && !p.known() || yk == 0 && !q.known() {
-			c.differ = true
+			c.differ, c.vs.meta = true, true
 		}
 		c.a, c.b = append(c.a, p), append(c.b, q)
 		return nil
@@ -429,13 +429,78 @@ func absU(a int64) uint64 {
 // clip narrows w to the range of t: a value outside is an error of the
 // simulation.
 func clip(w word, t *eval.Type) word {
-	if t == nil || t.Range == (eval.Range{}) || t.Range.Null() {
+	if t == nil || t.Range == (eval.Range{}) || t.Range.Null() ||
+		t.Range.Sym != 0 {
 		return w
 	}
 	r := t.Range
 	w.lo = min(max(w.lo, r.Low()), r.High())
 	w.hi = max(min(w.hi, r.High()), w.lo)
 	return w
+}
+
+// within is clip for a value that VHDL checks against the range of t.
+func (vs *values) within(w word, t *eval.Type) word {
+	c := clip(w, t)
+	if c.lo != w.lo || c.hi != w.hi {
+		vs.need(w, c.lo, c.hi, "a value", rangeName(t.Range))
+	}
+	return c
+}
+
+// need says that VHDL checks what, the value w, to be lo to hi, which
+// the text calls in.
+func (vs *values) need(w word, lo, hi int64, what, in string) {
+	if vs.oblige == nil || lo <= w.lo && w.hi <= hi {
+		return
+	}
+	ok := b1
+	if w.lo < lo {
+		ok = vs.g.not(vs.lessWord(w, number(lo), false))
+	}
+	if w.hi > hi {
+		ok = vs.g.and(ok, vs.lessWord(w, number(hi), true))
+	}
+	vs.oblige(ok, what+" may be outside "+in)
+}
+
+func rangeName(r eval.Range) string {
+	if r.Sym != 0 {
+		return "a range that depends on a signal"
+	}
+	return r.String()
+}
+
+// Checking implements eval.Checked.
+func (vs *values) Checking(v eval.Value, t *eval.Type) error {
+	if vs.oblige == nil {
+		return nil
+	}
+	if t.Kind == eval.KindEnum {
+		vs.inEnum(v, t)
+		return nil
+	}
+	w, err := vs.asWord(v)
+	if err == nil {
+		vs.within(w, t)
+	}
+	return err
+}
+
+// inEnum says that VHDL checks v to be in t, a part of an enumeration.
+func (vs *values) inEnum(v eval.Value, t *eval.Type) {
+	if vs.oblige == nil || t == nil || t.Kind != eval.KindEnum || isStd(t) ||
+		v.Kind() != eval.KindEnum || t.Range == t.BaseType().Range {
+		return
+	}
+	n, err := leafWidth(t)
+	if err != nil {
+		return
+	}
+	if bs, err := vs.leafBits(v, n); err == nil {
+		most := int64(len(t.BaseType().Literals)) - 1
+		vs.within(word{bits: bs, hi: most}, t)
+	}
 }
 
 func (vs *values) arith(o eval.Op, a, b word) (word, error) {
@@ -488,6 +553,10 @@ func (vs *values) arith(o eval.Op, a, b word) (word, error) {
 		}
 		return r, nil
 	case eval.OpDiv, eval.OpMod, eval.OpRem:
+		if vs.oblige != nil && b.lo <= 0 && b.hi >= 0 {
+			vs.oblige(vs.g.reduce(rtl.ReduceOr, b.bits),
+				"a divisor may be 0")
+		}
 		return vs.divide(o, a, b), nil
 	case eval.OpPow:
 		return vs.pow(a, b)
@@ -693,7 +762,7 @@ func (vs *values) Attr(_ *eval.Budget, k eval.AttrKind, t, rt *eval.Type,
 	if rt.Kind == eval.KindEnum {
 		return vs.enumOf(rt, w)
 	}
-	return vs.word(rt, clip(w, rt)), nil
+	return vs.word(rt, vs.within(w, rt)), nil
 }
 
 // enumOf is the enumeration value at position w.
@@ -708,7 +777,9 @@ func (vs *values) enumOf(t *eval.Type, w word) (eval.Value, error) {
 	if err != nil {
 		return eval.Value{}, err
 	}
-	w = vs.fit(w, int64(len(t.BaseType().Literals))-1)
+	hi := int64(len(t.BaseType().Literals)) - 1
+	vs.need(w, 0, hi, "a position", "the enumeration")
+	w = vs.fit(w, hi)
 	return vs.leaf(t, extend(w.bits, n, false)), nil
 }
 
@@ -779,14 +850,19 @@ func (vs *values) offset(b []eval.Range, idx []eval.Value) (word, error) {
 		if err != nil {
 			return off, err
 		}
-		x, y := w, number(r.Left)
+		x := w
+		y, err := vs.boundOf(r, r.Left)
+		if err != nil {
+			return off, err
+		}
 		if r.Dir == eval.Downto {
 			x, y = y, x
 		}
-		if w, err = vs.arith(eval.OpSub, x, y); err != nil {
+		if w, err = vs.minus(x, y); err != nil {
 			return off, err
 		}
 		n := r.Len()
+		vs.need(w, 0, n-1, "an index", rangeName(r))
 		w = vs.fit(w, n-1)
 		total = satMul(total, n)
 		if d == 0 {
@@ -848,13 +924,17 @@ func (vs *values) sliceAt(a, l, r eval.Value, dir eval.Dir) (word, int,
 	if n > ar.Len() {
 		return word{}, 0, eval.LengthError(ar.Len(), n)
 	}
-	k := number(ar.Right)
+	k, err := vs.boundOf(ar, ar.Right)
+	if err != nil {
+		return word{}, 0, err
+	}
 	if dir == eval.To {
 		y, k = k, y
 	}
-	if y, err = vs.arith(eval.OpSub, y, k); err != nil {
+	if y, err = vs.minus(y, k); err != nil {
 		return word{}, 0, err
 	}
+	vs.need(y, 0, ar.Len()-n, "a slice", rangeName(ar))
 	return vs.fit(y, ar.Len()-n), int(n), nil
 }
 
@@ -873,11 +953,8 @@ func (vs *values) Slice(_ *eval.Budget, a eval.Value, l, r eval.Value,
 	if out.T != nil && out.T.Bounds != nil {
 		out.T = out.T.BaseType()
 	}
-	// The slice has the right length and direction. Its bounds would be
-	// signals, so they are any numbers.
-	out.B = []eval.Range{downto(n)}
-	if dir == eval.To {
-		out.B[0] = eval.Range{Left: 0, Right: int64(n) - 1}
+	if out.B, err = vs.sliceBounds(l, r, dir, n); err != nil {
+		return eval.Value{}, err
 	}
 	if n == 0 {
 		out.E = nil

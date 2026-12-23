@@ -99,11 +99,11 @@ func parseLoc(s string) (SrcLoc, bool) {
 }
 
 func cutLast(s, sep string) (before, after string, ok bool) {
-	i := strings.LastIndex(s, sep)
-	if i < 0 {
+	before, after, ok = strings.CutLast(s, sep)
+	if !ok {
 		return s, "", false
 	}
-	return s[:i], s[i+len(sep):], true
+	return before, after, true
 }
 
 // ParseSrc splits a src attribute into its locations. Parts that are
@@ -112,7 +112,7 @@ func ParseSrc(attr string) (locs []SrcLoc, rest []string) {
 	if attr == "" {
 		return nil, nil
 	}
-	for _, s := range strings.Split(attr, "|") {
+	for s := range strings.SplitSeq(attr, "|") {
 		if l, ok := parseLoc(s); ok {
 			locs = append(locs, l)
 		} else {
@@ -165,7 +165,7 @@ func (d *Design) ParseSrc(attr string, texts Texts) (
 		return nil, nil
 	}
 next:
-	for _, s := range strings.Split(attr, "|") {
+	for s := range strings.SplitSeq(attr, "|") {
 		l, ok := parseLoc(s)
 		for i, f := range d.Files {
 			if !ok || f.Path != l.Path {

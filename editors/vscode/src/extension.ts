@@ -17,6 +17,7 @@ import {
   debugType,
   forwardedKeys,
   Lifecycle,
+  launchOf,
   pathLocations,
   restartServerCommand,
   serverCommand,
@@ -55,6 +56,13 @@ function newClient(out: vscode.LogOutputChannel): LanguageClient {
         const text = copyText(command, result);
         if (text !== undefined) {
           await vscode.env.clipboard.writeText(text);
+        }
+        const launch = launchOf(command, result);
+        if (launch !== undefined) {
+          await vscode.debug.startDebugging(
+            vscode.workspace.workspaceFolders?.[0],
+            launch,
+          );
         }
         await showPath(command, result);
         return result;

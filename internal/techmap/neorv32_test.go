@@ -138,10 +138,10 @@ func runCores(gold *rtl.Design, mapped *rtl.Design, seed uint64,
 		set(p.rsp, idle)
 	}
 	for t := range cycles {
-		switch {
-		case t%600 == 5:
+		switch t % 600 {
+		case 5:
 			set("rstn_i", "1")
-		case t%600 == 0:
+		case 0:
 			// Also in the middle of what the core does.
 			set("rstn_i", "0")
 			bus[0].wait, bus[1].wait = -1, -1

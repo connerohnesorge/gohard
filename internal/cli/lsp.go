@@ -360,11 +360,11 @@ func parseAt(s string) (path string, line, col int, ok bool) {
 }
 
 func cutLast(s string) (string, string, bool) {
-	i := strings.LastIndexByte(s, ':')
-	if i < 0 {
+	before, after, ok := strings.CutLast(s, ":")
+	if !ok {
 		return "", "", false
 	}
-	return s[:i], s[i+1:], true
+	return before, after, true
 }
 
 func compactJSON(b []byte) []byte {
@@ -409,10 +409,10 @@ func applyEdits(fsys env.FS, result json.RawMessage) error {
 	}
 	created := map[string]bool{}
 	for _, c := range we.DocumentChanges {
-		switch {
-		case c.Kind == "create":
+		switch c.Kind {
+		case "create":
 			created[c.URI] = true
-		case c.Kind == "":
+		case "":
 			uri := c.TextDocument.URI
 			if err := applyFileEdits(fsys, uri, c.Edits,
 				created[uri]); err != nil {

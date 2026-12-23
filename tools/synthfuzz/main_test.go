@@ -99,14 +99,14 @@ func TestSave(t *testing.T) {
 }
 
 func TestSame(t *testing.T) {
-	a := &synthtest.Failure{Stage: "map", Err: errors.New("x")}
-	b := &synthtest.Failure{Stage: "cycle", Err: errors.New("x")}
+	a := &synthtest.MismatchError{Stage: "map", Err: errors.New("x")}
+	b := &synthtest.MismatchError{Stage: "cycle", Err: errors.New("x")}
 	if !a.Same(a) || a.Same(b) || a.Same(nil) {
 		t.Error("failures are told apart by their stage")
 	}
-	c := &synthtest.Failure{Stage: "synth", Err: errors.New("a:1: x")}
-	d := &synthtest.Failure{Stage: "synth", Err: errors.New("a:22: x")}
-	e := &synthtest.Failure{Stage: "synth", Err: errors.New("a:1: y")}
+	c := &synthtest.MismatchError{Stage: "synth", Err: errors.New("a:1: x")}
+	d := &synthtest.MismatchError{Stage: "synth", Err: errors.New("a:22: x")}
+	e := &synthtest.MismatchError{Stage: "synth", Err: errors.New("a:1: y")}
 	if !c.Same(d) || c.Same(e) {
 		t.Error("errors are told apart by their text without numbers")
 	}

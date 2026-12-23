@@ -88,20 +88,20 @@ func TestSlicesBounded(t *testing.T) {
 		}
 	}
 	var t0 server.Task[*Analysis] = a.Analysis(snap)
-	slices := 0
+	runs := 0
 	for {
 		sl := t0.Run(budget)
-		slices++
+		runs++
 		if sl.Done || sl.Next == nil {
 			break
 		}
 		if sl.Report == nil {
-			t.Fatalf("slice %d reports no progress", slices)
+			t.Fatalf("slice %d reports no progress", runs)
 		}
 		t0 = sl.Next
 	}
-	if slices != len(p.chunks)+1 {
-		t.Fatalf("%d slices, want %d", slices, len(p.chunks)+1)
+	if runs != len(p.chunks)+1 {
+		t.Fatalf("%d slices, want %d", runs, len(p.chunks)+1)
 	}
 }
 

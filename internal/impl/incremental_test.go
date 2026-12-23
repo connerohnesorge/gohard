@@ -72,7 +72,7 @@ func TestIncremental(t *testing.T) {
 	rec, runs := incremental(t, func(e env.Env, _ *impl.Options) {
 		b, _ := e.FS.ReadFile(recordPath)
 		base, _ = impl.Unmarshal(b)
-	}, func(c env.Command) (env.Result, error) {
+	}, func(_ env.Command) (env.Result, error) {
 		return env.Result{Stdout: []byte("gohard: kept 7 of 9 cells, 1 " +
 			"pinned, 0.10 s\nInfo: x\ngohard: kept 20 of 31 arcs, 5 " +
 			"nets whole, 1 in part, 0.20 s\n")}, nil

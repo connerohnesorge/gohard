@@ -93,7 +93,7 @@ func TestPowBig(t *testing.T) {
 		math.MaxInt64, math.MinInt64}
 	lim := new(big.Int).Lsh(big.NewInt(1), 63)
 	for _, x := range bases {
-		for y := int64(0); y <= 70; y++ {
+		for y := range int64(71) {
 			got, err := intArith(OpPow, x, y)
 			want := new(big.Int).Exp(big.NewInt(x), big.NewInt(y), nil)
 			fits := want.Cmp(new(big.Int).Neg(lim)) >= 0 &&
@@ -134,7 +134,7 @@ func bitVec(bits string) Value {
 		e[i] = Enum(Bit, int64(bits[i]-'0'))
 	}
 	n := int64(len(bits))
-	return Array(BitVector, []Range{{n - 1, 0, Downto}}, e)
+	return Array(BitVector, []Range{{Left: n - 1, Right: 0, Dir: Downto}}, e)
 }
 
 func bitsOf(v Value) string {
@@ -222,18 +222,19 @@ func TestConcat(t *testing.T) {
 	// The index subtype's left bound and direction (LRM 9.2.5), as
 	// GHDL and NVC give for any operand bounds: NATURAL, 0 to 3.
 	v, err := Apply(nil, OpConcat, BitVector, bitVec("10"), bitVec("01"))
-	if err != nil || bitsOf(v) != "1001" || v.B[0] != (Range{0, 3, To}) {
+	if err != nil || bitsOf(v) != "1001" ||
+		v.B[0] != (Range{Left: 0, Right: 3, Dir: To}) {
 		t.Fatalf("10 & 01 = %s %v %v", bitsOf(v), v.B, err)
 	}
 	s, err := Apply(nil, OpConcat, String, Str("ab"), Str("cd"))
-	if err != nil || s.GoString() != "abcd" || s.B[0] != (Range{1, 4,
-		To}) {
+	if err != nil || s.GoString() != "abcd" ||
+		s.B[0] != (Range{Left: 1, Right: 4, Dir: To}) {
 		t.Fatalf("ab & cd = %q %v %v", s.GoString(), s.B, err)
 	}
 	e, err := Apply(nil, OpConcat, String, Enum(Character, 'x'),
 		Str("yz"))
-	if err != nil || e.GoString() != "xyz" || e.B[0] != (Range{1, 3,
-		To}) {
+	if err != nil || e.GoString() != "xyz" ||
+		e.B[0] != (Range{Left: 1, Right: 3, Dir: To}) {
 		t.Fatalf("'x' & yz = %q %v %v", e.GoString(), e.B, err)
 	}
 	n, err := Apply(nil, OpConcat, String, Str(""), Str("q"))
@@ -274,9 +275,11 @@ func sample() Expr {
 	five := &Load{Ref: "w", T: Integer}
 	sum := &Operation{Op: OpAdd, T: Integer, Args: []Expr{five,
 		&Const{V: Int(Integer, 3)}}}
-	agg := &Aggregate{T: BitVector.ArraySubtype(Range{7, 0, Downto}),
+	agg := &Aggregate{
+		T: BitVector.ArraySubtype(Range{Left: 7, Right: 0, Dir: Downto}),
 		Assocs: []Assoc{{Choices: []Choice{{Kind: ChoiceOthers}},
-			Value: &Const{V: Enum(Bit, 1)}}}}
+			Value: &Const{V: Enum(Bit, 1)}}},
+	}
 	ln := &Attr{Kind: AttrLength, Of: agg, T: Integer}
 	return &Operation{Op: OpMul, T: Integer, Args: []Expr{sum, ln}}
 }
@@ -310,11 +313,13 @@ func TestBudgetExact(t *testing.T) {
 // TestBudgetLoop: a large aggregate charges its elements, so the
 // editor budget stops it.
 func TestBudgetLoop(t *testing.T) {
-	big := &Aggregate{T: BitVector.ArraySubtype(Range{0, 5_000_000, To}),
+	huge := &Aggregate{
+		T: BitVector.ArraySubtype(Range{Left: 0, Right: 5_000_000, Dir: To}),
 		Assocs: []Assoc{{Choices: []Choice{{Kind: ChoiceOthers}},
-			Value: &Const{V: Enum(Bit, 0)}}}}
+			Value: &Const{V: Enum(Bit, 0)}}},
+	}
 	m := &Machine{Budget: NewBudget(EditorSteps)}
-	if _, err := m.Eval(big); CodeOf(err) != ErrCodeBudget {
+	if _, err := m.Eval(huge); CodeOf(err) != ErrCodeBudget {
 		t.Fatalf("5M-element aggregate under the editor budget: %v", err)
 	}
 }
@@ -335,14 +340,16 @@ func TestShortCircuit(t *testing.T) {
 func TestAggregates(t *testing.T) {
 	m := &Machine{}
 	// (1 => '1', others => '0') of BIT_VECTOR(3 downto 0).
-	agg := &Aggregate{T: BitVector.ArraySubtype(Range{3, 0, Downto}),
+	agg := &Aggregate{
+		T: BitVector.ArraySubtype(Range{Left: 3, Right: 0, Dir: Downto}),
 		Assocs: []Assoc{
 			{Choices: []Choice{{Kind: ChoiceIndex,
 				Index: &Const{V: Int(Integer, 1)}}},
 				Value: &Const{V: Enum(Bit, 1)}},
 			{Choices: []Choice{{Kind: ChoiceOthers}},
 				Value: &Const{V: Enum(Bit, 0)}},
-		}}
+		},
+	}
 	v, err := m.Eval(agg)
 	if err != nil || bitsOf(v) != "0010" {
 		t.Fatalf("aggregate = %s %v", bitsOf(v), err)
@@ -355,7 +362,8 @@ func TestAggregates(t *testing.T) {
 			Value: &Const{V: Enum(Character, 'i')}},
 	}}
 	v, err = m.Eval(s)
-	if err != nil || v.GoString() != "hi" || v.B[0] != (Range{1, 2, To}) {
+	if err != nil || v.GoString() != "hi" ||
+		v.B[0] != (Range{Left: 1, Right: 2, Dir: To}) {
 		t.Fatalf("string aggregate = %q %v %v", v.GoString(), v.B, err)
 	}
 	// Index and slice.
@@ -373,8 +381,12 @@ func TestAggregates(t *testing.T) {
 		t.Fatalf("agg(2 downto 1) = %s %v", bitsOf(v), err)
 	}
 	// A width mismatch on assignment-like checks.
-	if _, err := Check(bitVec("101"),
-		BitVector.ArraySubtype(Range{3, 0, Downto})); CodeOf(err) !=
+	if _, err := Check(
+		bitVec("101"),
+		BitVector.ArraySubtype(
+			Range{Left: 3, Right: 0, Dir: Downto},
+		),
+	); CodeOf(err) !=
 		ErrCodeLength {
 		t.Fatalf("3 bits into 4: %v", err)
 	}
@@ -407,7 +419,7 @@ func TestImageValue(t *testing.T) {
 
 func TestAttrs(t *testing.T) {
 	m := &Machine{}
-	sub := Integer.Subtype(Range{7, 0, Downto})
+	sub := Integer.Subtype(Range{Left: 7, Right: 0, Dir: Downto})
 	cases := []struct {
 		a    *Attr
 		want int64
@@ -464,7 +476,10 @@ func TestAggregate2D(t *testing.T) {
 	m := &Machine{}
 	tt := &Type{Kind: KindArray, Name: "T", Index: []*Type{Natural,
 		Natural}, Elem: Integer}
-	t2 := tt.ArraySubtype(Range{0, 1, To}, Range{0, 2, To})
+	t2 := tt.ArraySubtype(
+		Range{Left: 0, Right: 1, Dir: To},
+		Range{Left: 0, Right: 2, Dir: To},
+	)
 	row := &Type{Kind: KindArray, Index: []*Type{Natural}, Elem: Integer}
 	mk := func(a, b, c int64) Expr {
 		var as []Assoc

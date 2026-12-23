@@ -1,0 +1,1 @@
+{"unit":"top","properties":[],"diagnostics":[{"path":"top.vhd","line":29,"col":18,"severity":"error","code":"synth/multi-driver","message":"bus_bad has more than one driver in step 0 (trace .gohard/traces/top-bus_bad.drivers.trace)"}],"initialValues":"free (no target is configured)","resets":"none found"}

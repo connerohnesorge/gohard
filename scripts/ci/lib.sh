@@ -12,6 +12,11 @@ cd "$CI_ROOT"
 export GOLINES_VERSION=v0.13.0
 export GOLINES_MODULE=github.com/segmentio/golines
 
+# GoHard's pinned golangci-lint. `.golangci.yml` turns every linter on,
+# so another version may report what this one does not.
+export GOLANGCI_LINT_VERSION=v2.14.0
+export GOLANGCI_LINT_MODULE=github.com/golangci/golangci-lint/v2/cmd/golangci-lint
+
 in_actions() { [ "${GITHUB_ACTIONS:-}" = "true" ]; }
 
 group() {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -12,7 +13,7 @@ import (
 // testbench has the loop that is made longer.
 func TestEdits(t *testing.T) {
 	n := 0
-	for _, g := range append(groups[:len(groups):len(groups)], ecp5) {
+	for _, g := range append(slices.Clip(groups), ecp5) {
 		dir := filepath.Join("../../testdata/fpga", g.Design)
 		if g.Testbench != "" {
 			b, err := os.ReadFile(filepath.Join(dir,

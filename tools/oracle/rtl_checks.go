@@ -14,7 +14,8 @@ import (
 // checkSources are the files with the checks in Go of the proofs, with the
 // scripts and the commands for abc in them. The hash of a proof covers
 // them, but not their comments: whoever changes a check has to record the
-// proofs again.
+// proofs again. A lint finding there with the reason "recorded proofs" can
+// be fixed then.
 var checkSources = []string{
 	"tools/oracle/rtl_allow.go",
 	"tools/oracle/rtl_equiv.go",

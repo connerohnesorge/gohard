@@ -59,6 +59,7 @@ type Design struct {
 	Variants        []Variant         `yaml:"variants"`
 	TraceSHA256     string            `yaml:"trace_sha256"`
 	CoverageSHA256  string            `yaml:"coverage_sha256"`
+	FormalSHA256    string            `yaml:"formal_sha256"`
 	OracleSHA256    string            `yaml:"oracle_sha256"`
 
 	// RetiredV10 is the v1.0 outcome key expected_v1_0, retired with

@@ -224,15 +224,15 @@ func Files(snap *server.Snapshot) []*server.Document {
 // slash path, the form of the file paths, as `gohard check` does.
 func Config(snap *server.Snapshot) config.Config {
 	cfg := snap.Config
-	libs := slices.Clone(cfg.Libraries)
-	for i, lib := range libs {
+	mapped := slices.Clone(cfg.Libraries)
+	for i, lib := range mapped {
 		lib.Folders = slices.Clone(lib.Folders)
 		for j, f := range lib.Folders {
 			lib.Folders[j].Path = rootRelative(snap.Root, f.Path)
 		}
-		libs[i] = lib
+		mapped[i] = lib
 	}
-	cfg.Libraries = libs
+	cfg.Libraries = mapped
 	return cfg
 }
 
@@ -344,8 +344,8 @@ func (a *Analyzer) cached(key string) *Analysis {
 func (a *Analyzer) latest() *sema.Result {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	for i := len(a.results) - 1; i >= 0; i-- {
-		if r := a.results[i].Result; r != nil {
+	for _, v := range slices.Backward(a.results) {
+		if r := v.Result; r != nil {
 			return r
 		}
 	}
@@ -402,7 +402,7 @@ func (p *plan) analyze() *Analysis {
 	}
 	an := &Analysis{Snap: p.snap, key: p.key,
 		uriOf: map[string]string{}, libs: p.a.opts.Libraries,
-		tops: &hierarchies{}}
+		designs: &topsOnce{}, tops: &hierarchies{}}
 	for _, s := range p.srcs {
 		an.uriOf[s.path] = s.doc.URI
 	}

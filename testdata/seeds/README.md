@@ -32,6 +32,15 @@ edited or deleted; a fix makes the replay pass.
   tools. The first lines are comments: what was wrong, `-- seed: N` for
   the inputs, and `-- want: CODE` if GoHard has to reject the design.
 
+* **Proofs and witnesses.** `formal/<top>/` has the verdicts of
+  `gohard check --formal` for a design of `testdata/corpus` or
+  `testdata/formal`, the certificates of what is proved, and a trace for
+  each refuted assertion and each cover that is hit (#85, #96).
+  `go test ./internal/formal/check` makes them again, checks the
+  certificates and repeats the traces in the simulator at seeds 0 to 3.
+  Unlike the other entries they change with the engines and the designs:
+  `-update` rewrites them.
+
 ## Layout
 
 ```
@@ -39,6 +48,7 @@ testdata/seeds/
   lsp/<name>.jsonl            recorded language-server session
   sim/<name>/<tb>-<seed>.repro.json
   sim/<name>/<sources and gohard.yaml>
+  formal/<top>/               verdicts.txt, *.proof, *.trace
   gen/<name>/                 generator output plus its seed
   synth/<name>.vhd            design with the entity top
 ```

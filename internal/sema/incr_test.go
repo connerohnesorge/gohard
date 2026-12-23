@@ -2,6 +2,7 @@ package sema
 
 import (
 	"bytes"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -177,9 +178,7 @@ func TestIncrementalCorpus(t *testing.T) {
 		for _, p := range s.paths {
 			for _, e := range edits {
 				texts := map[string][]byte{}
-				for k, v := range s.texts {
-					texts[k] = v
-				}
+				maps.Copy(texts, s.texts)
 				if e.text == nil {
 					delete(texts, p)
 				} else {

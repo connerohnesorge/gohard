@@ -76,8 +76,7 @@ func (n namer) instance(g *sema.Decl) *sema.Decl {
 			return x
 		}
 	}
-	for i := len(n.m.frames) - 1; i >= 0; i-- {
-		f := n.m.frames[i]
+	for _, f := range slices.Backward(n.m.frames) {
 		if f.sub == nil || f.call == nil || f.call.Decl == nil ||
 			!sema.SameSubprogram(f.sub, g) {
 			continue
@@ -128,8 +127,8 @@ func (n namer) protected(r *sema.Region) (hier.Names, error) {
 	h := n.obj
 	if h == 0 || !of(h) {
 		h = 0
-		for i := len(n.m.frames) - 1; i >= 0; i-- {
-			if f := n.m.frames[i]; f.obj != 0 && of(f.obj) {
+		for _, f := range slices.Backward(n.m.frames) {
+			if f.obj != 0 && of(f.obj) {
 				h = f.obj
 				break
 			}

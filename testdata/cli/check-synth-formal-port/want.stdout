@@ -1,0 +1,3 @@
+top.vhd:36:20: error[sema/static-error]: the range 0 to 15 of wide is not within the range 0 to 7 of port n in top.u0
+top.vhd:39:20: error[sema/static-error]: the range 0 to 15 of small is not within the range 0 to 7 of port n in top.u1
+summary: 2 errors, 0 warnings, 0 hints, 1 file

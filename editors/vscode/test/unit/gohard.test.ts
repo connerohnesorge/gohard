@@ -8,10 +8,12 @@ import {
   copyText,
   criticalPathCommand,
   cursorCommand,
+  debugRunCommand,
   debugCommand,
   debugConfiguration,
   debugType,
   forwardedKeys,
+  launchOf,
   Inspected,
   pathLocations,
   restartServerCommand,
@@ -98,6 +100,20 @@ test('copyText copies only the repro command', () => {
   assert.equal(copyText(copyReproCommand, ''), undefined);
   assert.equal(copyText(copyReproCommand, { error: 'x' }), undefined);
   assert.equal(copyText('gohard.runTestbench', cmd), undefined);
+});
+
+test('launchOf starts only the debugger of a property', () => {
+  const launch = {
+    type: 'gohard',
+    request: 'launch',
+    name: 'GoHard: fair of arb',
+    cwd: '/work',
+    trace: '.gohard/traces/arb-fair.replay.trace',
+  };
+  assert.deepEqual(launchOf(debugRunCommand, launch), launch);
+  assert.equal(launchOf(debugRunCommand, null), undefined);
+  assert.equal(launchOf(debugRunCommand, { ...launch, type: 'x' }), undefined);
+  assert.equal(launchOf(copyReproCommand, launch), undefined);
 });
 
 test('pathLocations lists the places of critical paths once', () => {

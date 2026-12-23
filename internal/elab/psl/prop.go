@@ -47,6 +47,8 @@ const (
 	// pNextEvent is next_event(b)[n](l): l at the n-th tick on which
 	// b holds, counting the current one (#66).
 	pNextEvent
+	// pRestrict is only in monitors: see restrictP.
+	pRestrict
 )
 
 var (
@@ -77,11 +79,11 @@ func junction(k pKind, xs []*prop) *prop {
 	}
 	var args []*prop
 	for _, x := range xs {
-		switch {
-		case x.k == zero.k:
+		switch x.k {
+		case zero.k:
 			return zero
-		case x.k == unit.k:
-		case x.k == k:
+		case unit.k:
+		case k:
 			args = append(args, x.args...)
 		default:
 			args = append(args, x)
@@ -223,7 +225,7 @@ func (st *stepper) prog(p *prop, a []bool) *prop {
 	case pTrue, pFalse:
 		return p
 	case pBool:
-		if a[p.b] {
+		if st.at(a, p.b) {
 			return pT
 		}
 		return pF
@@ -283,13 +285,13 @@ func (st *stepper) prog(p *prop, a []bool) *prop {
 		}
 		return sereP(ss, p.strong)
 	case pAbort:
-		if a[p.b] {
+		if st.at(a, p.b) {
 			return pT
 		}
 		return abortP(st.prog(p.l, a), p.b)
 	case pNextEvent:
 		switch {
-		case !a[p.b]:
+		case !st.at(a, p.b):
 			return p
 		case p.n <= 1:
 			return st.prog(p.l, a)

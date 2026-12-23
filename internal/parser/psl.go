@@ -548,14 +548,6 @@ func (p *Parser) parsePSLUnitItem() bool {
 	return p.parseConcurrentStatement()
 }
 
-// parsePSLProperty parses a PSL property into a node of the PSLProp
-// group; parsePSLSequence a sequence into a node of the PSLSere group.
-// Both return false, consuming nothing, when none starts here. The
-// caller owns the lexer mode.
-func (p *Parser) parsePSLProperty() bool { return p.pslAt(0).prop(0) }
-
-func (p *Parser) parsePSLSequence() bool { return p.pslAt(0).sere(sbFusion) }
-
 // pslExprStop reports whether the expression grammar must stop before
 // the current binary operator because it belongs to the PSL grammar: an
 // `and` or `or` inside PSL whose right operand is a PSL-only property
@@ -575,15 +567,15 @@ func (p *Parser) pslExprStop() bool {
 
 // ------------------------------------------------------- properties
 
-func (x pslParser) propOrErr(min int) {
-	if !x.prop(min) {
+func (x pslParser) propOrErr(floor int) {
+	if !x.prop(floor) {
 		x.errorExpected("a PSL property")
 	}
 }
 
 // prop parses a property whose operators bind at least as tightly as
-// min.
-func (x pslParser) prop(min int) bool {
+// floor.
+func (x pslParser) prop(floor int) bool {
 	if !x.enter() {
 		x.tooDeep()
 		x.leave()
@@ -597,22 +589,22 @@ func (x pslParser) prop(min int) bool {
 	for !x.ended() {
 		k := x.nth(0)
 		switch {
-		case k == token.At && min <= bpClock:
+		case k == token.At && floor <= bpClock:
 			x.openAt(m, cst.KindPSLClockedProp)
 			x.bump()
 			x.hdl("a clock expression")
 		case (k == token.PSLImplies || k == token.PSLIff) &&
-			min <= bpImplication:
+			floor <= bpImplication:
 			x.openAt(m, cst.KindPSLImplication)
 			x.bump()
 			x.propOrErr(bpImplication)
 		case (k == token.PSLOverlapImplies || k == token.PSLNextImplies) &&
-			min <= bpSuffix:
+			floor <= bpSuffix:
 			x.openAt(m, cst.KindPSLSuffixImplication)
 			x.bump()
 			x.propOrErr(bpSuffix)
 		case (k == token.KwUntil || k == token.KwBefore) &&
-			min <= bpBounding:
+			floor <= bpBounding:
 			kind := cst.KindPSLUntil
 			if k == token.KwBefore {
 				kind = cst.KindPSLBefore
@@ -622,12 +614,12 @@ func (x pslParser) prop(min int) bool {
 			x.suffixes()
 			x.propOrErr(bpBounding)
 		case (k == token.KwAbort || k == token.KwAsyncAbort ||
-			k == token.KwSyncAbort) && min <= bpAbort:
+			k == token.KwSyncAbort) && floor <= bpAbort:
 			x.openAt(m, cst.KindPSLAbort)
 			x.bump()
 			x.hdl("an abort condition")
 		case (k == token.KwAnd || k == token.KwOr || k == token.PSLOrOr) &&
-			min <= bpLogical:
+			floor <= bpLogical:
 			x.openAt(m, cst.KindPSLLogicalProp)
 			x.bump()
 			x.propOrErr(bpLogical + 1)
@@ -827,13 +819,14 @@ func (x pslParser) forall() {
 		x.expect(token.RParen)
 	}
 	x.expectKw(token.KwIn)
-	if x.atOp(token.KwBoolean) {
+	switch {
+	case x.atOp(token.KwBoolean):
 		x.open(cst.KindPSLValueSet)
 		x.bump()
 		x.close()
-	} else if x.atOp(token.LBrace) {
+	case x.atOp(token.LBrace):
 		x.parsePSLValueSet()
-	} else {
+	default:
 		x.open(cst.KindPSLValueSet)
 		x.expect(token.LBrace)
 		x.close()
@@ -909,13 +902,13 @@ func (x pslParser) sequenceOrErr() {
 	}
 }
 
-// sere parses a SERE whose operators bind at least as tightly as min
+// sere parses a SERE whose operators bind at least as tightly as floor
 // (sbConcat inside braces; sbFusion where `;` ends the directive).
-func (x pslParser) sere(min int) bool { return x.sereT(min, true) }
+func (x pslParser) sere(floor int) bool { return x.sereT(floor, true) }
 
 // sereT is sere; tight says whether an `@` binds to an item (inside a
 // sequence) or is left to the enclosing property.
-func (x pslParser) sereT(min int, tight bool) bool {
+func (x pslParser) sereT(floor int, tight bool) bool {
 	if !x.enter() {
 		x.tooDeep()
 		x.leave()
@@ -928,7 +921,7 @@ func (x pslParser) sereT(min int, tight bool) bool {
 	}
 	for !x.ended() {
 		kind, bp := x.sereOp()
-		if kind == 0 || bp < min {
+		if kind == 0 || bp < floor {
 			break
 		}
 		x.openAt(m, kind)
@@ -1062,7 +1055,7 @@ func (x pslParser) atInstance() bool {
 		// A call of a property or sequence declared in this file.
 		return x.kindAt(x.visibleAt(i+1)) == token.LParen
 	}
-	for n := 0; n < pslScanLimit; n++ {
+	for range pslScanLimit {
 		j := x.visibleAt(i + 1)
 		switch x.kindAt(j) {
 		case token.Dot:
@@ -1367,7 +1360,18 @@ func (x pslParser) prefixAt(i int) bool {
 	default:
 		return false
 	}
-	nk := x.kindAt(x.visibleAt(i + 1))
+	next := x.visibleAt(i + 1)
+	nk := x.kindAt(next)
+	if nk == token.KwU || nk == token.KwW {
+		// A signal with that name, as in `always w = '1'`: an operator
+		// cannot follow k. Only if k is one letter may it be the name:
+		// `x W y`.
+		letter := k == token.KwA || k == token.KwE || k == token.KwX ||
+			k == token.KwF || k == token.KwG
+		if !letter || !operandStart(x.kindAt(x.visibleAt(next+1))) {
+			nk = token.Identifier
+		}
+	}
 	switch k {
 	case token.KwEventually:
 		return nk == token.PSLBangSuffix || operandStart(nk)

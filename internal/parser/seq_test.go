@@ -203,6 +203,8 @@ var seqCases = []stmtCase{
 func checkStmtCases(t *testing.T, cases []stmtCase, pre, post string,
 	list cst.Kind,
 ) {
+	t.Helper()
+
 	for _, c := range cases {
 		src := pre + c.src + post
 		var dumps []string
