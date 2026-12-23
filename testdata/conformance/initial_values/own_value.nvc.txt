@@ -1,0 +1,18 @@
+# NVC output of testdata/conformance/initial_values/own_value.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a own_value.vhd -e own_value_tb -r
+# source sha256: f87566681913d08f618c73f093c8017905b175e02f5e0fcb7847c5b443a4f879
+# exit: 0
+** Note: 0ms+0: in 1UU
+   Process :own_value_tb:u:_p3 at own_value.vhd:20
+** Note: 0ms+0: out XUU
+   Process :own_value_tb:_p3 at own_value.vhd:38
+** Note: 0ms+1: in 1X1
+   Process :own_value_tb:u:_p3 at own_value.vhd:20
+** Note: 0ms+1: out XXX
+   Process :own_value_tb:_p3 at own_value.vhd:38
+** Note: 2ns+0: out 111
+   Process :own_value_tb:_p3 at own_value.vhd:38
+** Note: 2ns+0: in 111
+   Process :own_value_tb:u:_p3 at own_value.vhd:20

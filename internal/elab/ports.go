@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
@@ -51,17 +52,30 @@ func dirOf(m sema.Mode) trace.Dir {
 	return trace.Inout
 }
 
-// ports declares the ports of an entity instance. A port whose actual
-// is a signal name (or an indexed, sliced or selected name of one, with
-// static indices) is collapsed onto the actual's elements; an open or
-// unassociated port, a port of the top, or a port with an expression
-// actual is a signal of its own, initialized from its default or from
-// the actual's value.
-func (d *Design) ports(in *hier.Instance) {
+// ports declares the ports of an entity instance, or of the component
+// that a binding's port map stands between (hier.Instance.Local), the
+// signals of which are not shown. With stub, in is a component without
+// an entity, which has only the ports that are sources. A port whose
+// actual is a signal name (or an indexed, sliced or selected name of
+// one, with static indices) is collapsed onto the actual's elements; an
+// open or unassociated port, a port of the top, or a port with an
+// expression actual is a signal of its own, initialized from its default
+// or from the actual's value.
+func (d *Design) ports(in *hier.Instance, stub bool) {
+	if in.Local != nil {
+		d.parent[in.Local] = d.parent[in]
+		d.ports(in.Local, false)
+	}
 	parent := d.parent[in]
-	for _, x := range in.Entity.Region.Decls {
+	if in.Local != nil {
+		parent = in.Local
+	}
+	for _, x := range in.Interface().Decls {
 		if d.stopped {
 			return
+		}
+		if stub && (x.Mode == sema.ModeIn || x.Mode == sema.ModeNone) {
+			continue // nothing reads it
 		}
 		if x.Kind == sema.DeclPort && x.Class == sema.ClassVariable {
 			d.varPort(in, parent, x)
@@ -83,7 +97,7 @@ func (d *Design) ports(in *hier.Instance) {
 		var shape eval.Value
 		collapse := false
 		if actual != nil && parent != nil &&
-			actual.Kind != sema.ExprOpen {
+			actual.Kind != sema.ExprOpen && !inertial(as) {
 			t, sh, err := d.Target(parent, sameValues(actual),
 				charging{d, parent.Evaluator()})
 			if d.stopped {
@@ -93,7 +107,7 @@ func (d *Design) ports(in *hier.Instance) {
 				tgt, shape, collapse = t, sh, true
 			}
 		}
-		conv := collapse && d.converts(in, as, x)
+		conv := collapse && d.converts(as, x)
 		var shp *eval.Value
 		if collapse && !conv {
 			shp = &shape
@@ -102,14 +116,14 @@ func (d *Design) ports(in *hier.Instance) {
 		if !ok {
 			continue
 		}
-		sig := sim.Signal{Path: in.Path + "." + string(x.Name), Type: t,
+		sig := sim.Signal{Path: portPath(in, x), Type: t,
 			Init: init, Dir: dirOf(x.Mode), Src: d.declSrc(x)}
 		if x.Mode == sema.ModeView && x.View != nil {
 			sig.LeafDirs = viewDirs(x.View, init)
 			sig.Dir = trace.Inout
 		}
 		if conv {
-			_, whole := hier.FormalConverter(d.r, in.Stmt, as)
+			_, whole := hier.FormalConverter(d.r, as)
 			if !whole || !t.Constrained() || x.Mode != sema.ModeOut &&
 				x.Mode != sema.ModeBuffer {
 				d.unsupported(sig.Src, cConversion)
@@ -125,6 +139,7 @@ func (d *Design) ports(in *hier.Instance) {
 		}
 		if collapse && leaves(init) == tgt.N {
 			sig.Collapsed, sig.Of, sig.Offset = true, tgt.Sig, tgt.First
+			d.sourceOf(&sig, x)
 		} else {
 			if collapse {
 				d.runtime(sig.Src, in.Path, eval.LengthError(
@@ -147,7 +162,7 @@ func (d *Design) ports(in *hier.Instance) {
 				}
 				if err != nil && dirOf(x.Mode) == trace.In {
 					d.resolution(&sig, x.Type)
-					d.drivePort(in, parent, d.add(in, x, sig), actual)
+					d.drivePort(in, parent, d.add(in, x, sig), as)
 					continue
 				}
 				if err != nil {
@@ -165,27 +180,81 @@ func (d *Design) ports(in *hier.Instance) {
 	}
 }
 
+// sourceOf completes the signal s of the port x, which is associated with
+// a signal, with what matters if the port is a source of it (LRM
+// 14.7.3.2).
+func (d *Design) sourceOf(s *sim.Signal, x *sema.Decl) {
+	if x.Mode != sema.ModeIn && x.Mode != sema.ModeNone &&
+		x.Mode != sema.ModeLinkage {
+		d.resolution(s, x.Type)
+	}
+}
+
+// portPath is the path of the signal of the port x of in. That of a
+// component has the component's name in it, as the entity may have a port
+// of the same name.
+func portPath(in *hier.Instance, x *sema.Decl) string {
+	p := in.Path + "."
+	if in.Kind == hier.KindComponent {
+		p += string(in.Component.Name) + "."
+	}
+	return p + string(x.Name)
+}
+
 // drivePort adds the process that assigns the expression actual of the
 // instance in's association to its port id (LRM 6.5.6.3).
 func (d *Design) drivePort(in, parent *hier.Instance, id sim.SigID,
-	actual *sema.Expr,
+	as hier.PortAssoc,
 ) {
+	actual := as.Actual
 	s := d.Model.Signals[id]
 	tgt := sim.Target{Sig: id, N: leaves(s.Init)}
-	d.addDriver(in, parent, sim.Process{Path: s.Path + ".actual",
-		Src:     srcOf(d.fileOf(parent), actual.Node.Span()),
-		Modeled: d.standIn(parent), Drivers: []sim.Target{tgt}},
+	d.addDriver(in, parent, as.File, sim.Process{Path: s.Path + ".actual",
+		Src:     srcOf(as.File, actual.Node.Span()),
+		Modeled: d.standIn(parent), Drivers: []sim.Target{tgt},
+		Converts: d.converted(parent, as)},
 		&Proc{Actual: actual, Target: tgt, Type: s.Type})
 }
 
+// inertial reports whether the actual of as is an expression even if it
+// is the name of a signal (LRM 6.5.7.1).
+func inertial(as hier.PortAssoc) bool {
+	el, ok := cst.As[cst.AssociationElement](as.Node)
+	return ok && el.Actual().Kind() == cst.KindInertialActual
+}
+
+// converted returns the signal whose value the actual of as, a name in
+// the instance in, converts: that of a type conversion or a function
+// call with one argument, which is the name of a signal (LRM 6.5.7.1).
+// It is nil if the actual is another expression.
+func (d *Design) converted(in *hier.Instance, as hier.PortAssoc,
+) []sim.SigID {
+	e := as.Actual
+	if inertial(as) || len(e.Args) != 1 || e.Args[0] == nil ||
+		e.Kind != sema.ExprConversion && (e.Kind != sema.ExprCall ||
+			e.Node.Kind() == cst.KindUnaryExpr) {
+		return nil
+	}
+	switch e.Args[0].Kind {
+	case sema.ExprName, sema.ExprIndex, sema.ExprSlice, sema.ExprSelect:
+	default:
+		return nil
+	}
+	t, ok := d.staticTarget(in, e.Args[0], in.Evaluator())
+	if !ok {
+		return nil
+	}
+	return []sim.SigID{t.Sig}
+}
+
 // addDriver adds the process p, which runs pr in the instance parent for
-// the port map of the instance in.
-func (d *Design) addDriver(in, parent *hier.Instance, p sim.Process,
-	pr *Proc,
+// the port map of the instance in, written in file.
+func (d *Design) addDriver(in, parent *hier.Instance, f *sema.File,
+	p sim.Process, pr *Proc,
 ) {
 	pr.Index, pr.Path = len(d.Model.Processes), p.Path
 	pr.Inst, pr.Stmt = parent, in.Stmt
-	pr.Ev, pr.File = parent.Evaluator(), d.fileOf(parent)
+	pr.Ev, pr.File = parent.Evaluator(), f
 	d.Model.Processes = append(d.Model.Processes, p)
 	d.Procs = append(d.Procs, pr)
 }
@@ -272,12 +341,9 @@ func sameLeaves(a, b *sema.Type) bool {
 // partsOf returns the subelement associations of entity port x of in
 // (LRM 6.5.7.1), or nil when x is associated as a whole.
 func (d *Design) partsOf(in *hier.Instance, x *sema.Decl,
-) []sema.Association {
-	if in.Stmt == nil {
-		return nil
-	}
-	var out []sema.Association
-	for _, a := range in.Stmt.Ports {
+) []hier.PortAssoc {
+	var out []hier.PortAssoc
+	for _, a := range in.Ports {
 		if a.Part != nil && a.Formal != nil && (a.Formal == x ||
 			a.Formal.Name == x.Name && a.Formal.Kind == sema.DeclPort) {
 			out = append(out, a)
@@ -290,7 +356,7 @@ func (d *Design) partsOf(in *hier.Instance, x *sema.Decl,
 // subelement: each formal part shares the net elements of its actual,
 // so the port is the concatenation of the actuals' parts.
 func (d *Design) partialPort(in, parent *hier.Instance, x *sema.Decl,
-	parts []sema.Association,
+	parts []hier.PortAssoc,
 ) {
 	t, init, ok := d.layout(in, x, nil)
 	if !ok {
@@ -303,7 +369,7 @@ func (d *Design) partialPort(in, parent *hier.Instance, x *sema.Decl,
 		tgt   sim.Target
 		// sub is the part of the port, act the part of the actual.
 		sub, act eval.Value
-		as       sema.Association
+		as       hier.PortAssoc
 	}
 	var ps []piece
 	for _, a := range parts {
@@ -326,17 +392,32 @@ func (d *Design) partialPort(in, parent *hier.Instance, x *sema.Decl,
 		if d.stopped {
 			return
 		}
-		if err != nil {
+		if err != nil || inertial(a) {
 			if dirOf(x.Mode) != trace.In || sub.T == nil {
 				d.unsupported(src, "port subelement actual that is "+
 					"not a signal name")
 				return
 			}
-			// An expression drives a signal of its own.
-			id := d.Model.AddSignal(sim.Signal{Path: in.Path + "." +
-				string(x.Name) + "$" + strconv.Itoa(first), Type: sub.T,
-				Init: sub, Dir: trace.In, Src: src})
-			d.drivePort(in, parent, id, a.Actual)
+			// An expression drives a signal of its own, a static one is
+			// its initial value.
+			ev := parent.Evaluator()
+			v, err := ev.ValueAs(a.Actual, sub.T)
+			if d.charge(ev.Used(), src) {
+				return
+			}
+			if err == nil {
+				v, err = eval.Check(v, sub.T)
+			}
+			if err == nil {
+				sub = v
+			}
+			id := d.Model.AddSignal(sim.Signal{Path: portPath(in, x) +
+				"$" + strconv.Itoa(first), Type: sub.T,
+				Init: sub, Dir: trace.In, Src: src,
+				Hidden: in.Kind == hier.KindComponent})
+			if err != nil {
+				d.drivePort(in, parent, id, a)
+			}
 			tgt = sim.Target{Sig: id, N: leaves(sub)}
 		}
 		if tgt.N != leaves(sub) {
@@ -363,9 +444,10 @@ func (d *Design) partialPort(in, parent *hier.Instance, x *sema.Decl,
 			"associated exactly once")
 		return
 	}
-	sig := sim.Signal{Path: in.Path + "." + string(x.Name), Type: t,
+	sig := sim.Signal{Path: portPath(in, x), Type: t,
 		Init: init, Dir: dirOf(x.Mode), Src: src, Collapsed: true,
 		Of: pieces[0].Sig, Offset: -1, Pieces: pieces}
+	d.sourceOf(&sig, x)
 	id := d.add(in, x, sig)
 	for _, p := range ps {
 		p.sub.T = sim.LeafType(t, init, p.first)
@@ -383,22 +465,14 @@ func (d *Design) actualOf(in *hier.Instance, x *sema.Decl) *sema.Expr {
 // if there is none. A component instance's formals are the component's ports,
 // matched to the entity's by name (default binding).
 func (d *Design) assocOf(in *hier.Instance, x *sema.Decl,
-) sema.Association {
-	if in.Stmt == nil {
-		return sema.Association{}
-	}
-	ports := entityPorts(in.Entity.Region)
-	pos := -1
-	for i, p := range ports {
-		if p == x {
-			pos = i
-		}
-	}
+) hier.PortAssoc {
+	ports := entityPorts(in.Interface())
+	pos := slices.Index(ports, x)
 	formals := ports
 	if in.Component != nil && in.Component.Region != nil {
 		formals = entityPorts(in.Component.Region)
 	}
-	for i, a := range in.Stmt.Ports {
+	for i, a := range in.Ports {
 		switch {
 		case a.Formal == x:
 			return a
@@ -409,7 +483,7 @@ func (d *Design) assocOf(in *hier.Instance, x *sema.Decl,
 			return a // positional
 		}
 	}
-	return sema.Association{}
+	return hier.PortAssoc{}
 }
 
 func entityPorts(r *sema.Region) []*sema.Decl {

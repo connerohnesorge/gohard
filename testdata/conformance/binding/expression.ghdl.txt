@@ -1,0 +1,19 @@
+# GHDL output of testdata/conformance/binding/expression.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 expression.vhd -r expression_tb
+# source sha256: b675f985501034c57f0ae7f48e28e8655cea621b9424f3bd5e50788c4d71e0c2
+# exit: 2
+
+******************** GHDL Bug occurred ***************************
+Please report this bug on https://github.com/ghdl/ghdl/issues
+GHDL release: 6.1.0 (tarball) [Dunoon edition]
+Compiled with GNAT Version: 16.2.0
+Target: x86_64-unknown-linux-gnu
+$WORK/
+Command line:
+/home/user/fpga/env/bin/ghdl -c --std=08 expression.vhd -r expression_tb
+Exception PROGRAM_ERROR raised
+Exception information:
+raised PROGRAM_ERROR : simul-vhdl_compile.adb:1380 explicit raise
+******************************************************************

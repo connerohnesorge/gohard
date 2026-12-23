@@ -1,0 +1,14 @@
+# NVC output of testdata/conformance/binding/inout.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a inout.vhd -e inout_tb -r
+# source sha256: 64d3a4e626ff26d420bbe37c74b45035d0aeb4718c707ccf25b88edbf7456333
+# exit: 0
+** Note: 1ns+0: 10 0 00
+   Process :inout_tb:stim at inout.vhd:48
+** Note: 2ns+0: 01 1 11
+   Process :inout_tb:stim at inout.vhd:48
+** Note: 3ns+0: 11 X XX
+   Process :inout_tb:stim at inout.vhd:48
+** Note: 4ns+0: 00 L LL
+   Process :inout_tb:stim at inout.vhd:48

@@ -1,0 +1,14 @@
+# gohard check --sim --seed 0 --tb undriven_tb (VHDL-2008)
+exit 0
+== stdout
+undriven.vhd:13:9: warning[lint/unused-signal]: port a is never assigned
+undriven.vhd:13:28: warning[lint/unused-signal]: port b is never used
+undriven.vhd:13:49: warning[lint/unused-signal]: port c is never used
+undriven.vhd:14:5: warning[lint/unused-signal]: port d is never assigned
+undriven.vhd:23:5: hint[sim/assert-note]: report note: in w='U' d='0' a='U'
+undriven.vhd:38:10: warning[lint/unused-signal]: signal n is never assigned
+undriven.vhd:49:7: hint[sim/assert-note]: report note: UUU0 U1U UH
+undriven.vhd:49:7: hint[sim/assert-note]: report note: UUUX UUU UH
+summary: 0 errors, 5 warnings, 3 hints, 1 file
+== stderr
+gohard: simulated undriven_tb (seed 0): quiet

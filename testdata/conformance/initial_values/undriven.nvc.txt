@@ -1,0 +1,66 @@
+# NVC output of testdata/conformance/initial_values/undriven.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a undriven.vhd -e undriven_tb -r
+# source sha256: 4fabdb4ad089e85b3c50eb5f61bf149d8d8a8b4440c2ab39f66beaec22516926
+# exit: 0
+** Warning: (init): signal A has 2 sources including port A which has initial value 'U' and no driver in instance U
+    > undriven.vhd:36
+    |
+ 13 |   port (a : out std_logic; b : inout std_logic; c : buffer std_logic;
+    |         ^ sourced by port A which always contributes 'U'
+ ...
+ 36 |   signal a, b, c, d, w : std_logic := '1';
+    |          ^ signal A declared here
+    |
+    = Note: the resolved value will always be 'U' which was almost certainly not intended
+** Warning: (init): sub-element of signal V has 2 sources including port V which has initial value 'U' and no driver in instance U
+    > undriven.vhd:37
+    |
+ 14 |     d : out std_logic := '0'; v : out std_logic_vector(0 to 2); w :
+    |                               ^
+    |                               sourced by port V which always contributes 'U'
+ ...
+ 37 |   signal v : std_logic_vector(0 to 2) := "000";
+    |          ^ signal V declared here
+    |
+    = Note: the resolved value will always be 'U' which was almost certainly not intended
+** Warning: (init): signal W has 2 sources including port W which has initial value 'U' and no driver in instance U
+    > undriven.vhd:36
+    |
+ 14 |     d : out std_logic := '0'; v : out std_logic_vector(0 to 2); w :
+    |                                                                 ^
+    |                                                                 sourced by port W which always contributes 'U'
+ ...
+ 36 |   signal a, b, c, d, w : std_logic := '1';
+    |                      ^ signal W declared here
+    |
+    = Note: the resolved value will always be 'U' which was almost certainly not intended
+** Warning: (init): signal C has 2 sources including port C which has initial value 'U' and no driver in instance U
+    > undriven.vhd:36
+    |
+ 13 |   port (a : out std_logic; b : inout std_logic; c : buffer std_logic;
+    |                                                 ^
+    |                                                 sourced by port C which always contributes 'U'
+ ...
+ 36 |   signal a, b, c, d, w : std_logic := '1';
+    |                ^ signal C declared here
+    |
+    = Note: the resolved value will always be 'U' which was almost certainly not intended
+** Warning: (init): signal B has 2 sources including port B which has initial value 'U' and no driver in instance U
+    > undriven.vhd:36
+    |
+ 13 |   port (a : out std_logic; b : inout std_logic; c : buffer std_logic;
+    |                            ^
+    |                            sourced by port B which always contributes 'U'
+ ...
+ 36 |   signal a, b, c, d, w : std_logic := '1';
+    |             ^ signal B declared here
+    |
+    = Note: the resolved value will always be 'U' which was almost certainly not intended
+** Note: 0ms+0: UUUX UUU UH
+   Process :undriven_tb:_p6 at undriven.vhd:47
+** Note: 1ns+0: in w='U' d='0' a='U'
+   Process :undriven_tb:u:_p1 at undriven.vhd:21
+** Note: 2ns+0: UUU0 U1U UH
+   Process :undriven_tb:_p6 at undriven.vhd:47

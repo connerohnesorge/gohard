@@ -243,6 +243,17 @@ func TestDecided(t *testing.T) {
 			"error range-check … outside 0 to 7 … in top.u.n.actual"},
 		{"value of a port that fits", part + `begin u : entity work.part
 			port map (to_integer(d) mod 8, q);`, ""},
+		{"value of a block's port", `begin u : block
+			port (n : in natural range 0 to 7;
+			q : out unsigned(3 downto 0));
+			port map (to_integer(d), q); begin
+			q <= to_unsigned(n, 4); end block;`,
+			"error range-check … outside 0 to 7"},
+		{"value of a block's port that fits", `begin u : block
+			port (n : in natural range 0 to 7;
+			q : out unsigned(3 downto 0));
+			port map (to_integer(d) mod 8, q); begin
+			q <= to_unsigned(n, 4); end block;`, ""},
 		// Conversions.
 		{"resize that keeps the number", `begin
 			q <= resize(resize(d(3 downto 1), 5), w);`, ""},

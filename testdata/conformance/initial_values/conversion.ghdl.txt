@@ -1,0 +1,9 @@
+# GHDL output of testdata/conformance/initial_values/conversion.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 conversion.vhd -r conversion_tb
+# source sha256: df568ec3f15d40916f0b2491d7a14da2e4b4dc8fb94620ff69cda98f418a449e
+# exit: 0
+conversion.vhd:36:5:@0ms:(report note): in d 15
+conversion.vhd:59:5:@0ms:(report note): out 10 18 7 3
+conversion.vhd:59:5:@0ms:(report note): out 10 18 7 6

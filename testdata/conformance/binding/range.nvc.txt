@@ -1,0 +1,6 @@
+# NVC output of testdata/conformance/binding/range.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a range.vhd -e range_tb -r
+# source sha256: 7cfc341e864f4eec39c5cbc5bb66730aee1eec435bef1b0db1a2245de1774f88
+# exit: 0

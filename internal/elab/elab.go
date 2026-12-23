@@ -111,8 +111,9 @@ type Design struct {
 	Budget  *eval.Budget
 
 	r       *sema.Result
-	sigs    map[sigKey]sim.SigID // lookup only
-	byPath  map[string]sim.SigID // lookup only
+	sigs    map[sigKey]sim.SigID        // lookup only
+	byPath  map[string]sim.SigID        // lookup only
+	drives  map[*sema.Stmt][]*sema.Expr // hier.Result.Drives
 	parent  map[*hier.Instance]*hier.Instance
 	res     []resolverEntry
 	modeled map[*hier.Instance]bool // lookup only
@@ -200,6 +201,7 @@ func Elaborate(r *sema.Result, o Options) (*Design, []diag.Diagnostic) {
 	if d.charge(h.Steps, sim.SrcRef{}) {
 		return d, d.diags
 	}
+	d.drives = h.Drives
 	if len(h.Tops) == 0 {
 		return nil, []diag.Diagnostic{diag.New(diag.SimUnknownTestbench,
 			o.Top, "none")}
@@ -311,8 +313,8 @@ func (d *Design) varPortKey(in *hier.Instance, x *sema.Decl) (sharedKey,
 	bool,
 ) {
 	for ; in != nil; in = d.parent[in] {
-		if in.Kind == hier.KindEntity {
-			k, ok := d.varPorts[sigKey{in, x}]
+		if k, ok := d.varPorts[sigKey{in, x}]; ok ||
+			in.Kind == hier.KindEntity {
 			return k, ok
 		}
 	}
@@ -400,7 +402,7 @@ func (d *Design) instance(in *hier.Instance) {
 			Path: in.Path, Kind: trace.Instance,
 			Unit: strings.ToLower(unit)})
 		eu := in.Entity.Unit
-		d.ports(in)
+		d.ports(in, false)
 		d.declarations(in, in.Entity.Region, in.Path)
 		d.body(in, eu.Body, eu.File, in.Path)
 		if in.Arch != nil {
@@ -410,9 +412,15 @@ func (d *Design) instance(in *hier.Instance) {
 		for _, v := range in.Vunits {
 			d.vunit(in, v)
 		}
+	case hier.KindUnbound:
+		if in.Stub != nil {
+			d.parent[in.Stub] = d.parent[in]
+			d.ports(in.Stub, true)
+		}
 	case hier.KindBlock:
 		d.Model.Scopes = append(d.Model.Scopes, trace.Scope{
 			Path: in.Path, Kind: trace.Block})
+		d.ports(in, false)
 		d.declarations(in, in.Stmt.Region, in.Path)
 		d.body(in, in.Stmt.Body, d.fileOf(in), in.Path)
 	case hier.KindGenerate:
@@ -564,7 +572,11 @@ func (d *Design) process(in *hier.Instance, s *sema.Stmt, f *sema.File,
 		Postponed: !s.Node.Token(token.KwPostponed, 0).IsZero(),
 		Modeled:   d.standIn(in)}
 	ev := in.Evaluator()
-	for _, t := range seqTargets(s.Seq) {
+	names := d.drives[s]
+	if s.Kind == sema.StmtOther && !isCall(s.Node) {
+		names = nil // the interpreter adds the targets it assigns
+	}
+	for _, t := range names {
 		if tg, ok := d.staticTarget(in, t, ev); ok &&
 			!slices.Contains(p.Drivers, tg) {
 			p.Drivers = append(p.Drivers, tg)
@@ -576,32 +588,10 @@ func (d *Design) process(in *hier.Instance, s *sema.Stmt, f *sema.File,
 		Stmt: s, Ev: ev, File: f})
 }
 
-// seqTargets returns the signal assignment targets of a statement tree
-// in order.
-func seqTargets(ss []*sema.SeqStmt) []*sema.Expr {
-	var out []*sema.Expr
-	var walk func([]*sema.SeqStmt)
-	walk = func(ss []*sema.SeqStmt) {
-		for _, s := range ss {
-			// A force or release defines no driver (LRM 14.7.2).
-			k := s.Node.Kind()
-			if s.Kind == sema.SeqSignal && s.Target != nil &&
-				k != cst.KindForceAssignStmt &&
-				k != cst.KindReleaseAssignStmt {
-				out = append(out, s.Target)
-			}
-			for _, b := range s.Branches {
-				walk(b.Body)
-			}
-			walk(s.Else)
-			for _, a := range s.Alts {
-				walk(a.Body)
-			}
-			walk(s.Body)
-		}
-	}
-	walk(ss)
-	return out
+// isCall reports whether the concurrent statement n calls a procedure.
+func isCall(n cst.Node) bool {
+	return n.Kind() == cst.KindConcurrentProcedureCallStmt ||
+		n.Kind() == cst.KindComponentInstantiationStmt
 }
 
 // declarations declares the signals of region r in instance in, named
@@ -632,9 +622,12 @@ func (d *Design) declarations(in *hier.Instance, r *sema.Region,
 
 func (d *Design) add(in *hier.Instance, x *sema.Decl, s sim.Signal,
 ) sim.SigID {
+	s.Hidden = in.Kind == hier.KindComponent
 	id := d.Model.AddSignal(s)
 	d.sigs[sigKey{in, x}] = id
-	d.byPath[strings.ToLower(s.Path)] = id
+	if !s.Hidden {
+		d.byPath[strings.ToLower(s.Path)] = id
+	}
 	d.resolvedValues(id)
 	return id
 }

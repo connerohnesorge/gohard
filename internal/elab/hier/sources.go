@@ -115,7 +115,9 @@ func (s *sourcer) walk(in *Instance) {
 		s.processes(in, p.unit, p.reg, p.body)
 	}
 	for _, c := range in.Children {
-		if c.Stmt != nil {
+		if c.Local != nil {
+			s.component(in, c)
+		} else {
 			s.ports(in, c)
 		}
 		s.walk(c)
@@ -184,21 +186,37 @@ func pslDecl(n cst.Node) bool {
 	return false
 }
 
+// component adds the sources of the component of the child c of in, and
+// the ports of c as sources of the component's ports.
+func (s *sourcer) component(in, c *Instance) {
+	s.ports(in, c.Local)
+	ds := c.Component.Region.Decls
+	outer := make([]*Instance, len(ds))
+	for i, d := range ds { // the instance may be inside another of it
+		if isSignal(d) {
+			outer[i], s.owner[d] = s.owner[d], c.Local
+		}
+	}
+	s.ports(c.Local, c)
+	for i, d := range ds {
+		if isSignal(d) {
+			s.owner[d] = outer[i]
+		}
+	}
+}
+
 // ports adds the ports of the child c of in that are sources of in's
 // signals.
 func (s *sourcer) ports(in, c *Instance) {
-	u := c.unit()
-	if u == nil || c.Kind == KindGenerate {
-		return
-	}
-	for _, as := range c.Stmt.Ports {
+	for _, as := range c.Ports {
 		f := as.Formal
-		if f == nil || as.Actual == nil || !isSignal(f) {
+		if f == nil || as.Actual == nil || !isSignal(f) ||
+			as.File == nil {
 			continue
 		}
 		s.next++
 		src := source{id: s.next, in: in, name: as.Actual,
-			file: u.File, port: f, inst: c}
+			file: as.File, port: f, inst: c}
 		if f.Mode == sema.ModeView && as.Part == nil &&
 			f.Type.Base() != nil &&
 			f.Type.Base().Class == sema.TypeRecord {

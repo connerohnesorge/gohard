@@ -6,6 +6,8 @@ package hier
 // unit's and sema reports it once; the others name the instance.
 
 import (
+	"cmp"
+	"slices"
 	"strconv"
 
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
@@ -70,69 +72,20 @@ func (b *builder) override(in *Instance, gen *Generic, text string) {
 func (b *builder) generics(in *Instance, s *sema.Stmt, bd *binding,
 	parent *sema.Evaluator,
 ) {
-	// partial marks generics associated element by element: their
-	// value is not computed here.
-	partial := map[*sema.Decl]bool{}
-	for _, as := range s.Generics {
-		if as.Formal != nil && !wholeFormal(as) {
-			partial[as.Formal] = true
-		}
-	}
-	actual := func(g *sema.Decl) *sema.Expr {
-		for _, as := range s.Generics {
-			if as.Formal == g && !partial[g] {
-				return as.Actual
-			}
-		}
-		return nil
-	}
-	isPartial := func(g *sema.Decl) bool { return partial[g] }
-	comp := map[sema.Key]Generic{}
-	compEv := b.base.Fresh()
-	// The actuals of a binding indication see the generics of the
-	// component and the names of the block around the instance (#130).
-	bindEv := parent
-	if bindEv == nil {
-		bindEv = compEv
-	}
-	if s.Component != nil {
-		for _, g := range interfaceDecls(s.Component.Region, true) {
-			gen := Generic{Decl: g}
-			a := actual(g)
-			switch {
-			case g.Kind == sema.DeclGenericType:
-				if a != nil && a.Kind == sema.ExprTypeMark {
-					gen.Type = a.Type
-					compEv = compEv.BindType(g, a.Type)
-					bindEv = bindEv.BindType(g, a.Type)
-				}
-			case g.Kind != sema.DeclGeneric:
-			case isPartial(g):
-				gen.Err = eval.NotStatic("generic " + g.Text)
-			case a != nil:
-				b.value(in, &gen, parent, compEv, a, g)
-			case g.Value != nil:
-				b.value(in, &gen, compEv, compEv, g.Value, g)
-			default:
-				gen.Err = eval.NotStatic("generic " + g.Text)
-			}
-			if gen.Known {
-				compEv = compEv.Bind(g, gen.Value)
-				bindEv = bindEv.Bind(g, gen.Value)
-			}
-			comp[g.Name] = gen
-		}
-	}
+	actual, isPartial := genericActuals(s)
+	comp, bindEv := b.component(in, s, parent)
 	child := b.base.Fresh()
 	for _, g := range interfaceDecls(in.Entity.Region, true) {
 		gen := Generic{Decl: g}
 		ba := bd.generic(g)
 		cg, fromComp := comp[g.Name]
+		fromComp = fromComp && !bd.generics
 		switch {
 		case g.Kind == sema.DeclGenericType:
 			var t *sema.Type
 			switch {
-			case ba != nil && ba.actual.Kind == sema.ExprTypeMark:
+			case ba != nil && ba.actual != nil &&
+				ba.actual.Kind == sema.ExprTypeMark:
 				t = ba.actual.Type
 			case s.Component == nil:
 				if a := actual(g); a != nil &&
@@ -148,6 +101,8 @@ func (b *builder) generics(in *Instance, s *sema.Stmt, bd *binding,
 			}
 		case g.Kind != sema.DeclGeneric:
 		case s.Component == nil && isPartial(g):
+			gen.Err = eval.NotStatic("generic " + g.Text)
+		case ba != nil && ba.part:
 			gen.Err = eval.NotStatic("generic " + g.Text)
 		case ba != nil:
 			b.value(in, &gen, bindEv, child, ba.actual, g)
@@ -170,6 +125,147 @@ func (b *builder) generics(in *Instance, s *sema.Stmt, bd *binding,
 		in.Generics = append(in.Generics, gen)
 	}
 	in.ev = child
+	if s.Component != nil && !bd.generics {
+		b.unmatched(in, true)
+	}
+	if bd.mapped && s.Component != nil {
+		in.Local = &Instance{Kind: KindComponent, Path: in.Path,
+			Component: s.Component, Stmt: s, Ports: in.Ports, ev: bindEv,
+			parent: in.parent}
+		in.Ports = bd.ports
+	}
+}
+
+// blockGenerics binds the generics of the block in, which s creates: to
+// the actuals of its generic map, else to their defaults (LRM 9.2). The
+// names of the architecture around are visible in both.
+func (b *builder) blockGenerics(in *Instance, s *sema.Stmt) {
+	outer := in.ev
+	for _, g := range interfaceDecls(s.Region, true) {
+		gen := Generic{Decl: g, Err: eval.NotStatic("generic " + g.Text)}
+		e, ev := g.Value, in.ev
+		for _, as := range s.Generics {
+			switch {
+			case as.Formal != g:
+			case !wholeFormal(as):
+				e = nil
+			case as.Actual != nil && as.Actual.Kind != sema.ExprOpen:
+				e, ev = as.Actual, outer
+			}
+		}
+		switch {
+		case e == nil:
+		case g.Kind == sema.DeclGenericType:
+			if e.Kind == sema.ExprTypeMark {
+				gen.Type = e.Type
+				in.ev = in.ev.BindType(g, e.Type)
+			}
+		case g.Kind == sema.DeclGeneric:
+			gen.Err = nil
+			b.value(in, &gen, ev, in.ev, e, g)
+		}
+		if gen.Known {
+			in.ev = in.ev.Bind(g, gen.Value)
+		}
+		in.Generics = append(in.Generics, gen)
+	}
+}
+
+// genericActuals returns the actual of each generic that the generic map
+// of s associates as a whole, and reports whether one is associated
+// element by element: the value of such a one is not computed here.
+func genericActuals(s *sema.Stmt) (actual func(*sema.Decl) *sema.Expr,
+	isPartial func(*sema.Decl) bool,
+) {
+	partial := map[*sema.Decl]bool{}
+	for _, as := range s.Generics {
+		if as.Formal != nil && !wholeFormal(as) {
+			partial[as.Formal] = true
+		}
+	}
+	actual = func(g *sema.Decl) *sema.Expr {
+		for _, as := range s.Generics {
+			if as.Formal == g && !partial[g] {
+				return as.Actual
+			}
+		}
+		return nil
+	}
+	return actual, func(g *sema.Decl) bool { return partial[g] }
+}
+
+// component binds the generics of the component that s instantiates, if
+// it does. The evaluator is for the actuals of a binding indication and
+// the ports of the component. Without an entity the arrays among them
+// matter only if a port or another generic names them, and not the
+// contents of a memory.
+func (b *builder) component(in *Instance, s *sema.Stmt,
+	parent *sema.Evaluator,
+) (map[sema.Key]Generic, *sema.Evaluator) {
+	actual, isPartial := genericActuals(s)
+	comp := map[sema.Key]Generic{}
+	compEv := b.base.Fresh()
+	// The actuals of a binding indication see the generics of the
+	// component and the names of the block around the instance (#130).
+	bindEv := parent
+	if bindEv == nil {
+		bindEv = compEv
+	}
+	if s.Component != nil {
+		for _, g := range interfaceDecls(s.Component.Region, true) {
+			gen := Generic{Decl: g}
+			a := actual(g)
+			switch {
+			case g.Kind == sema.DeclGenericType:
+				if a != nil && a.Kind == sema.ExprTypeMark {
+					gen.Type = a.Type
+					compEv = compEv.BindType(g, a.Type)
+					bindEv = bindEv.BindType(g, a.Type)
+				}
+			case g.Kind != sema.DeclGeneric:
+			case in.Kind == KindUnbound && !g.Type.IsScalar() &&
+				!namedInside(s.Component, g):
+				gen.Err = eval.NotStatic("generic " + g.Text)
+			case isPartial(g):
+				gen.Err = eval.NotStatic("generic " + g.Text)
+			case a != nil:
+				b.value(in, &gen, parent, compEv, a, g)
+			case g.Value != nil:
+				b.value(in, &gen, compEv, compEv, g.Value, g)
+			default:
+				gen.Err = eval.NotStatic("generic " + g.Text)
+			}
+			if gen.Known {
+				compEv = compEv.Bind(g, gen.Value)
+				bindEv = bindEv.Bind(g, gen.Value)
+			}
+			comp[g.Name] = gen
+		}
+	}
+	return comp, bindEv
+}
+
+// namedInside reports whether the declaration of the component comp
+// names its generic g elsewhere than where it declares it.
+func namedInside(comp, g *sema.Decl) bool {
+	if comp.Unit == nil {
+		return false
+	}
+	in := comp.Region.Span
+	refs := comp.Unit.Refs // sorted
+	i, _ := slices.BinarySearchFunc(refs, in.Start,
+		func(x sema.Ref, at int) int {
+			return cmp.Compare(x.Span.Start, at)
+		})
+	for _, x := range refs[i:] {
+		if x.Span.Start >= in.End {
+			break
+		}
+		if x.Decl == g && x.Span != g.Span {
+			return true
+		}
+	}
+	return false
 }
 
 // value evaluates the actual e of the generic gen with ev and checks
@@ -250,48 +346,62 @@ func (b *builder) genericAt(in *Instance, gen *Generic,
 	return d.At(g.File.Path, l, c).To(el, ec)
 }
 
-// ports checks the port map of the instance created by s: the static
-// indices and slices of each actual name against the actual's index
-// ranges (under the parent's generics), and the width of each formal
-// associated as a whole (under the instance's generics) against its
-// actual's (#34). The ranges of scalar ports are checked by portRange.
-func (b *builder) ports(in *Instance, s *sema.Stmt, bd *binding,
-	parent *sema.Evaluator,
-) {
-	for _, as := range s.Ports {
+// ports checks the port map of the instance in, and that of the binding
+// indication that binds it: the static indices and slices of each actual
+// name against the actual's index ranges (under the generics of the
+// instance around), and the width of each formal associated as a whole
+// (under the instance's generics) against its actual's (#34). The ranges
+// of scalar ports are checked by portRange.
+func (b *builder) ports(in *Instance) {
+	if in.Local != nil {
+		b.portMapOf(in, in.Local, in.Local.Ports)
+	} else if in.Component != nil {
+		b.unmatched(in, false)
+	}
+	b.portMapOf(in, in, in.Ports)
+}
+
+// portMapOf checks the port map as of the instance in, or of its
+// component to.
+func (b *builder) portMapOf(in, to *Instance, ass []PortAssoc) {
+	outer := to.Outer().ev
+	for _, as := range ass {
 		if as.Actual == nil {
 			continue
 		}
 		var err error
-		if parent.Track(func() { err = parent.CheckName(as.Actual) }) {
-			if b.instanceError(in, as.Actual.Node, err,
+		if outer.Track(func() { err = outer.CheckName(as.Actual) }) {
+			if b.instanceError(in, as, err,
 				"port map actual of "+in.Path) {
 				continue
 			}
 		}
-		if as.Formal == nil || as.Formal.Kind != sema.DeclPort ||
-			(s.Component != nil && bd.ports) {
+		if as.Formal == nil || as.Formal.Kind != sema.DeclPort {
 			continue
 		}
-		if s.Component == nil || !b.portRange(in, as, as.Formal, parent) {
-			b.portRange(in, as, entityPort(in, as.Formal), parent)
-		}
-		if !wholeFormal(as) {
-			continue
-		}
+		// The default binding associates the entity port of the same
+		// name.
+		byName := in.Component != nil && in.Local == nil
 		f := as.Formal
-		if s.Component != nil {
-			// The default binding: the entity port of the same name.
-			f = entityPort(in, f)
-			if f == nil {
+		if !byName || !b.portRange(in, to, as, f) {
+			if byName {
+				f = entityPort(in, f)
+			}
+			b.portRange(in, to, as, f)
+		}
+		if !wholeFormal(as.Association) {
+			continue
+		}
+		if f = as.Formal; byName {
+			if f = entityPort(in, f); f == nil {
 				continue
 			}
 		}
-		ft, err := in.ev.Layout(f.Type)
+		ft, err := to.ev.Layout(f.Type)
 		if err != nil || ft.Kind != eval.KindArray || ft.Bounds == nil {
 			continue
 		}
-		at, err := parent.Layout(as.Actual.Type)
+		at, err := outer.Layout(as.Actual.Type)
 		if err != nil || at.Kind != eval.KindArray || at.Bounds == nil {
 			continue
 		}
@@ -300,10 +410,53 @@ func (b *builder) ports(in *Instance, s *sema.Stmt, bd *binding,
 			continue
 		}
 		b.out.Diagnostics = append(b.out.Diagnostics,
-			atNode(in.Stmt, as.Actual.Node, diag.New(diag.SemaStaticError,
+			inFile(as.File, as.Actual.Node, diag.New(diag.SemaStaticError,
 				"width mismatch: port "+f.Text+" is "+itoa(fw)+
 					" wide, its actual is "+itoa(aw), in.Describe())))
 	}
+}
+
+// unmatched reports the generics, or the ports, of the component of in
+// that have none of the same name in its entity: the default binding
+// associates each with one (LRM 7.3.3). A stand-in (simulation.models)
+// may leave out generics of the unit that it stands in for.
+func (b *builder) unmatched(in *Instance, generics bool) {
+	formals := interfaceDecls(in.Entity.Region, generics)
+	for _, d := range interfaceDecls(in.Component.Region, generics) {
+		if slices.ContainsFunc(formals, func(f *sema.Decl) bool {
+			return f.Name == d.Name
+		}) {
+			continue
+		}
+		if generics && Original(b.r, in.Entity) != nil {
+			return
+		}
+		kind := d.Kind.String()
+		what := "component " + in.Component.Text + " has the " + kind +
+			" " + d.Text + ", but entity " + in.Entity.Text +
+			" has no " + kind + " of that name (LRM 7.3.3)"
+		dg := diag.New(diag.SemaStaticError, what, in.Describe())
+		if b.r.Lenient {
+			dg = diag.New(diag.SemaRelaxed, what+" in "+in.Describe())
+		}
+		b.out.Diagnostics = append(b.out.Diagnostics, b.at(in.Stmt, dg))
+	}
+}
+
+// Original returns the opaque unit that the entity e stands in for, or
+// nil.
+func Original(r *sema.Result, e *sema.Decl) *sema.Unit {
+	if e == nil || e.Unit == nil || r == nil {
+		return nil
+	}
+	u := e.Unit
+	for _, o := range r.Units {
+		if o != u && o.Modeled && o.Kind == u.Kind &&
+			o.Library == u.Library && o.Name == u.Name {
+			return o
+		}
+	}
+	return nil
 }
 
 // entityPort returns the port of the entity of in that the port f of the
@@ -327,18 +480,19 @@ func entityPort(in *Instance, f *sema.Decl) *sema.Decl {
 // Before VHDL-2008 the two had to be the same; the rule of 2008 is used
 // for every standard. Lenient analysis allows it, and the simulator then
 // checks the values (elab). It reports whether it found an error.
-func (b *builder) portRange(in *Instance, as sema.Association,
-	f *sema.Decl, parent *sema.Evaluator,
+func (b *builder) portRange(in, to *Instance, as PortAssoc,
+	f *sema.Decl,
 ) bool {
+	parent := to.Outer().ev
 	if f == nil || f.Class == sema.ClassVariable || f.Type.Unknown() ||
-		as.Actual.Type.Unknown() || in.Stmt.Label == nil {
+		as.Actual.Type.Unknown() || as.File == nil {
 		return false
 	}
 	at, ft := as.Actual.Type, f.Type
 	if as.Part != nil {
 		ft = as.Part.Type
 	}
-	if at == ft && wholeFormal(as) || ft.ScalarRange() == nil &&
+	if at == ft && wholeFormal(as.Association) || ft.ScalarRange() == nil &&
 		at.ScalarRange() == nil {
 		return false // no range that the type does not have
 	}
@@ -355,15 +509,15 @@ func (b *builder) portRange(in *Instance, as sema.Association,
 		(sig.Kind != sema.ExprAttr || sig.Attr != "delayed") {
 		return false
 	}
-	formal, err := in.ev.Layout(ft)
+	formal, err := to.ev.Layout(ft)
 	if err != nil || !formal.Kind.IsScalar() {
 		return false
 	}
 	name := "port " + f.Text
 	if as.Part != nil {
-		name = "port " + SourceText(in.Stmt.Label.File, as.Part.Node)
+		name = "port " + SourceText(as.File, as.Part.Node)
 	}
-	of := SourceText(in.Stmt.Label.File, as.Actual.Node)
+	of := as.Text(as.Actual)
 	problem := ""
 	if f.Mode == sema.ModeIn || f.Mode == sema.ModeNone ||
 		f.Mode == sema.ModeInout {
@@ -375,7 +529,7 @@ func (b *builder) portRange(in *Instance, as sema.Association,
 		}
 	}
 	if problem == "" && f.Mode != sema.ModeLinkage && drivesMode(f.Mode) {
-		if t := FormalConversion(b.r, in.Stmt, as); t != nil {
+		if t := FormalConversion(b.r, as); t != nil {
 			if formal, err = parent.Layout(t); err != nil {
 				return false
 			}
@@ -384,7 +538,7 @@ func (b *builder) portRange(in *Instance, as sema.Association,
 		if err == nil && !actual.Contains(formal) {
 			problem = "the range " + formal.RangeText() + " of " + name +
 				" is not within the range " + actual.RangeText() +
-				" of its actual " + SourceText(in.Stmt.Label.File, sig.Node)
+				" of its actual " + as.Text(sig)
 		}
 	}
 	if problem == "" {
@@ -395,17 +549,16 @@ func (b *builder) portRange(in *Instance, as sema.Association,
 		dg = diag.New(diag.SemaRelaxed, problem+" in "+in.Describe())
 	}
 	b.out.Diagnostics = append(b.out.Diagnostics,
-		atNode(in.Stmt, as.Actual.Node, dg))
+		inFile(as.File, as.Actual.Node, dg))
 	return true
 }
 
 // FormalConversion returns the type that the formal of the association
-// as in the port map of s is converted to, nil when it is not: T of
+// as in a port map is converted to, nil when it is not: T of
 // T(p) => actual, and the result type of f of f(p) => actual (LRM
 // 6.5.7.1).
-func FormalConversion(r *sema.Result, s *sema.Stmt, as sema.Association,
-) *sema.Type {
-	if x, _ := FormalConverter(r, s, as); x != nil {
+func FormalConversion(r *sema.Result, as PortAssoc) *sema.Type {
+	if x, _ := FormalConverter(r, as); x != nil {
 		return x.Type
 	}
 	return nil
@@ -415,10 +568,11 @@ func FormalConversion(r *sema.Result, s *sema.Stmt, as sema.Association,
 // association as converts its formal with; whole says that the operand is
 // the whole port. For a conversion whose name is not known, that of a
 // part of a port, it returns a declaration without a type.
-func FormalConverter(r *sema.Result, s *sema.Stmt, as sema.Association,
-) (x *sema.Decl, whole bool) {
+func FormalConverter(r *sema.Result, as PortAssoc) (x *sema.Decl,
+	whole bool,
+) {
 	el, ok := cst.As[cst.AssociationElement](as.Node)
-	if !ok || as.Part != nil || s.Label == nil || s.Label.File == nil {
+	if !ok || as.Part != nil || as.File == nil {
 		return nil, false
 	}
 	c, ok := cst.As[cst.CallOrIndexName](el.Formal().Node)
@@ -428,7 +582,7 @@ func FormalConverter(r *sema.Result, s *sema.Stmt, as sema.Association,
 	for a := range c.Args().Items() {
 		whole = a.Actual().Kind() == cst.KindSimpleName
 	}
-	ref, ok := r.RefAt(s.Label.File.Path,
+	ref, ok := r.RefAt(as.File.Path,
 		c.Prefix().Node.LastToken().Span().Start)
 	if !ok || ref.Decl == nil || ref.Decl.Denotes() == nil {
 		return &sema.Decl{}, false
@@ -440,33 +594,24 @@ func FormalConverter(r *sema.Result, s *sema.Stmt, as sema.Association,
 }
 
 // instanceError reports err (a design error or the step limit) found
-// while evaluating at node n for instance in, and reports whether it
-// did.
-func (b *builder) instanceError(in *Instance, n cst.Node, err error,
+// while evaluating the actual of as for instance in, and reports whether
+// it did.
+func (b *builder) instanceError(in *Instance, as PortAssoc, err error,
 	what string,
 ) bool {
+	n := as.Actual.Node
 	switch c := eval.CodeOf(err); {
 	case c == eval.ErrCodeBudget:
-		b.out.Diagnostics = append(b.out.Diagnostics, b.near(in, n,
+		b.out.Diagnostics = append(b.out.Diagnostics, inFile(as.File, n,
 			diag.New(diag.SemaEvalLimit, what)))
 		b.out.Incomplete = append(b.out.Incomplete, in.Path)
 		return true
 	case sema.DesignError(c):
-		b.out.Diagnostics = append(b.out.Diagnostics, b.near(in, n,
+		b.out.Diagnostics = append(b.out.Diagnostics, inFile(as.File, n,
 			diag.New(diag.SemaStaticError, err.Error(), in.Describe())))
 		return true
 	}
 	return false
-}
-
-// near locates d at node n of the file of in's statement (or, for a
-// top, leaves it without position).
-func (b *builder) near(in *Instance, n cst.Node, d diag.Diagnostic,
-) diag.Diagnostic {
-	if in.Stmt == nil {
-		return d
-	}
-	return atNode(in.Stmt, n, d)
 }
 
 // wholeFormal reports whether an association names its formal as a
@@ -475,7 +620,7 @@ func (b *builder) near(in *Instance, n cst.Node, d diag.Diagnostic,
 func wholeFormal(as sema.Association) bool {
 	el, ok := cst.As[cst.AssociationElement](as.Node)
 	if !ok {
-		return false
+		return as.Node.IsZero() // by name, for the default binding
 	}
 	f := el.Formal()
 	return f.IsZero() || f.Kind() == cst.KindSimpleName

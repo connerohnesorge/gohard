@@ -1,0 +1,14 @@
+# NVC output of testdata/conformance/initial_values/parts.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a parts.vhd -e parts_tb -r
+# source sha256: e7c9568461d9674fa16b733d83042cdae19018d52b068700d7d5eb8d35c53b93
+# exit: 0
+** Note: 0ms+0: 0 ns 0 0011 H 6 11 5 10100111
+   Process :parts_tb:u:_p0 at parts.vhd:34
+** Note: 0ms+0: 0 ns 1 0100 0 1 10 8 10100111
+   Process :parts_tb:u:_p0 at parts.vhd:34
+** Note: 1ns+0: 1 ns 0 0011 H 6 11 5 10100111
+   Process :parts_tb:u:_p0 at parts.vhd:34
+** Note: 1ns+0: 1 ns 1 0101 1 1 10 8 10100111
+   Process :parts_tb:u:_p0 at parts.vhd:34
