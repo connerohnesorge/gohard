@@ -148,14 +148,14 @@ case both runs of nextpnr take their time. The result depends on the
 build before, so for equal bytes build in full. Do that for a release too.
 
 `tools/implbench` measures it with 21 one-line edits of the designs in
-`testdata/fpga`, on a shared machine with 4 virtual CPUs and a load of 8
-to 34 (nextpnr 0.11.1, one thread, seed 1):
+`testdata/fpga`, on an otherwise idle machine with 4 virtual CPUs at 2.3 GHz
+(nextpnr 0.11.1, one thread, seed 1):
 
 | | iCE40 HX8K, 55 % full, 12 edits, `--frontend ghdl` | the same with `gohard` | ECP5 25F, 42 % full, 4 edits |
 | --- | --- | --- | --- |
 | built from the build before | 7 | 8 | 2 |
-| nextpnr then | 8 to 20 s, 6.6 to 9.9 s of CPU time (full: 36 s, about 18 s of CPU time) | 9 to 23 s, 6.4 to 9.0 s of CPU time | 13 and 21 s, 11 and 12 s of CPU time (full: 108 s) |
-| `gohard impl` then | 19 to 47 s (full: 28 to 54 s) | 12 to 32 s (full: 23 to 89 s) | 40 and 50 s (full: 125 and 195 s) |
+| nextpnr then | 6.3 to 11.9 s (full: 12.5 s) | 4.7 to 9.3 s (full: 12.1 s) | 10.7 and 11.0 s (full: 45.3 s) |
+| `gohard impl` then | 15 to 21 s (full: 21 to 31 s) | 8 to 12 s (full: 14 to 19 s) | 27 and 28 s (full: 69 and 70 s) |
 | fmax lost against a full build | -1.2 to 4.4 % | -7.6 to 2.8 % | -1.7 and 0.5 % |
 
 * All 21 iCE40 bitstreams did what the simulator says for at least 5000
@@ -169,14 +169,17 @@ to 34 (nextpnr 0.11.1, one thread, seed 1):
   more lane (64) and a wider counter (71). The kept lanes leave only
   scattered holes, so a new lane is spread over the whole device, and
   registers of another type end up some eight rows from the carry chains
-  they feed. Such a build takes longer than a full one: 42 to 77 s instead
-  of 23 to 59 s. This column was measured again with that rule, at a load
-  of 14 to 51. The rule compares with the last full build of the design
+  they feed. Such a build takes longer than a full one: 20 to 23 s instead
+  of 15 to 18 s. The rule compares with the last full build of the design
   before the edit, so a loss that the edit itself causes also leads to a
   full build.
 * The other edits changed too much and were built in full. Subtracting in
   each lane, for one, renames 559 of 4737 cells, and with their neighbours
   that is more than 30 %.
+* The goal of #89, at most 6 s for nextpnr, is missed by most of these
+  edits. Its goal of 25 s from the edit to the timing holds with
+  `--frontend gohard` for all 21, and with `ghdl` unless a large design is
+  built in full, which takes up to 31 s.
 * A design of a few hundred cells is built faster in full: loading the
   names of the wires alone takes seconds on a UP5K or HX8K.
 

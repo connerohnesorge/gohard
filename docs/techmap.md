@@ -180,18 +180,21 @@ accepted on 2026-12-22:
   design above has more; the oracle fails if one does.
 * Proofs: SymbiYosys, Yosys's equivalence passes, abc and z3 may take the
   place of EQY ([export.md](export.md#equivalence)).
-  **The gate for equivalence is not met yet**: the proofs of `macc`,
-  `bram` and the system had gaps, and three reviews in turn found some.
-  The third found that a port could have another direction, that a z in a
-  parameter, a pin of another width or an assumption in a netlist could
-  pass, and that Yosys gave registers of the system without a power-up
-  value one other than 0. Those are fixed. All of them were of one kind,
-  so both sides of every proof are now held to a list of what a design may
-  contain, and the list is tested with changed designs. The proofs still
-  hold. A review by someone who did not write it closed five holes in the
-  list, none of them in these designs, and found no wrong proof. What is
-  missing is a decision of the owner about what the proofs take for
-  granted, which is in [export.md](export.md#equivalence).
+  **The gate for equivalence is met**, under the assumptions in
+  [export.md](export.md#equivalence), which the owner accepted on
+  2026-12-23. They leave out reads of a block RAM in the first few
+  microseconds after configuration.
+
+  Four reviews in turn looked at the proofs of `macc`, `bram` and the
+  system, and the first three found gaps. The third found that a port
+  could have another direction, that a z in a parameter, a pin of another
+  width or an assumption in a netlist could pass, and that Yosys gave
+  registers of the system without a power-up value one other than 0. All
+  of them were of one kind, so both sides of every proof are now held to a
+  list of what a design may contain, and the list is tested with changed
+  designs. The fourth review, by someone who did not write it, closed five
+  holes in the list, none of them in these designs, and found no wrong
+  proof.
 * Clock rate: the median over the recorded seeds counts.
 
 `testdata/rtl/oracle/techmap.txt` has the small designs, each placed three
