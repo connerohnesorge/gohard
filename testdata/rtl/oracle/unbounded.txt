@@ -1,34 +1,34 @@
 # Recorded by go run ./tools/oracle --update rtl
 # yosys 0.72+post with its abc, z3 5.4.1
 # design, gold>gate, sha256, verdict
-macc ghdl>gohard b81ddf58c062d957c501dab3ae54178d323f1179844b5c4f5a77db15f4faf246 PASS
+macc ghdl>gohard 3cac08df0f1ba5f709940d4952b449937d101a232d2101cd343cf3d62a0c4eb2 PASS
 # 54 pairs of registers, all outputs
-macc ghdl>fault 629580ccfc07545fdeaf66f85b55ed885a4991c0c19fac92d4c3f14b8c8277c9 FAIL
-macc gohard>netlist 06feff1fde8e6ee0821ef32edee84a758204fc4226fc8ff8d6e9f17d615aae0b PASS
+macc ghdl>fault 510da69b5273f1af728d5ad154bf20c05586b71f30cd7227cd2da5b30ef807b6 FAIL
+macc gohard>netlist b8fd9edce07e0641e36cdcba8a29d3cbaf9b5344a41586b6ca70467e395fbbd1 PASS
 # 73 inputs, 0 registers and 54 outputs in the miter
-macc gohard>fault 04219dd530b9ea38b7c730eadbfc0d3d9998445d3dc2ebe71e10ad5a0ad8d886 FAIL
+macc gohard>fault 9f051ba6d354a72c2e78fee39ec41dbf5441fbfdd49a3711511c95ef856b355a FAIL
 # 73 inputs, 0 registers and 54 outputs in the miter
-macc gohard>edge e1b9fb92fd347e21632069e6e5fe0364ca90fb6fc923d4296293a7b3fa1d189f FAIL
+macc gohard>edge 132f8b45c9d33eb99855e6d80defee82f18ccc7818b01966c5e6b490e8126c06 FAIL
 # refused: good.json: \SB_DFFN: a cell that is not on the list
-macc gohard>open d36f2ed50f462c34feb39286e61ba11e4821a2db53aadba17b80601d7ee3dce9 FAIL
+macc gohard>open 54cec9ef20ef6c8aad7750795d85db6ea97d9a0d9ba173eea7a86a1849c817e8 FAIL
 # refused: good.json: \macc: $cell$lut$$and$$add$_p0_y$n: I0 has the constant x
-bram gohard>netlist 58c622d1b525503d7b367f1f8046f091d2023001a4d0f274a14731d1568874db PASS
+bram gohard>netlist b9b416e349ec2d0e1a1003d059c003d3162482a877bdf12c7ea1364c5f71c1d7 PASS
 # a memory and 8 registers, one block RAM and 43 registers
-bram gohard>fault 9d24785edfeee627a8ccd111097692f2b47d535f0a59c05f49260cba19d9feee FAIL
+bram gohard>fault 69717112f7bcf207c52feae04b1787de3e6ad51cd9af5a51f46f548b3618b684 FAIL
 # a memory and 8 registers, one block RAM and 43 registers
-bram gohard>edge 647338e4468a83b925be875a294323191a163ea3954d7481af600fc3a3a2b939 FAIL
+bram gohard>edge dc2a0e5d8602dc9362d16e60d55b4622cfdb15ea2b3a26b12307acf697b045f1 FAIL
 # refused: good.json: \SB_DFFNE: a cell that is not on the list
-bram gohard>still 285907f59f9fffd7f329eb84575f002d0e9ffd069a126f53934095b0f962b756 FAIL
+bram gohard>still f848cdd2938da9ed9e4f2191b41f74b5e43a18e56c3c658a5c364de79a7d4099 FAIL
 # refused: good.json: \bram: the clock \WCLK of \mem$block is no input
-bram gohard>open bc3b104c4c137ed3112cd78ac3ed9d50f5974a8a4ec1e77a8521749080d59f7e FAIL
+bram gohard>open c41e24eb0edf17f5e706c06c709fc74b666a55798ea36850143c392bfb8fe527 FAIL
 # refused: good.json: \bram: $cell$lut$rdata%5B0%5D: I0 has the constant x
-soc ghdl>gohard 6c3ec8012afd13680637a9123daf398f69ae4850311ec0addbd692c0668bd2b4 PASS
+soc ghdl>gohard 32cd66e694253478bb143b45388bd2439b40c4037e9a0ddd954c14811e334f66 PASS
 # 984 of 1654 registers, 982 of 1279 registers, 135 inputs, 1847 registers and 31 outputs in the miter
-soc ghdl>fault 26801aef4f723f70b8972885e25725baeb9ffe7e305f2ce92157adb1b8898efa FAIL
+soc ghdl>fault d9f205038ab8676e5f1bffcff3687885ef02e755733d3dae96b2170a7be08e9b FAIL
 # 984 of 1654 registers, 982 of 1279 registers, 135 inputs, 1846 registers and 31 outputs in the miter
-soc gohard>netlist f9291d8a940b38f074609c59814123633cec755b8e8f213e85d3aa05653e2e3a PASS
+soc gohard>netlist 1e097ada15cd553481e65833b4a2a373fa1cb58418cb7a864f7c41b859b92397 PASS
 # 982 of 1279 registers, 1085 of 1085 registers, 359 inputs, 2159 registers and 117 outputs in the miter
-soc gohard>fault cfa990c6102dd7e065b591d82846439bc40ca61f9ed91aaf9e4d86eac64d38c7 FAIL
+soc gohard>fault 4b10c033b74aff7d8de0abac7ec3db1daabcacb2f6b7ce0fac83e492782718c6 FAIL
 # 982 of 1279 registers, 1085 of 1085 registers, 359 inputs, 2159 registers and 117 outputs in the miter
-soc gohard>edge dfb2c8179f38411a4170b697d9766870d2408db24545e865cb6fee031b3442a1 FAIL
+soc gohard>edge 15faa9bcbcedc84d162cd432c81fff1b5e0a444e07bcbf53e74505302db7aa28 FAIL
 # refused: good.json: \SB_DFFNR: a cell that is not on the list
