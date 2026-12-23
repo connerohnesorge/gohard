@@ -123,7 +123,17 @@ netlist refines another: where `Gold` is 0 or 1, `Gate` is the same, and
 where `Gold` is x, `Gate` may be anything. Yosys's `xprop` gives the x
 bits of `Gold`; unknown bits of `Gate` are free. With one clock a step is
 one clock edge; with several, latches or `MultiClock` it is one instant.
-Memories become registers, so it is for small ones.
+Memories become registers, so it is for small ones. The script stops
+unless both sides have the ports of the design and no other, by name, width
+and direction, as `EQY` and `Step` do: Yosys leaves out or fits a port
+that is different.
+
+`SBY` and `Step` assume that an input of an integer or enumeration type has
+only values of its type: beyond them the tools may differ, and no
+simulation gets there. No design of the iCE40 slice has such an input, and
+the proofs of `unbounded.txt` assume nothing about inputs. A memory written
+with two clocks is no set of registers; it stays a memory until the clocks
+are inputs.
 
 Properties inside the netlists are removed first, as a false assumption
 would prove anything. With one clock the script also stops if either side
@@ -134,9 +144,9 @@ every proof needs a fault that fails.
 
 `testdata/rtl/oracle/equiv.txt` has the proofs for the examples against
 `yosys -m ghdl`, each with a fault that must fail, the same with a false
-assumption, one on a wrong clock, and the other way round. There `fsm`
-fails, rightly: GoHard gives the state register the reset value at
-power-up and GHDL leaves it x. `ice40.txt` has the proofs
+assumption, one on a wrong clock, three with another port, and the other
+way round. There `fsm` fails, rightly: GoHard gives the state register the
+reset value at power-up and GHDL leaves it x. `ice40.txt` has the proofs
 of the netlists `synth_ice40` makes. `slice.txt` has those for designs of
 the iCE40 slice (#107), from `yosys -m ghdl` to the IR and from the IR to
 the mapped netlist, as far as SymbiYosys ends.
@@ -151,17 +161,42 @@ developer-only; Yosys, its abc and z3):
 | `bram` | in `slice.txt` | induction over the contents of the memory |
 | system | signals that are always equal (`scorr`), around the memories | the same |
 
-Every register and memory must have the rising edge of the one clock: the
-proofs have no clocks any more, so that is checked first. A register with
-the other edge, and for `bram` a block RAM without a write clock, are
-faults that the proofs of the netlists must refute. They take for granted:
+Yosys leaves out, fits or chooses many things without a word. So both sides
+of these proofs, and of those in `slice.txt`, are first held to a written
+list of what a design may contain (`tools/oracle/rtl_allow.go`): the cell
+types, each with its pins, their widths and directions, and its parameters
+with their values; the ports of the VHDL and no other; one driver for every
+bit that is read; no z, and an x only where the list below gives it a
+meaning; no index outside of what it chooses from, and no two selects at
+once, for which Yosys may take any value; the rising edge of the one clock
+everywhere; the memories with their size and ports; and the attributes that
+mean nothing to a script. Anything else is refused with its name. The file
+says for each pass that can choose or drop something which rule makes that
+harmless. `rtl_given.go` then compares what the solver gets with the design:
+ports, registers, memories, inputs and outputs of the miter. The recording
+has these numbers.
+
+A register with the other edge, a LUT that needs an open pin at 0, and for
+`bram` a block RAM without a write clock are faults that the list must
+refuse and the proofs, without the list, must refute. `mutants.txt` has
+single changes to the real designs, of every kind that a file can have
+(`rtl_mutate.go`): each is refuted, or stopped by a check, or proved equal
+for a reason that is written down. In the system a fault often shows only
+after a program has got to it, so random programs run on what the solver
+gets before it does (`rtl_hunt.go`); that can only refute. What the solver
+did not decide in 15 minutes of processor time is there as `undecided` and
+is no pass. The changes that the list must refuse are in `go test`. The hash
+of each proof covers what the tools read and the code of the checks, the
+scripts and the commands for abc (`rtl_checks.go`), but no comment, and not
+the versions of the tools, which are in the first lines of a recording. The
+proofs take for granted:
 
 * that Yosys reads RTLIL, JSON and `cells_sim.v` rightly;
 * for `macc` and `bram` that the registers start alike, which only
   simulation compares;
 * for the system an asynchronous reset that is sampled at the clock
   edge, and 0 for a register without a power-up value and for every
-  unknown bit, on both sides;
+  unknown bit, on both sides (set before a pass of Yosys can choose);
 * for the system also that a memory gives what was written to it. Its
   register file, IMEM and DMEM are cut out: the proof shows that both
   sides write and read them alike, whatever they hold, and the oracle
@@ -169,10 +204,34 @@ faults that the proofs of the netlists must refute. They take for granted:
   shows too that a word read while it is written never comes from the
   block RAM.
 
-An input of an integer or enumeration type has only values of its type:
-beyond them the tools may differ, and no simulation gets there. A memory
-written with two clocks is no set of registers; it stays a memory until
-the clocks are inputs.
+**Open:** the proof of the system from GHDL also needs that GHDL writes its
+netlist rightly as Verilog and that Yosys reads that rightly. Yosys's
+GHDL plugin, which the others use, stops at this design. The list above did
+not say so before, and nobody has accepted it yet.
+
+A review of the proofs found more that they take for granted and that the
+list above does not say. Nobody has accepted these either:
+
+* that the tools are right, and not only when they read: the passes and the
+  `techmap` library of Yosys, abc, z3 and SymbiYosys, and GHDL as the
+  measure of what the VHDL means. In the recording no tool checks the
+  answer of another. The review did so once for what abc said of the two
+  proofs of the system: an induction of its own over the same miters, with
+  yices, came to the same answer. It is not in the repository;
+* that the arguments in the comments of `rtl_unbounded.go` and
+  `rtl_slice.go` are right: why it is enough to show for the memories what
+  they show. No tool has checked those;
+* that the readers of GoHard, with which the list reads a file, see in it
+  what Yosys sees;
+* that the device does what `cells_sim.v` says, also at power-up, where all
+  registers are 0, and at a block RAM that is read and written at once;
+* one clock and two values: no metastable register, no glitch in an
+  asynchronous reset, no path that is too slow. GHDL drops the assertions
+  of the VHDL (`--no-formal`);
+* for the system, that the registers behind the reads of the memories,
+  which are cut out with them, hold the same before the first read;
+* the proofs end at the mapped netlist. That nextpnr gets the same one with
+  other names of the ports, and all that comes after it, is only simulated.
 
 `Step` is for designs too large for `pdr`. With every register and
 memory word named on both sides (`Equiv.Cuts`), it writes one step of an

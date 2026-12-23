@@ -4,12 +4,12 @@
 # the same of synth_ice40, MHz after routing of both,
 # critical-path nets with src, three equal bitstreams,
 # proof of the netlist, proof of a wrong one
-counter hx1k b540dca1ffb1cee7536fecea72ed2de82cee9d17881a62b009d7501a5ae5d19a 5/4/2/0/0 5/4/2/0/0 474.6/447.8 5/5 same PASS FAIL
-fsm hx1k 0f74cb5e9e266388fe0fa23d388f95fcf207ebe9b05e0be368487206fc4372a5 3/2/0/0/0 4/2/0/0/0 655.3/226.9 4/4 same PASS FAIL
-ram hx1k e54c0e938da62d791d8d8bbe153f0ea55827789efd1c36a6f115a7994b543b65 11/22/0/1/0 13/22/0/1/0 388.7/390.3 5/5 same PASS FAIL
-blinky_fsm hx1k f403c208ad1909129ae5f15f0f2396ea564583b4694406609d1454f64b9dd3da 9/6/2/0/0 10/6/2/0/0 324.9/260.4 6/6 same PASS FAIL
-blinky_fsm up5k 12a86a8089d84d2d0096ef5c2fd3eb76894970b82546f78efe47ef1b1bc8b158 9/6/2/0/0 10/6/2/0/0 142.5/95.8 6/6 same PASS FAIL
-adder hx1k 28b152eccc65216622c23a7c1727937003c9c6f3baa86a1634105a0d30d66b98 64/50/32/0/0 62/50/32/0/0 153.0/154.4 19/19 same PASS FAIL
+counter hx1k 897b611c7edc9c8b7658dadbf25e8d8dae388a1fd3cdd820b394e64877cf4049 5/4/2/0/0 5/4/2/0/0 474.6/447.8 5/5 same PASS FAIL
+fsm hx1k 608314739b3ae899166af0dd8489ce5b1a4fbd0955c8e8477835018c855bc291 3/2/0/0/0 4/2/0/0/0 655.3/226.9 4/4 same PASS FAIL
+ram hx1k bef217e43f160d4aa85f052291c0ccad0b2b0d91be407d1a34f1e687d8ca451e 11/22/0/1/0 13/22/0/1/0 388.7/390.3 5/5 same PASS FAIL
+blinky_fsm hx1k fcaf671cc8d29d50a7e326ec061ea0b3e166b45d5b676b62a3d3f7869f4ef794 9/6/2/0/0 10/6/2/0/0 324.9/260.4 6/6 same PASS FAIL
+blinky_fsm up5k 8a257b95f6ac639fa5b257c21488a7bbad56ceb8bccf2df01c1e925792d20c6c 9/6/2/0/0 10/6/2/0/0 142.5/95.8 6/6 same PASS FAIL
+adder hx1k a010210b37996447edd438be816729b7850d747bf9b669409f0f02814600e1c5 64/50/32/0/0 62/50/32/0/0 153.0/154.4 19/19 same PASS FAIL
 bram hx1k 6e4141efcfffc8cb26db4023c67dd3504cd5c9dd5b7d2550b9ccd37fa086ad4c 26/44/0/1/0 26/44/0/1/0 243.8/293.9 8/8 same - -
 mac up5k a38b9571fd8cb71c16222e870aea0d5d373599f61969be5d4cf316ad6c311c10 1/0/0/0/1 21/20/19/0/1 -/88.0 3/3 same - -
 lane hx8k 901b1010aecb748c56ae029ff5e2927d45853c73c97da8feafe8b7aaa0e1ccd3 124/52/96/0/0 124/52/96/0/0 73.1/76.4 20/20 same - -

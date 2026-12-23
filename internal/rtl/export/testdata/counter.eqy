@@ -1,11 +1,27 @@
 # From gohard. EQY has never run on it; see docs/export.md.
 [gold]
 ghdl --std=08 counter.vhd -e counter
+hierarchy -check -top counter
+cd counter
+select -assert-count 1 i:clk s:1 %i o:clk %d
+select -assert-count 1 i:rst_n s:1 %i o:rst_n %d
+select -assert-count 1 i:en s:1 %i o:en %d
+select -assert-count 1 o:count s:4 %i i:count %d
+select -assert-count 4 x:*
+cd ..
 prep -flatten -top counter
 memory_map
 
 [gate]
 read_rtlil gate.il
+hierarchy -check -top counter
+cd counter
+select -assert-count 1 i:clk s:1 %i o:clk %d
+select -assert-count 1 i:rst_n s:1 %i o:rst_n %d
+select -assert-count 1 i:en s:1 %i o:en %d
+select -assert-count 1 o:count s:4 %i i:count %d
+select -assert-count 4 x:*
+cd ..
 prep -flatten -top counter
 memory_map
 

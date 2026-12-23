@@ -12,4 +12,4 @@ patched resize(sa, 4) -> sa(3 downto 0)
 patched a ror n -> a
 patched abs i -> 0
 patched i ** 2 -> 0
-harness 60e3ad0d2d3e553f6932a4b0c161b7a1a0b571ac474ce2833bc6cff356d1a5d4
+harness bdb3b92f0e2bcf7c85ad23c9a3e7bbb03c91bb479a5c77abf1ea9ca2fb572ec0

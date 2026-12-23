@@ -156,8 +156,9 @@
 //     cells.txt has the outputs of the iCE40 cells of cells_sim.v and
 //     techmap.txt GoHard's own netlists beside those of synth_ice40.
 //     slice.txt and unbounded.txt have proofs for the designs of #107,
-//     from GHDL to the IR and from there to the netlist; the check of
-//     the system needs the submodule testdata/neorv32.
+//     from GHDL to the IR and from there to the netlist, and mutants.txt
+//     what these proofs say about changed designs (it takes over an hour);
+//     the check of the system needs the submodule testdata/neorv32.
 //     It needs yosys (with ghdl and its abc), iverilog, sby, z3,
 //     nextpnr-ice40 and icepack. No corpus.yaml hash.
 //

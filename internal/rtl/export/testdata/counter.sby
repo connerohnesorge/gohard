@@ -7,6 +7,13 @@ abc pdr
 [script]
 ghdl --std=08 counter.vhd -e counter
 hierarchy -check -top counter
+cd counter
+select -assert-count 1 i:clk s:1 %i o:clk %d
+select -assert-count 1 i:rst_n s:1 %i o:rst_n %d
+select -assert-count 1 i:en s:1 %i o:en %d
+select -assert-count 1 o:count s:4 %i i:count %d
+select -assert-count 4 x:*
+cd ..
 proc
 flatten
 chformal -remove
@@ -24,6 +31,13 @@ rename counter gold
 design -stash gold
 read_rtlil gate.il
 hierarchy -check -top counter
+cd counter
+select -assert-count 1 i:clk s:1 %i o:clk %d
+select -assert-count 1 i:rst_n s:1 %i o:rst_n %d
+select -assert-count 1 i:en s:1 %i o:en %d
+select -assert-count 1 o:count s:4 %i i:count %d
+select -assert-count 4 x:*
+cd ..
 proc
 flatten
 chformal -remove
@@ -44,6 +58,7 @@ read_rtlil miter.il
 hierarchy -check -top miter
 flatten
 opt_clean
+select -assert-count 1 t:$assert
 
 [files]
 counter.vhd
