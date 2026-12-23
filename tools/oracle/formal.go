@@ -18,9 +18,9 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/corpus"
 	"github.com/connerohnesorge/gohard/v2/internal/diag"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
+	formalaig "github.com/connerohnesorge/gohard/v2/internal/formal/aig"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/export"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
+	formalmodel "github.com/connerohnesorge/gohard/v2/internal/formal/model"
 	"github.com/connerohnesorge/gohard/v2/internal/formal/prove"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
@@ -131,7 +131,7 @@ var formalSection = &section{
 type formalCase struct {
 	name  string
 	d     *rtl.Design
-	model model.Options
+	model formalmodel.Options
 	// files are the VHDL sources, nil for a design without any.
 	files []sema.Source
 	args  []string // of GHDL
@@ -225,9 +225,9 @@ func randomFormal() []formalCase {
 				rtl.C(r.Const(m.Net(in).Width, "01"))))
 			b.Property(rtl.Assume, "in0_is_not", not, rtl.C("1"))
 		}
-		o := model.Options{Limit: 1 << 17}
+		o := formalmodel.Options{Limit: 1 << 17}
 		if n > 0 {
-			if _, err := model.Build(d, d.Top, o); err != nil {
+			if _, err := formalmodel.Build(d, d.Top, o); err != nil {
 				continue // a loop without a value, or too large
 			}
 			out = append(out, formalCase{
@@ -354,7 +354,7 @@ func (r *formalRun) ask(tools map[string]*tool, b *bytes.Buffer) error {
 	}
 	defer w.close()
 	// ABC reads no file with liveness properties.
-	g, err := aig.Read(r.aig)
+	g, err := formalaig.Read(r.aig)
 	if err != nil {
 		return err
 	}
