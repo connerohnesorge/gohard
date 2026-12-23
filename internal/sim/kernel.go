@@ -761,13 +761,6 @@ func (k *Kernel) initialize() {
 	if k.initNets(); k.status.Done() {
 		return
 	}
-	for i := range k.forced {
-		if d := &k.forced[i]; d.over > 0 {
-			o := &k.drivers[d.over-1]
-			n := &k.nets[o.net]
-			n.cur, n.last = o.cur, o.cur
-		}
-	}
 	k.initDelayed()
 	k.emitInitial()
 	if k.checkInitial(); k.status.Done() {

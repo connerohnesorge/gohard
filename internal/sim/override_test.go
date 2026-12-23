@@ -130,6 +130,29 @@ func TestOverrideClone(t *testing.T) {
 	}
 }
 
+// TestOverrideConverted: the conversion of a signal in a port map sees
+// its override from the start, also if that never changes.
+func TestOverrideConverted(t *testing.T) {
+	m := &Model{Testbench: "tb"}
+	s, p := intSig(m, "s", 0), intSig(m, "p", 0)
+	m.Processes = []Process{
+		{Path: "tb.p.actual", Drivers: []Target{Whole(p)},
+			Converts: []SigID{s},
+			Code: &fn{f: func(c *Ctx, _ int) (Wait, error) {
+				return Wait{On: []SigID{s}},
+					assign(c, p, c.Value(s).I+1, 0)
+			}}},
+		{Path: "tb.o", Modeled: true,
+			Overrides: []Override{{Target: Whole(s),
+				Init: []eval.Value{iv(9)}}},
+			Code: &fn{f: func(*Ctx, int) (Wait, error) {
+				return forever()
+			}}},
+	}
+	_, r := run(t, m, Options{})
+	wantLines(t, r, "0 0 tb.p 10", "0 0 tb.s 9")
+}
+
 // TestOverrideErrors: New rejects an element with two overrides, a
 // wrong number of values and a target that is not there.
 func TestOverrideErrors(t *testing.T) {
