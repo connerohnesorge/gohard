@@ -1,9 +1,10 @@
 # One semantics for simulation, RTL IR and proofs (#78)
 
-Status: **approved by Conner on 2026-12-22**. The value table
-and the agreement law are code in `internal/rtl`; the cycle rules are
-`internal/rtl/cycle`. The formal engine (#85) is not built yet: what is
-said about proofs here is the rule it has to follow.
+Status: **approved by Conner on 2026-12-22**, the changes for the formal
+engine on 2026-12-23. The value table and the agreement law are code in
+`internal/rtl`; the cycle rules are `internal/rtl/cycle`. The formal engine
+(#85, `internal/formal`, [formal.md](formal.md)) follows what is said about
+proofs here.
 
 Every example is a file in `internal/rtl/testdata/semantics`, with a
 testbench and with the IR of the design written by hand. `TestAgreement`
