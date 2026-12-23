@@ -33,7 +33,8 @@ architecture x of e is
 begin
   process (i, w) begin
     for j in i'range loop
-      report to_string(j) & " " & to_string(i(j).d) & " " &
+      report to_string(now / 1 ns) & " ns " & to_string(j) & " " &
+        to_string(i(j).d) & " " &
         to_string(i(j).v) & " " & to_string(i(j).k) & " " &
         to_string(i(j).t.q) & " " & to_string(i(j).t.n) & " " &
         to_string(w);
