@@ -188,9 +188,10 @@ accepted on 2026-12-22:
   value one other than 0. Those are fixed. All of them were of one kind,
   so both sides of every proof are now held to a list of what a design may
   contain, and the list is tested with changed designs. The proofs still
-  hold. What is missing is a review of this by someone who did not write
-  it, and a decision about the open point in
-  [export.md](export.md#equivalence).
+  hold. A review by someone who did not write it closed five holes in the
+  list, none of them in these designs, and found no wrong proof. What is
+  missing is a decision of the owner about what the proofs take for
+  granted, which is in [export.md](export.md#equivalence).
 * Clock rate: the median over the recorded seeds counts.
 
 `testdata/rtl/oracle/techmap.txt` has the small designs, each placed three
