@@ -315,6 +315,10 @@ func (k *Kernel) lift(touched []int32, changed *[]int32) (rest []int32,
 				heap.Push(&nested, d.net)
 			}
 		}
+		if o := k.override(out); o != nil && n.actProc >= 0 &&
+			k.forced[out.forced-1].deposit {
+			o.null, o.wave = true, nil // as in cycle
+		}
 		d.cur, d.proc = v, liftedProc(n.actProc)
 		if j := k.findSite(n); j >= 0 {
 			d.site = k.drivers[j].site
@@ -381,6 +385,8 @@ func (k *Kernel) drivingValue(n *net) (eval.Value, error) {
 	switch {
 	case nf.oforced:
 		return nf.oforce, nil
+	case nf.over > 0 && !k.drivers[nf.over-1].null:
+		return k.drivers[nf.over-1].cur, nil
 	case len(n.drivers) == 0:
 		return nf.init, nil
 	case n.resolve != nil:
@@ -428,6 +434,8 @@ type initState struct {
 	done  []bool // by net
 	ran   []bool // by process
 	child map[int32]int32
+	// prefix has the net of S for each of S'DELAYED.
+	prefix map[int32]int32
 }
 
 // net gives the net ni its initial value.
@@ -439,6 +447,12 @@ func (s *initState) net(ni int32) {
 			return
 		}
 		s.done[ni] = true
+		if p, ok := s.prefixOf(ni); ok {
+			if s.net(p); k.status.Done() {
+				return
+			}
+			k.drivers[n.drivers[0]].cur = k.nets[p].cur
+		}
 		for _, d := range n.drivers {
 			if p := k.drivers[d].proc; p >= 0 {
 				if k.m.Processes[p].Converts != nil {
@@ -469,6 +483,24 @@ func (s *initState) net(ni int32) {
 	if k.split > 0 && ni >= k.split {
 		k.drivers[k.up[ni-k.split]].cur = n.cur
 	}
+}
+
+// prefixOf returns the net of S if ni is one of S'DELAYED.
+func (s *initState) prefixOf(ni int32) (int32, bool) {
+	if s.prefix == nil {
+		s.prefix = map[int32]int32{}
+		for i := range s.k.m.Signals {
+			x := &s.k.m.Signals[i]
+			if x.Implicit != ImplicitDelayed {
+				continue
+			}
+			for j, d := range s.k.sigs[i].nets {
+				s.prefix[d] = s.k.sigs[x.Prefix].nets[j]
+			}
+		}
+	}
+	p, ok := s.prefix[ni]
+	return p, ok
 }
 
 // childOf returns the net whose value the driver d is, if there is one.
