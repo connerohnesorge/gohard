@@ -536,6 +536,7 @@ func (d *design) module(in *hier.Instance) *unit {
 			mod.Srcs = []rtl.Span{d.span(f, in.Entity.Span)}
 		}
 		g := newGates(rtl.NewBuilder(d.out, mod))
+		g.exact = d.o.Properties
 		m := &lowering{d: d, in: in, g: g, vs: newValues(g),
 			sigs: map[sigKey]int{}, claims: map[int][]claim{},
 			latches: map[string]claim{}, regs: map[string]*object{},
