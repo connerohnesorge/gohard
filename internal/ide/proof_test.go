@@ -3,6 +3,7 @@ package ide
 import (
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -216,7 +217,7 @@ func TestCounterexampleCursor(t *testing.T) {
 		}
 		file := ".gohard/traces/top-" + p + ".replay"
 		if got.Testbench != "top" || got.FST != file+".fst" ||
-			!strings.HasSuffix(sf.File, file+".fst") {
+			!strings.HasSuffix(sf.File, filepath.FromSlash(file+".fst")) {
 			t.Errorf("%s: %+v, the viewer has %s", p, got, sf.File)
 		}
 		want := []string{"top.a", "top.clk", "top.n", "top.q", "top.rst"}
@@ -255,7 +256,7 @@ func TestDebugCounterexample(t *testing.T) {
 		t.Fatal(e)
 	}
 	if want := (server.DebugLaunch{Type: "gohard", Request: "launch",
-		Name: "GoHard: late of top", Cwd: "/work",
+		Name: "GoHard: late of top", Cwd: filepath.FromSlash("/work"),
 		Trace: ".gohard/traces/top-late.replay.trace"}); got != want {
 		t.Errorf("got %+v", got)
 	}

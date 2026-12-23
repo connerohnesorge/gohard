@@ -894,6 +894,23 @@ func (g *rtlMaker) follows(q, k int, src func(w *now) int) (inverse, ok bool,
 	return false, false
 }
 
+// clears says whether the condition async gives a bit of f a constant.
+func (g *rtlMaker) clears(f *flop) bool {
+	if f.load == nil {
+		return true
+	}
+	for k := range 2 {
+		for v := range 2 {
+			if (f.kind > 2 || k == 0) && g.every(func(w now) bool {
+				return !f.async.is(&w) || f.load(&w)>>k&1 == v
+			}) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // resets returns the inputs that docs/formal.md takes for resets.
 func (g *rtlMaker) resets() []taken {
 	var out []taken
@@ -938,6 +955,12 @@ func (g *rtlMaker) resets() []taken {
 							return f.async.is(&w) == (s.of(&w) == level)
 						}) {
 							whole = true
+							if !called && !g.clears(f) {
+								// It loads a signal, so it is none,
+								// but speaks against the other level.
+								against[level^s.inv] = true
+								continue
+							}
 							on[level^s.inv] = true
 							sure[level^s.inv] = true
 							depth[level^s.inv] = max(

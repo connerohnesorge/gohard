@@ -1,9 +1,10 @@
 # One semantics for simulation, RTL IR and proofs (#78)
 
-Status: **approved by Conner on 2026-12-22**. The value table
-and the agreement law are code in `internal/rtl`; the cycle rules are
-`internal/rtl/cycle`. The formal engine (#85) is not built yet: what is
-said about proofs here is the rule it has to follow.
+Status: **approved by Conner on 2026-12-22**, the changes for the formal
+engine on 2026-12-23. The value table and the agreement law are code in
+`internal/rtl`; the cycle rules are `internal/rtl/cycle`. The formal engine
+(#85, `internal/formal`, [formal.md](formal.md)) follows what is said about
+proofs here.
 
 Every example is a file in `internal/rtl/testdata/semantics`, with a
 testbench and with the IR of the design written by hand. `TestAgreement`
@@ -120,7 +121,9 @@ nobody drives.
   A register with a synchronous reset only says that an input clears it
   at an edge, which a design may also do while it runs. So such an input
   counts only if its name says `rst` or `reset` (`TestResets`), and only
-  if no register or latch gets a constant at its other level alone.
+  if no register or latch gets a constant at its other level alone. An
+  asynchronous load, which gives a register the value of a signal and not
+  a constant, is a reset only by its name too.
   [formal.md](formal.md#what-a-proof-takes-for-granted) has the exact
   rules, and `TestResetJudge` checks them without the code that finds
   the resets.
