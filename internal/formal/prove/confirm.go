@@ -99,6 +99,7 @@ func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
 			steps[0], last)
 		if p.PSL && len(r.Model.Resets) > 0 && steps[0] < last {
 			c.Early, c.Step, c.At = true, steps[0], times[0]
+			c.Excused = true
 			c.Why += "; it counts from the start, and that one may have " +
 				"begun during the reset"
 		}
@@ -110,6 +111,10 @@ func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
 	} else if r.Model.Early {
 		c.Why, c.Excused = "an input changes together with a clock, and "+
 			"only a register that another one clocks sees it", true
+	} else if len(r.Model.Begin) > 0 {
+		c.Why, c.Excused = "the declared value of a signal that is no "+
+			"register may change "+strings.Join(r.Model.Begin, " or ")+
+			" at time 0 there", true
 	} else if p.First && len(r.Model.Resets) > 0 {
 		c.Why, c.Excused = "it counts from the first clock edge, which "+
 			"is during the reset there and after it here", true

@@ -27,7 +27,10 @@ import (
 // properties are sampled at edges of clk: others may see a signal between
 // two delta cycles in a simulation, which a proof does not count.
 
-var flowDesigns = flag.Int("check.flow", 12, "random designs of TestFlow")
+var (
+	flowDesigns = flag.Int("check.flow", 12, "random designs of TestFlow")
+	flowFrom    = flag.Int("check.flowfrom", 0, "the first of TestFlow")
+)
 
 // flow is a design with properties that the simulator and a proof see.
 type flow struct {
@@ -195,7 +198,8 @@ func (f *flow) check(t *testing.T, seed uint64, fault func(*rtl.Design),
 
 func TestFlow(t *testing.T) {
 	count := map[string]int{}
-	for seed := range uint64(*flowDesigns) {
+	for i := range *flowDesigns {
+		seed := uint64(*flowFrom + i)
 		f := newFlow(seed)
 		for _, m := range f.check(t, seed, nil, count) {
 			t.Errorf("seed %d: %s is wrong\n%s", seed, m, f.source())
