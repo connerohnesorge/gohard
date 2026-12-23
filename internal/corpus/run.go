@@ -220,6 +220,9 @@ func Execute(r Run, src map[string][]byte, o Options) (*Result, error) {
 	opts := sim.Options{Seed: o.Seed, TimeBudget: sim.Time(sc.TimeBudget),
 		DeltaBudget: sc.DeltaBudget, Budget: b, Writer: rec,
 		StopLevel: stopLevel(sc.StopLevel), Uncached: o.Coverage}
+	// The answer keys hold every occurrence with its time.
+	var made []diag.Diagnostic
+	opts.Reported = func(d diag.Diagnostic) { made = append(made, d) }
 	var col *coverage.Collector
 	if o.Coverage {
 		col = coverage.New(res, d)
@@ -254,7 +257,7 @@ func Execute(r Run, src map[string][]byte, o Options) (*Result, error) {
 		rep := col.Report(t)
 		out.Coverage, out.Unmatched = &rep, col.Unmatched()
 	}
-	ds = append(ds, timed(k.Diagnostics(), t)...)
+	ds = append(ds, timed(made, t)...)
 	return out, nil
 }
 

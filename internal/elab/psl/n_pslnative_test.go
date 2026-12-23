@@ -41,7 +41,8 @@ func TestPSLNatives(t *testing.T) {
 	if d == nil || len(ds) > 0 || len(d.Missing) > 0 {
 		t.Fatalf("elaborate: %v", ds)
 	}
-	k, err := sim.New(d.Model, sim.Options{})
+	var made []diag.Diagnostic
+	k, err := sim.New(d.Model, keepAll(sim.Options{}, &made))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +51,7 @@ func TestPSLNatives(t *testing.T) {
 		t.Fatal(k.Err())
 	}
 	var notes []string
-	for _, x := range k.Diagnostics() {
+	for _, x := range made {
 		if x.Code == diag.SimAssertNote {
 			_, m, _ := strings.Cut(x.Message, "report note: ")
 			notes = append(notes, m)
