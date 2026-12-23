@@ -21,12 +21,16 @@ else
 	golines=(go run "$GOLINES_MODULE@$GOLINES_VERSION")
 fi
 
+# on_files runs a command on the files, some hundred at a time: Windows
+# has no room for all of their names on one command line.
+on_files() { printf '%s\0' "${files[@]}" | xargs -0 -n 300 "$@"; }
+
 fail=0
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 group "gofmt -l (${#files[@]} files)"
-gofmt -l "${files[@]}" >"$tmp/gofmt" ||
+on_files gofmt -l >"$tmp/gofmt" ||
 	die "gofmt failed (syntax error?); see the output above"
 bad=()
 while IFS= read -r f; do bad+=("$f"); done <"$tmp/gofmt"
@@ -35,11 +39,11 @@ if [ "${#bad[@]}" -gt 0 ]; then
 	fail=1
 	err "gofmt would reformat these files; run gofmt -w on them:"
 	printf '  %s\n' "${bad[@]}" >&2
-	gofmt -d "${files[@]}" || true
+	gofmt -d "${bad[@]}" || true
 fi
 
 group "golines -m 80 -l (${#files[@]} files)"
-"${golines[@]}" -m 80 -l "${files[@]}" >"$tmp/golines" ||
+on_files "${golines[@]}" -m 80 -l >"$tmp/golines" ||
 	die "golines failed; see the output above"
 bad=()
 while IFS= read -r f; do bad+=("$f"); done <"$tmp/golines"
