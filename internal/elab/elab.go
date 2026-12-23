@@ -687,6 +687,13 @@ func (d *Design) layout(in *hier.Instance, x *sema.Decl,
 		if shape != nil && !t.Constrained() {
 			return t, *shape, true
 		}
+		if what, ok := notStatic(err); ok && x.Value == nil &&
+			t.Constrained() {
+			// Only the element type is open: the shape of the
+			// actual could constrain it (a GoHard gap).
+			d.unsupported(src, "elaborating "+x.Text+" with "+what)
+			return nil, eval.Value{}, false
+		}
 		d.runtime(src, in.Path, fmt.Errorf("the initial value of %s: %w",
 			x.Text, err))
 		return nil, eval.Value{}, false
