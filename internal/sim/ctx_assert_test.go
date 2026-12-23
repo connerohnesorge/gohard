@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -93,7 +94,11 @@ func TestAssertCountsModel(t *testing.T) {
 				total = c.AssertCount(trace.NoSeverity)
 				return forever()
 			}}}}
-		k, r := run(t, m, Options{StopLevel: trace.Failure + 1})
+		var made []diag.Diagnostic
+		k, r := run(t, m, Options{StopLevel: trace.Failure + 1,
+			Reported: func(d diag.Diagnostic) {
+				made = append(made, d)
+			}})
 		if seen != want {
 			t.Errorf("seed %d: Ctx counts %v, want %v", seed, seen, want)
 		}
@@ -105,9 +110,13 @@ func TestAssertCountsModel(t *testing.T) {
 		if total != a.Total() {
 			t.Errorf("seed %d: total %d, want %d", seed, total, a.Total())
 		}
-		if len(r.events) != events || len(k.Diagnostics()) != events {
+		if len(r.events) != events || len(made) != events {
 			t.Errorf("seed %d: %d events, %d diagnostics, want %d",
-				seed, len(r.events), len(k.Diagnostics()), events)
+				seed, len(r.events), len(made), events)
+		}
+		if got := k.Diagnostics(); !slices.EqualFunc(got, firsts(made),
+			sameDiag) {
+			t.Errorf("seed %d: diagnostics %v of %v", seed, got, made)
 		}
 	}
 }

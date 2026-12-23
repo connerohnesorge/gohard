@@ -68,6 +68,8 @@ func (in *Instance) Declares(r *sema.Region) bool {
 	case KindEntity:
 		return in.Entity != nil && r == in.Entity.Region ||
 			in.Arch != nil && r == in.Arch.Region
+	case KindComponent:
+		return r == in.Component.Region
 	case KindBlock:
 		return in.Stmt != nil && r == in.Stmt.Region
 	case KindGenerate:

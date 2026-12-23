@@ -1,0 +1,12 @@
+# GHDL output of testdata/conformance/initial_values/composite.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 composite.vhd -r composite_tb
+# source sha256: 5cc5fbd0b68f9e1a5eac088226205d0707c402ab4aa7b2c80c177e581d5ee62b
+# exit: 0
+composite.vhd:29:5:@0ms:(report note): u in 5110 6001
+composite.vhd:29:5:@0ms:(report note): v in 5110 6001
+composite.vhd:53:5:@0ms:(report note): out 5110 6001 5 6 X 1100
+composite.vhd:53:5:@1ns:(report note): out 5110 60001 5 60 X 1100
+composite.vhd:29:5:@1ns:(report note): u in 5110 60001
+composite.vhd:29:5:@1ns:(report note): v in 5110 60001

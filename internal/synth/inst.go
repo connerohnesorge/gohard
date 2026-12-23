@@ -19,6 +19,9 @@ type formal struct {
 	dir   rtl.Dir
 	width int
 	shape eval.Value
+	// from are the bits that an output has already, those of a port that
+	// is a signal of the module.
+	from []bit
 }
 
 // A unit is a finished module.
@@ -41,7 +44,14 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 		m.failed = true
 		return
 	}
-	p := m.newProc(c.Parent(), path, at.file)
+	if c.Local != nil {
+		prefix := path + "." + string(c.Component.Name)
+		for _, x := range ports(c.Component.Region) {
+			m.signal(c.Local, x, prefix+".")
+		}
+		m.portMap(c.Local, prefix, by)
+	}
+	p := m.newProc(c.Outer(), path, at.file)
 	defer p.enterStmt(c.Stmt.Node)()
 	m.g.Hint = path
 	defer func() { m.g.Hint = "" }()
@@ -59,7 +69,10 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 		if f.width == 0 {
 			continue
 		}
-		a, parts := m.d.actual(c, f.decl)
+		a, parts, file := m.d.actual(c, f.decl)
+		if p.top().file = file; file == nil {
+			p.top().file = at.file
+		}
 		var err error
 		switch {
 		case f.dir == rtl.In:
@@ -83,9 +96,137 @@ func (m *lowering) instance(c *hier.Instance, by int) {
 	}
 }
 
+// portMap connects the ports of in, a block or the component that a
+// binding's port map stands between, with the actuals of its port map.
+// The ports are signals of the module, or their actuals themselves
+// (sharesNet).
+func (m *lowering) portMap(in *hier.Instance, path string, by int) {
+	at := site{m.d.fileOf(in.Parent()), in.Stmt.Node}
+	p := m.newProc(in.Parent(), path, at.file)
+	defer p.enterStmt(in.Stmt.Node)()
+	m.g.Hint = path
+	defer func() { m.g.Hint = "" }()
+	for _, x := range ports(in.Interface()) {
+		id, ok := m.sigs[sigKey{in, x}]
+		if !ok || m.objs[id].decl != x || m.objs[id].width == 0 {
+			continue
+		}
+		o := m.objs[id]
+		f := formal{decl: x, name: string(x.Name), dir: rtl.In,
+			width: o.width, shape: o.shape}
+		a, parts, _ := m.d.actual(in, x)
+		var err error
+		switch x.Mode {
+		case sema.ModeIn, sema.ModeNone:
+			var bs []bit
+			if bs, err = p.input(f, a, parts); err == nil {
+				m.claims[id] = append(m.claims[id], claim{w: o.width,
+					bits: bs, by: by, src: at})
+			}
+			if m.g.bad {
+				m.g.bad = false
+				err = errEdgeData
+			}
+		case sema.ModeOut, sema.ModeBuffer:
+			if m.d.d.Converted(in, x) {
+				err = errFormalConversion
+				break
+			}
+			f.dir, f.from = rtl.Out, netBits(o.net, o.width)
+			err = p.output(f, a, parts, path, by, at, nil)
+		default:
+			if a != nil && a.Kind != sema.ExprOpen || parts != nil {
+				err = errPortNet
+			}
+		}
+		if err != nil {
+			m.report(p.located(err, in.Stmt.Node), at)
+		}
+	}
+}
+
+// errPortNet is a port of a block or a component that needs a net of its
+// own with drivers on both sides.
+var errPortNet = errors.New("an inout port of a block, or of a " +
+	"component that a configuration binds with a port map, whose actual " +
+	"is not a whole signal with the same index range and initial value")
+
+// sharesNet returns the signal that is the actual of the port x, of the
+// shape v, of a block or a component if the port is no more than another
+// name of it.
+func (m *lowering) sharesNet(in *hier.Instance, x *sema.Decl,
+	v eval.Value,
+) (int, bool) {
+	if x.Kind != sema.DeclPort || in.Kind != hier.KindBlock &&
+		in.Kind != hier.KindComponent || m.d.d.Converted(in, x) {
+		return 0, false
+	}
+	a, _, _ := m.d.actual(in, x)
+	if a = sema.Unalias(elab.SameValues(a)); a == nil ||
+		a.Kind != sema.ExprName || a.Decl == nil {
+		return 0, false
+	}
+	id, ok := m.signalOf(in.Parent(), a.Decl.Denotes())
+	if !ok || m.objs[id].mem != nil || !sameShape(v, m.objs[id].shape) {
+		return 0, false
+	}
+	// A register in a block starts with the default of the port that it
+	// drives, and a port that nothing drives keeps its default. That of
+	// an inout port of a component is not used: its entity drives it.
+	input := x.Mode == sema.ModeIn || x.Mode == sema.ModeNone
+	if !input && (in.Kind == hier.KindBlock || x.Mode != sema.ModeInout) &&
+		!m.sameInit(v, m.objs[id].shape) {
+		return 0, false
+	}
+	return id, true
+}
+
+// sameInit reports whether a register that starts with a powers up like
+// one that starts with b. Metavalues are all unknown.
+func (m *lowering) sameInit(a, b eval.Value) bool {
+	x, err := m.vs.flat(a, a)
+	y, err2 := m.vs.flat(b, b)
+	return err != nil || err2 != nil ||
+		slices.Equal(known(x), known(y))
+}
+
+// known returns the bits with x for each that is no 0 or 1.
+func known(bits []bit) []bit {
+	out := slices.Clone(bits)
+	for i, b := range out {
+		if !b.known() {
+			out[i] = bX
+		}
+	}
+	return out
+}
+
+// sameShape reports whether two values have the same bits and index
+// ranges.
+func sameShape(a, b eval.Value) bool {
+	if a.Kind() != b.Kind() || len(a.E) != len(b.E) ||
+		!slices.Equal(a.B, b.B) {
+		return false
+	}
+	if a.Kind() != eval.KindArray && a.Kind() != eval.KindRecord {
+		x, err := widthOf(a)
+		y, err2 := widthOf(b)
+		return err == nil && err2 == nil && x == y
+	}
+	if a.Kind() == eval.KindArray && len(a.E) > 0 {
+		return sameShape(a.E[0], b.E[0])
+	}
+	for i := range a.E {
+		if !sameShape(a.E[i], b.E[i]) {
+			return false
+		}
+	}
+	return true
+}
+
 // bindFormal makes the port f a name of the process, with an unassigned
 // value.
-func (p *proc) bindFormal(f formal, parts []sema.Association) int {
+func (p *proc) bindFormal(f formal, parts []hier.PortAssoc) int {
 	id := p.local(f.decl, holdAll(f.shape))
 	p.top().vars[f.decl] = binding{obj: id}
 	for _, a := range parts {
@@ -95,7 +236,7 @@ func (p *proc) bindFormal(f formal, parts []sema.Association) int {
 }
 
 // input returns the bits of the actual of the input port f.
-func (p *proc) input(f formal, a *sema.Expr, parts []sema.Association,
+func (p *proc) input(f formal, a *sema.Expr, parts []hier.PortAssoc,
 ) ([]bit, error) {
 	if parts != nil {
 		id := p.bindFormal(f, parts)
@@ -167,7 +308,7 @@ func (p *proc) span(pl place) (lo, w int, err error) {
 }
 
 // output connects the output or inout port f.
-func (p *proc) output(f formal, a *sema.Expr, parts []sema.Association,
+func (p *proc) output(f formal, a *sema.Expr, parts []hier.PortAssoc,
 	path string, by int, _ site, conn func(rtl.Sig),
 ) error {
 	m := p.m
@@ -201,9 +342,12 @@ func (p *proc) output(f formal, a *sema.Expr, parts []sema.Association,
 		if err != nil {
 			return err
 		}
-		if f.dir == rtl.InOut {
+		switch {
+		case f.from != nil:
+			c.bits = f.from
+		case f.dir == rtl.InOut:
 			c.bus = conn
-		} else {
+		default:
 			c.inst = func(n rtl.NetID) { conn(m.g.M.Sig(n)) }
 		}
 		m.claims[obj] = append(m.claims[obj], c)
@@ -212,8 +356,12 @@ func (p *proc) output(f formal, a *sema.Expr, parts []sema.Association,
 	if f.dir == rtl.InOut {
 		return errors.New("a three-state port connected in parts")
 	}
-	n := m.g.Net(path+"."+f.name, f.width)
-	conn(m.g.M.Sig(n))
+	from := f.from
+	if from == nil {
+		n := m.g.Net(path+"."+f.name, f.width)
+		conn(m.g.M.Sig(n))
+		from = netBits(n, f.width)
+	}
 	p.bindFormal(f, parts)
 	for _, x := range parts {
 		if x.Actual == nil || x.Actual.Kind == sema.ExprOpen {
@@ -231,7 +379,7 @@ func (p *proc) output(f formal, a *sema.Expr, parts []sema.Association,
 		if err != nil {
 			return err
 		}
-		c.bits = netBits(n, f.width)[lo : lo+w]
+		c.bits = from[lo : lo+w]
 		m.claims[obj] = append(m.claims[obj], c)
 	}
 	return nil
@@ -254,9 +402,13 @@ func (p *proc) outputInt(f formal, a *sema.Expr, path string,
 	if err != nil || w == f.width {
 		return err != nil, err
 	}
-	n := p.m.g.Net(path+"."+f.name, f.width)
-	conn(p.m.g.M.Sig(n))
-	v, err := p.m.vs.build(f.shape, netBits(n, f.width))
+	from := f.from
+	if from == nil {
+		n := p.m.g.Net(path+"."+f.name, f.width)
+		conn(p.m.g.M.Sig(n))
+		from = netBits(n, f.width)
+	}
+	v, err := p.m.vs.build(f.shape, from)
 	if err != nil {
 		return true, err
 	}

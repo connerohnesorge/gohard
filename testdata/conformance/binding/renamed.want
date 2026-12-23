@@ -1,0 +1,7 @@
+# gohard check --sim --seed 0 --tb renamed_cfg (VHDL-2008)
+exit 0
+== stdout
+renamed.vhd:33:5: hint[sim/assert-note]: report note: 5
+summary: 0 errors, 0 warnings, 1 hint, 1 file
+== stderr
+gohard: simulated renamed_cfg (seed 0): quiet

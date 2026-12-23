@@ -1,0 +1,23 @@
+# NVC output of testdata/conformance/binding/errors.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a errors.vhd -e whole -r
+# source sha256: fef9f03654f2f2a6e09529f6080c8c406ea0534a5a0414138a51c32d26f0923e
+# exit: 1
+** Error: port A with mode IN cannot be associated with formal port Y with mode OUT
+    > errors.vhd:30
+    |
+ 12 |   port (x : in integer; y : out integer; z : in integer := 3);
+    |                         ^ formal port Y declared here
+ ...
+ 25 |     port (a : in integer; b : out integer);
+    |           ^ port A declared here
+ ...
+ 30 |   for modes : c use entity work.leaf(a) port map (x => b, y => a);
+    |                                                                ^
+    |                                                                error occurred here
+** Fatal: design unit WORK.ERRORS_TB-SIM was analysed with errors
+    > errors.vhd:23
+    |
+ 23 | architecture sim of errors_tb is
+    | ^

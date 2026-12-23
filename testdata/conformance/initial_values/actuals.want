@@ -1,0 +1,17 @@
+# gohard check --sim --seed 0 --tb actuals_tb (VHDL-2008)
+exit 0
+== stdout
+actuals.vhd:19:5: hint[sim/assert-note]: report note: nested -7
+actuals.vhd:19:5: hint[sim/assert-note]: report note: nested 2
+actuals.vhd:19:5: hint[sim/assert-note]: report note: one 6
+actuals.vhd:19:5: hint[sim/assert-note]: report note: oneone -7
+actuals.vhd:19:5: hint[sim/assert-note]: report note: oneone 7
+actuals.vhd:19:5: hint[sim/assert-note]: report note: toint 3
+actuals.vhd:19:5: hint[sim/assert-note]: report note: two -7
+actuals.vhd:19:5: hint[sim/assert-note]: report note: two 10
+actuals.vhd:19:5: hint[sim/assert-note]: report note: twoconst -7
+actuals.vhd:19:5: hint[sim/assert-note]: report note: twoconst 6
+actuals.vhd:19:5: hint[sim/assert-note]: report note: type 3
+summary: 0 errors, 0 warnings, 11 hints, 1 file
+== stderr
+gohard: simulated actuals_tb (seed 0): quiet

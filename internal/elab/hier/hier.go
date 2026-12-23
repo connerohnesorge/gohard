@@ -60,6 +60,10 @@ const (
 	// KindUnbound is a component instance with no entity bound (an
 	// open binding, or no entity of the component's name).
 	KindUnbound
+	// KindComponent is the component of an instance bound with a port
+	// map (Instance.Local), or without an entity (Instance.Stub). It is
+	// no instance of the hierarchy.
+	KindComponent
 )
 
 // Generic is one generic of an instance and its value.
@@ -104,8 +108,74 @@ type Instance struct {
 	Alt   *sema.Alt
 	Param eval.Value
 
+	// Ports are the associations of the instance's ports: of the port
+	// map of Stmt, or of a binding indication if Local is set.
+	Ports []PortAssoc
+	// Local is set for a component instance that a binding indication
+	// with a port map binds: the component, whose ports the port map of
+	// Stmt associates and the actuals of Ports name (LRM 7.3.2.1).
+	Local *Instance
+	// Stub is set for a KindUnbound component instance: the component,
+	// whose ports are sources of their actuals all the same.
+	Stub *Instance
+
 	ev     *sema.Evaluator
 	parent *Instance
+}
+
+// PortAssoc is an association of a port map, written in File.
+type PortAssoc struct {
+	sema.Association
+	File *sema.File
+}
+
+// Text returns the source text of the actual, or part of one, e.
+func (as PortAssoc) Text(e *sema.Expr) string {
+	if as.Node.IsZero() && e.Decl != nil {
+		return e.Decl.Text
+	}
+	return SourceText(as.File, e.Node)
+}
+
+// Outer returns the instance that the actuals of in.Ports are names of.
+func (in *Instance) Outer() *Instance {
+	if in.Local != nil {
+		return in.Local
+	}
+	return in.parent
+}
+
+// Interface returns the region that declares the ports of in, nil for a
+// generate statement.
+func (in *Instance) Interface() *sema.Region {
+	switch {
+	case in.Kind == KindEntity:
+		return in.Entity.Region
+	case in.Kind == KindBlock:
+		return in.Stmt.Region
+	case in.Component != nil:
+		return in.Component.Region
+	}
+	return nil
+}
+
+// stmtPorts returns the associations of the port map of s.
+func (b *builder) stmtPorts(s *sema.Stmt) []PortAssoc {
+	if len(s.Ports) == 0 {
+		return nil
+	}
+	ps, ok := b.assocs[s]
+	if !ok {
+		var f *sema.File
+		if s.Label != nil {
+			f = s.Label.File
+		}
+		for _, as := range s.Ports {
+			ps = append(ps, PortAssoc{as, f})
+		}
+		b.assocs[s] = ps
+	}
+	return ps
 }
 
 // Describe returns the path with the known generic values, as
@@ -167,11 +237,17 @@ type Result struct {
 	// Diagnostics are the per-instance static errors (sema/static-error)
 	// and step-limit warnings (sema/eval-limit), sorted.
 	Diagnostics []diag.Diagnostic
+	// Unmatched are those of Diagnostics that say what a default
+	// binding lacks, but for stand-ins (simulation.models).
+	Unmatched []diag.Diagnostic
 	// Incomplete lists the instance paths whose evaluation hit the
 	// step limit, sorted.
 	Incomplete []string
 	// Steps counts the steps of the per-instance evaluations.
 	Steps int64
+	// Drives has the names of the signals that each process and
+	// concurrent statement of the hierarchy drives (LRM 14.7.2).
+	Drives map[*sema.Stmt][]*sema.Expr
 	// BadGenerics says what is wrong with Options.Generics.
 	BadGenerics []string
 }
@@ -190,6 +266,8 @@ func Build(r *sema.Result, o Options) *Result {
 		base:    base,
 		exprs:   map[*sema.Unit]map[[2]int]*sema.Expr{},
 		typed:   map[blockExpr]typedExpr{},
+		maps:    map[boundMap][]sema.Association{},
+		assocs:  map[*sema.Stmt][]PortAssoc{},
 		indep:   map[*sema.Decl]bool{},
 		limited: map[*sema.Decl]bool{},
 		asgDone: map[*sema.Assign]bool{},
@@ -206,6 +284,11 @@ func Build(r *sema.Result, o Options) *Result {
 		b.o.TotalSteps = 64 * b.o.Steps
 	}
 	for _, top := range b.tops() {
+		b.configured = len(b.o.Tops) == 0 && slices.ContainsFunc(
+			r.Units, func(u *sema.Unit) bool {
+				return u.Kind == sema.UnitConfiguration &&
+					u.Decl != nil && u.Decl.Spec == top.ent.Decl
+			})
 		in := &Instance{Kind: KindEntity, Path: string(top.ent.Name),
 			Entity: top.ent.Decl, Configuration: top.cfg,
 			ev: b.base.Fresh()}
@@ -214,7 +297,7 @@ func Build(r *sema.Result, o Options) *Result {
 		b.sources(in)
 		b.out.Tops = append(b.out.Tops, in)
 	}
-	b.out.Steps = b.spent
+	b.out.Steps, b.out.Drives = b.spent, b.drives
 	b.out.Diagnostics = diag.Normalize(b.out.Diagnostics)
 	slices.Sort(b.out.Incomplete)
 	b.out.Incomplete = slices.Compact(b.out.Incomplete)
@@ -228,6 +311,12 @@ type builder struct {
 	base  *sema.Evaluator
 	exprs map[*sema.Unit]map[[2]int]*sema.Expr
 	typed map[blockExpr]typedExpr // config.go
+	maps  map[boundMap][]sema.Association
+	// assocs are the port maps of the statements.
+	assocs map[*sema.Stmt][]PortAssoc
+	// configured says that the top is there without the configuration
+	// declaration of it that the project has.
+	configured bool
 	// made counts the instances of the design, up to maxInstances.
 	made int
 	// indep marks declarations whose evaluation does not depend on the
@@ -548,7 +637,10 @@ func (b *builder) stmts(in *Instance, ss []*sema.Stmt, sc scope,
 				return
 			}
 			c := &Instance{Kind: KindBlock, Path: in.Path + "." +
-				label(s), Stmt: s, ev: in.ev, parent: in}
+				label(s), Stmt: s, Ports: b.stmtPorts(s), ev: in.ev,
+				parent: in}
+			b.blockGenerics(c, s)
+			b.ports(c)
 			b.declarations(c, s.Region)
 			b.stmts(c, s.Body, scope{unit: sc.unit, node: s.Node},
 				bc.nested(label(s)), depth+1)
@@ -579,7 +671,8 @@ func (b *builder) instance(in *Instance, s *sema.Stmt, sc scope,
 		return
 	}
 	c := &Instance{Path: in.Path + "." + label(s), Stmt: s,
-		Component: s.Component, Entity: s.Entity, parent: in}
+		Component: s.Component, Entity: s.Entity, parent: in,
+		Ports: b.stmtPorts(s)}
 	var bd *binding
 	switch {
 	case s.Config != nil && s.Config.Unit != nil:
@@ -599,12 +692,18 @@ func (b *builder) instance(in *Instance, s *sema.Stmt, sc scope,
 	if c.Entity == nil || c.Entity.Unit == nil {
 		c.Kind = KindUnbound
 		c.ev = in.ev
+		if s.Component != nil {
+			_, ev := b.component(c, s, in.ev)
+			c.Stub = &Instance{Kind: KindComponent, Path: c.Path,
+				Component: s.Component, Stmt: s, Ports: c.Ports, ev: ev,
+				parent: in}
+		}
 		in.Children = append(in.Children, c)
 		return
 	}
 	c.Kind = KindEntity
 	b.generics(c, s, bd, in.ev)
-	b.ports(c, s, bd, in.ev)
+	b.ports(c)
 	b.entity(c, s, bd, depth+1)
 	in.Children = append(in.Children, c)
 }
@@ -720,31 +819,9 @@ func (b *builder) alternative(in *Instance, s *sema.Stmt, i int,
 			nb = a
 		}
 	}
-	b.stmts(c, alt.Body, scope{unit: sc.unit, node: altBody(s, i)},
+	b.stmts(c, alt.Body, scope{unit: sc.unit, node: sema.AltBody(s, i)},
 		nb, depth+1)
 	in.Children = append(in.Children, c)
-}
-
-// altBody returns the generate body node of alternative i.
-func altBody(s *sema.Stmt, i int) cst.Node {
-	n := 0
-	switch s.Kind {
-	case sema.StmtIfGenerate:
-		for br := range (cst.IfGenerateStmt{Node: s.Node}).Branches() {
-			if n == i {
-				return br.Body().Node
-			}
-			n++
-		}
-	case sema.StmtCaseGenerate:
-		for a := range (cst.CaseGenerateStmt{Node: s.Node}).Alternatives() {
-			if n == i {
-				return a.Body().Node
-			}
-			n++
-		}
-	}
-	return cst.Node{}
 }
 
 // limit reports a generate whose range or condition could not be
@@ -769,14 +846,10 @@ func (b *builder) at(s *sema.Stmt, d diag.Diagnostic) diag.Diagnostic {
 	if s == nil {
 		return d
 	}
-	return atNode(s, s.Node, d)
-}
-
-func atNode(s *sema.Stmt, n cst.Node, d diag.Diagnostic) diag.Diagnostic {
-	if s == nil || s.Label == nil || s.Label.File == nil {
+	if s.Label == nil || s.Label.File == nil {
 		return d
 	}
-	return inFile(s.Label.File, n, d)
+	return inFile(s.Label.File, s.Node, d)
 }
 
 // inFile locates d at node n of file f.

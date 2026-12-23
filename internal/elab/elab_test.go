@@ -184,14 +184,14 @@ func TestElaborate(t *testing.T) {
 		return v.Logic()
 	}
 	// Both drivers Z, then u0 drives 1 (1 resolved with Z), then the
-	// port u1.o reads the same net.
+	// port u1.o keeps the value that u1 drives (LRM 14.7.3.3).
 	for _, c := range []struct {
 		path string
 		at   trace.Time
 		want byte
 	}{
 		{"tb.bus_io", 5, 'Z'}, {"tb.bus_io", 15, '1'},
-		{"tb.u1.o", 15, '1'}, {"tb.u0.en", 15, '1'},
+		{"tb.u1.o", 15, 'Z'}, {"tb.u0.o", 15, '1'}, {"tb.u0.en", 15, '1'},
 	} {
 		if g := got(c.path, c.at); g != c.want {
 			t.Errorf("%s at %d = %c, want %c", c.path, c.at, g, c.want)

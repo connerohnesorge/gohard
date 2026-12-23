@@ -1,0 +1,7 @@
+# GHDL output of testdata/conformance/initial_values/unbound.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 unbound.vhd -r unbound_tb
+# source sha256: 761b94e58e539bc9ed2f5450d50884dc8d704e35edd20fb9701227c920b293fc
+# exit: 0
+unbound.vhd:25:5:@0ms:(report note): 0000001 -2147483648

@@ -270,6 +270,7 @@ func forkRun(inv *Invocation, in simInput, o simrun.Options,
 	o.Forces, o.Env.RunDir = forces(h), repro.RunDir(h)
 	file := trace.NewFileWriter(inv.Env.FS, path(traceName(&h)),
 		trace.StreamOptions{DumpScope: o.Sim.DumpScope})
+	file.CleanOn(uncancelled(inv.Env.FS))
 	defer file.Abort() // after a Commit it does nothing
 	o.Stream = file.StreamWriter
 	run := simrun.Run(o)

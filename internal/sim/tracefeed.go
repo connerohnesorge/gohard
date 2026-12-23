@@ -170,7 +170,7 @@ func (m *Model) traceDesign() (trace.Design, []traceSig) {
 	k.d.Scopes = append(k.d.Scopes, m.Scopes...)
 	for i := range m.Signals {
 		s := &m.Signals[i]
-		if s.Implicit != ImplicitNone {
+		if s.Implicit != ImplicitNone || s.Hidden {
 			continue
 		}
 		dir := s.Dir
@@ -301,12 +301,14 @@ func (k *Kernel) emitInitial() {
 		return
 	}
 	for i := range k.traceSigs {
-		ts := &k.traceSigs[i]
+		ts := k.traceSigs[i]
+		// The checks of the initial values come later (checkInitial).
+		ts.foreign = ts.foreign || k.checked != nil && !ts.logic
 		if k.opts.Cause != nil {
 			k.opts.Cause(i, -1, 0)
 		}
-		err := w.Change(trace.Change{Signal: i, Value: k.traceValue(ts),
-			Modeled: k.m.Signals[ts.sig].Modeled || k.overridden(ts)})
+		err := w.Change(trace.Change{Signal: i, Value: k.traceValue(&ts),
+			Modeled: k.m.Signals[ts.sig].Modeled || k.overridden(&ts)})
 		if err != nil {
 			k.fail(err)
 			return
@@ -387,10 +389,8 @@ func (k *Kernel) cause(ti int, ts *traceSig, proc int32) {
 		if site != 0 || proc < 0 || n.actProc != proc {
 			continue
 		}
-		for _, d := range n.drivers {
-			if k.drivers[d].proc == proc {
-				site = k.drivers[d].site
-			}
+		if d := k.findSite(n); d >= 0 {
+			site = k.drivers[d].site
 		}
 	}
 	k.opts.Cause(ti, proc, site)

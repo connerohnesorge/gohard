@@ -1,0 +1,20 @@
+# gohard check --sim --seed 0 --tb nested_cfg (VHDL-2008)
+exit 0
+== stdout
+nested.vhd:11:31: warning[lint/unused-signal]: port b is never assigned
+nested.vhd:17:5: hint[sim/assert-note]: report note: blk one w=3 a=1 b=30
+nested.vhd:17:5: hint[sim/assert-note]: report note: blk one w=3 a=5 b=30
+nested.vhd:17:5: hint[sim/assert-note]: report note: g0 one w=4 a=1 b=40
+nested.vhd:17:5: hint[sim/assert-note]: report note: g0 one w=4 a=5 b=40
+nested.vhd:17:5: hint[sim/assert-note]: report note: none one w=14 a=-1 b=140
+nested.vhd:18:48: warning[lint/sensitivity-list]: b is read in the process but is not in its sensitivity list
+nested.vhd:25:5: hint[sim/assert-note]: report note: g12 two w=6 a=1 b=60
+nested.vhd:25:5: hint[sim/assert-note]: report note: g12 two w=6 a=5 b=60
+nested.vhd:25:5: hint[sim/assert-note]: report note: g12 two w=7 a=1 b=70
+nested.vhd:25:5: hint[sim/assert-note]: report note: g12 two w=7 a=5 b=70
+nested.vhd:26:48: warning[lint/sensitivity-list]: b is read in the process but is not in its sensitivity list
+nested.vhd:51:7: hint[sim/assert-note]: report note: outside 30
+nested.vhd:56:5: hint[sim/assert-note]: report note: outside 40 60 70 140
+summary: 0 errors, 3 warnings, 11 hints, 1 file
+== stderr
+gohard: simulated nested_cfg (seed 0): quiet

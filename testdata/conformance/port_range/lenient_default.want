@@ -1,0 +1,12 @@
+# gohard check --sim --seed 0 --tb lenient_default_tb (VHDL-2008)
+exit 1
+== stdout
+lenient_default.vhd:10:9: warning[lint/unused-signal]: port o is never assigned
+lenient_default.vhd:10:26: warning[lint/unused-signal]: port r is never assigned
+lenient_default.vhd:23:36: warning[sema/relaxed]: the range -2147483648 to 2147483647 of port o is not within the range 0 to 2147483647 of its actual o in lenient_default_tb.dut (allowed by lenient)
+lenient_default.vhd:23:39: error[sim/runtime-error]: value -7 of port r is out of range 0 to 2147483647 of its actual r in lenient_default_tb.dut at 0 fs
+lenient_default.vhd:23:39: warning[sema/relaxed]: the range -2147483648 to 2147483647 of port r is not within the range 0 to 2147483647 of its actual r in lenient_default_tb.dut (allowed by lenient)
+summary: 1 error, 4 warnings, 0 hints, 1 file
+== stderr
+gohard: simulated lenient_default_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/lenient_default_tb-0.repro.json

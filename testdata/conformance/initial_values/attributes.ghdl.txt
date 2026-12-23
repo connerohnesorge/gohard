@@ -1,0 +1,8 @@
+# GHDL output of testdata/conformance/initial_values/attributes.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 attributes.vhd -r attributes_tb
+# source sha256: 7b7c0803314fd0ef2ac8cef3d4bb465f2e9964d6ea0958660bc19275a06859c1
+# exit: 0
+attributes.vhd:27:5:@0ms:(report note): 51 ev false last 10true1
+attributes.vhd:34:5:@3ns:(report note): woke at 3000000 fs

@@ -87,7 +87,8 @@ func kSim(t testing.TB, src, top string, o kOpts) kRun {
 	if o.seed != 0 {
 		opts.Order = env.SeedOrder{Seed: o.seed}
 	}
-	k, err := sim.New(d.Model, opts)
+	var made []diag.Diagnostic
+	k, err := sim.New(d.Model, keepAll(opts, &made))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +96,7 @@ func kSim(t testing.TB, src, top string, o kOpts) kRun {
 	if err := k.Err(); err != nil {
 		t.Fatal(err)
 	}
-	for _, x := range k.Diagnostics() {
+	for _, x := range made {
 		res.diags = append(res.diags, string(x.Code)+": "+x.Message)
 	}
 	res.steps = k.Steps()

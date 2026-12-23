@@ -181,8 +181,11 @@ func travel(t *testing.T, o simrun.Options, walk uint64,
 // or time step and k back return to it.
 func TestStepsUndo(t *testing.T) {
 	for _, name := range []string{"wait_forms", "delayed_attrs",
-		"gc_heap", "postponed_attrs"} {
-		o, ok := options(t, design(t, name), 0)
+		"gc_heap", "postponed_attrs", "ports"} {
+		o, ok := inline(t, portsTB, "tb"), true
+		if name != "ports" {
+			o, ok = options(t, design(t, name), 0)
+		}
 		if !ok {
 			t.Fatal(name + " does not simulate")
 		}

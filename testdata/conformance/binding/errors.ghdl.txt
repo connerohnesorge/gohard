@@ -1,0 +1,21 @@
+# GHDL output of testdata/conformance/binding/errors.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 errors.vhd -r whole
+# source sha256: fef9f03654f2f2a6e09529f6080c8c406ea0534a5a0414138a51c32d26f0923e
+# exit: 1
+errors.vhd:30:64:error: cannot associate out port "y" with actual signal interface "a" of mode in
+  for modes : c use entity work.leaf(a) port map (x => b, y => a);
+                                                               ^
+errors.vhd:46:20:error: entity aspect not allowed for incremental binding
+    for aspect : c use entity work.leaf(a) port map (a, b);
+                   ^
+errors.vhd:46:54:error: signal interface "a" already associated in primary binding
+    for aspect : c use entity work.leaf(a) port map (a, b);
+                                                     ^
+errors.vhd:46:57:error: signal interface "b" already associated in primary binding
+    for aspect : c use entity work.leaf(a) port map (a, b);
+                                                        ^
+errors.vhd:48:66:error: no declaration for "d"
+    for names : c use entity work.leaf(a) port map (w => a, x => d, y => b);
+                                                                 ^

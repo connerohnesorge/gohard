@@ -1,0 +1,12 @@
+# NVC output of testdata/conformance/initial_values/conversion.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a conversion.vhd -e conversion_tb -r
+# source sha256: df568ec3f15d40916f0b2491d7a14da2e4b4dc8fb94620ff69cda98f418a449e
+# exit: 0
+** Note: 0ms+0: in d 15
+   Process :conversion_tb:u:_p0 at conversion.vhd:35
+** Note: 0ms+0: out 10 18 7 3
+   Process :conversion_tb:_p0 at conversion.vhd:58
+** Note: 0ms+1: out 10 18 7 6
+   Process :conversion_tb:_p0 at conversion.vhd:58

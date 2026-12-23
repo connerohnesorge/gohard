@@ -19,8 +19,12 @@ import (
 const ObjectsDir = "objects"
 
 // partExt marks a run in progress: while <trace>.part exists, no other
-// run removes chunks.
-const partExt = ".part"
+// run removes chunks. Every run that starts adds partLine to it, so a
+// run can tell whether another of the same trace file started later.
+const (
+	partExt  = ".part"
+	partLine = "run\n"
+)
 
 // Object is a stored chunk.
 type Object struct {
@@ -53,7 +57,7 @@ func Pack(t *Trace) (Files, error) {
 
 // WriteFiles stores f as the trace file name (an OS path).
 func WriteFiles(fsys env.FS, name string, f Files) error {
-	s := store{fsys: fsys, name: name}
+	s := store{fsys: fsys, clean: fsys, name: name}
 	for _, o := range f.Objects {
 		if err := s.put(o.Hash, o.Data); err != nil {
 			s.abort()
@@ -74,13 +78,18 @@ type FileWriter struct {
 // path). Its chunks go to ObjectsDir next to it as they close; o.Put is
 // not used.
 func NewFileWriter(fsys env.FS, name string, o StreamOptions) *FileWriter {
-	w := &FileWriter{s: store{fsys: fsys, name: name}}
+	w := &FileWriter{s: store{fsys: fsys, clean: fsys, name: name}}
 	o.Put = func(c Chunk, data []byte) error {
 		return w.s.put(c.Hash, data)
 	}
 	w.StreamWriter = NewStreamWriter(o)
 	return w
 }
+
+// CleanOn sets the file system Abort works on, for a run whose own one
+// fails every call once it is cancelled: the same one without that. Call
+// it before the run starts.
+func (w *FileWriter) CleanOn(fsys env.FS) { w.s.clean = fsys }
 
 // Reader reads the run back after End, before or after Commit.
 func (w *FileWriter) Reader() (*Reader, error) {
@@ -102,15 +111,23 @@ func (w *FileWriter) Commit() error {
 	return w.s.commit(data)
 }
 
-// Abort drops the run: it removes the chunks w stored.
+// Abort drops the run: it removes the chunks w stored, unless another
+// trace or run may use them. After a Commit it does nothing.
 func (w *FileWriter) Abort() { w.s.abort() }
 
 // store writes the files of one trace.
 type store struct {
-	fsys    env.FS
+	fsys env.FS
+	// clean is fsys, but works after the run was cancelled: what must
+	// not stop half way and what tidies up goes through it.
+	clean   env.FS
 	name    string
 	created []string // hashes of the chunks this run stored
-	part    bool
+	// mark is what this run wrote to <name>.part, "" before; shared
+	// reports that the file was there before and held old: another run
+	// of the trace file is in progress, or one was killed.
+	mark, old string
+	shared    bool
 }
 
 func objectName(trace, hash string) string {
@@ -119,25 +136,31 @@ func objectName(trace, hash string) string {
 
 func (s *store) put(hash string, data []byte) error {
 	name := objectName(s.name, hash)
-	if !s.part {
+	if s.mark == "" {
 		if err := s.fsys.MkdirAll(filepath.Dir(name), 0o755); err != nil {
 			return err
 		}
-		if err := s.fsys.WriteFile(s.name+partExt, nil,
+		old, err := s.fsys.ReadFile(s.name + partExt)
+		s.shared = !errors.Is(err, fs.ErrNotExist)
+		mark := string(old) + partLine
+		if err := s.fsys.WriteFile(s.name+partExt, []byte(mark),
 			0o644); err != nil {
 			return err
 		}
-		s.part = true
+		s.mark, s.old = mark, string(old)
 	}
 	// A chunk that is there but damaged is written again.
-	if fi, err := s.fsys.Stat(name); err == nil &&
-		fi.Size() == int64(len(data)) {
+	fi, err := s.fsys.Stat(name)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if err == nil && fi.Size() == int64(len(data)) {
 		if old, err := s.fsys.ReadFile(name); err == nil &&
 			bytes.Equal(old, data) {
 			return nil
 		}
 	}
-	if err := env.WriteAtomic(s.fsys, name, data, 0); err != nil {
+	if err := env.WriteAtomic(s.clean, name, data, 0); err != nil {
 		return err
 	}
 	s.created = append(s.created, hash)
@@ -148,14 +171,14 @@ func (s *store) commit(data []byte) error {
 	old, _ := s.fsys.ReadFile(s.name)
 	err := s.complete(data)
 	if err == nil {
-		err = WriteFile(s.fsys, s.name, data)
+		err = WriteFile(s.clean, s.name, data)
 	}
 	if err != nil {
 		s.abort()
 		return err
 	}
-	s.done()
 	s.created = nil
+	s.done()
 	unused, _ := manifestHashes(old)
 	s.prune(unused)
 	return nil
@@ -178,17 +201,37 @@ func (s *store) complete(data []byte) error {
 	return nil
 }
 
+// abort removes what the run stored. When the mark was there before,
+// the run that made it may still be in progress and use these chunks:
+// then all stays until the trace file is written again.
 func (s *store) abort() {
-	s.done()
-	s.prune(s.created)
-	s.created = nil
+	if s.last() && s.shared {
+		_ = s.clean.WriteFile(s.name+partExt, []byte(s.old), 0o644)
+	}
+	if !s.shared {
+		s.done()
+		s.prune(s.created)
+	}
+	s.created, s.mark = nil, ""
 }
 
-func (s *store) done() {
-	if s.part {
-		_ = s.fsys.Remove(s.name + partExt)
-		s.part = false
+// last reports whether the mark is there and no later run of the same
+// trace file added to it.
+func (s *store) last() bool {
+	if s.mark == "" {
+		return false
 	}
+	b, err := s.clean.ReadFile(s.name + partExt)
+	return err == nil && string(b) == s.mark
+}
+
+// done removes the mark, unless a later run of the same trace file added
+// to it: that run removes it.
+func (s *store) done() {
+	if s.last() {
+		_ = s.clean.Remove(s.name + partExt)
+	}
+	s.mark = ""
 }
 
 // manifestHashes returns the chunks a trace file names, none for text.
@@ -211,21 +254,24 @@ func manifestHashes(data []byte) ([]string, error) {
 // names. It removes nothing while another run is in progress, whose
 // file does not name its chunks yet, or when it cannot tell what a trace
 // file names: one it cannot read, damaged or of a later version. An
-// unremoved chunk costs space only, so errors are dropped.
+// unremoved chunk costs space only, so errors are dropped. It looks
+// again before each chunk and stops when a run started or a trace file
+// changed since.
 func (s *store) prune(hashes []string) {
 	if len(hashes) == 0 {
 		return
 	}
 	dir := filepath.Dir(s.name)
-	es, err := s.fsys.ReadDir(dir)
+	es, err := s.clean.ReadDir(dir)
 	if err != nil {
+		return
+	}
+	state, ok := traceState(es)
+	if !ok {
 		return
 	}
 	used := map[string]bool{}
 	for _, e := range es {
-		if strings.HasSuffix(e.Name(), partExt) {
-			return
-		}
 		if !strings.HasSuffix(e.Name(), Ext) {
 			continue
 		}
@@ -243,16 +289,44 @@ func (s *store) prune(hashes []string) {
 	}
 	for _, h := range slices.Compact(slices.Sorted(
 		slices.Values(hashes))) {
-		if !used[h] {
-			_ = s.fsys.Remove(objectName(s.name, h))
+		if used[h] {
+			continue
+		}
+		es, err := s.clean.ReadDir(dir)
+		if err != nil {
+			return
+		}
+		if now, ok := traceState(es); !ok || !slices.Equal(now, state) {
+			return
+		}
+		_ = s.clean.Remove(objectName(s.name, h))
+	}
+}
+
+// traceState is the names, sizes and times of the trace files among the
+// entries es of their folder; ok is false when a run is in progress
+// there.
+func traceState(es []fs.DirEntry) (state []string, ok bool) {
+	for _, e := range es {
+		switch {
+		case strings.HasSuffix(e.Name(), partExt):
+			return nil, false
+		case strings.HasSuffix(e.Name(), Ext):
+			fi, err := e.Info()
+			if err != nil {
+				return nil, false
+			}
+			state = append(state, fmt.Sprintf("%s %d %d", e.Name(),
+				fi.Size(), fi.ModTime().UnixNano()))
 		}
 	}
+	return state, true
 }
 
 // manifest returns the content of the trace file name if it is a
 // manifest, nil if it is text; it does not read all of a long text trace.
 func (s *store) manifest(name string) ([]byte, error) {
-	f, err := s.fsys.Open(name)
+	f, err := s.clean.Open(name)
 	if err != nil {
 		return nil, err
 	}
@@ -269,7 +343,7 @@ func (s *store) manifest(name string) ([]byte, error) {
 	head = head[:n]
 	switch {
 	case IsManifest(head):
-		return s.fsys.ReadFile(name)
+		return s.clean.ReadFile(name)
 	case bytes.HasPrefix(head, []byte("gohard-trace ")) &&
 		!bytes.HasPrefix(head, []byte(Magic+"\n")) &&
 		!bytes.HasPrefix(head, []byte(Magic2+"\n")):

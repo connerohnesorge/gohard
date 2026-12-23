@@ -144,7 +144,8 @@ front end must know:
   validator checks it, except for an asynchronous load.
 * `declaration`: only the declaration gives the value. This includes the
   implicit default of a type with no metavalue: an enumeration, integer,
-  `bit` or `boolean` signal starts at its leftmost value in VHDL.
+  `bit` or `boolean` signal starts at its leftmost value in VHDL. The
+  declaration is that of the signal or port that the process assigns to.
 * absent: no value; the register powers up unknown (`U`).
 
 GHDL differs on the implicit default: it writes `init` for an explicit

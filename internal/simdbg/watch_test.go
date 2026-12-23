@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/connerohnesorge/gohard/v2/internal/corpus"
 	"github.com/connerohnesorge/gohard/v2/internal/env"
 	"github.com/connerohnesorge/gohard/v2/internal/simdbg"
 	"github.com/connerohnesorge/gohard/v2/internal/simrun"
@@ -204,10 +205,13 @@ func mix(t *testing.T, s *simdbg.Session, tr *trace.Trace,
 // ran; a change of a stand-in model says so.
 func TestEveryChangeHasACause(t *testing.T) {
 	const most = 40 // statements replayed per design
-	for _, d := range designs(t) {
+	for _, d := range append(designs(t), corpus.Design{Name: "ports"}) {
 		t.Run(d.Name, func(t *testing.T) {
 			t.Parallel()
-			o, ok := options(t, d, 0)
+			o, ok := inline(t, portsTB, "tb"), true
+			if d.Name != "ports" {
+				o, ok = options(t, d, 0)
+			}
 			if !ok {
 				t.Skip("does not simulate")
 			}
@@ -253,6 +257,74 @@ func TestEveryChangeHasACause(t *testing.T) {
 		})
 	}
 }
+
+// portsTB has ports with values of their own, over two levels.
+const portsTB = `package pack is
+  type ints is array (natural range <>) of integer;
+  function add (v : ints) return integer;
+  subtype total is add integer;
+end package pack;
+package body pack is
+  function add (v : ints) return integer is
+    variable s : integer := 0;
+  begin
+    for i in v'range loop
+      s := s + v(i);
+    end loop;
+    return s;
+  end function add;
+end package body pack;
+
+use work.pack.all;
+entity leaf is
+  port (o : out total := 3; io : inout total := 4);
+end entity leaf;
+architecture a of leaf is
+begin
+  one : process
+  begin
+    for i in 1 to 5 loop
+      wait for 2 ns;
+      o <= i;
+      io <= io mod 7;
+    end loop;
+    wait;
+  end process one;
+  two : process (o)
+  begin
+    o <= o / 2;
+  end process two;
+end architecture a;
+
+use work.pack.all;
+entity mid is
+  port (o : out total; io : inout total);
+end entity mid;
+architecture a of mid is
+begin
+  u : entity work.leaf port map (o, io);
+  v : entity work.leaf port map (o, open);
+  io <= o after 1 ns;
+end architecture a;
+
+use work.pack.all;
+entity tb is
+end entity tb;
+architecture sim of tb is
+  signal o, io : total := 100;
+begin
+  u : entity work.mid port map (o, io);
+  stim : process
+  begin
+    wait for 3 ns;
+    o <= 7;
+    wait for 3 ns;
+    io <= 1;
+    o <= 0;
+    wait;
+  end process stim;
+end architecture sim;
+`
 
 const condTB = `library ieee;
 use ieee.std_logic_1164.all;

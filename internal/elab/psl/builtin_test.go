@@ -159,8 +159,9 @@ func simBuiltin(t *testing.T, name, src string) ([]trace.Event,
 		t.Fatalf("%s: elaborate: %v", name, ds)
 	}
 	rec := trace.NewRecorder(nil)
-	k, err := sim.New(d.Model, sim.Options{Budget: b, Writer: rec,
-		StopLevel: trace.Failure, TimeBudget: 1_000_000_000_000})
+	var made []diag.Diagnostic
+	k, err := sim.New(d.Model, keepAll(sim.Options{Budget: b, Writer: rec,
+		StopLevel: trace.Failure, TimeBudget: 1_000_000_000_000}, &made))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +173,7 @@ func simBuiltin(t *testing.T, name, src string) ([]trace.Event,
 	if err != nil {
 		t.Fatal(err)
 	}
-	return tr.Events, k.Diagnostics()
+	return tr.Events, made
 }
 
 // TestBuiltinUnsupported (#111): a built-in call the simulator does not

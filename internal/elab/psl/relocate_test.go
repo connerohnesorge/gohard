@@ -303,8 +303,9 @@ func simFiles(t *testing.T, top string, files map[string]string,
 		t.Fatalf("elaborate: %v", ds)
 	}
 	rec := trace.NewRecorder(nil)
-	k, err := sim.New(d.Model, sim.Options{Budget: b, Writer: rec,
-		StopLevel: trace.Failure, TimeBudget: 1_000_000_000_000})
+	var made []diag.Diagnostic
+	k, err := sim.New(d.Model, keepAll(sim.Options{Budget: b, Writer: rec,
+		StopLevel: trace.Failure, TimeBudget: 1_000_000_000_000}, &made))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -316,7 +317,7 @@ func simFiles(t *testing.T, top string, files map[string]string,
 	if err != nil {
 		t.Fatal(err)
 	}
-	return tr.Events, k.Diagnostics(), nil
+	return tr.Events, made, nil
 }
 
 // verdicts are the PSL events of a run as kind@time: message.

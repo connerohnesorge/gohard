@@ -2,8 +2,12 @@ package hier
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/connerohnesorge/gohard/v2/internal/config"
+	"github.com/connerohnesorge/gohard/v2/internal/sema"
 )
 
 // configDesign binds component instances every way LRM 7.3 allows: a
@@ -299,21 +303,21 @@ func TestIndexSpecifications(t *testing.T) {
 	h := Build(r, Options{Tops: []string{"cfg"}})
 	want := `top entity work.top(rtl) config work.cfg n=8
   top.gi(0) for-generate
-    top.gi(0).l entity work.leaf(rtl) t="zero" w=5
+    top.gi(0).l entity work.leaf(rtl) t="zero" w=0
   top.gi(1) for-generate
-    top.gi(1).l entity work.leaf(rtl) t="byconst" w=5
+    top.gi(1).l entity work.leaf(rtl) t="byconst" w=0
   top.gi(2) for-generate
     top.gi(2).l entity work.leaf(rtl) t="two" w=8
   top.gi(3) for-generate
-    top.gi(3).l entity work.leaf(rtl) t="three" w=5
+    top.gi(3).l entity work.leaf(rtl) t="three" w=0
   top.gi(4) for-generate
     top.gi(4).l entity work.leaf(rtl) t="default" w=5
   top.gc(red) for-generate
     top.gc(red).l entity work.leaf(rtl) t="default" w=5
   top.gc(green) for-generate
-    top.gc(green).l entity work.leaf(rtl) t="green" w=5
+    top.gc(green).l entity work.leaf(rtl) t="green" w=0
   top.gc(blue) for-generate
-    top.gc(blue).l entity work.leaf(rtl) t="blue" w=5
+    top.gc(blue).l entity work.leaf(rtl) t="blue" w=0
   top.u entity work.leaf(rtl) t="default" w=13
 `
 	if got := h.Dump(); got != want {
@@ -347,6 +351,49 @@ func TestIndexSpecificationErrors(t *testing.T) {
 		if got := h.Dump(); !strings.Contains(got,
 			`top.gi(1).l entity work.leaf(rtl) t="default"`) {
 			t.Errorf("gi(%s): bound\n%s", c.spec, got)
+		}
+	}
+}
+
+// TestDefaultBindingConfigured: the check of a project does not report a
+// default binding that a configuration declaration replaces. The entity
+// alone cannot be elaborated.
+func TestDefaultBindingConfigured(t *testing.T) {
+	const src = `
+entity sub is port (x : in integer; z : out integer); end;
+architecture a of sub is begin z <= x; end;
+entity top is end;
+architecture a of top is
+  component sub is port (cx : in integer; cz : out integer); end component;
+  signal p, q : integer;
+begin
+  u : sub port map (p, q);
+end;
+`
+	const cfg = `
+configuration cfg of top is
+  for a
+    for all : sub use entity work.sub port map (x => cx, z => cz); end for;
+  end for;
+end;
+`
+	for _, c := range []struct {
+		src  string
+		tops []string
+		want int
+	}{
+		{src, nil, 2},
+		{src + cfg, nil, 0},
+		{src + cfg, []string{"cfg"}, 0},
+		{src + cfg, []string{"top"}, 2},
+	} {
+		r := sema.Analyze(sema.Input{Config: config.Defaults(),
+			Files: []sema.Source{{Path: "a.vhd", Text: []byte(c.src)}}})
+		ds := slices.Concat(r.Diagnostics,
+			Build(r, Options{Tops: c.tops}).Diagnostics)
+		if len(ds) != c.want {
+			t.Errorf("%v, configuration %v: %v", c.tops,
+				len(c.src) > len(src), ds)
 		}
 	}
 }

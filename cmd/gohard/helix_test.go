@@ -76,12 +76,64 @@ const helixCapabilities = `{
 // gohard process. It answers the server's own requests the way Helix
 // does (null configuration, accepted progress tokens).
 type lspClient struct {
-	t    *testing.T
-	in   io.WriteCloser
-	out  *bufio.Reader
+	t   *testing.T
+	in  io.WriteCloser
+	out *bufio.Reader
+	// msgs holds the messages read, in order; it is closed at the end
+	// of the output, after err is set. The end has no channel of its
+	// own: a select between two would pick either one when a last
+	// message and the end are both there, and lose the message.
 	msgs chan map[string]json.RawMessage
-	errs chan error
+	err  error
 	next int
+}
+
+// newLSPClient returns a client that writes to in and reads out.
+func newLSPClient(t *testing.T, in io.WriteCloser, out io.Reader,
+) *lspClient {
+	t.Helper()
+
+	c := &lspClient{t: t, in: in, out: bufio.NewReader(out),
+		msgs: make(chan map[string]json.RawMessage, 64)}
+	go c.readAll()
+	return c
+}
+
+// readAll reads messages until the output ends.
+func (c *lspClient) readAll() {
+	defer close(c.msgs)
+	for {
+		m, err := c.read()
+		if err != nil {
+			c.err = err
+			return
+		}
+		c.msgs <- m
+	}
+}
+
+// drain reads the output to its end, which must be between two
+// messages, and returns the messages left. It comes before cmd.Wait,
+// which closes the pipe.
+func (c *lspClient) drain() []map[string]json.RawMessage {
+	c.t.Helper()
+	var left []map[string]json.RawMessage
+	deadline := time.After(30 * time.Second)
+	for {
+		select {
+		case m, ok := <-c.msgs:
+			if ok {
+				left = append(left, m)
+				continue
+			}
+			if !errors.Is(c.err, io.EOF) {
+				c.t.Fatalf("the output ended with %v", c.err)
+			}
+			return left
+		case <-deadline:
+			c.t.Fatal("the output did not end within 30 s")
+		}
+	}
 }
 
 func (c *lspClient) write(v any) {
@@ -101,6 +153,9 @@ func (c *lspClient) read() (map[string]json.RawMessage, error) {
 	n := -1
 	for {
 		line, err := c.out.ReadString('\n')
+		if errors.Is(err, io.EOF) && (line != "" || n >= 0) {
+			err = io.ErrUnexpectedEOF
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -119,7 +174,7 @@ func (c *lspClient) read() (map[string]json.RawMessage, error) {
 	}
 	body := make([]byte, n)
 	if _, err := io.ReadFull(c.out, body); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("reading a body: %w", err)
 	}
 	var m map[string]json.RawMessage
 	err := json.Unmarshal(body, &m)
@@ -135,7 +190,10 @@ func (c *lspClient) await(what string, match func(
 	deadline := time.After(60 * time.Second)
 	for {
 		select {
-		case m := <-c.msgs:
+		case m, ok := <-c.msgs:
+			if !ok {
+				c.t.Fatalf("waiting for %s: %v", what, c.err)
+			}
 			if _, isReq := m["method"]; isReq && m["id"] != nil {
 				// A server request: Helix answers configuration with
 				// one null per item and accepts progress tokens.
@@ -153,8 +211,6 @@ func (c *lspClient) await(what string, match func(
 			if match(m) {
 				return m
 			}
-		case err := <-c.errs:
-			c.t.Fatalf("waiting for %s: %v", what, err)
 		case <-deadline:
 			c.t.Fatalf("no %s within 60 s", what)
 		}
@@ -313,19 +369,7 @@ func runStdio(t *testing.T, bin string, s stdioSession) {
 		t.Fatal(err)
 	}
 	defer func() { _ = cmd.Process.Kill() }()
-	c := &lspClient{t: t, in: in, out: bufio.NewReader(out),
-		msgs: make(chan map[string]json.RawMessage, 64),
-		errs: make(chan error, 1)}
-	go func() {
-		for {
-			m, err := c.read()
-			if err != nil {
-				c.errs <- err
-				return
-			}
-			c.msgs <- m
-		}
-	}()
+	c := newLSPClient(t, in, out)
 
 	res := c.request("initialize", s.initialize)
 	var init struct {
@@ -400,6 +444,7 @@ func runStdio(t *testing.T, bin string, s stdioSession) {
 	}
 	c.notify("exit", nil)
 	_ = in.Close()
+	c.drain()
 	waited := make(chan error, 1)
 	go func() { waited <- cmd.Wait() }()
 	select {

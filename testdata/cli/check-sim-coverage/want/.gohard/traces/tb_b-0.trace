@@ -25,11 +25,13 @@ process 4 tb_b.u.calc src dut.vhd:17.3-26.20
 0 0 tb_b.u.kind [ '0' '0' ] -
 0 0 tb_b.u.mode 0 -
 0 0 tb_b.u.x 0 -
-0 0 tb_b.u.y 0 -
+0 0 tb_b.u.y -2147483648 -
 0 0 tb_b.x 0 -
-0 0 tb_b.y 0 -
+0 0 tb_b.y -2147483648 -
 0 1 tb_b.u.x 7 p1
+0 1 tb_b.u.y 0 p4
 0 1 tb_b.x 7 p1
+0 1 tb_b.y 0 p4
 0 2 tb_b.u.y 7 p4
 0 2 tb_b.y 7 p4
 10000000 1 tb_b.mode 2 p1

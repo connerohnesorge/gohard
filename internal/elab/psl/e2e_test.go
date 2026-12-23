@@ -337,13 +337,14 @@ func TestDirectiveForms(t *testing.T) {
 	if len(ds) > 0 || len(d.Missing) > 0 {
 		t.Fatalf("elaborate: %v missing %v", ds, d.Missing)
 	}
-	k, err := sim.New(d.Model, sim.Options{})
+	var made []diag.Diagnostic
+	k, err := sim.New(d.Model, keepAll(sim.Options{}, &made))
 	if err != nil {
 		t.Fatal(err)
 	}
 	k.RunAll(64, nil)
 	var got []string
-	for _, x := range k.Diagnostics() {
+	for _, x := range made {
 		got = append(got, string(x.Code)+" "+strconv.Itoa(x.Line)+" "+
 			x.Message)
 	}

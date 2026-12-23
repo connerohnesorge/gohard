@@ -63,7 +63,7 @@ func converted(x Association, f *Decl) bool {
 
 // mapRules checks the associations as of a generic (k == DeclGeneric)
 // or port map of the unit whose interface is in region; at is the
-// instance, where an unassociated port is reported.
+// instance, where an unassociated port is reported (nowhere if zero).
 func (a *analyzer) mapRules(as []Association, region *Region, k DeclKind,
 	at cst.Node,
 ) {
@@ -120,7 +120,7 @@ func (a *analyzer) mapRules(as []Association, region *Region, k DeclKind,
 				" cannot be associated with open")
 		}
 	}
-	if k != DeclPort {
+	if k != DeclPort || at.IsZero() {
 		return
 	}
 	for _, d := range region.Decls {
