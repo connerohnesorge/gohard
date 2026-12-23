@@ -1,0 +1,22 @@
+# NVC output of testdata/conformance/initial_values/block.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a block.vhd -e block_tb -r
+# source sha256: 46dcedc946fd0057662d1504ec9ea52344136415bc44b806824e571d57c9f299
+# exit: 0
+** Note: 0ms+0: in 100 5 55 11 9
+   Process :block_tb:k:_p1 at block.vhd:20
+** Note: 0ms+0: out 100 5 55
+   Process :block_tb:_p1 at block.vhd:26
+** Note: 1ns+0: in 100 109 55 11 9
+   Process :block_tb:k:_p1 at block.vhd:20
+** Note: 1ns+0: out 100 109 55
+   Process :block_tb:_p1 at block.vhd:26
+** Note: 2ns+0: in 3 109 55 11 9
+   Process :block_tb:k:_p1 at block.vhd:20
+** Note: 2ns+0: out 3 109 55
+   Process :block_tb:_p1 at block.vhd:26
+** Note: 3ns+0: in 3 12 55 11 9
+   Process :block_tb:k:_p1 at block.vhd:20
+** Note: 3ns+0: out 3 12 55
+   Process :block_tb:_p1 at block.vhd:26

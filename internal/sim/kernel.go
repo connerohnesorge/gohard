@@ -244,6 +244,14 @@ type Kernel struct {
 	seen map[uint64]int
 	ctx  Ctx
 
+	// split is the first net of a port with a net of its own, and up
+	// the driver that is the value of each such net; drive has the nets
+	// that the drivers of a signal are on, nil if they are those the
+	// signal reads (sources.go). They are fixed by New.
+	split int32
+	up    []int32
+	drive [][]int32
+
 	// checked is, for each net, 1 + the index in checks of its first
 	// check; nil in a model without any (portrange.go). Both are fixed
 	// by New, so a Clone shares them.
@@ -300,14 +308,17 @@ func New(m *Model, o Options) (*Kernel, error) {
 	if k.budget == nil {
 		k.budget = eval.NewBudget(o.StepBudget)
 	}
-	if err := k.buildNets(); err != nil {
+	order, err := k.buildNets()
+	if err != nil {
 		return nil, err
 	}
+	consts := k.splitNets(order)
+	k.buildUsers()
 	if err := k.buildChecks(); err != nil {
 		return nil, fmt.Errorf("sim: a range check: %w", err)
 	}
 	k.procs = make([]procState, len(m.Processes))
-	k.allocDrivers()
+	k.allocDrivers(consts)
 	for i, p := range m.Processes {
 		if p.Code == nil {
 			return nil, fmt.Errorf("sim: process %s has no code", p.Path)
@@ -341,16 +352,18 @@ func New(m *Model, o Options) (*Kernel, error) {
 			})
 		}
 	}
+	k.addConsts(consts)
 	k.ctx.k = k
 	return k, nil
 }
 
 // Nets returns the net of each scalar subelement of every signal of m,
 // in the order of Signal.Init's leaves: a port that is associated with a
-// signal has that signal's nets. The nets are numbered from 0.
+// signal has that signal's nets, also where a run gives it nets of its
+// own (sources.go). The nets are numbered from 0.
 func (m *Model) Nets() ([][]int32, error) {
 	k := Kernel{m: m}
-	if err := k.buildNets(); err != nil {
+	if _, err := k.buildNets(); err != nil {
 		return nil, err
 	}
 	out := make([][]int32, len(k.sigs))
@@ -360,7 +373,9 @@ func (m *Model) Nets() ([][]int32, error) {
 	return out, nil
 }
 
-func (k *Kernel) buildNets() error {
+// buildNets gives each signal its nets, a collapsed one those of its
+// actual. order are the collapsed signals, each after its actual.
+func (k *Kernel) buildNets() (order []int32, err error) {
 	ss := k.m.Signals
 	k.sigs = make([]sigState, len(ss))
 	state := make([]uint8, len(ss)) // 0 new, 1 visiting, 2 done
@@ -448,15 +463,23 @@ func (k *Kernel) buildNets() error {
 			})
 		}
 		state[i] = 2
+		if s.Collapsed {
+			order = append(order, int32(i))
+		}
 		return nil
 	}
 	for i := range ss {
 		if err := build(i); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	// The users of every net, in signal order, out of one exactly
-	// sized allocation: count, then fill.
+	return order, nil
+}
+
+// buildUsers fills in the users of every net, in signal order, out of
+// one exactly sized allocation: count, then fill.
+func (k *Kernel) buildUsers() {
+	ss := k.m.Signals
 	cnt := make([]int32, len(k.nets)+1)
 	for i := range ss {
 		for _, n := range k.sigs[i].nets {
@@ -475,23 +498,26 @@ func (k *Kernel) buildNets() error {
 			k.nets[n].users = append(k.nets[n].users, int32(i))
 		}
 	}
-	return nil
 }
 
 // allocDrivers gives every net room for its drivers out of one
 // allocation, and the driver table room for all of them: one slot per
 // process target leaf and implicit signal leaf (an upper bound; a
 // process naming a leaf twice has one driver). Targets outside their
-// signal are skipped here and reported by New.
-func (k *Kernel) allocDrivers() {
+// signal are skipped here and reported by New. consts are the drivers
+// that splitNets adds.
+func (k *Kernel) allocDrivers(consts []constSource) {
 	cnt := make([]int32, len(k.nets)+1)
+	for _, c := range consts {
+		cnt[c.net+1]++
+	}
 	for _, p := range k.m.Processes {
 		for _, t := range p.Drivers {
 			lo, hi, err := k.span(t)
 			if err != nil {
 				continue
 			}
-			for _, n := range k.sigs[t.Sig].nets[lo:hi] {
+			for _, n := range k.driveNets(t.Sig)[lo:hi] {
 				cnt[n+1]++
 			}
 		}
@@ -531,10 +557,9 @@ func (k *Kernel) span(t Target) (int, int, error) {
 	return t.First, hi, nil
 }
 
-// driverFor returns process p's driver of leaf j of signal s, creating
-// it (with the signal's initial value) on first use.
-func (k *Kernel) driverFor(p int32, s SigID, j int) int32 {
-	n := k.sigs[s].nets[j]
+// driverFor returns process p's driver of leaf j of signal s, on the net
+// n, creating it (with the signal's initial value) on first use.
+func (k *Kernel) driverFor(p, n int32, s SigID, j int) int32 {
 	if d := k.override(&k.nets[n]); d != nil && d.proc == p {
 		return k.forced[k.nets[n].forced-1].over - 1
 	}
@@ -549,7 +574,7 @@ func (k *Kernel) driverFor(p int32, s SigID, j int) int32 {
 
 // newDriver is driverFor with the template leaf init of leaf j given.
 func (k *Kernel) newDriver(p int32, s SigID, j int, init eval.Value) {
-	n := k.sigs[s].nets[j]
+	n := k.driveNets(s)[j]
 	for _, d := range k.nets[n].drivers {
 		if k.drivers[d].proc == p {
 			return
@@ -733,24 +758,10 @@ func (k *Kernel) initialize() {
 			return
 		}
 	}
-	// Initial effective values (LRM 14.7.5.2): resolved nets resolve
-	// their drivers' initial values.
-	var ic initCache
-	for i := range k.nets {
-		n := &k.nets[i]
-		if n.resolve == nil || len(n.drivers) == 0 {
-			continue
-		}
-		v, err := ic.resolve(k, n)
-		if err != nil {
-			k.runtime(-1, err)
-			return
-		}
-		n.cur, n.last = v, v
+	if k.initNets(); k.status.Done() {
+		return
 	}
-	if len(k.forced) > 0 {
-		k.initOverrides()
-	}
+	k.initDelayed()
 	k.emitInitial()
 	if k.checkInitial(); k.status.Done() {
 		return
@@ -758,6 +769,9 @@ func (k *Kernel) initialize() {
 	order := make([]int32, 0, len(k.procs))
 	var post []int32
 	for i := range k.procs {
+		if k.m.Processes[i].Converts != nil {
+			continue // initNets ran it
+		}
 		if k.m.Processes[i].Postponed {
 			post = append(post, int32(i))
 		} else {
@@ -771,15 +785,8 @@ func (k *Kernel) initialize() {
 	k.afterProcs()
 }
 
-// initOverrides gives the overridden nets their initial values, and
-// each S'DELAYED that of S (LRM 16.2.4).
-func (k *Kernel) initOverrides() {
-	for i := range k.nets {
-		n := &k.nets[i]
-		if d := k.override(n); d != nil {
-			n.cur, n.last = d.cur, d.cur
-		}
-	}
+// initDelayed gives each S'DELAYED the initial value of S (LRM 16.2.4).
+func (k *Kernel) initDelayed() {
 	for i := range k.m.Signals { // a prefix comes before its attributes
 		s := &k.m.Signals[i]
 		if s.Implicit != ImplicitDelayed {
@@ -788,7 +795,10 @@ func (k *Kernel) initOverrides() {
 		for j, ni := range k.sigs[i].nets {
 			n := &k.nets[ni]
 			v := k.nets[k.sigs[s.Prefix].nets[j]].cur
-			n.cur, n.last, k.drivers[n.drivers[0]].cur = v, v, v
+			k.drivers[n.drivers[0]].cur = v
+			if k.override(n) == nil {
+				n.cur, n.last = v, v
+			}
 		}
 	}
 }
@@ -892,6 +902,12 @@ func (k *Kernel) cycle() {
 	k.forces = k.forces[:0]
 	slices.Sort(touched)
 	var changed []int32 // signals with an event
+	if k.split > 0 {
+		var done bool
+		if touched, done = k.lift(touched, &changed); done {
+			return
+		}
+	}
 	for _, ni := range touched {
 		if k.updateNet(ni, &changed) {
 			return
@@ -1381,8 +1397,9 @@ func (k *Kernel) endStep() {
 		}
 		s := &k.m.Signals[i]
 		// An implicit signal ('stable, 'quiet, 'transaction)
-		// pulses for one delta by definition: no glitch.
-		if s.Implicit != ImplicitNone {
+		// pulses for one delta by definition: no glitch. A hidden
+		// signal shares its elements with one that is not.
+		if s.Implicit != ImplicitNone || s.Hidden {
 			continue
 		}
 		if k.value(SigID(i)).Equal(st.stepStart) {

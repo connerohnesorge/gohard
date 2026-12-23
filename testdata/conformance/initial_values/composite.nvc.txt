@@ -1,0 +1,18 @@
+# NVC output of testdata/conformance/initial_values/composite.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a composite.vhd -e composite_tb -r
+# source sha256: 5cc5fbd0b68f9e1a5eac088226205d0707c402ab4aa7b2c80c177e581d5ee62b
+# exit: 0
+** Note: 0ms+0: u in 5110 6001
+   Process :composite_tb:u:_p1 at composite.vhd:28
+** Note: 0ms+0: v in 5110 6001
+   Process :composite_tb:v:_p1 at composite.vhd:28
+** Note: 0ms+0: out 5110 6001 5 6 X 1100
+   Process :composite_tb:_p0 at composite.vhd:52
+** Note: 1ns+0: u in 5110 60001
+   Process :composite_tb:u:_p1 at composite.vhd:28
+** Note: 1ns+0: out 5110 60001 5 60 X 1100
+   Process :composite_tb:_p0 at composite.vhd:52
+** Note: 1ns+0: v in 5110 60001
+   Process :composite_tb:v:_p1 at composite.vhd:28

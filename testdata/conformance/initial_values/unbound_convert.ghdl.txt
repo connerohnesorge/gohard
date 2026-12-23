@@ -1,0 +1,14 @@
+# GHDL output of testdata/conformance/initial_values/unbound_convert.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 unbound_convert.vhd -r unbound_convert_tb
+# source sha256: 54ef222ff340c03196901ed253f6801ae22d9225949a496d3a90905c7ffb49c5
+# exit: 0
+unbound_convert.vhd:39:3:warning: instance "u" of component "pad" is not bound [-Wbinding]
+  u : pad port map (to_logic(a) => to_real(s(1)),
+  ^
+unbound_convert.vhd:15:14:warning: (in default configuration of unbound_convert_tb(sim))
+unbound_convert.vhd:45:5:@0ms:(report note): UU 0 fs true
+unbound_convert.vhd:45:5:@0ms:(report note): 01 0 fs true
+unbound_convert.vhd:45:5:@2ns:(report note): XX 2000000 fs true
+unbound_convert.vhd:45:5:@4ns:(report note): 01 4000000 fs true

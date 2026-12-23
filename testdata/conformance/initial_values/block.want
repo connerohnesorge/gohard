@@ -1,0 +1,14 @@
+# gohard check --sim --seed 0 --tb block_tb (VHDL-2008)
+exit 0
+== stdout
+block.vhd:21:7: hint[sim/assert-note]: report note: in 100 109 55 11 9
+block.vhd:21:7: hint[sim/assert-note]: report note: in 100 5 55 11 9
+block.vhd:21:7: hint[sim/assert-note]: report note: in 3 109 55 11 9
+block.vhd:21:7: hint[sim/assert-note]: report note: in 3 12 55 11 9
+block.vhd:27:5: hint[sim/assert-note]: report note: out 100 109 55
+block.vhd:27:5: hint[sim/assert-note]: report note: out 100 5 55
+block.vhd:27:5: hint[sim/assert-note]: report note: out 3 109 55
+block.vhd:27:5: hint[sim/assert-note]: report note: out 3 12 55
+summary: 0 errors, 0 warnings, 8 hints, 1 file
+== stderr
+gohard: simulated block_tb (seed 0): quiet

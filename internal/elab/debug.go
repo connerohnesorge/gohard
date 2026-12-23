@@ -204,13 +204,14 @@ func (a *At) vars(f *frame) []Value {
 }
 
 // Signals returns every signal of the design but the implicit ones
-// ('stable, 'quiet, 'transaction, 'delayed), in model order, by path.
+// ('stable, 'quiet, 'transaction, 'delayed) and the hidden ones, in
+// model order, by path.
 func (a *At) Signals() []Value {
 	sigs := a.m.w.d.Model.Signals
 	out := make([]Value, 0, len(sigs))
 	for i := range sigs {
 		s := &sigs[i]
-		if s.Implicit != sim.ImplicitNone {
+		if s.Implicit != sim.ImplicitNone || s.Hidden {
 			continue
 		}
 		v := s.Init

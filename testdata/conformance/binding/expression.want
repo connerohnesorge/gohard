@@ -1,0 +1,10 @@
+# gohard check --sim --seed 0 --tb expression_tb (VHDL-2008)
+exit 0
+== stdout
+expression.vhd:17:5: hint[sim/assert-note]: report note: x = -1
+expression.vhd:17:5: hint[sim/assert-note]: report note: x = 5
+expression.vhd:17:5: hint[sim/assert-note]: report note: x = 8
+expression.vhd:41:5: hint[sim/assert-note]: report note: o = 80
+summary: 0 errors, 0 warnings, 4 hints, 1 file
+== stderr
+gohard: simulated expression_tb (seed 0): quiet

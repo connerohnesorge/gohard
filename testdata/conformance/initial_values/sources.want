@@ -1,0 +1,13 @@
+# gohard check --sim --seed 0 --tb sources_tb (VHDL-2008)
+exit 0
+== stdout
+sources.vhd:36:38: warning[lint/unused-signal]: port d is never assigned
+sources.vhd:52:5: hint[sim/assert-note]: report note: in 3 2 10 5 7 4
+sources.vhd:52:5: hint[sim/assert-note]: report note: in 3 2 12 5 230 203
+sources.vhd:70:5: hint[sim/assert-note]: report note: mid 1 2 112 5 230 203
+sources.vhd:70:5: hint[sim/assert-note]: report note: mid 1 2 60 5 7 4
+sources.vhd:93:5: hint[sim/assert-note]: report note: out 2 2 312 205 230 203
+sources.vhd:93:5: hint[sim/assert-note]: report note: out 2 2 61 6 7 4
+summary: 0 errors, 1 warning, 6 hints, 1 file
+== stderr
+gohard: simulated sources_tb (seed 0): quiet

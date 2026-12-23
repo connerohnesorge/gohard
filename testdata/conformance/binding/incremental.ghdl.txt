@@ -1,0 +1,12 @@
+# GHDL output of testdata/conformance/binding/incremental.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 incremental.vhd -r whole
+# source sha256: dbcbf9da6e12dc7ecd6ae3690322efa8843fa3ef77065e5263da4cf9eeb2e437
+# exit: 0
+incremental.vhd:37:25:warning: port "z" of entity "leaf" is not bound [-Wbinding]
+  for two, three : leaf use entity work.leaf(a);
+                        ^
+incremental.vhd:56:15:warning: (in configuration "whole")
+incremental.vhd:46:5:@1ns:(report note): 446 443 931
+incremental.vhd:50:5:@2ns:(report note): 546 553 931

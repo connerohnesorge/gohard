@@ -1,0 +1,19 @@
+# NVC output of testdata/conformance/initial_values/unbound_convert.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a unbound_convert.vhd -e unbound_convert_tb -r
+# source sha256: 54ef222ff340c03196901ed253f6801ae22d9225949a496d3a90905c7ffb49c5
+# exit: 0
+** Warning: (init): cannot find entity for component PAD without binding indication
+    > unbound_convert.vhd:39
+    |
+ 39 |   u : pad port map (to_logic(a) => to_real(s(1)),
+    |   ^
+** Note: 0ms+0: UU 0 fs true
+   Process :unbound_convert_tb:_p1 at unbound_convert.vhd:44
+** Note: 0ms+1: 01 0 fs true
+   Process :unbound_convert_tb:_p1 at unbound_convert.vhd:44
+** Note: 2ns+0: XX 2000000 fs true
+   Process :unbound_convert_tb:_p1 at unbound_convert.vhd:44
+** Note: 4ns+0: 01 4000000 fs true
+   Process :unbound_convert_tb:_p1 at unbound_convert.vhd:44

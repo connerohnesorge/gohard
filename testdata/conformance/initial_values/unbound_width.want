@@ -1,0 +1,7 @@
+# gohard check --sim --seed 0 --tb unbound_width_tb (VHDL-2008)
+exit 0
+== stdout
+unbound_width.vhd:27:5: hint[sim/assert-note]: report note: 1111 UUU
+summary: 0 errors, 0 warnings, 1 hint, 1 file
+== stderr
+gohard: simulated unbound_width_tb (seed 0): quiet

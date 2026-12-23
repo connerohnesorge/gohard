@@ -1,0 +1,30 @@
+# NVC output of testdata/conformance/binding/nested.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a nested.vhd -e nested_cfg -r
+# source sha256: 5f32dd7f58229474ebe5eb123bd8dea9abe5aa686b1ea83f670ddfe611bcdff2
+# exit: 0
+** Note: 0ms+0: g0 one w=4 a=1 b=40
+   Process :nested_tb:m:gen(0):u:_p0 at nested.vhd:16
+** Note: 0ms+0: g0 one w=5 a=1 b=50
+   Process :nested_tb:m:gen(1):u:_p0 at nested.vhd:16
+** Note: 0ms+0: g0 one w=6 a=1 b=60
+   Process :nested_tb:m:gen(2):u:_p0 at nested.vhd:16
+** Note: 0ms+0: g0 one w=7 a=1 b=70
+   Process :nested_tb:m:gen(3):u:_p0 at nested.vhd:16
+** Note: 0ms+0: blk one w=3 a=1 b=30
+   Process :nested_tb:m:b:v:_p0 at nested.vhd:16
+** Note: 0ms+0: outside 30
+   Process :nested_tb:m:b:_p0 at nested.vhd:50
+** Note: 0ms+0: outside 40 50 60 70
+   Process :nested_tb:m:_p0 at nested.vhd:55
+** Note: 20ns+0: g0 one w=4 a=5 b=40
+   Process :nested_tb:m:gen(0):u:_p0 at nested.vhd:16
+** Note: 20ns+0: g0 one w=5 a=5 b=50
+   Process :nested_tb:m:gen(1):u:_p0 at nested.vhd:16
+** Note: 20ns+0: g0 one w=6 a=5 b=60
+   Process :nested_tb:m:gen(2):u:_p0 at nested.vhd:16
+** Note: 20ns+0: g0 one w=7 a=5 b=70
+   Process :nested_tb:m:gen(3):u:_p0 at nested.vhd:16
+** Note: 20ns+0: blk one w=3 a=5 b=30
+   Process :nested_tb:m:b:v:_p0 at nested.vhd:16

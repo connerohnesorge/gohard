@@ -19,13 +19,11 @@ import (
 const cConversion = "a conversion of an inout port, of a part of a port " +
 	"or of an unconstrained port in a port map"
 
-// converts reports whether the association as of port x of instance in
-// converts the formal with a function, or to a type with other values,
-// so that the port and its actual cannot share a net.
-func (d *Design) converts(in *hier.Instance, as sema.Association,
-	x *sema.Decl,
-) bool {
-	c, whole := hier.FormalConverter(d.r, in.Stmt, as)
+// converts reports whether the association as of port x converts the
+// formal with a function, or to a type with other values, so that the
+// port and its actual cannot share a net.
+func (d *Design) converts(as hier.PortAssoc, x *sema.Decl) bool {
+	c, whole := hier.FormalConverter(d.r, as)
 	return c != nil && (!whole || !c.Kind.IsTypeMark() ||
 		!sameLeaves(x.Type, c.Type))
 }
@@ -33,9 +31,9 @@ func (d *Design) converts(in *hier.Instance, as sema.Association,
 // Converted reports whether the port map of the instance in converts the
 // port x of its entity or component to other values.
 func (d *Design) Converted(in *hier.Instance, x *sema.Decl) bool {
-	for _, a := range in.Stmt.Ports {
+	for _, a := range in.Ports {
 		if a.Formal != nil && a.Formal.Kind == sema.DeclPort &&
-			a.Formal.Name == x.Name && d.converts(in, a, x) {
+			a.Formal.Name == x.Name && d.converts(a, x) {
 			return true
 		}
 	}
@@ -48,11 +46,11 @@ func (d *Design) Converted(in *hier.Instance, x *sema.Decl) bool {
 // 6.5.7.1). Like the process of an expression (drivePort) it takes a
 // delta cycle, which the conversion of the standard does not.
 func (d *Design) driveActual(in, parent *hier.Instance, x *sema.Decl,
-	id sim.SigID, tgt sim.Target, t *eval.Type, as sema.Association,
+	id sim.SigID, tgt sim.Target, t *eval.Type, as hier.PortAssoc,
 ) {
-	f := d.fileOf(parent)
+	f := as.File
 	n := cst.AssociationElement{Node: as.Node}.Formal().Node
-	c, _ := hier.FormalConverter(d.r, in.Stmt, as)
+	c, _ := hier.FormalConverter(d.r, as)
 	// The function and the type mark are names of parent, and the port
 	// is not: it gets a declaration of its own there.
 	port := &sema.Decl{Kind: x.Kind, Class: x.Class, Name: x.Name,
@@ -65,10 +63,11 @@ func (d *Design) driveActual(in, parent *hier.Instance, x *sema.Decl,
 		e.Kind, e.Decl = sema.ExprCall, c
 		e.Formals = c.Params
 	}
-	d.addDriver(in, parent, sim.Process{
+	d.addDriver(in, parent, f, sim.Process{
 		Path: d.Model.Signals[id].Path + ".formal",
 		Src:  srcOf(f, n.Span()), Modeled: d.standIn(in),
-		Drivers: []sim.Target{tgt}}, &Proc{Actual: e, Target: tgt,
+		Drivers:  []sim.Target{tgt},
+		Converts: []sim.SigID{id}}, &Proc{Actual: e, Target: tgt,
 		Type: t})
 }
 
@@ -77,25 +76,22 @@ func (d *Design) driveActual(in, parent *hier.Instance, x *sema.Decl,
 // the shape act, of a signal.
 func (d *Design) portValues(in, parent *hier.Instance, x *sema.Decl,
 	id sim.SigID, first int, port eval.Value, tgt sim.Target,
-	act eval.Value, as sema.Association,
+	act eval.Value, as hier.PortAssoc,
 ) {
 	if isLeaf(act) { // the values of an array may have a wider type
 		s := &d.Model.Signals[tgt.Sig]
 		act.T = sim.LeafType(s.Type, s.Init, tgt.First)
 	}
 	a := as.Actual
-	f := d.fileOf(parent)
+	f := as.File
 	c := sim.RangeCheck{Sig: id, First: first, Inst: in.Path,
 		Src: srcOf(f, a.Node.Span())}
-	name := func(e *sema.Expr) string {
-		return hier.SourceText(f, e.Node)
-	}
 	dir := x.Mode
 	if dir == sema.ModeIn || dir == sema.ModeNone ||
 		dir == sema.ModeInout || dir == sema.ModeView {
 		c.To, c.Elem = "port "+x.Text, true
 		inner := sameValues(a)
-		c.Of = name(inner)
+		c.Of = as.Text(inner)
 		from := act.T
 		var conv []*sema.Expr // innermost first
 		for e := a; e != inner; e = e.Args[0] {
@@ -108,7 +104,7 @@ func (d *Design) portValues(in, parent *hier.Instance, x *sema.Decl,
 			}
 			if !t.Contains(from) {
 				v := c
-				v.To, v.Elem = name(e), false
+				v.To, v.Elem = as.Text(e), false
 				d.rangeChecks(v, t, port)
 			}
 			from = t
@@ -121,7 +117,7 @@ func (d *Design) portValues(in, parent *hier.Instance, x *sema.Decl,
 		dir != sema.ModeLinkage {
 		c.Of, c.Elem = "port "+x.Text, false
 		from := port.T
-		if ct := hier.FormalConversion(d.r, in.Stmt, as); ct != nil {
+		if ct := hier.FormalConversion(d.r, as); ct != nil {
 			t, ok := d.layoutOf(parent, ct)
 			if !ok {
 				return
@@ -133,8 +129,9 @@ func (d *Design) portValues(in, parent *hier.Instance, x *sema.Decl,
 			}
 			from = t
 		}
-		if !act.T.Contains(from) {
-			c.To = "its actual " + name(sameValues(a))
+		if !act.T.Contains(from) { // only with lenient
+			c.To = "its actual " + as.Text(sameValues(a))
+			c.NoDefault = x.Value == nil
 			d.rangeChecks(c, act.T, port)
 		}
 	}
