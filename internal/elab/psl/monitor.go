@@ -89,10 +89,10 @@ type Branch struct {
 	To   []int
 }
 
-// Unsupported is why a directive has no Monitor.
-type Unsupported struct{ What string }
+// UnsupportedError is why a directive has no Monitor.
+type UnsupportedError struct{ What string }
 
-func (u *Unsupported) Error() string { return u.What }
+func (u *UnsupportedError) Error() string { return u.What }
 
 // The bounds of a monitor.
 const (
@@ -114,16 +114,16 @@ func Compile(d *elab.Design, p *elab.Proc) (*Directive, error) {
 	case cst.KindPSLRestrict, cst.KindPSLRestrictGuarantee:
 		out.Kind = Restrict
 	default:
-		return nil, &Unsupported{"a fairness directive"}
+		return nil, &UnsupportedError{"a fairness directive"}
 	}
 	x := compileFor(d, p, true)
 	switch {
 	case x.err != nil:
 		return nil, x.err
 	case x.formal != "":
-		return nil, &Unsupported{x.formal}
+		return nil, &UnsupportedError{x.formal}
 	case x.unsup != "":
-		return nil, &Unsupported{x.unsup}
+		return nil, &UnsupportedError{x.unsup}
 	}
 	out.Label, out.Severity = x.label, x.severity
 	out.Message = (&runner{dir: x}).message()
@@ -177,7 +177,8 @@ func (b *monitors) build(cover bool) (*Monitor, error) {
 		b.out.States[i].Init = true
 		b.out.First = b.out.First || o.k != pAlways && o.k != pNever
 	}
-	for i := 0; i < len(b.obls); i++ {
+	// expand appends to obls.
+	for i := 0; i < len(b.obls); i++ { //nolint:intrange // it grows
 		if err := b.expand(i); err != nil {
 			return nil, err
 		}
@@ -253,7 +254,7 @@ func (b *monitors) branch(st *stepper, o *prop, a []bool) (*Branch,
 	error,
 ) {
 	if b.size++; b.size > maxBranches || len(b.obls) > maxMonitor {
-		return nil, &Unsupported{"a PSL directive whose automaton has " +
+		return nil, &UnsupportedError{"a PSL directive whose automaton has " +
 			"more than " + strconv.Itoa(maxMonitor) + " states"}
 	}
 	st.miss = -1

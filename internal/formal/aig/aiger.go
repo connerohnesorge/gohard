@@ -164,11 +164,12 @@ func (g *Graph) symbols(b *bytes.Buffer) {
 		sym('o', i, x.Name)
 	}
 	for i, x := range g.Props {
-		if x.Kind == Cover {
+		switch {
+		case x.Kind == Cover:
 			sym('b', i, coverPrefix+x.Name)
-		} else if marked(x.Name) {
+		case marked(x.Name):
 			sym('b', i, badPrefix+x.Name)
-		} else {
+		default:
 			sym('b', i, x.Name)
 		}
 	}

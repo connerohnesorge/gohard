@@ -146,12 +146,7 @@ func (x *beginner) of(n rtl.SigBit) bool {
 }
 
 func (x *beginner) anyOf(ns []rtl.SigBit) bool {
-	for _, n := range ns {
-		if x.of(n) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(ns, x.of)
 }
 
 // declared returns the value that a bit has before its driver ran, x if

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -177,7 +178,7 @@ func (g *maker) number() number {
 		return number{"to_integer(d) - n",
 			func(w *world) int { return w.d() - w.n }}
 	}
-	return number{fmt.Sprint(k), func(*world) int { return k }}
+	return number{strconv.Itoa(k), func(*world) int { return k }}
 }
 
 func block(list []stmt) stmt {
@@ -315,7 +316,7 @@ func (g *maker) design(kind int) *random {
 	x := &random{names: []string{"i", "r", "e", "f"}[:3+g.intn(2)]}
 	g.states, g.high = x.names, 2+g.intn(6)
 	x.high = g.high
-	for _, l := range strings.Split(judgeHead, "\n") {
+	for l := range strings.SplitSeq(judgeHead, "\n") {
 		g.src.put("%s", l)
 	}
 	x.start = world{s: g.intn(len(x.names)), n: g.intn(g.high + 1)}
@@ -709,7 +710,6 @@ func (x *random) compare(v *verdict, ds []diag.Diagnostic, loose *int,
 		func(d diag.Diagnostic) bool { return d.Severity == diag.Error })
 	for l := range v.bad {
 		if !lines[l] && !loop { // else the loop comes first
-
 			say("line %d: a value fails and nothing says so", l)
 		} else if len(v.bad) == 1 && !loop && !shown[l] {
 			say("line %d: a value fails and no run shows it", l)

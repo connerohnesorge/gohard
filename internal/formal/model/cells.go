@@ -147,11 +147,11 @@ func (f *frame) pmux(c *rtl.Cell, id rtl.CellID, w int,
 	sel := parts(s, f.sig(c.S, id, "s"), 1)
 	cases := parts(s, f.sig(c.B, id, "b"), w)
 	v := f.sig(c.A, id, "a")
-	any, several := s.Bool(false), s.Bool(false)
+	one, several := s.Bool(false), s.Bool(false)
 	for i, x := range sel {
 		v = s.Ite(x, cases[i], v)
-		several = s.Or(several, s.And(any, x))
-		any = s.Or(any, x)
+		several = s.Or(several, s.And(one, x))
+		one = s.Or(one, x)
 	}
 	if exclusive(s, sel) || s.False(several) {
 		return v

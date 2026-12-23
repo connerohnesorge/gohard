@@ -1,6 +1,7 @@
 package ide
 
 import (
+	"bytes"
 	"encoding/json"
 	"reflect"
 	"regexp"
@@ -212,7 +213,7 @@ func (an *Analysis) stripped(o Options) (*sema.Result,
 	for _, d := range Files(an.Snap) {
 		text := d.Text()
 		s := sema.Source{Path: d.Rel, Text: synth.Strip(text)}
-		if string(s.Text) != string(text) {
+		if !bytes.Equal(s.Text, text) {
 			changed = true
 		} else if f, ok := an.Result.File(d.Rel); ok {
 			s.Parse = f.Parse
@@ -251,8 +252,8 @@ func (an *Analysis) proved(top string, quick bool, rep *check.Report,
 		if f.Placed {
 			if uri, ok := an.URI(f.At.Path); ok {
 				p.URI = uri
-				p.Span = server.Span{Start: int(f.Srcs[0].Start),
-					End: int(f.Srcs[0].End)}
+				p.Span = server.Span{Start: f.Srcs[0].Start,
+					End: f.Srcs[0].End}
 			}
 		}
 		if f.Trace != "" && f.Replayed != nil {

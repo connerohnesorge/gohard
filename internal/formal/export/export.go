@@ -38,7 +38,7 @@ func newWriter(m *model.Model, o Options) (*writer, error) {
 	return &writer{s: s, d: m.Design, o: o}, nil
 }
 
-func (w *writer) line(format string, args ...any) {
+func (w *writer) linef(format string, args ...any) {
 	fmt.Fprintf(w, format+"\n", args...)
 }
 
@@ -92,7 +92,7 @@ func AIGER(m *model.Model, binary bool, o Options) ([]byte, error) {
 	} else {
 		w.Write(g.ASCII())
 	}
-	w.line("c\ngohard 1")
+	w.linef("c\ngohard 1")
 	bits := func(kind byte, bs []ts.Bit, vars []ts.Var, what string) {
 		for i, b := range bs {
 			v := &vars[b.Var]
@@ -100,7 +100,7 @@ func AIGER(m *model.Model, binary bool, o Options) ([]byte, error) {
 			if k == "" {
 				k = v.Kind.String()
 			}
-			w.line("%c%d %s", kind, i, w.symbol(k, ts.BitName(v.Name,
+			w.linef("%c%d %s", kind, i, w.symbol(k, ts.BitName(v.Name,
 				b.Bit, w.s.Width(v.Node)), v.Srcs))
 		}
 	}
@@ -108,7 +108,7 @@ func AIGER(m *model.Model, binary bool, o Options) ([]byte, error) {
 	bits('l', g.LatchBits, w.s.States, "state")
 	for i := range w.s.Props {
 		p := &w.s.Props[i]
-		w.line("b%d %s", i, w.symbol(kind(p), p.Name, p.Srcs))
+		w.linef("b%d %s", i, w.symbol(kind(p), p.Name, p.Srcs))
 	}
 	for _, l := range []struct {
 		kind byte
@@ -119,7 +119,7 @@ func AIGER(m *model.Model, binary bool, o Options) ([]byte, error) {
 		{'f', "fair", w.s.Fairness},
 	} {
 		for i, x := range l.all {
-			w.line("%c%d %s", l.kind, i,
+			w.linef("%c%d %s", l.kind, i,
 				w.symbol(l.name, x.Name, x.Srcs))
 		}
 	}

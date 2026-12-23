@@ -102,7 +102,7 @@ func (vs *values) sliceBounds(l, r eval.Value, dir eval.Dir, n int,
 		return []eval.Range{{Left: l.I, Right: r.I, Dir: dir}}, nil
 	}
 	if dir == eval.To {
-		l, r = r, l
+		r = l
 	}
 	low, err := vs.asWord(r)
 	if err != nil {
@@ -155,6 +155,7 @@ func (vs *values) mergeBounds(conds []bit, vals []eval.Value,
 	}
 	d, err := low(def.B[0])
 	if err != nil || n == 0 {
+		//nolint:nilerr // such an array has no bounds that are known
 		return []eval.Range{none}, nil
 	}
 	for i, v := range vals {
@@ -166,6 +167,7 @@ func (vs *values) mergeBounds(conds []bit, vals []eval.Value,
 		}
 		x, err := low(v.B[0])
 		if err != nil || len(v.B) != 1 || v.B[0].Dir != dir {
+			//nolint:nilerr // as above
 			return []eval.Range{none}, nil
 		}
 		cs, lows = append(cs, conds[i]), append(lows, x)

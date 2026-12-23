@@ -2,8 +2,8 @@ package export_test
 
 import (
 	"bytes"
+	"errors"
 	"flag"
-	"fmt"
 	"math/big"
 	"os"
 	"path/filepath"
@@ -160,6 +160,7 @@ type btorSim struct {
 }
 
 func newBtorSim(t *testing.T, text []byte) *btorSim {
+	t.Helper()
 	b := &btorSim{
 		width: map[string]int{}, val: map[string]*big.Int{},
 		state: map[string]*big.Int{}, next: map[string]string{},
@@ -199,6 +200,7 @@ func newBtorSim(t *testing.T, text []byte) *btorSim {
 }
 
 func (b *btorSim) eval(t *testing.T, input func(string) *big.Int) {
+	t.Helper()
 	for _, f := range b.lines {
 		if f[1] == "input" {
 			b.val[f[0]] = input(f[3])
@@ -208,6 +210,7 @@ func (b *btorSim) eval(t *testing.T, input func(string) *big.Int) {
 			b.val[f[0]] = b.state[f[0]]
 			continue
 		}
+		//nolint:gocritic // argOrder: the list is what is looked in
 		if strings.Contains(" sort const init next bad constraint ",
 			" "+f[1]+" ") {
 			continue
@@ -308,7 +311,7 @@ func (b *btorSim) step() {
 func TestWordsAgreeWithBits(t *testing.T) {
 	hits := 0
 	for seed := range uint64(60) {
-		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+		t.Run(strconv.FormatUint(seed, 10), func(t *testing.T) {
 			d := rtltest.Random(seed, rtltest.Config{
 				Cells: 10, MaxWidth: 5, Mems: seed%2 == 0,
 				Clocks: seed%3 == 0, Defined: seed%5 == 0,
@@ -389,7 +392,7 @@ func TestSpanless(t *testing.T) {
 		t.Error("a place without a text")
 	}
 	if _, err := export.SMT2(build(t, small()),
-		export.Options{Limit: 5}); err != ts.ErrLimit {
+		export.Options{Limit: 5}); !errors.Is(err, ts.ErrLimit) {
 		t.Errorf("a small limit gives %v", err)
 	}
 }

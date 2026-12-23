@@ -3,6 +3,7 @@ package synthtest
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
@@ -193,7 +194,7 @@ func (g *wide) lit(t string) string {
 	}
 	switch t {
 	case wInt:
-		return fmt.Sprint(g.Intn(17) - 5)
+		return strconv.Itoa(g.Intn(17) - 5)
 	case wHue:
 		return g.hue()
 	case wWarm:
@@ -231,7 +232,7 @@ func (g *wide) index(lo, hi, d int) string {
 	n := hi - lo + 1
 	switch {
 	case g.Bool(4):
-		return fmt.Sprint(lo + g.Intn(n))
+		return strconv.Itoa(lo + g.Intn(n))
 	case g.Bool(3):
 		if x := g.name("u3"); x != "" && n >= 8 {
 			return fmt.Sprintf("to_integer(%s) + (%d)", x, lo)
@@ -719,11 +720,12 @@ func (g *wide) stmts(ts []target, d int) {
 			g.vals[wHue] = old
 			g.line("end loop;")
 		case 14:
-			if x.t == wInt && x.op == ":=" {
+			switch {
+			case x.t == wInt && x.op == ":=":
 				g.line("count(%s, k0, k1);", g.array("l6"))
-			} else if x.t == wRec && x.op == ":=" {
+			case x.t == wRec && x.op == ":=":
 				g.line("swap(m0, m1, %s);", g.condition(1))
-			} else {
+			default:
 				g.assign(x, 3)
 			}
 		}

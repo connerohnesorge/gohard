@@ -37,7 +37,7 @@ func Model(cfg config.Config, top string, r *sema.Result) (
 // value of a signal that only its type gives, so on a target only
 // written values count.
 func initialValues(cfg config.Config, top string, r *sema.Result) (
-	keep, real bool, rule string,
+	keep, written bool, rule string,
 ) {
 	const key = " (formal.initial_values)"
 	switch cfg.Formal.InitialValues {

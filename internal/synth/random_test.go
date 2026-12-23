@@ -1,7 +1,6 @@
 package synth_test
 
 import (
-	"fmt"
 	"strconv"
 	"testing"
 
@@ -139,7 +138,7 @@ func TestWide(t *testing.T) {
 		n = min(n, 20)
 	}
 	for seed := range n {
-		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+		t.Run(strconv.FormatUint(seed, 10), func(t *testing.T) {
 			t.Parallel()
 			checkText(t, synthtest.Wide(seed), seed)
 		})
@@ -153,7 +152,7 @@ func TestStores(t *testing.T) {
 		n = min(n, 20)
 	}
 	for seed := range n {
-		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+		t.Run(strconv.FormatUint(seed, 10), func(t *testing.T) {
 			t.Parallel()
 			checkText(t, synthtest.Stores(seed), seed)
 		})

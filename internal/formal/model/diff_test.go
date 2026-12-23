@@ -3,6 +3,7 @@ package model_test
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 
@@ -257,9 +258,7 @@ func (p *pair) run(steps int) error {
 			}
 			val := map[string]rtl.Const{}
 			after := map[string]rtl.Const{}
-			for k, v := range p.val {
-				after[k] = v
-			}
+			maps.Copy(after, p.val)
 			for _, v := range p.m.Inputs {
 				if strings.HasSuffix(v.Name, ".own") {
 					continue // see inputs
@@ -288,9 +287,7 @@ func (p *pair) run(steps int) error {
 				return err
 			}
 			p.pads()
-			for k, v := range p.val {
-				val[k] = v
-			}
+			maps.Copy(val, p.val)
 			p.inputs(val)
 		}
 		p.sim.Eval()

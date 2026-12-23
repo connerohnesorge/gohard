@@ -24,7 +24,7 @@ type btor struct {
 // put writes a line with the next number.
 func (b *btor) put(format string, args ...any) int {
 	b.next++
-	b.line("%d "+format, append([]any{b.next}, args...)...)
+	b.linef("%d "+format, append([]any{b.next}, args...)...)
 	return b.next
 }
 
@@ -49,17 +49,17 @@ func BTOR2(m *model.Model, o Options) ([]byte, error) {
 	b := &btor{
 		writer: w, sorts: map[int]int{}, ids: make([]int, s.NumNodes()),
 	}
-	b.line("; gohard 1")
+	b.linef("; gohard 1")
 	for _, v := range s.Inputs {
 		at := b.sort(s.Width(v.Node))
-		b.line("; %s", b.symbol(v.Kind.String(), v.Name, v.Srcs))
+		b.linef("; %s", b.symbol(v.Kind.String(), v.Name, v.Srcs))
 		b.ids[v.Node] = b.put("input %d %s", at, escape(v.Name))
 	}
 	for _, v := range s.States {
 		at := b.sort(s.Width(v.Node))
 		// The operands of init come before the state.
 		c := b.put("const %d %s", at, v.Init)
-		b.line("; %s", b.symbol("state", v.Name, v.Srcs))
+		b.linef("; %s", b.symbol("state", v.Name, v.Srcs))
 		b.ids[v.Node] = b.put("state %d %s", at, escape(v.Name))
 		b.put("init %d %d %d", at, b.ids[v.Node], c)
 	}
@@ -73,20 +73,20 @@ func BTOR2(m *model.Model, o Options) ([]byte, error) {
 			b.ids[v.Next])
 	}
 	for _, x := range s.Constraints {
-		b.line("; %s", b.symbol("assume", x.Name, x.Srcs))
+		b.linef("; %s", b.symbol("assume", x.Name, x.Srcs))
 		b.put("constraint %d %s", b.ids[x.Node], escape(x.Name))
 	}
 	for i := range s.Props {
 		p := &s.Props[i]
-		b.line("; %s", b.symbol(kind(p), p.Name, p.Srcs))
+		b.linef("; %s", b.symbol(kind(p), p.Name, p.Srcs))
 		b.put("bad %d %s", b.ids[p.Bad], escape(p.Name))
 	}
 	for _, x := range s.Fairness {
-		b.line("; %s", b.symbol("fair", x.Name, x.Srcs))
+		b.linef("; %s", b.symbol("fair", x.Name, x.Srcs))
 		b.put("fair %d %s", b.ids[x.Node], escape(x.Name))
 	}
 	for _, x := range s.Justice {
-		b.line("; %s", b.symbol("live", x.Name, x.Srcs))
+		b.linef("; %s", b.symbol("live", x.Name, x.Srcs))
 		b.put("justice 1 %d %s", b.ids[x.Node], escape(x.Name))
 	}
 	return b.Bytes(), nil

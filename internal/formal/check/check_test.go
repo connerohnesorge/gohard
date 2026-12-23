@@ -148,6 +148,7 @@ func TestSeeds(t *testing.T) {
 func proofs(t *testing.T, o check.Options, want *check.Report,
 	dir string,
 ) {
+	t.Helper()
 	o.Budget = 1
 	o.Kept = func(name string) []byte {
 		b, _ := os.ReadFile(dir + filepath.Base(name))
@@ -229,6 +230,7 @@ func all(r *check.Report) string {
 }
 
 func entries(t *testing.T, dir string) []string {
+	t.Helper()
 	es, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatalf("%v (run go test ./internal/formal/check -update)", err)
@@ -251,6 +253,7 @@ func compare(t *testing.T, name string, got []byte) {
 }
 
 func write(t *testing.T, dir string, r *check.Report) {
+	t.Helper()
 	if err := os.RemoveAll(dir); err != nil {
 		t.Fatal(err)
 	}

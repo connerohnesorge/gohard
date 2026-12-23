@@ -94,7 +94,7 @@ func (u *btor2) unroll(prop, k int) ([]byte, error) {
 		if id, ok := done[at{n, step}]; ok {
 			return id
 		}
-		id := 0
+		var id int
 		num := func(i int) int {
 			v, err := strconv.Atoi(f[i])
 			if err != nil {

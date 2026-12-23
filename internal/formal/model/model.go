@@ -14,12 +14,12 @@ import (
 type Reset uint8
 
 const (
-	// ResetFirst: active first, then free like every other input.
+	// ResetFirst is active first, then free like every other input.
 	ResetFirst Reset = iota
-	// ResetOnce: active first, for as long as it has to be or longer,
+	// ResetOnce is active first, for as long as it has to be or longer,
 	// then never again.
 	ResetOnce
-	// ResetFree: free from the start; nothing is inferred.
+	// ResetFree is free from the start; nothing is inferred.
 	ResetFree
 )
 

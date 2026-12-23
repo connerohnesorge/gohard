@@ -465,9 +465,9 @@ func (c *constants) differs(ls []aig.Lit, on aig.Lit, level bool,
 			differ = append(differ, c.lit(l)^sat.Lit(v))
 		}
 	}
-	any := sat.MkLit(c.s.NewVar(), false)
-	c.s.AddClause(append(differ, any.Not())...)
-	return c.s.Solve(append([]sat.Lit{any}, assume...)...)
+	active := sat.MkLit(c.s.NewVar(), false)
+	c.s.AddClause(append(differ, active.Not())...)
+	return c.s.Solve(append([]sat.Lit{active}, assume...)...)
 }
 
 // loads returns Unsat if next, which a register with the state was has

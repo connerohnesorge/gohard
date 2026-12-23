@@ -250,7 +250,7 @@ func (s *System) is(n Node, c byte) bool {
 // True and False report whether the bit n is that constant.
 func (s *System) True(n Node) bool { return s.is(n, '1') }
 
-// False: see True.
+// False is the other half of True.
 func (s *System) False(n Node) bool { return s.is(n, '0') }
 
 func (s *System) same(op string, a, b Node) int {
@@ -377,17 +377,17 @@ func (s *System) Xor(a, b Node) Node {
 	return s.comm(Xor, w, a, b)
 }
 
-// RedAnd, RedOr and RedXor join the bits of a.
+// RedAnd is the and of the bits of a.
 func (s *System) RedAnd(a Node) Node {
 	return s.Eq(a, s.fill(s.Width(a), rtl.One))
 }
 
-// RedOr: see RedAnd.
+// RedOr is the or of the bits of a.
 func (s *System) RedOr(a Node) Node {
 	return s.Not(s.Eq(a, s.fill(s.Width(a), rtl.Zero)))
 }
 
-// RedXor: see RedAnd.
+// RedXor is the xor of the bits of a.
 func (s *System) RedXor(a Node) Node {
 	e := s.exprs[a]
 	switch {
@@ -416,7 +416,7 @@ func (s *System) Neg(a Node) Node {
 	return s.Add(s.Not(a), s.Uint(s.Width(a), 1))
 }
 
-// Sub: see Neg.
+// Sub is a - b.
 func (s *System) Sub(a, b Node) Node {
 	if a == b {
 		return s.fill(s.Width(a), rtl.Zero)
@@ -441,7 +441,7 @@ func (s *System) UDiv(a, b Node) Node {
 	return s.node(Expr{Op: UDiv, Width: s.same("div", a, b), A: a, B: b})
 }
 
-// URem: see UDiv.
+// URem is the remainder of UDiv.
 func (s *System) URem(a, b Node) Node {
 	return s.node(Expr{Op: URem, Width: s.same("rem", a, b), A: a, B: b})
 }
@@ -618,7 +618,7 @@ func (s *System) AndAll(ns ...Node) Node {
 	return out
 }
 
-// OrAll: see AndAll.
+// OrAll is the or of all of ns.
 func (s *System) OrAll(ns ...Node) Node {
 	out := s.Bool(false)
 	for _, n := range ns {

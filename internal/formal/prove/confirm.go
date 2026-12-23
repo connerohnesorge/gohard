@@ -104,18 +104,19 @@ func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
 				"begun during the reset"
 		}
 	}
-	if e := c.Outcome.Trace.Header.End; e < w.Trace.Header.End {
+	switch {
+	case c.Outcome.Trace.Header.End < w.Trace.Header.End:
 		c.Why, c.Excused = "the simulation stopped before the end", true
-	} else if p.Assumed {
+	case p.Assumed:
 		c.Why, c.Excused = "a simulation checks no assumption", true
-	} else if r.Model.Early {
+	case r.Model.Early:
 		c.Why, c.Excused = "an input changes together with a clock, and "+
 			"only a latch or a register that another one clocks sees it", true
-	} else if len(r.Model.Begin) > 0 {
+	case len(r.Model.Begin) > 0:
 		c.Why, c.Excused = "the declared value of a signal that is no "+
 			"register may change "+strings.Join(r.Model.Begin, " or ")+
 			" at time 0 there", true
-	} else if p.First && len(r.Model.Resets) > 0 {
+	case p.First && len(r.Model.Resets) > 0:
 		c.Why, c.Excused = "it counts from the first clock edge, which "+
 			"is during the reset there and after it here", true
 	}

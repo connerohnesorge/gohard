@@ -337,7 +337,7 @@ func TestResetLevels(t *testing.T) {
     end if;
   end process;
   p : assert always v1 /= "11";`
-		clear = `
+		clears = `
   process (clk) begin
     if rising_edge(clk) then
       if rst = '%s' then w <= '0'; else w <= %s; end if;
@@ -353,23 +353,23 @@ func TestResetLevels(t *testing.T) {
   end process;
   p : assert always v1 /= "11";`
 	)
-	at := func(s string, a ...any) string { return fmt.Sprintf(s, a...) }
+	at := fmt.Sprintf
 	for _, c := range []struct {
 		body string
 		want prove.Status
 	}{
 		{at(state, "1"), prove.Proved},
 		{at(state, "0"), prove.Proved},
-		{at(state, "0") + at(clear, "0", "w or a"), prove.Proved},
-		{at(state, "0") + at(clear, "1", "w or a"), prove.Refuted},
-		{at(state, "0") + at(clear, "1", "w"), prove.Refuted},
-		{at(state, "1") + at(clear, "0", "w or a"), prove.Refuted},
+		{at(state, "0") + at(clears, "0", "w or a"), prove.Proved},
+		{at(state, "0") + at(clears, "1", "w or a"), prove.Refuted},
+		{at(state, "0") + at(clears, "1", "w"), prove.Refuted},
+		{at(state, "1") + at(clears, "0", "w or a"), prove.Refuted},
 		{at(state, "1") + "g <= rst and a when rising_edge(clk);",
 			prove.Refuted},
 		{at(plain, "0"), prove.Proved},
-		{at(plain, "0") + at(clear, "0", "w or a"), prove.Proved},
-		{at(plain, "0") + at(clear, "1", "w or a"), prove.Refuted},
-		{at(plain, "1") + at(clear, "0", "w"), prove.Refuted},
+		{at(plain, "0") + at(clears, "0", "w or a"), prove.Proved},
+		{at(plain, "0") + at(clears, "1", "w or a"), prove.Refuted},
+		{at(plain, "1") + at(clears, "0", "w"), prove.Refuted},
 	} {
 		for _, k := range []model.Clocking{model.Auto, model.Instant} {
 			r := read(t, "top", text(shapeHead+c.body+"\nend;\n")).run(t,

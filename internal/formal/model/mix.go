@@ -201,8 +201,8 @@ func (x *mixer) two(n rtl.SigBit) bool {
 		}
 		var from []rtl.SigBit
 		x.b.from(n, func(r rtl.SigBit) { from = append(from, r) })
-		switch from = x.signals(from); {
-		case len(from) != 1:
+		from = x.signals(from)
+		if len(from) != 1 {
 			return x.whole(from)
 		}
 		n = from[0]

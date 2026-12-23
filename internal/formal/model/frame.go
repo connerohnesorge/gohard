@@ -357,12 +357,12 @@ func (f *frame) tri(id rtl.NetID) (value, conflict ts.Node) {
 		// (docs/semantics.md, Q2), so any value is possible.
 		return f.in[id], conflict
 	}
-	any := s.Or(box, s.Or(both, s.Not(s.Or(ones, zeros))))
-	if s.False(s.RedOr(any)) {
+	loose := s.Or(box, s.Or(both, s.Not(s.Or(ones, zeros))))
+	if s.False(s.RedOr(loose)) {
 		return ones, conflict
 	}
 	x := b.free(freeKey{net: id, part: "bus"}, w)
-	return s.Or(s.And(ones, s.Not(any)), s.And(x, any)), conflict
+	return s.Or(s.And(ones, s.Not(loose)), s.And(x, loose)), conflict
 }
 
 // place returns n at bit lo of a word of w bits, with zeros around it.

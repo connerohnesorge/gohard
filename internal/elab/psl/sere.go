@@ -193,6 +193,7 @@ type stepper struct {
 
 // at reads boolean i of the letter a.
 func (st *stepper) at(a []bool, i int) bool {
+	//nolint:gocritic // weakCond: known has every boolean or is nil
 	if st.known != nil && !st.known[i] {
 		if st.miss < 0 {
 			st.miss = i

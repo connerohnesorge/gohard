@@ -354,7 +354,7 @@ func TestMonitorForever(t *testing.T) {
 	t.Logf("%d checked, %d violated by no tick, %d refused", done, live,
 		refused)
 	if live < 100 || refused > done {
-		t.Errorf("too few liveness violations")
+		t.Error("too few liveness violations")
 	}
 }
 

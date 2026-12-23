@@ -37,12 +37,12 @@ begin
 
 // counter returns a check of the counter that also covers the left
 // sides.
-func counter(t *testing.T, reset, ports, clear, body string,
+func counter(t *testing.T, reset, ports, clears, body string,
 ) check.Options {
 	t.Helper()
 	cfg := config.Defaults()
 	cfg.Formal.Reset = reset
-	text := []byte(fmt.Sprintf(counting, ports, clear) + body + "end;\n")
+	text := []byte(fmt.Sprintf(counting, ports, clears) + body + "end;\n")
 	o := lower(t, sema.Input{Config: cfg, Jobs: env.Sequential{},
 		Files: []sema.Source{{Path: "top.vhd", Text: text}}}, "top",
 		map[string][]byte{"top.vhd": text})

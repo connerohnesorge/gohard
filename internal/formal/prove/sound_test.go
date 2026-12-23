@@ -59,7 +59,7 @@ func (g *sources) boolean() string {
 	return g.bit() + " = '" + g.pick("0", "1") + "'"
 }
 
-func (g *sources) add(format string, args ...any) {
+func (g *sources) addf(format string, args ...any) {
 	fmt.Fprintf(&g.b, format+"\n", args...)
 }
 
@@ -87,7 +87,7 @@ func (g *sources) clock() string {
 
 // register writes a process for a target with a reset value and one or
 // two next values.
-func (g *sources) register(sens, q, zero, next string) {
+func (g *sources) register(q, zero, next string) {
 	set := q + " <= " + next + ";"
 	if g.one(3) {
 		set = "if " + g.boolean() + " then " + set + " end if;"
@@ -101,32 +101,32 @@ func (g *sources) register(sens, q, zero, next string) {
 		"chain", "during") {
 	case "chain":
 		// The release of r alone lets another reset act.
-		g.add("process (all) begin if r = '1' then %s <= %s; "+
+		g.addf("process (all) begin if r = '1' then %s <= %s; "+
 			"elsif %s = '%s' then %s <= %s; elsif %s then %s end if; "+
 			"end process;", q, zero, g.pick(g.bits...),
 			g.pick("0", "1"), q, next, e, set)
 	case "during":
 		// How long the reset takes shows afterwards.
-		g.add("process (all) begin if %s then if r = '%s' then %s <= %s; "+
+		g.addf("process (all) begin if %s then if r = '%s' then %s <= %s; "+
 			"end if; end if; end process;", e, g.pick("1", "1", "0"), q,
 			next)
 	case "none":
-		g.add("process (all) begin if %s then %s end if; end process;",
+		g.addf("process (all) begin if %s then %s end if; end process;",
 			e, set)
 	case "sync":
-		g.add("process (all) begin if %s then if %s = '1' then "+
+		g.addf("process (all) begin if %s then if %s = '1' then "+
 			"%s <= %s; else %s end if; end if; end process;", e, rst, q,
 			zero, set)
 	case "gated":
-		g.add("process (all) begin if %s then if %s then if r = '1' then "+
+		g.addf("process (all) begin if %s then if %s then if r = '1' then "+
 			"%s <= %s; else %s end if; end if; end if; end process;", e,
 			g.boolean(), q, zero, set)
 	case "async":
-		g.add("process (all) begin if %s = '%s' then %s <= %s; "+
+		g.addf("process (all) begin if %s = '%s' then %s <= %s; "+
 			"elsif %s then %s end if; end process;", rst,
 			g.pick("1", "1", "0"), q, zero, e, set)
 	case "two":
-		g.add("process (all) begin if r = '1' then %s <= %s; "+
+		g.addf("process (all) begin if r = '1' then %s <= %s; "+
 			"elsif %s = '1' then %s <= %s; elsif %s then %s end if; "+
 			"end process;", q, zero, g.pick(g.bits...), q, next, e, set)
 	}
@@ -159,7 +159,7 @@ func (g *sources) temporal() string {
 		fmt.Sprintf("always ((%s) -> eventually! (%s))", x, y),
 		fmt.Sprintf("always (%s |-> %s)", g.sere(), g.sere()),
 		fmt.Sprintf("always (%s |=> (%s))", g.sere(), y),
-		fmt.Sprintf("never %s", g.sere()),
+		"never "+g.sere(),
 		fmt.Sprintf("next[1] ((%s) or (%s))", x, y),
 		fmt.Sprintf("{(%s) or (%s)}", x, y),
 		fmt.Sprintf("always ((%s) -> ((%s) before (%s)))", x, y, z),
@@ -186,7 +186,7 @@ func (g *sources) clauses() {
 		if g.one(2) {
 			c += " or (" + x() + ")"
 		}
-		g.add("k%d : assert %s;", i, g.pick("{"+c+"}", "always ("+c+")",
+		g.addf("k%d : assert %s;", i, g.pick("{"+c+"}", "always ("+c+")",
 			"always ("+c+")", "next[2] ("+c+")"))
 	}
 }
@@ -196,20 +196,20 @@ func (g *sources) clauses() {
 func (g *sources) resets() {
 	if g.one(2) {
 		g.declare("rr", "std_logic", "'"+g.pick("0", "1")+"'")
-		g.add("process (all) begin if r = '1' then rr <= '1'; "+
+		g.addf("process (all) begin if r = '1' then rr <= '1'; "+
 			"elsif %s then rr <= %s; end if; end process;", g.clock(),
 			g.pick("'0'", "'0'", "rr and q1"))
 		g.bits, g.rsts = append(g.bits, "rr"), append(g.rsts, "rr")
 	}
 	if g.one(2) {
 		g.decl += "  signal rn : std_logic;\n"
-		g.add("rn <= r %s %s;", g.pick("or", "or", "and"),
+		g.addf("rn <= r %s %s;", g.pick("or", "or", "and"),
 			g.pick("a", "q1", "not q1", "q2"))
 		g.bits, g.rsts = append(g.bits, "rn"), append(g.rsts, "rn")
 	}
 	if g.one(2) {
 		g.declare("d0", "std_logic", "'0'")
-		g.add("process (all) begin if %s then d0 <= %s; end if; "+
+		g.addf("process (all) begin if %s then d0 <= %s; end if; "+
 			"end process;", g.clock(), g.pick("not d0", "not d0",
 			"d0 xor r"))
 		g.bits = append(g.bits, "d0")
@@ -229,9 +229,9 @@ func (g *sources) loops() {
 	g.decl += "  signal lp, lq : std_logic;\n"
 	x := g.bit() + " = '" + g.pick("0", "1") + "'"
 	y := g.pick("not ("+x+")", "not ("+x+")", g.boolean())
-	g.add("lp <= %s when %s else %s;", g.expr(), x,
+	g.addf("lp <= %s when %s else %s;", g.expr(), x,
 		g.pick("lq", "not lq", "lq and "+g.bit()))
-	g.add("lq <= %s when %s else %s;", g.expr(), y,
+	g.addf("lq <= %s when %s else %s;", g.expr(), y,
 		g.pick("lp", "lp", "lp xor "+g.bit()))
 	g.bits = append(g.bits, "lp", "lq")
 }
@@ -263,7 +263,7 @@ func oddDesign(seed uint64, plain bool) string {
 	}
 	if !plain && g.one(4) {
 		g.decl += "  signal g : std_logic;\n"
-		g.add("g <= %s %s %s;", g.pick(g.clks...), g.pick("and", "or"),
+		g.addf("g <= %s %s %s;", g.pick(g.clks...), g.pick("and", "or"),
 			g.pick("q0", "q1", "not q1", "a", "r"))
 		g.clks = append(g.clks, "g")
 	}
@@ -273,12 +273,12 @@ func oddDesign(seed uint64, plain bool) string {
 		g.bits = append(g.bits, "u")
 		switch g.pick("open", "dash", "bus", "x") {
 		case "dash":
-			g.add("u <= %s when %s else '-';", g.bit(), "a = '1'")
+			g.addf("u <= %s when %s else '-';", g.bit(), "a = '1'")
 		case "x":
-			g.add("u <= %s when %s else 'X';", "q0", "q1 = '1'")
+			g.addf("u <= %s when %s else 'X';", "q0", "q1 = '1'")
 		case "bus":
-			g.add("u <= q0 when a = '1' else 'Z';")
-			g.add("u <= q1 when %s = '%s' else 'Z';", g.pick("a", "q2"),
+			g.addf("u <= q0 when a = '1' else 'Z';")
+			g.addf("u <= q1 when %s = '%s' else 'Z';", g.pick("a", "q2"),
 				g.pick("0", "1"))
 		}
 	}
@@ -296,18 +296,18 @@ func oddDesign(seed uint64, plain bool) string {
 	case "latch":
 		g.declare("l", "std_logic", "'0'")
 		g.bits = append(g.bits, "l")
-		g.add("process (all) begin if %s = '1' then l <= %s; end if; "+
+		g.addf("process (all) begin if %s = '1' then l <= %s; end if; "+
 			"end process;", g.pick("clk", "q0", "a",
 			g.pick(g.clks...)), g.pick("q0", "q1", "a", "r"))
 	case "enum":
 		g.decl += "  type state is (idle, one, two);\n"
 		g.declare("s", "state", g.pick("idle", "two"))
 		before := g.b.String()
-		g.register("", "s", g.pick("idle", "one"), g.pick("one", "idle"))
+		g.register("s", g.pick("idle", "one"), g.pick("one", "idle"))
 		if g.one(2) {
 			g.b.Reset()
 			g.b.WriteString(before)
-			g.add("process (all) begin if %s then case s is "+
+			g.addf("process (all) begin if %s then case s is "+
 				"when idle => if %s then s <= one; end if; "+
 				"when one => s <= %s; when others => %s end case; "+
 				"end if; end process;", g.clock(), g.boolean(),
@@ -319,7 +319,7 @@ func oddDesign(seed uint64, plain bool) string {
 		g.decl += "  subtype few is integer range " +
 			g.pick("0 to 2", "-1 to 1", "0 to 3") + ";\n"
 		g.declare("n", "few", "1")
-		g.register("", "n", "1", g.pick("n + 1", "(n + 1) mod 2", "n - 1",
+		g.register("n", "1", g.pick("n + 1", "(n + 1) mod 2", "n - 1",
 			"0", "(n * 2) rem 3", "abs n"))
 		g.conds = append(g.conds, "n = 1", "n <= 2", "n >= 0", "n < 1")
 	case "mem":
@@ -328,23 +328,23 @@ func oddDesign(seed uint64, plain bool) string {
 			"  signal wa, ra : integer range 0 to 1;\n"
 		g.declare("ram", "ram_t", `("0", "1")`)
 		g.declare("o", "std_logic", "'0'")
-		g.add("wa <= 1 when %s else 0;", g.boolean())
-		g.add("ra <= 1 when %s else 0;", g.boolean())
+		g.addf("wa <= 1 when %s else 0;", g.boolean())
+		g.addf("ra <= 1 when %s else 0;", g.boolean())
 		e := g.clock()
 		if g.one(2) {
-			g.add("process (all) begin if %s then if %s then "+
+			g.addf("process (all) begin if %s then if %s then "+
 				"ram(wa)(0) <= %s; end if; o <= ram(ra)(0); end if; "+
 				"end process;", e, g.boolean(), g.bit())
 		} else {
-			g.add("process (all) begin if %s then if %s then "+
+			g.addf("process (all) begin if %s then if %s then "+
 				"ram(wa)(0) <= %s; end if; end if; end process;", e,
 				g.boolean(), g.bit())
-			g.add("o <= ram(ra)(0);")
+			g.addf("o <= ram(ra)(0);")
 		}
 		g.bits = append(g.bits, "o")
 	}
 	for _, q := range g.regs {
-		g.register("", q, "'"+g.pick("0", "1")+"'", g.expr())
+		g.register(q, "'"+g.pick("0", "1")+"'", g.expr())
 	}
 	inside := ""
 	if g.one(4) {
@@ -353,13 +353,13 @@ func oddDesign(seed uint64, plain bool) string {
 			"assert always (i = '0' -> next (o = '0' or i = '1'))",
 			"assume always (i = '0' or o = '0')",
 			"cover {i = '1'; o = '0'}", "restrict {i = '0'[*]}"))
-		g.add("gen : for k in 0 to 1 generate\n"+
+		g.addf("gen : for k in 0 to 1 generate\n"+
 			"  c : entity work.sub port map (%s, %s, open);\n"+
 			"end generate;", g.pick(g.clks...), g.pick("a", "q0", "r"))
 	}
 	g.decl += "  default clock is " + g.clock() + ";\n"
 	for i := range g.pick("", "", "x") {
-		g.add("m%d : assume %s%s;", i, g.pick(
+		g.addf("m%d : assume %s%s;", i, g.pick(
 			"always ("+g.boolean()+" or "+g.boolean()+")",
 			"always not ("+g.boolean()+" and "+g.boolean()+")",
 			"always (a = '1' -> next a = '0')",
@@ -372,18 +372,19 @@ func oddDesign(seed uint64, plain bool) string {
 		g.clauses()
 	}
 	for i := range n {
-		if g.one(5) {
-			g.add("c%d : cover %s%s;", i, g.sere(), g.at())
-		} else if plain && g.one(6) {
+		switch {
+		case g.one(5):
+			g.addf("c%d : cover %s%s;", i, g.sere(), g.at())
+		case plain && g.one(6):
 			// Between two edges a delta cycle may violate it.
-			g.add("v%d : process (all) begin if %s then assert %s or %s "+
+			g.addf("v%d : process (all) begin if %s then assert %s or %s "+
 				"report \"v\"; end if; end process;", i, g.clock(),
 				g.boolean(), g.boolean())
-		} else if !plain && g.one(6) {
-			g.add("v%d : assert %s or %s report \"v\";", i, g.boolean(),
+		case !plain && g.one(6):
+			g.addf("v%d : assert %s or %s report \"v\";", i, g.boolean(),
 				g.boolean())
-		} else {
-			g.add("p%d : assert %s%s;", i, g.temporal(), g.at())
+		default:
+			g.addf("p%d : assert %s%s;", i, g.temporal(), g.at())
 		}
 	}
 	src := "library ieee; use ieee.std_logic_1164.all;\n" +

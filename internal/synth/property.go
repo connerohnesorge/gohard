@@ -47,8 +47,7 @@ type check struct {
 
 // unchecked notes that the property at a place is not in the design.
 func (m *lowering) unchecked(name string, err error, at site) {
-	var s *siteError
-	if errors.As(err, &s) {
+	if s, ok := errors.AsType[*siteError](err); ok {
 		err = s.err
 	}
 	reason := err.Error()
@@ -664,13 +663,13 @@ func (p *proc) alive(name string, m *psl.Monitor, active []rtl.NetID,
 		}
 	}
 	take := g.and(begin, g.not(netBit(begun, 0)))
-	next, any := make([]bit, len(m.States)), b0
+	next, alive := make([]bit, len(m.States)), b0
 	for i, s := range m.States {
 		if !s.Strong {
 			continue
 		}
 		f := netBit(followed[i], 0)
-		any = g.or(any, f)
+		alive = g.or(alive, f)
 		on := g.or(f, g.and(take, netBit(active[i], 0)))
 		for _, t := range targets(outcome[i]) {
 			if t >= 0 && m.States[t].Strong {
@@ -686,6 +685,6 @@ func (p *proc) alive(name string, m *psl.Monitor, active []rtl.NetID,
 	p.watchReg(begun, b0, g.or(netBit(begun, 0), take), e)
 	n := g.Net(name+rtl.AliveSuffix, 1)
 	g.M.Net(n).SetAttr(rtl.AttrAlive, "1")
-	g.Assign(n, g.sig([]bit{any}))
+	g.Assign(n, g.sig([]bit{alive}))
 	p.m.keep = append(p.m.keep, n)
 }

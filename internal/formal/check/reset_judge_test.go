@@ -354,7 +354,7 @@ func (g *rtlMaker) flop() {
 		kind = "sync"
 	}
 	g.kinds[kind+" "+what]++
-	clear := f.name + " <= " + f.decl(f.clear) + ";"
+	zero := f.name + " <= " + f.decl(f.clear) + ";"
 	g.flops = append(g.flops, f)
 	text, next := g.body(f, i)
 	if second && g.theme == releases {
@@ -398,12 +398,12 @@ func (g *rtlMaker) flop() {
 		f.next = reset
 		fmt.Fprintf(&g.b, "  process (clk) begin if rising_edge(clk) "+
 			"then if %s then %s else %s end if; end if; end process;\n",
-			c.text, clear, text)
+			c.text, zero, text)
 	case "last":
 		f.next = reset
 		fmt.Fprintf(&g.b, "  process (clk) begin if rising_edge(clk) "+
 			"then %s if %s then %s end if; end if; end process;\n",
-			text, c.text, clear)
+			text, c.text, zero)
 	case "gated":
 		en := g.any(0)
 		f.next = func(w *now) int {
@@ -414,7 +414,7 @@ func (g *rtlMaker) flop() {
 		}
 		fmt.Fprintf(&g.b, "  process (clk) begin if rising_edge(clk) "+
 			"then if %s then if %s then %s else %s end if; end if; "+
-			"end if; end process;\n", en.text, c.text, clear, text)
+			"end if; end process;\n", en.text, c.text, zero, text)
 	case "copy":
 		// Like the registers of a synchronizer.
 		en := sig{"true", func(*now) bool { return true }, 0}
@@ -446,7 +446,7 @@ func (g *rtlMaker) flop() {
 		}
 		fmt.Fprintf(&g.b, "  process (all) begin if %s then %s "+
 			"elsif rising_edge(clk) then %s end if; end process;\n",
-			c.text, clear, text)
+			c.text, zero, text)
 	}
 }
 
@@ -468,7 +468,7 @@ func (g *rtlMaker) extra(x *env.SplitMix64) {
 			" := %s;\n", f.name, f.decl(f.init))
 		g.flops = append(g.flops, f)
 		var bits [2]func(w *now) int
-		fmt.Fprintf(&g.b, "  process (clk) begin if rising_edge(clk) then")
+		g.b.WriteString("  process (clk) begin if rising_edge(clk) then")
 		for k := range bits {
 			en := sig{"true", func(*now) bool { return true }, 0}
 			if g.n(3) == 0 {
@@ -526,13 +526,13 @@ func (g *rtlMaker) extra(x *env.SplitMix64) {
 		"end process;\n", d.text, i)
 	f, k := add(), i+1
 	f.async = &c
-	clear := decl(f.clear)
+	zero := decl(f.clear)
 	if what == "load" {
 		j := g.n(i + 1)
 		if g.n(3) == 0 || g.flops[j].kind != 2 {
 			j = i
 		}
-		f.load, clear = func(w *now) int { return w.st[j] }, g.flops[j].name
+		f.load, zero = func(w *now) int { return w.st[j] }, g.flops[j].name
 	}
 	// At one level of an input a constant.
 	e := g.input(g.n(2), g.n(2) == 0)
@@ -552,7 +552,7 @@ func (g *rtlMaker) extra(x *env.SplitMix64) {
 	fmt.Fprintf(&g.b, "  process (all) begin if %s then q%d <= %s; elsif "+
 		"rising_edge(clk) then if %s then q%[2]d <= '%[5]d'; elsif %s then "+
 		"q%[2]d <= '1'; else q%[2]d <= '0'; end if; end if; "+
-		"end process;\n", c.text, k, clear, e.text, v, more.text)
+		"end process;\n", c.text, k, zero, e.text, v, more.text)
 	g.kinds["extra "+what]++
 }
 
@@ -668,9 +668,9 @@ func (g *rtlMaker) booted(x *env.SplitMix64) {
 	if g.n(3) == 0 {
 		reset = both("and", reset, g.any(0))
 	}
-	clear := g.n(2)
-	f := &flop{name: fmt.Sprintf("q%d", i), kind: 2, init: 1 - clear,
-		clear: clear, async: &reset, boot: &reset,
+	zero := g.n(2)
+	f := &flop{name: fmt.Sprintf("q%d", i), kind: 2, init: 1 - zero,
+		clear: zero, async: &reset, boot: &reset,
 		decl: func(v int) string { return fmt.Sprintf("'%d'", v) }}
 	g.decl += fmt.Sprintf("  signal %s : std_logic := %s;\n", f.name,
 		f.decl(f.init))
@@ -1385,7 +1385,8 @@ func newResetDesign(seed uint64) (g *rtlMaker, cs []claim, src string) {
 		s.WriteString("  " + c.text + "\n")
 	}
 	s.WriteString("end;\n")
-	return g, cs, g.ports(s.String())
+	text := g.ports(s.String())
+	return g, cs, text
 }
 
 // sourceOptions returns the options to check the unit top of a source.

@@ -75,6 +75,7 @@ func BenchmarkProofOnSave(b *testing.B) {
 }
 
 func proofOnSave(b *testing.B, project map[string][]byte, edited string) {
+	b.Helper()
 	files := map[string][]byte{workDir + "/gohard.yaml": []byte(
 		"libraries:\n  neorv32: [rtl]\n" +
 			"psl:\n  comments: true\nformal:\n  on_save: true\n")}

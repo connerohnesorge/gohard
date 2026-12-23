@@ -278,6 +278,7 @@ func TestBenches(t *testing.T) {
 func dump(t testing.TB, id uint64, src string, fine map[int]string,
 	assumed map[int]bool, from trace.Time,
 ) {
+	t.Helper()
 	var b strings.Builder
 	b.WriteString(src)
 	fmt.Fprintf(&b, "-- FROM %d\n", from)

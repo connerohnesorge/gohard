@@ -134,11 +134,12 @@ func (b *builder) plan() plan {
 		if r.Reset == rtl.ResetLoad {
 			b.holds(&p, clocks, f.sig(r.Load, e.cell, "load"))
 		}
-		if r.Reset == rtl.ResetLoad {
+		switch {
+		case r.Reset == rtl.ResetLoad:
 			need(none(rst, f.sig(r.Load, e.cell, "load")))
-		} else if !direct || clocks[in.input] {
+		case !direct || clocks[in.input]:
 			need(none(rst))
-		} else if !slices.Contains(p.pulses, in) {
+		case !slices.Contains(p.pulses, in):
 			p.pulses = append(p.pulses, in)
 		}
 	}
@@ -161,7 +162,7 @@ func (b *builder) plan() plan {
 		p.resets, p.clears = b.resets(f, p.clock)
 	}
 	if p.cycle && b.samples {
-		p.start = b.late(f, p)
+		p.start = b.late(p)
 		reads := b.reads(b.samplesOf(f)...)
 		for _, in := range slices.Sorted(maps.Keys(reads)) {
 			// The start has another unknown value and level of the clock
@@ -279,7 +280,7 @@ func (b *builder) samplesOf(f *frame) (out []ts.Node) {
 // it then has the value of time 0, when the inputs need not be what they
 // are at the first edge. After a reset sequence every register that the
 // clock itself clocks had an edge.
-func (b *builder) late(f *frame, p plan) bool {
+func (b *builder) late(p plan) bool {
 	for _, e := range b.elems {
 		if !e.sample {
 			continue

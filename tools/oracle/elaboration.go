@@ -49,7 +49,7 @@ var elaborationSection = &section{
 		b, err := recordElaboration(x, tl)
 		return []goldenFile{{Name: t.Files[0], Data: b}}, err
 	},
-	check: func(x *ctx, t target, golden []goldenFile) []string {
+	check: func(x *ctx, _ target, golden []goldenFile) []string {
 		return checkElaboration(x, golden[0].Data)
 	},
 }
@@ -150,7 +150,7 @@ func checkElaboration(x *ctx, golden []byte) []string {
 		return []string{err.Error()}
 	}
 	var probs, seen []string
-	for _, l := range strings.Split(strings.TrimSpace(string(text)), "\n") {
+	for l := range strings.SplitSeq(strings.TrimSpace(string(text)), "\n") {
 		if strings.HasPrefix(l, "#") {
 			continue
 		}

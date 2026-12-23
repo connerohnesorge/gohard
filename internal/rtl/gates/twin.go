@@ -82,10 +82,10 @@ func Twin(b *rtl.Builder, q rtl.NetID, t *Twins, left *int) (
 	order := slices.Sorted(maps.Keys(in))
 	for _, id := range order {
 		c := &m.Cells[id]
-		switch {
-		case c.Kind == rtl.Assume:
+		switch c.Kind {
+		case rtl.Assume:
 			assumed = true
-		case c.Kind == rtl.Tribuf || c.Kind == rtl.Inst:
+		case rtl.Tribuf, rtl.Inst:
 			return nil, false, ErrTwin
 		}
 		clocked := c.Reg != nil && reads(c.Reg.Clock)

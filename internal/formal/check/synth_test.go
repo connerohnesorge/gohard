@@ -365,7 +365,7 @@ func TestDecided(t *testing.T) {
 			ok := len(lines) == len(want)
 			for i := 0; ok && i < len(want); i++ {
 				rest := lines[i]
-				for _, part := range strings.Split(want[i], " … ") {
+				for part := range strings.SplitSeq(want[i], " … ") {
 					_, after, found := strings.Cut(rest, part)
 					ok, rest = ok && found, after
 				}
@@ -378,7 +378,7 @@ func TestDecided(t *testing.T) {
 				t.Errorf("got\n%s\nwant\n%s", got, c.want)
 			}
 			// Without a budget nothing is known, and it says so.
-			for _, l := range strings.Split(decided(t, c.body, 1), "\n") {
+			for l := range strings.SplitSeq(decided(t, c.body, 1), "\n") {
 				if strings.Contains(l, "it is proved") {
 					t.Errorf("without a budget: %s", l)
 				}
@@ -436,7 +436,7 @@ func TestPorts(t *testing.T) {
 	} {
 		got := decidedBy(t, c.body, 5_000_000, c.lenient)
 		rest, ok := got, c.want != "" || got == ""
-		for _, part := range strings.Split(c.want, " … ") {
+		for part := range strings.SplitSeq(c.want, " … ") {
 			_, after, found := strings.Cut(rest, part)
 			ok, rest = ok && found, after
 		}
