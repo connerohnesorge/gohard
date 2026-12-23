@@ -188,8 +188,10 @@ did not decide in 15 minutes of processor time is there as `undecided` and
 is no pass. The changes that the list must refuse are in `go test`. The hash
 of each proof covers what the tools read and the code of the checks, the
 scripts and the commands for abc (`rtl_checks.go`), but no comment, and not
-the versions of the tools, which are in the first lines of a recording. The
-proofs take for granted:
+the versions of the tools, which are in the first lines of a recording.
+
+The proofs take for granted what follows. The owner accepted all of it on
+2026-12-23:
 
 * that Yosys reads RTLIL, JSON and `cells_sim.v` rightly;
 * for `macc` and `bram` that the registers start alike, which only
@@ -202,16 +204,10 @@ proofs take for granted:
   sides write and read them alike, whatever they hold, and the oracle
   compares their shape and the contents of the ROM. In the netlist it
   shows too that a word read while it is written never comes from the
-  block RAM.
-
-**Open:** the proof of the system from GHDL also needs that GHDL writes its
-netlist rightly as Verilog and that Yosys reads that rightly. Yosys's
-GHDL plugin, which the others use, stops at this design. The list above did
-not say so before, and nobody has accepted it yet.
-
-A review of the proofs found more that they take for granted and that the
-list above does not say. Nobody has accepted these either:
-
+  block RAM;
+* for the system from GHDL that GHDL writes its netlist rightly as Verilog
+  and that Yosys reads that rightly. Yosys's GHDL plugin, which the others
+  use, stops at this design;
 * that the tools are right, and not only when they read: the passes and the
   `techmap` library of Yosys, abc, z3 and SymbiYosys, and GHDL as the
   measure of what the VHDL means. In the recording no tool checks the
@@ -225,6 +221,13 @@ list above does not say. Nobody has accepted these either:
   what Yosys sees;
 * that the device does what `cells_sim.v` says, also at power-up, where all
   registers are 0, and at a block RAM that is read and written at once;
+* that nothing reads a block RAM just after configuration. For the first
+  few microseconds (about 3, says
+  [icotools issue 2](https://github.com/cliffordwolf/icotools/issues/2))
+  an iCE40 block RAM can read as zero, whatever its contents are.
+  `cells_sim.v` does not know that, so **the proofs do not cover reads in
+  that time**. A design that starts from a ROM has to wait, for example
+  with a counter that holds its reset;
 * one clock and two values: no metastable register, no glitch in an
   asynchronous reset, no path that is too slow. GHDL drops the assertions
   of the VHDL (`--no-formal`);

@@ -137,8 +137,10 @@ nobody drives.
 * **Whether the target loads a declared value** is what the project's
   `targets` say: those that may build the unit, since their `top` is it
   or contains it, or else all. If every one is an iCE40 part the value counts: registers start at 0 there, the
-  mapper inverts one that starts at 1, and block RAM has contents. The
-  value of a latch is lost (`synth/init-ignored`,
+  mapper inverts one that starts at 1, and block RAM has contents. For the
+  first few microseconds after configuration a block RAM can still read as
+  zero ([export.md](export.md#equivalence)); proofs do not cover reads in
+  that time. The value of a latch is lost (`synth/init-ignored`,
   [techmap.md](techmap.md)) and stays free. So does a value that no
   declaration writes but only the type gives: GHDL, a front end of
   `gohard impl`, drops it for signals. For any other part, and
