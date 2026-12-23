@@ -1,0 +1,162 @@
+aag 76 7 22 0 47 6 1 1
+2
+4
+6
+8
+10
+12
+14
+16 135 1
+18 127 1
+20 55 1
+22 136
+24 128
+26 55 1
+28 138
+30 140
+32 130
+34 143 1
+36 144
+38 133 1
+40 147 1
+42 148
+44 1 1
+46 150
+48 152
+50 122
+52 124
+54 1
+56 1
+58 0 1
+126
+128
+130
+132
+0
+54
+69
+1
+116
+60 58 12
+62 58 14
+64 61 51
+66 63 53
+68 55 5
+70 67 65
+72 70 16
+74 23 21
+76 70 20
+78 70 22
+80 79 77
+82 29 27
+84 67 64
+86 84 26
+88 84 28
+90 89 87
+92 66 65
+94 92 30
+96 8 6
+98 96 34
+100 66 36
+102 66 8
+104 102 40
+106 66 42
+108 107 105
+110 49 10
+112 110 42
+114 113 47
+116 115 66
+118 49 11
+120 8 7
+122 6 5
+124 120 5
+126 72 54
+128 81 54
+130 94 54
+132 100 54
+134 54 17
+136 75 54
+138 83 54
+140 91 54
+142 54 35
+144 98 54
+146 54 41
+148 109 54
+150 116 54
+152 119 54
+i0 clk
+i1 rst
+i2 req[0]
+i3 req[1]
+i4 soon$assert$begin?
+i5 g.init[0]
+i6 g.init[1]
+l0 one$assert$s0
+l1 one$assert$ok
+l2 both$cover$s0
+l3 both$cover$s1
+l4 both$cover$hit
+l5 first$cover$s0
+l6 first$cover$s1
+l7 first$cover$s2
+l8 first$cover$hit
+l9 fair$assert$s0
+l10 fair$assert$s1
+l11 fair$assert$ok
+l12 soon$assert$s0
+l13 soon$assert$s1
+l14 soon$assert$ok
+l15 soon$assert$f1
+l16 soon$assert$begun
+l17 g[0]
+l18 g[1]
+l19 $started
+l20 $reset0_0
+l21 $first_step
+b0 one$assert
+b1 cover both$cover
+b2 cover first$cover
+b3 fair$assert
+b4 soon$assert
+b5 cover $alive
+c0 rst resets first
+j0 soon$assert
+c
+gohard 1
+i0 port clk arb.vhd:7.5-7.8
+i1 port rst arb.vhd:7.10-7.13
+i2 port req[0] arb.vhd:8.5-8.8
+i3 port req[1] arb.vhd:8.5-8.8
+i4 unknown soon$assert$begin? arb.vhd:37.3-37.66
+i5 power g.init[0] arb.vhd:14.10-14.11
+i6 power g.init[1] arb.vhd:14.10-14.11
+l0 state one$assert$s0 arb.vhd:32.3-32.36
+l1 state one$assert$ok arb.vhd:32.3-32.36
+l2 state both$cover$s0 arb.vhd:33.3-33.28
+l3 state both$cover$s1 arb.vhd:33.3-33.28
+l4 state both$cover$hit arb.vhd:33.3-33.28
+l5 state first$cover$s0 arb.vhd:34.3-34.38
+l6 state first$cover$s1 arb.vhd:34.3-34.38
+l7 state first$cover$s2 arb.vhd:34.3-34.38
+l8 state first$cover$hit arb.vhd:34.3-34.38
+l9 state fair$assert$s0 arb.vhd:35.3-36.29
+l10 state fair$assert$s1 arb.vhd:35.3-36.29
+l11 state fair$assert$ok arb.vhd:35.3-36.29
+l12 state soon$assert$s0 arb.vhd:37.3-37.66
+l13 state soon$assert$s1 arb.vhd:37.3-37.66
+l14 state soon$assert$ok arb.vhd:37.3-37.66
+l15 state soon$assert$f1 arb.vhd:37.3-37.66
+l16 state soon$assert$begun arb.vhd:37.3-37.66
+l17 state g[0] arb.vhd:14.10-14.11
+l18 state g[1] arb.vhd:14.10-14.11
+l19 state $started
+l20 state $reset0_0
+l21 state $first_step
+b0 assert one$assert arb.vhd:32.3-32.36
+b1 cover both$cover arb.vhd:33.3-33.28
+b2 cover first$cover arb.vhd:34.3-34.38
+b3 assert fair$assert arb.vhd:35.3-36.29
+b4 assert soon$assert arb.vhd:37.3-37.66
+b5 cover $alive
+c0 assume rst%20resets%20first arb.vhd:7.10-7.13
+j0 live soon$assert arb.vhd:37.3-37.66

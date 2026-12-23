@@ -183,7 +183,7 @@ func (d *Driver) perform(e Effect) error {
 	case Exit:
 		d.closeWave()
 		d.exit, d.done = e.Code, true
-	case WriteRun, OpenWaveform:
+	case WriteRun, OpenWaveform, WriteProof:
 		d.performSim(e)
 	case ExportWave, DialWave, SendWave, CloseWave:
 		d.performWave(e)
@@ -227,6 +227,9 @@ func (d *Driver) performSim(e Effect) {
 				": " + err.Error()
 		}
 		d.State = d.State.Push(RunWritten{Err: msg}, PriorityResult)
+	case WriteProof:
+		d.State = d.State.Push(RunWritten{Err: d.writeProof(e)},
+			PriorityResult)
 	case OpenWaveform:
 		x := d.env.Executor
 		if x == nil {
@@ -239,6 +242,22 @@ func (d *Driver) performSim(e Effect) {
 		}
 		d.State = d.State.Push(ev, PriorityResult)
 	}
+}
+
+func (d *Driver) writeProof(e WriteProof) string {
+	for _, f := range e.Files {
+		name := filepath.Join(e.Root, filepath.FromSlash(f.Name))
+		var err error
+		if f.Trace != nil {
+			err = trace.WriteFiles(d.env.FS, name, *f.Trace)
+		} else {
+			err = trace.WriteFile(d.env.FS, name, f.Data)
+		}
+		if err != nil {
+			return f.Name + ": " + err.Error()
+		}
+	}
+	return ""
 }
 
 // noViewer is the Executor of an Env without one: nothing is on PATH,

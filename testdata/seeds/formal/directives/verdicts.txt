@@ -1,0 +1,22 @@
+bounded: proved
+below: refuted in step 6
+never_six: proved
+never_two: refuted in step 5
+delay: proved
+delay_raw: refuted in step 2
+delay3: proved
+all_past: proved
+all_zero: refuted in step 3
+some_past: proved
+some_later: refuted in step 4
+hold_until: proved
+hold_short: refuted in step 7
+before_w: proved
+suffix: proved
+suffix_n: proved
+suffix_bad: refuted in step 4
+event: refuted in step 6
+fills: covered in step 6
+jumps: unreachable
+repeats: covered in step 9
+gap: covered in step 5

@@ -1,0 +1,17 @@
+gohard-trace 2
+testbench psl_halt
+end 150000000
+source formal
+property refuted psl_halt.ack_next psl_halt.vhd:40.3-41.37
+input formal-job psl_halt.ack_next 592bd9152569a8db1b2f7304c0af69c45783c191cbb75079ce9b5fd044e686f8
+stream 0 tick 10000000 0
+type integer integer 0 2147483647
+type std_ulogic logic
+signal psl_halt.clk std_ulogic in
+signal psl_halt.n integer signal
+0 0 psl_halt.clk 0 -
+0 0 psl_halt.n 5 -
+40000000 0 psl_halt.clk 1 -
+80000000 0 psl_halt.clk 0 -
+120000000 0 psl_halt.clk 1 -
+150000000 0 ! assert error psl_halt.vhd:40 - "ack did not follow req"

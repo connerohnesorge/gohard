@@ -12,7 +12,10 @@ import (
 func prepare(g *aig.Graph, p int) (*aig.Graph, *prep) {
 	small, m := g.Cone([]int{p}, nil, nil)
 	q := &prep{m: m}
-	same := correspond(small)
+	left := int64(corrBudget)
+	same := correspond(small, &left)
+	q.work = int64(g.NumNodes()) + simSteps*int64(small.NumNodes()/8) +
+		corrBudget - left
 	if same == nil {
 		return small, q
 	}
@@ -49,6 +52,9 @@ const (
 	corrRounds  = 200
 	corrBudget  = 20_000_000
 	corrPerCall = 200_000
+	// corrRound is the work for each node of making the graph and the
+	// solver of a round.
+	corrRound = 8
 )
 
 // correspond finds latches that are equal, up to sign, to an earlier
@@ -56,16 +62,18 @@ const (
 // Equivalence Checking without State Space Traversal", DATE 1998). It
 // guesses classes by random simulation and splits them until they are
 // inductive as a whole. The result gives each latch its replacement, or
-// is nil when there is none or the budget ran out.
-func correspond(g *aig.Graph) []aig.Lit {
+// is nil when there is none or the budget left ran out.
+func correspond(g *aig.Graph, left *int64) []aig.Lit {
 	c := newClasses(g)
-	left := int64(corrBudget)
 	for range corrRounds {
 		repl := c.replacements()
 		if repl == nil {
 			return nil
 		}
-		in, ok := c.refuteStep(repl, &left)
+		if *left -= corrRound * int64(g.NumNodes()); *left <= 0 {
+			return nil
+		}
+		in, ok := c.refuteStep(repl, left)
 		if !ok {
 			return nil
 		}
@@ -125,6 +133,9 @@ func (c *classes) refine(mask uint64) {
 	kept := make([]bool, c.n)
 	kept[0] = true
 	for i, l := range c.g.Latches {
+		if l.Init == aig.InitFree {
+			continue // alone for good
+		}
 		w := (c.s.Value(l.Next) ^ word(l.Init == aig.Init1)) & mask
 		k := key{c.class[i], w}
 		id, ok := ids[k]

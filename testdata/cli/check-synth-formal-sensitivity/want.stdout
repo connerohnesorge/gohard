@@ -1,0 +1,2 @@
+top.vhd:19:16: warning[synth/sensitivity-list]: the sensitivity list omits b: a simulation keeps the old result, the hardware does not; from clock cycle 1 to clock cycle 2 no signal in the list changes, but the result of the hardware does (trace .gohard/traces/top-p_list_example-b4abea51.trace)
+summary: 0 errors, 1 warning, 0 hints, 1 file

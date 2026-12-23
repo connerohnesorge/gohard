@@ -95,3 +95,66 @@ func FuzzElaborate(f *testing.F) {
 		}
 	})
 }
+
+// checkText is checkRandom for the design text of a seed.
+func checkText(t *testing.T, text string, seed uint64) {
+	t.Helper()
+	p := file(text)
+	d, ds := synth.Elaborate(analyze(t, p), p.options("top"))
+	if d == nil {
+		t.Fatalf("seed %d: no design\n%s", seed, show(ds))
+	}
+	if err := rtl.Validate(d); err != nil {
+		t.Fatalf("seed %d: %v", seed, err)
+	}
+	a, err := agree(t, p, d, 2*seed, 80, warmUp)
+	if err != nil {
+		t.Fatalf("seed %d: %v", seed, err)
+	}
+	if a.Err() != nil || a.Counts[rtl.Equal] == 0 {
+		t.Errorf("seed %d: %v", seed, a.Err())
+	}
+	// What a proof is about keeps every unknown value: it may know less.
+	o := p.options("top")
+	o.Properties = true
+	if d, ds = synth.Elaborate(analyze(t, p), o); d == nil {
+		t.Fatalf("seed %d: no design for proofs\n%s", seed, show(ds))
+	}
+	if err := rtl.Validate(d); err != nil {
+		t.Fatalf("seed %d: %v", seed, err)
+	}
+	if a, err = agree(t, p, d, 2*seed, 80, warmUp); err != nil {
+		t.Fatalf("seed %d: %v", seed, err)
+	}
+	if a.Counts[rtl.Mismatch] > 0 || a.Counts[rtl.Equal] == 0 {
+		t.Errorf("seed %d, for proofs: %v", seed, a.Err())
+	}
+}
+
+// TestWide: types and statements that TestRandom does not have.
+func TestWide(t *testing.T) {
+	n := 25 * *seeds
+	if testing.Short() {
+		n = min(n, 20)
+	}
+	for seed := range n {
+		t.Run(strconv.FormatUint(seed, 10), func(t *testing.T) {
+			t.Parallel()
+			checkText(t, synthtest.Wide(seed), seed)
+		})
+	}
+}
+
+// TestStores: memories, latches, buses and clocks made by logic.
+func TestStores(t *testing.T) {
+	n := 25 * *seeds
+	if testing.Short() {
+		n = min(n, 20)
+	}
+	for seed := range n {
+		t.Run(strconv.FormatUint(seed, 10), func(t *testing.T) {
+			t.Parallel()
+			checkText(t, synthtest.Stores(seed), seed)
+		})
+	}
+}

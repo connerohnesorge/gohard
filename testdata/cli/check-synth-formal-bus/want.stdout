@@ -1,0 +1,2 @@
+top.vhd:29:18: error[synth/multi-driver]: bus_bad has more than one driver in step 0 (trace .gohard/traces/top-bus_bad.drivers.trace)
+summary: 1 error, 0 warnings, 0 hints, 1 file

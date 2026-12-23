@@ -1,0 +1,2 @@
+top.vhd:37:20: error[synth/range-check]: a value may be outside 0 to 7: a simulation stops with: value 8 of wide is out of range 0 to 7 of few_t(wide) in top.u0 at 0 fs (trace .gohard/traces/top-u0_range-check-1974982b.trace)
+summary: 1 error, 0 warnings, 0 hints, 1 file

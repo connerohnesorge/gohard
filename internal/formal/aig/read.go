@@ -482,6 +482,9 @@ func (g *Graph) setName(kind byte, i int, name string) bool {
 	}
 	if rest, ok := strings.CutPrefix(name, coverPrefix); ok {
 		g.Props[i].Kind, name = Cover, rest
+	} else if rest, ok := strings.CutPrefix(name, badPrefix); ok &&
+		marked(rest) {
+		name = rest
 	}
 	g.Props[i].Name = name
 	return true

@@ -3,8 +3,8 @@
 The bit-level model checker behind GoHard's formal checks (#85), in
 `internal/formal`. It takes an and-inverter graph with latches and says
 of each property whether it can be reached. This page is for
-contributors; the VHDL front end that makes the graphs and the
-`gohard check --formal` command are separate work.
+contributors. [formal.md](formal.md) is for users of
+`gohard check --formal`; `internal/formal/model` makes the graphs.
 
 | Package | Holds |
 | --- | --- |

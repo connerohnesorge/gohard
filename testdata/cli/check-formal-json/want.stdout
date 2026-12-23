@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "status": "problems",
+  "exit": 1,
+  "summary": {
+    "errors": 2,
+    "warnings": 1,
+    "hints": 0,
+    "files": 1
+  },
+  "diagnostics": [
+    {
+      "path": "arb.vhd",
+      "line": 33,
+      "col": 3,
+      "end_line": 33,
+      "end_col": 28,
+      "severity": "warning",
+      "code": "formal/cover-unreachable",
+      "message": "no run of the design hits the cover both",
+      "related": []
+    },
+    {
+      "path": "arb.vhd",
+      "line": 35,
+      "col": 3,
+      "end_line": 36,
+      "end_col": 29,
+      "severity": "error",
+      "code": "formal/refuted",
+      "message": "fair can fail in clock cycle 2: \"port 1 starves\" (trace .gohard/traces/arb-fair.trace)",
+      "related": []
+    },
+    {
+      "path": "arb.vhd",
+      "line": 37,
+      "col": 3,
+      "end_line": 37,
+      "end_col": 66,
+      "severity": "error",
+      "code": "formal/refuted",
+      "message": "soon can fail on a run that repeats from clock cycle 3 for ever (trace .gohard/traces/arb-soon.trace)",
+      "related": []
+    }
+  ],
+  "incomplete": []
+}

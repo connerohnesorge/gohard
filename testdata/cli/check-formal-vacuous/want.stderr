@@ -1,0 +1,3 @@
+gohard: formal gate: declared initial values are free (no target is configured)
+gohard: formal gate: resets: rst active first
+gohard: formal gate: 2 proved

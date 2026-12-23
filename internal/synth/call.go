@@ -37,6 +37,8 @@ var (
 	_ sema.Dynamic        = (*proc)(nil)
 	_ sema.GenericDynamic = (*proc)(nil)
 	_ eval.Symbolic       = (*proc)(nil)
+	_ eval.Bounded        = (*proc)(nil)
+	_ eval.Checked        = (*proc)(nil)
 )
 
 // binding returns what the name of d means here.
@@ -165,6 +167,10 @@ func (p *proc) Index(_ *eval.Budget, a eval.Value, idx []eval.Value,
 func (p *proc) Lower(ev *sema.Evaluator, e *sema.Expr, b *eval.Budget,
 ) (eval.Expr, bool, error) {
 	switch e.Kind {
+	case sema.ExprUnknown:
+		if v, ok := p.calls[e]; ok {
+			return &eval.Const{V: v}, true, nil
+		}
 	case sema.ExprName:
 		if e.Decl == nil {
 			return nil, true, errors.New("an external name")
@@ -322,7 +328,7 @@ func (p *proc) Call(fn eval.Func, args []eval.Value, b *eval.Budget,
 	case *sema.Decl:
 		sym := false
 		for i := range args {
-			sym = sym || args[i].HasSymbolic()
+			sym = sym || args[i].HasSymbolic() || floating(args[i])
 		}
 		x := f.Denotes()
 		if !sym || x.Kind != sema.DeclFunction {
@@ -331,6 +337,9 @@ func (p *proc) Call(fn eval.Func, args []eval.Value, b *eval.Budget,
 		if ieeePackage(x) != "" {
 			rt, err := p.ev.LayoutIn(x.Type, b)
 			if err != nil {
+				return eval.Value{}, true, err
+			}
+			if err := p.arguments(x, args, b); err != nil {
 				return eval.Value{}, true, err
 			}
 			v, ok, err := p.ieee(x, args, rt)
@@ -343,6 +352,31 @@ func (p *proc) Call(fn eval.Func, args []eval.Value, b *eval.Budget,
 		return v, true, err
 	}
 	return eval.Value{}, false, nil
+}
+
+// arguments checks the integers among args against the parameters of x,
+// a function of ieee whose body may not be executed: most counts and
+// numbers there are NATURAL.
+func (p *proc) arguments(x *sema.Decl, args []eval.Value, b *eval.Budget,
+) error {
+	if p.oblige == nil || len(args) != len(x.Params) {
+		return nil
+	}
+	for i, q := range x.Params {
+		if !args[i].HasSymbolic() || args[i].Kind() != eval.KindInteger {
+			continue
+		}
+		t, err := p.ev.LayoutIn(q.Type, b)
+		if err != nil {
+			return err
+		}
+		w, err := p.asWord(args[i])
+		if err != nil {
+			return err
+		}
+		p.within(w, t)
+	}
+	return nil
 }
 
 // function executes the body of the function x.

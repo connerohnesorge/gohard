@@ -1,0 +1,30 @@
+gohard-trace 2
+testbench md_resolve
+end 0
+source formal
+property refuted md_resolve.bus_io.drivers md_resolve.vhd:17.5-17.11
+input formal-job md_resolve.bus_io.drivers 194c444d7c7db315499e60a85e2f26fcda4eac23b9db92c25de730b875f4f3b6
+stream 0 md_resolve.swap 10000000 0
+type std_ulogic logic
+type std_ulogic_vector array std_ulogic
+signal md_resolve.a_en std_ulogic in
+signal md_resolve.a_val std_ulogic in
+signal md_resolve.b_en std_ulogic in
+signal md_resolve.b_val std_ulogic in
+signal md_resolve.bus_io std_ulogic inout
+signal md_resolve.d0 std_ulogic in
+signal md_resolve.p std_ulogic signal
+signal md_resolve.q std_ulogic signal
+signal md_resolve.v_en std_ulogic in
+signal md_resolve.vec_io std_ulogic_vector inout 3 downto 0
+0 0 md_resolve.a_en 1 -
+0 0 md_resolve.a_val 1 -
+0 0 md_resolve.b_en 1 -
+0 0 md_resolve.b_val 0 -
+0 0 md_resolve.bus_io 0 -
+0 0 md_resolve.d0 0 -
+0 0 md_resolve.p 0 -
+0 0 md_resolve.q 0 -
+0 0 md_resolve.v_en 0 -
+0 0 md_resolve.vec_io 0000 -
+0 0 ! assert error md_resolve.vhd:17 - "two drivers of bus_io differ"

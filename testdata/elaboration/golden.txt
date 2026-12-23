@@ -1,0 +1,8 @@
+# Recorded by go run ./tools/oracle --update elaboration
+# ghdl 6.1.0
+# nvc 1.23.1
+generated.vhd 36854a13db90d18714a167f2dc7f71b83c39a4b208e78778acd0707164e202de ghdl=rejects:7 nvc=rejects:7
+one-driver.vhd 9b6ee9218ee5fa4f7c05aa37ac78809e347047515ffe3707b8717615f5cd580b ghdl=ok nvc=ok
+resolved.vhd 0b9a3fa8439634620251c976f63677170999403db21901b98fbbe91fb777b528 ghdl=ok nvc=ok
+two-instances.vhd 657f13d067e76f0bcc7a639d29bba81b2d76da3774f06b803fc03ea56315b63a ghdl=rejects:19 nvc=rejects:16
+two-processes.vhd f096cd1d764ff7ff362ab94638e3e3b071f7933f30921a0f04bafc2a5a16a43e ghdl=rejects:7 nvc=rejects:7

@@ -80,6 +80,12 @@ that loads an invalid configuration exits 2.
 | [`synth.blackboxes`](#synthblackboxes) | list of `lib.unit` | `[]` |
 | [`synth.check_on_save`](#synthcheck_on_save) | bool | `true` |
 | [`synth.step_budget`](#synthstep_budget) | int >= 1 | `20000000` |
+| [`formal.depth`](#formaldepth) | int >= 0 | `0` |
+| [`formal.initial_values`](#formalinitial_values) | "declared"\|"free"\|"target" | `"target"` |
+| [`formal.on_save`](#formalon_save) | bool | `false` |
+| [`formal.on_save_depth`](#formalon_save_depth) | int >= 1 | `10` |
+| [`formal.reset`](#formalreset) | "first"\|"free"\|"once" | `"first"` |
+| [`formal.step_budget`](#formalstep_budget) | int >= 1 | `200000000` |
 
 ### `standard`
 
@@ -341,3 +347,45 @@ Evaluation steps allowed per synthesized top.
 
 * Type: int >= 1
 * Default: `20000000`
+
+### `formal.depth`
+
+Steps (clock cycles) that the bounded search of `check --formal` looks at; 0 is no bound. The engines that prove may find a later violation, and a proof covers all steps.
+
+* Type: int >= 0
+* Default: `0`
+
+### `formal.initial_values`
+
+The first values of registers without a reset: the ones in the declarations (`declared`), any value (`free`), or as the `targets` of the design do: iCE40 parts load the declared values that are written, but for those of latches; for other parts, and without a target, any value.
+
+* Type: "declared"|"free"|"target"
+* Default: `"target"`
+
+### `formal.on_save`
+
+When on, the editor proves the properties of the design tops that changed after a short debounce on save, to `formal.on_save_depth`. The code lens and the CLI always prove.
+
+* Type: bool
+* Default: `false`
+
+### `formal.on_save_depth`
+
+`formal.depth` for `formal.on_save`.
+
+* Type: int >= 1
+* Default: `10`
+
+### `formal.reset`
+
+The reset inputs that were found: active `first` and then like any other input, active only `once` at the start, or `free` all the time.
+
+* Type: "first"|"free"|"once"
+* Default: `"first"`
+
+### `formal.step_budget`
+
+Work allowed to each proof engine for each property.
+
+* Type: int >= 1
+* Default: `200000000`

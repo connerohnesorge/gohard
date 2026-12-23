@@ -112,6 +112,80 @@ begin
   r <= far(10 + i);
 end architecture;
 `,
+	// Functions that look at the bounds of an array and not only at its
+	// elements, where the bounds depend on signals.
+	"bounds that are signals": `
+  port (a, b : in std_logic_vector(7 downto 0); s : in boolean;
+        i : in integer range 0 to 5;
+        n0, n1, n2, n3, n4, n5, n6 : out integer range -99 to 99;
+        p : out std_logic; q : out std_logic_vector(3 downto 0));
+end entity;
+architecture rtl of top is
+  function last (x : std_logic_vector) return integer is
+    variable n : integer := -1;
+  begin
+    for k in x'range loop
+      if x(k) = '1' then
+        n := k mod 12;
+      end if;
+    end loop;
+    return n;
+  end function;
+  function ends (x : std_logic_vector) return integer is
+  begin
+    return x'left + 2 * x'right + 4 * x'high - x'low;
+  end function;
+  function parity (x : std_logic_vector) return std_logic is
+    variable v : std_logic_vector(x'range) := (x'range => '0');
+    variable r : std_logic := '0';
+  begin
+    for k in x'low to x'high loop
+      v(k) := x(k);
+    end loop;
+    for k in x'reverse_range loop
+      r := r xor v(k);
+    end loop;
+    return r;
+  end function;
+  function flip (x : std_logic_vector) return std_logic_vector is
+    alias y : std_logic_vector(1 to x'length) is x;
+    variable v : std_logic_vector(x'reverse_range);
+  begin
+    for k in x'range loop
+      v(k) := x(k);
+    end loop;
+    v(v'left) := y(2);
+    return v;
+  end function;
+  function sel (c : boolean; x, y : std_logic_vector)
+    return std_logic_vector is
+  begin
+    if c then
+      return x;
+    end if;
+    return y;
+  end function;
+  function third (x : std_logic_vector) return std_logic_vector is
+  begin
+    for k in x'range loop
+      if x(k) = '1' and k > 1 then
+        return x(k - 1 to k);
+      end if;
+    end loop;
+    return "00";
+  end function;
+begin
+  n0 <= last(a(i + 2 downto i));
+  n1 <= last(sel(s, a(7 downto 4), b(3 downto 0)));
+  n2 <= ends(sel(s, a(i + 2 downto i), b(2 downto 0)));
+  n3 <= ends(a(i + 1 downto i));
+  n4 <= last(sel(s, a(i + 1 downto i), b(7 downto 6)));
+  n5 <= last(flip(a(i + 2 downto i)));
+  n6 <= last(third(a(i + 2 downto i) & b(i downto i)));
+  p <= parity(a(i + 2 downto i));
+  q <= '0' & flip(a(i + 2 downto i));
+end architecture;
+`,
 
 	// A part of a port with a static actual has it from power-up on, as
 	// the first clock edge sees.

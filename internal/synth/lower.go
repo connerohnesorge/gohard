@@ -9,6 +9,7 @@ import (
 	"github.com/connerohnesorge/gohard/v2/internal/cst"
 	"github.com/connerohnesorge/gohard/v2/internal/elab"
 	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
+	"github.com/connerohnesorge/gohard/v2/internal/elab/psl"
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
 	"github.com/connerohnesorge/gohard/v2/internal/rtl"
 	"github.com/connerohnesorge/gohard/v2/internal/sema"
@@ -31,8 +32,15 @@ type lowering struct {
 	// registers names the arrays that are no memory, wanted those a
 	// restart adds.
 	registers map[string]bool
-	wanted    bool
-	failed    bool
+	// keep are nets that are read by nothing but still wanted.
+	keep   []rtl.NetID
+	wanted bool
+	failed bool
+	// What drivers found so far (checks.go).
+	cellOf              map[rtl.NetID]rtl.CellID
+	signalOfNet         map[rtl.NetID]int
+	cellsSeen, objsSeen int
+	mems                []int // the objects that became memories
 }
 
 type domain struct {
@@ -252,11 +260,21 @@ func (m *lowering) process(ep *elab.Proc, by int) {
 	at := site{ep.File, ep.Stmt.Node}
 	m.g.Scope, m.g.Hint = path, path
 	defer func() { m.g.Scope, m.g.Hint = "", "" }()
+	if psl.IsDirective(ep.Stmt.Node) {
+		if m.d.o.Properties {
+			m.directive(ep, p)
+		}
+		return
+	}
+	defer p.watchChecks()()
 	// Logic between the statements comes from the process.
 	defer p.enterStmt(ep.Stmt.Node)()
 	ss := ep.Stmt.Seq
 	if ep.Stmt.Kind == sema.StmtProcess {
 		if idle(ss) {
+			if m.d.o.Properties {
+				m.passive(ep, p)
+			}
 			return
 		}
 		if err := p.declare(ep.Stmt.Region); err != nil {
@@ -285,6 +303,14 @@ func (m *lowering) process(ep *elab.Proc, by int) {
 	}
 	if err := p.finish(by); err != nil {
 		m.report(err, at)
+		return
+	}
+	m.finishChecks(ep, p)
+	if m.listCheck(ep, p, by) && ep.Stmt.Kind == sema.StmtProcess {
+		s := m.d.span(ep.File, ep.Stmt.Node.Span())
+		if !slices.Contains(m.d.out.Processes, s) {
+			m.d.out.Processes = append(m.d.out.Processes, s)
+		}
 	}
 }
 
@@ -583,6 +609,7 @@ func (p *proc) finishBits(o *object, id, by int, c control,
 	g.Srcs = p.m.srcs(src)
 	q := g.Net(o.name+"$q", w)
 	g.Dff(q, *r)
+	p.m.implied(o, q)
 	e := reg([]bit{c.oe}, []bit{c.loe})
 	qe := g.Net(o.name+"$oe", 1)
 	g.Dff(qe, *e)
@@ -618,6 +645,43 @@ func (m *lowering) initial(o *object, lo, w int, r *rtl.Reg) {
 	}
 }
 
+// implied marks the register n of an object without a written initial
+// value for the formal model.
+func (m *lowering) implied(o *object, n rtl.NetID) {
+	if m.d.o.Properties && !o.given {
+		m.g.M.Net(n).SetAttr(rtl.AttrImplied, "1")
+	}
+}
+
+// starts marks a signal that logic drives with the value that its
+// declaration writes, for the formal model. What a register or an instance
+// drives is x in it.
+func (m *lowering) starts(o *object, cs []claim) {
+	if !m.d.o.Properties || !o.given || o.net == 0 {
+		return
+	}
+	bits, err := m.vs.flat(o.shape, o.shape)
+	if err != nil {
+		return
+	}
+	c, some := []byte(rtl.Fill(o.width, rtl.X)), false
+	for _, x := range cs {
+		if x.reg != nil || x.inst != nil {
+			continue
+		}
+		for i := x.lo; i < x.lo+x.w; i++ {
+			v := constOf(bits[i : i+1])
+			if v.Defined() && (x.bits == nil || x.oe != nil ||
+				x.bits[i-x.lo] != bits[i]) {
+				c[o.width-1-i], some = v[0], true
+			}
+		}
+	}
+	if some {
+		m.g.M.Net(o.net).SetAttr(rtl.AttrStarts, string(c))
+	}
+}
+
 // connect gives every signal its drivers.
 func (m *lowering) connect() {
 	for id, o := range m.objs {
@@ -647,6 +711,7 @@ func (m *lowering) drive(o *object, cs []claim) {
 		}
 		return
 	}
+	m.starts(o, cs)
 	if tri {
 		if o.kept {
 			m.report(errors.New("a shared bus that is assigned to "+
@@ -710,6 +775,7 @@ func (m *lowering) output(o *object, c claim, n rtl.NetID) {
 	}
 	g := m.g
 	g.Srcs, g.Scope = m.srcs(c.src), c.scope
+	m.implied(o, n)
 	if c.latch {
 		id := g.Latch(n, *c.reg)
 		m.latches[g.M.Cell(id).Name] = c

@@ -45,6 +45,13 @@ type runner interface {
 type taskRunner[T any] struct {
 	t    Task[T]
 	conv func(T) any
+	free func() // Slice.Drop
+}
+
+func (r taskRunner[T]) drop() {
+	if r.free != nil {
+		r.free()
+	}
 }
 
 func (r taskRunner[T]) step(budget int) (runner, any, bool, *Report) {
@@ -52,11 +59,11 @@ func (r taskRunner[T]) step(budget int) (runner, any, bool, *Report) {
 	if sl.Done || sl.Next == nil {
 		return nil, r.conv(sl.Value), true, sl.Report
 	}
-	return taskRunner[T]{sl.Next, r.conv}, nil, false, sl.Report
+	return taskRunner[T]{sl.Next, r.conv, sl.Drop}, nil, false, sl.Report
 }
 
 func runTask[T any](t Task[T], conv func(T) any) runner {
-	return taskRunner[T]{t, conv}
+	return taskRunner[T]{t: t, conv: conv}
 }
 
 func (s *State) setWork(w work) { s.work = cloneSet(s.work, w.id, w) }
@@ -83,6 +90,9 @@ func (s *State) dropWork(id uint64) {
 	w, ok := s.work[id]
 	if !ok {
 		return
+	}
+	if r, ok := w.run.(interface{ drop() }); ok {
+		r.drop()
 	}
 	s.work = cloneDelete(s.work, id)
 	if w.isReq {

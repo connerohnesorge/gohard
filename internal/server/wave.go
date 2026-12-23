@@ -106,6 +106,8 @@ type (
 		TB    string
 		Run   uint64
 		Show  []string // paths to add
+		// Cursor, if set, is where the viewer's cursor goes.
+		Cursor *trace.Time
 	}
 	// WaveExported is the result of ExportWave.
 	WaveExported struct {
@@ -395,18 +397,25 @@ func (s *State) showWave(o *out, w work, tb string, run simRun,
 			" of "+strconv.Itoa(len(paths))+" signals")
 		paths = paths[:maxShown]
 	}
-	// The request goes on as work without a slice: it can be cancelled
-	// and is answered when the server shuts down.
-	w.run, w.sim, w.wave = nil, &simJob{}, &waveWait{tb: tb, shown: paths}
+	s.waitForWave(w, waveWait{tb: tb, shown: paths})
+	s.exportWave(o, w.id, tb, run, paths)
+}
+
+// waitForWave keeps the request w open as work without a slice: it can
+// be cancelled and is answered when the server shuts down.
+func (s *State) waitForWave(w work, v waveWait) {
+	w.run, w.sim, w.wave = nil, &simJob{}, &v
 	s.setWork(w)
 	s.byRequest = cloneSet(s.byRequest, w.reqID.String(), w.id)
-	s.exportWave(o, w.id, tb, run, paths)
 }
 
 // waveWait is a request that waits for the viewer.
 type waveWait struct {
 	tb, fst string
 	shown   []string
+	// trace, if set, is opened with waveform.Open when there is no
+	// connection to a viewer.
+	trace string
 }
 
 func (s *State) exportWave(o *out, tag uint64, tb string, run simRun,
@@ -439,6 +448,10 @@ func (s *State) waveExported(o *out, e WaveExported) {
 	}
 	if s.cursor != nil && s.cursor.Testbench == e.TB {
 		at := int64(s.cursor.At)
+		v.Cursor = &at
+	}
+	if e.Cursor != nil {
+		at := int64(*e.Cursor)
 		v.Cursor = &at
 	}
 	s.wave.tb, s.wave.run = e.TB, e.Run
@@ -477,6 +490,13 @@ func (s *State) waveDialed(o *out, e WaveDialed) {
 	if e.Err != "" {
 		s.wave = waveState{}
 		for _, v := range vs {
+			if w, ok := s.work[v.tag]; ok && w.wave != nil &&
+				w.wave.trace != "" {
+				s.finish(o, w)
+				o.do(OpenWaveform{ID: w.reqID, Root: s.root,
+					Trace: w.wave.trace})
+				continue
+			}
 			s.waveDone(o, wcp.Done{Tag: v.tag, Errors: []string{e.Err}})
 		}
 		return
@@ -592,7 +612,13 @@ func (s *State) waveAsked(o *out, a wcp.Asked) {
 	if s.phase != phaseRunning {
 		return
 	}
-	run := s.runs[s.wave.tb]
+	run, ran := s.runs[s.wave.tb]
+	if !ran {
+		// showProof: only a run of a testbench has its declarations.
+		s.popup(o, LogInfo, "the declaration, drivers and loads of "+
+			a.Variable+" are only known in the run of a testbench")
+		return
+	}
 	i, ok := run.waves.Find(a.Variable)
 	if !ok {
 		s.popup(o, LogWarning, "the last run of "+s.wave.tb+

@@ -1,0 +1,5 @@
+req_ack: covered in step 3
+ack_next: refuted in step 3
+ack_event: refuted in step 5
+ack_all: unknown
+ack_some: unknown

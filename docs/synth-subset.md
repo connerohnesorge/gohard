@@ -71,7 +71,7 @@ reported:
   `pragma-off-ok` (GHDL exit 0). `gohard synth` and `check --synth` analyze
   the project without these regions; everything else treats them as
   comments.
-- **Synthesis elaboration.** Checks that need elaboration (#103) start
+- **Synthesis elaboration.** Checks that need elaboration ([synth-checks.md](synth-checks.md)) start
   from a synthesis top, with synthesis-off regions removed before
   analysis. NEORV32 depends on this: `is_simulation_c` in
   `neorv32_package.vhd` is `false` for synthesis and `true` in
@@ -318,7 +318,7 @@ holds the exact message of every example.
 | `postponed` | accepted like any process; its assignments need a delay, so `synth/delay-ignored` reports them |
 | `fsm-states` | hints `synth/unreachable-state` and `synth/dead-end-state` ([inference.md](inference.md)), and `synth/reset-mismatch` for a register whose declared initial value is not its reset value (a synchronous one only if the signal has `rst` or `reset` in its name) |
 | `fsm-encoding` | hint `synth/bad-encoding` for an attribute that gives no usable encoding |
-| `sensitivity` | accepted; `lint/sensitivity-list` reports it |
+| `sensitivity` | accepted; warning `synth/sensitivity-list` for a signal that the logic of the process reads; `lint/sensitivity-list` where the design is not synthesized |
 
 `wait until rising_edge(clk)` as the first statement of a process is
 accepted (`wait-until-ok`), as is `clk'event and clk = '1'`
@@ -335,12 +335,11 @@ no power of two), `latches` and `shared-ram`.
 - **Incomplete sensitivity lists.** The code is inside the subset:
   synthesis ignores the list and builds the logic for every signal
   read, as GHDL does on `sensitivity` (exit 0, netlist
-  `n2 <= wrap_a and wrap_b`). The simulation mismatch stays with
-  `lint/sensitivity-list` (#54). NEORV32 has one,
-  `rtl/core/neorv32_cpu_alu_bitmanip.vhd:336` in
-  `internal/lint/testdata/survey.golden`, and GHDL synthesizes that
-  configuration (`neorv32/serial-shift.txt`, exit 0), so a `synth/`
-  rule for it would break the NEORV32 verdict.
+  `n2 <= wrap_a and wrap_b`). The simulation mismatch is a warning and
+  no error, `synth/sensitivity-list` ([synth-checks.md](synth-checks.md))
+  or `lint/sensitivity-list` (#54), as GHDL synthesizes such a design.
+  NEORV32 has one, `rtl/core/neorv32_cpu_alu_bitmanip.vhd:336`, in the
+  configuration `neorv32/serial-shift.txt`.
 - **A clock through a signal assignment.** After `c2 <= clk` a register
   on `c2` sees its data one delta cycle later than one on `clk`, so a
   value that passes from `clk` to `c2` can skip a cycle in simulation
@@ -351,20 +350,23 @@ no power of two), `latches` and `shared-ram`.
   changes, so it shows a change of `a` up to half a cycle later than the
   hardware. Not reported.
 - **What needs a proof** (an overlap of choices, an index out of range,
-  a state that no input sequence reaches): #103.
+  a state that no input sequence reaches):
+  [synth-checks.md](synth-checks.md).
 - **A conversion of a port in a port map**, `integer(p) => n` or
   `f(p) => n`, is `synth/unsupported` unless only the subtype changes.
 - **The range of a port.** A port map whose signal and port have ranges
   that do not fit is a `sema/static-error` here as in simulation. Two
   checks of a value are left to the simulator, which stops with
   `sim/runtime-error`: that of a type conversion in a port map, and that
-  of a port map which `lenient: true` lets through. The netlist has no
+  of a port map which `lenient: true` lets through; `check --synth
+  --formal` looks for such values ([synth-checks.md](synth-checks.md)).
+  The netlist has no
   check and connects the low bits, so 12 on a port of the range 0 to 7
   is 4, as after GHDL's synthesis of a conversion.
 - **Assertions and `report`.** Synthesis ignores them, or turns them
   into formal properties (GHDL's `--no-formal` and `--assume-asserts`).
 - **Multiple drivers.** Tracked as #108 for every unit; resolved nets
-  are left to #97, #103 and #106 Q5.
+  are `synth/multi-driver` ([synth-checks.md](synth-checks.md)).
 - **Three-state logic** (`'Z'`, 1076.6 6.3). Inside the subset.
 - **Synthesis attributes** (1076.6 7.1), RAM and ROM modeling styles,
   vendor libraries and vendor IP. Vendor-specific, out of scope.

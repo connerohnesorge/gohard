@@ -1,0 +1,1 @@
+gohard lsp prove --at top.vhd:20:8

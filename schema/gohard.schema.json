@@ -370,6 +370,51 @@
           "default": 20000000
         }
       }
+    },
+    "formal": {
+      "description": "Proofs (`check --formal`, `gohard formal`; #85).",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "depth": {
+          "description": "Steps (clock cycles) that the bounded search of `check --formal` looks at; 0 is no bound. The engines that prove may find a later violation, and a proof covers all steps.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807,
+          "default": 0
+        },
+        "initial_values": {
+          "description": "The first values of registers without a reset: the ones in the declarations (`declared`), any value (`free`), or as the `targets` of the design do: iCE40 parts load the declared values that are written, but for those of latches; for other parts, and without a target, any value.",
+          "type": "string",
+          "enum": ["declared", "free", "target"],
+          "default": "target"
+        },
+        "on_save": {
+          "description": "When on, the editor proves the properties of the design tops that changed after a short debounce on save, to `formal.on_save_depth`. The code lens and the CLI always prove.",
+          "type": "boolean",
+          "default": false
+        },
+        "on_save_depth": {
+          "description": "`formal.depth` for `formal.on_save`.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807,
+          "default": 10
+        },
+        "reset": {
+          "description": "The reset inputs that were found: active `first` and then like any other input, active only `once` at the start, or `free` all the time.",
+          "type": "string",
+          "enum": ["first", "free", "once"],
+          "default": "first"
+        },
+        "step_budget": {
+          "description": "Work allowed to each proof engine for each property.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807,
+          "default": 200000000
+        }
+      }
     }
   }
 }

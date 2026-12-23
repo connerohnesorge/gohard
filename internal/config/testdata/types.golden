@@ -2327,3 +2327,456 @@ summary: 1 error, 0 warnings, 0 hints, 1 file
 exit 2
 gohard.yaml:2:16: error[config/range]: synth.step_budget must be between 1 and 9223372036854775807, not 9223372036854775808
 summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.depth: {a: 1}
+| formal:
+|   depth: {a: 1}
+exit 2
+gohard.yaml:2:10: error[config/type]: formal.depth must be a decimal integer, not a mapping
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.depth: [1, 2]
+| formal:
+|   depth: [1, 2]
+exit 2
+gohard.yaml:2:10: error[config/type]: formal.depth must be a decimal integer, not a list
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.depth: ~
+| formal:
+|   depth: ~
+exit 2
+gohard.yaml:2:10: error[config/type]: formal.depth must be a decimal integer, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.depth: *x
+| x: &x 1
+| formal:
+|   depth: *x
+exit 2
+gohard.yaml:1:1: error[config/unknown-key]: unknown key x
+gohard.yaml:3:10: error[config/type]: formal.depth must be a decimal integer, not an alias (*x)
+summary: 2 errors, 0 warnings, 0 hints, 1 file
+
+== formal.depth: !!int 5
+| formal:
+|   depth: !!int 5
+exit 2
+gohard.yaml:2:10: error[config/type]: formal.depth must be a decimal integer, not a value tagged !!int
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.depth: "5"
+| formal:
+|   depth: "5"
+exit 2
+gohard.yaml:2:10: error[config/type]: formal.depth must be a decimal integer, not the string "5"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.depth: 1.5
+| formal:
+|   depth: 1.5
+exit 2
+gohard.yaml:2:10: error[config/type]: formal.depth must be a decimal integer, not the number 1.5
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.depth: 0x10
+| formal:
+|   depth: 0x10
+exit 2
+gohard.yaml:2:10: error[config/type]: formal.depth must be a decimal integer, not the number 0x10
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.depth: 012
+| formal:
+|   depth: 012
+exit 2
+gohard.yaml:2:10: error[config/type]: formal.depth must be a decimal integer, not the number 012
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.depth: abc
+| formal:
+|   depth: abc
+exit 2
+gohard.yaml:2:10: error[config/type]: formal.depth must be a decimal integer, not the string abc
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.depth: -1
+| formal:
+|   depth: -1
+exit 2
+gohard.yaml:2:10: error[config/range]: formal.depth must be at least 0, not -1
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.depth: -1
+| formal:
+|   depth: -1
+exit 2
+gohard.yaml:2:10: error[config/range]: formal.depth must be at least 0, not -1
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.depth: 9223372036854775808
+| formal:
+|   depth: 9223372036854775808
+exit 2
+gohard.yaml:2:10: error[config/range]: formal.depth must be between 0 and 9223372036854775807, not 9223372036854775808
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.initial_values: {a: 1}
+| formal:
+|   initial_values: {a: 1}
+exit 2
+gohard.yaml:2:19: error[config/type]: formal.initial_values must be a string, not a mapping
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.initial_values: [1, 2]
+| formal:
+|   initial_values: [1, 2]
+exit 2
+gohard.yaml:2:19: error[config/type]: formal.initial_values must be a string, not a list
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.initial_values: ~
+| formal:
+|   initial_values: ~
+exit 2
+gohard.yaml:2:19: error[config/type]: formal.initial_values must be a string, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.initial_values: *x
+| x: &x 1
+| formal:
+|   initial_values: *x
+exit 2
+gohard.yaml:1:1: error[config/unknown-key]: unknown key x
+gohard.yaml:3:19: error[config/type]: formal.initial_values must be a string, not an alias (*x)
+summary: 2 errors, 0 warnings, 0 hints, 1 file
+
+== formal.initial_values: !!int 5
+| formal:
+|   initial_values: !!int 5
+exit 2
+gohard.yaml:2:19: error[config/type]: formal.initial_values must be a string, not a value tagged !!int
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.initial_values: nope
+| formal:
+|   initial_values: nope
+exit 2
+gohard.yaml:2:19: error[config/enum]: formal.initial_values must be one of "declared", "free" or "target", not nope
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.initial_values: "NOPE"
+| formal:
+|   initial_values: "NOPE"
+exit 2
+gohard.yaml:2:19: error[config/enum]: formal.initial_values must be one of "declared", "free" or "target", not "NOPE"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.initial_values: 2008
+| formal:
+|   initial_values: 2008
+exit 2
+gohard.yaml:2:19: error[config/enum]: formal.initial_values must be one of "declared", "free" or "target", not 2008
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.initial_values: yes
+| formal:
+|   initial_values: yes
+exit 2
+gohard.yaml:2:19: error[config/enum]: formal.initial_values must be one of "declared", "free" or "target", not yes
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: {a: 1}
+| formal:
+|   on_save: {a: 1}
+exit 2
+gohard.yaml:2:12: error[config/type]: formal.on_save must be true or false, not a mapping
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: [1, 2]
+| formal:
+|   on_save: [1, 2]
+exit 2
+gohard.yaml:2:12: error[config/type]: formal.on_save must be true or false, not a list
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: ~
+| formal:
+|   on_save: ~
+exit 2
+gohard.yaml:2:12: error[config/type]: formal.on_save must be true or false, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: *x
+| x: &x 1
+| formal:
+|   on_save: *x
+exit 2
+gohard.yaml:1:1: error[config/unknown-key]: unknown key x
+gohard.yaml:3:12: error[config/type]: formal.on_save must be true or false, not an alias (*x)
+summary: 2 errors, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: !!int 5
+| formal:
+|   on_save: !!int 5
+exit 2
+gohard.yaml:2:12: error[config/type]: formal.on_save must be true or false, not a value tagged !!int
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save: maybe
+| formal:
+|   on_save: maybe
+exit 2
+gohard.yaml:2:12: error[config/bad-bool]: formal.on_save must be true or false, not maybe
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save_depth: {a: 1}
+| formal:
+|   on_save_depth: {a: 1}
+exit 2
+gohard.yaml:2:18: error[config/type]: formal.on_save_depth must be a decimal integer, not a mapping
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save_depth: [1, 2]
+| formal:
+|   on_save_depth: [1, 2]
+exit 2
+gohard.yaml:2:18: error[config/type]: formal.on_save_depth must be a decimal integer, not a list
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save_depth: ~
+| formal:
+|   on_save_depth: ~
+exit 2
+gohard.yaml:2:18: error[config/type]: formal.on_save_depth must be a decimal integer, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save_depth: *x
+| x: &x 1
+| formal:
+|   on_save_depth: *x
+exit 2
+gohard.yaml:1:1: error[config/unknown-key]: unknown key x
+gohard.yaml:3:18: error[config/type]: formal.on_save_depth must be a decimal integer, not an alias (*x)
+summary: 2 errors, 0 warnings, 0 hints, 1 file
+
+== formal.on_save_depth: !!int 5
+| formal:
+|   on_save_depth: !!int 5
+exit 2
+gohard.yaml:2:18: error[config/type]: formal.on_save_depth must be a decimal integer, not a value tagged !!int
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save_depth: "5"
+| formal:
+|   on_save_depth: "5"
+exit 2
+gohard.yaml:2:18: error[config/type]: formal.on_save_depth must be a decimal integer, not the string "5"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save_depth: 1.5
+| formal:
+|   on_save_depth: 1.5
+exit 2
+gohard.yaml:2:18: error[config/type]: formal.on_save_depth must be a decimal integer, not the number 1.5
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save_depth: 0x10
+| formal:
+|   on_save_depth: 0x10
+exit 2
+gohard.yaml:2:18: error[config/type]: formal.on_save_depth must be a decimal integer, not the number 0x10
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save_depth: 012
+| formal:
+|   on_save_depth: 012
+exit 2
+gohard.yaml:2:18: error[config/type]: formal.on_save_depth must be a decimal integer, not the number 012
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save_depth: abc
+| formal:
+|   on_save_depth: abc
+exit 2
+gohard.yaml:2:18: error[config/type]: formal.on_save_depth must be a decimal integer, not the string abc
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save_depth: 0
+| formal:
+|   on_save_depth: 0
+exit 2
+gohard.yaml:2:18: error[config/range]: formal.on_save_depth must be at least 1, not 0
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save_depth: -1
+| formal:
+|   on_save_depth: -1
+exit 2
+gohard.yaml:2:18: error[config/range]: formal.on_save_depth must be at least 1, not -1
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.on_save_depth: 9223372036854775808
+| formal:
+|   on_save_depth: 9223372036854775808
+exit 2
+gohard.yaml:2:18: error[config/range]: formal.on_save_depth must be between 1 and 9223372036854775807, not 9223372036854775808
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.reset: {a: 1}
+| formal:
+|   reset: {a: 1}
+exit 2
+gohard.yaml:2:10: error[config/type]: formal.reset must be a string, not a mapping
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.reset: [1, 2]
+| formal:
+|   reset: [1, 2]
+exit 2
+gohard.yaml:2:10: error[config/type]: formal.reset must be a string, not a list
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.reset: ~
+| formal:
+|   reset: ~
+exit 2
+gohard.yaml:2:10: error[config/type]: formal.reset must be a string, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.reset: *x
+| x: &x 1
+| formal:
+|   reset: *x
+exit 2
+gohard.yaml:1:1: error[config/unknown-key]: unknown key x
+gohard.yaml:3:10: error[config/type]: formal.reset must be a string, not an alias (*x)
+summary: 2 errors, 0 warnings, 0 hints, 1 file
+
+== formal.reset: !!int 5
+| formal:
+|   reset: !!int 5
+exit 2
+gohard.yaml:2:10: error[config/type]: formal.reset must be a string, not a value tagged !!int
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.reset: nope
+| formal:
+|   reset: nope
+exit 2
+gohard.yaml:2:10: error[config/enum]: formal.reset must be one of "first", "free" or "once", not nope
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.reset: "NOPE"
+| formal:
+|   reset: "NOPE"
+exit 2
+gohard.yaml:2:10: error[config/enum]: formal.reset must be one of "first", "free" or "once", not "NOPE"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.reset: 2008
+| formal:
+|   reset: 2008
+exit 2
+gohard.yaml:2:10: error[config/enum]: formal.reset must be one of "first", "free" or "once", not 2008
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.reset: yes
+| formal:
+|   reset: yes
+exit 2
+gohard.yaml:2:10: error[config/enum]: formal.reset must be one of "first", "free" or "once", not yes
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.step_budget: {a: 1}
+| formal:
+|   step_budget: {a: 1}
+exit 2
+gohard.yaml:2:16: error[config/type]: formal.step_budget must be a decimal integer, not a mapping
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.step_budget: [1, 2]
+| formal:
+|   step_budget: [1, 2]
+exit 2
+gohard.yaml:2:16: error[config/type]: formal.step_budget must be a decimal integer, not a list
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.step_budget: ~
+| formal:
+|   step_budget: ~
+exit 2
+gohard.yaml:2:16: error[config/type]: formal.step_budget must be a decimal integer, not null
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.step_budget: *x
+| x: &x 1
+| formal:
+|   step_budget: *x
+exit 2
+gohard.yaml:1:1: error[config/unknown-key]: unknown key x
+gohard.yaml:3:16: error[config/type]: formal.step_budget must be a decimal integer, not an alias (*x)
+summary: 2 errors, 0 warnings, 0 hints, 1 file
+
+== formal.step_budget: !!int 5
+| formal:
+|   step_budget: !!int 5
+exit 2
+gohard.yaml:2:16: error[config/type]: formal.step_budget must be a decimal integer, not a value tagged !!int
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.step_budget: "5"
+| formal:
+|   step_budget: "5"
+exit 2
+gohard.yaml:2:16: error[config/type]: formal.step_budget must be a decimal integer, not the string "5"
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.step_budget: 1.5
+| formal:
+|   step_budget: 1.5
+exit 2
+gohard.yaml:2:16: error[config/type]: formal.step_budget must be a decimal integer, not the number 1.5
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.step_budget: 0x10
+| formal:
+|   step_budget: 0x10
+exit 2
+gohard.yaml:2:16: error[config/type]: formal.step_budget must be a decimal integer, not the number 0x10
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.step_budget: 012
+| formal:
+|   step_budget: 012
+exit 2
+gohard.yaml:2:16: error[config/type]: formal.step_budget must be a decimal integer, not the number 012
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.step_budget: abc
+| formal:
+|   step_budget: abc
+exit 2
+gohard.yaml:2:16: error[config/type]: formal.step_budget must be a decimal integer, not the string abc
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.step_budget: 0
+| formal:
+|   step_budget: 0
+exit 2
+gohard.yaml:2:16: error[config/range]: formal.step_budget must be at least 1, not 0
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.step_budget: -1
+| formal:
+|   step_budget: -1
+exit 2
+gohard.yaml:2:16: error[config/range]: formal.step_budget must be at least 1, not -1
+summary: 1 error, 0 warnings, 0 hints, 1 file
+
+== formal.step_budget: 9223372036854775808
+| formal:
+|   step_budget: 9223372036854775808
+exit 2
+gohard.yaml:2:16: error[config/range]: formal.step_budget must be between 1 and 9223372036854775807, not 9223372036854775808
+summary: 1 error, 0 warnings, 0 hints, 1 file

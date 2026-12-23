@@ -1,0 +1,17 @@
+gohard-trace 2
+testbench psl_comments
+end 150000000
+source formal
+property covered psl_comments.a_then_b psl_comments.vhd:42.10-42.66
+input formal-job psl_comments.a_then_b cbd81f67765cc814a33834c874c26ac6427ec7a2ae936a15f6cbe41f8ae02d8f
+stream 0 tick 10000000 0
+type integer integer 0 2147483647
+type std_ulogic logic
+signal psl_comments.clk std_ulogic in
+signal psl_comments.n integer signal
+0 0 psl_comments.clk 0 -
+0 0 psl_comments.n 2 -
+40000000 0 psl_comments.clk 1 -
+80000000 0 psl_comments.clk 0 -
+120000000 0 psl_comments.clk 1 -
+150000000 0 ! cover-hit - psl_comments.vhd:42 - "a then b"

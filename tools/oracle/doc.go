@@ -162,6 +162,21 @@
 //     It needs yosys (with ghdl and its abc), iverilog, sby, z3,
 //     nextpnr-ice40 and icepack. No corpus.yaml hash.
 //
+//   - formal (#93): other provers agree with check --formal on the
+//     corpus designs with properties (golden/formal.txt), on
+//     testdata/formal/{directives,samples}.vhd and on random designs
+//     (testdata/formal/oracle). ABC reads the exported AIGER file,
+//     Bitwuzla the exported BTOR2 file, unrolled here, and SymbiYosys
+//     what GHDL makes of the VHDL. A line has the verdicts and in which
+//     step each reaches the property; the check proves the properties
+//     again. It needs yosys, yosys-abc, bitwuzla, ghdl and sby. Hash:
+//     formal_sha256, for the corpus designs.
+//
+//   - elaboration (#103): GHDL and NVC reject a signal of an unresolved
+//     type with several drivers on the designs of testdata/elaboration
+//     on which GoHard does (golden.txt). The check asks GoHard again.
+//     No corpus.yaml hash.
+//
 //   - equiv (#94): a verdict for every design of testdata/synth and for
 //     NEORV32: does GoHard's IR refine the netlist GHDL makes of the same
 //     VHDL? See equiv.go. testdata/synth/oracle/<design>.txt has the

@@ -1,0 +1,3 @@
+gohard: synth work.top: 4 unreachable, 15 covered
+gohard: formal work.top: declared initial values are free (no target is configured)
+gohard: formal work.top: resets: rst active first

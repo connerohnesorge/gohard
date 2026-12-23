@@ -1,0 +1,24 @@
+gohard-trace 2
+testbench directives
+end 40000000
+source formal
+property refuted directives.some_later directives.vhd:57.3-58.53
+input formal-job directives.some_later d58d84e6e65020158f33fdc6bb5d55b1a80a3011e5683730a75dd2d70232c765
+stream 0 directives.clk 10000000 0
+type std_ulogic logic
+type std_ulogic_vector array std_ulogic
+type unresolved_unsigned array std_ulogic
+signal directives.a std_ulogic in
+signal directives.b std_ulogic in
+signal directives.n unresolved_unsigned signal 2 downto 0
+signal directives.past std_ulogic_vector signal 3 downto 0
+signal directives.rst std_ulogic in
+0 0 directives.a 0 -
+0 0 directives.b 0 -
+0 0 directives.n 000 -
+0 0 directives.past 0000 -
+0 0 directives.rst 1 -
+10000000 0 directives.a 1 -
+10000000 0 directives.rst 0 -
+20000000 0 directives.a 0 -
+40000000 0 ! assert error directives.vhd:57 - "assertion some_later failed"

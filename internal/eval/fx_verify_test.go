@@ -67,7 +67,7 @@ func TestFxRealValue(t *testing.T) {
 // element subtype's greatest (least) value (LRM 5.3.2.4); one step per
 // element.
 func TestFxArrayExtremum(t *testing.T) {
-	elem := Integer.Subtype(Range{-50, 50, To})
+	elem := Integer.Subtype(Range{Left: -50, Right: 50, Dir: To})
 	arr := &Type{Kind: KindArray, Name: "IV", Index: []*Type{Natural},
 		Elem: elem}
 	rng := &env.SplitMix64{State: 11}

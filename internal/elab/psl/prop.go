@@ -47,6 +47,8 @@ const (
 	// pNextEvent is next_event(b)[n](l): l at the n-th tick on which
 	// b holds, counting the current one (#66).
 	pNextEvent
+	// pRestrict is only in monitors: see restrictP.
+	pRestrict
 )
 
 var (
@@ -223,7 +225,7 @@ func (st *stepper) prog(p *prop, a []bool) *prop {
 	case pTrue, pFalse:
 		return p
 	case pBool:
-		if a[p.b] {
+		if st.at(a, p.b) {
 			return pT
 		}
 		return pF
@@ -283,13 +285,13 @@ func (st *stepper) prog(p *prop, a []bool) *prop {
 		}
 		return sereP(ss, p.strong)
 	case pAbort:
-		if a[p.b] {
+		if st.at(a, p.b) {
 			return pT
 		}
 		return abortP(st.prog(p.l, a), p.b)
 	case pNextEvent:
 		switch {
-		case !a[p.b]:
+		case !st.at(a, p.b):
 			return p
 		case p.n <= 1:
 			return st.prog(p.l, a)

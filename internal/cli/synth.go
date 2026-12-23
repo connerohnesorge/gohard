@@ -225,7 +225,7 @@ func runSynth(inv *Invocation) Result {
 			top = tops[0]
 		}
 		out = s.output(s.run(r, top))
-		if out.Design != nil && mapped && !anyError(r.Diagnostics) {
+		if out.Design != nil && mapped && !blocked(r.Diagnostics) {
 			out.Mapped = s.mapSynth(r, out.Design, mapOptions(inv))
 		}
 		if out.Mapped != nil && !anyError(r.Diagnostics) &&
@@ -278,7 +278,8 @@ func runSynth(inv *Invocation) Result {
 }
 
 func synthRequested(inv *Invocation) bool {
-	if inv.Command.Name != "check" {
+	// check --formal synthesizes too.
+	if inv.Command.Name != "check" || formalRequested(inv) {
 		return false
 	}
 	// The generics of a replay are not for synthesis.
@@ -326,6 +327,8 @@ type synthesis struct {
 	in       simInput
 	res      *sema.Result
 	generics []hier.Override
+	// properties, antecedents and checks: see synth.Options.
+	properties, antecedents, checks bool
 }
 
 // newSynthesis analyzes the project without the regions its pragmas
@@ -344,13 +347,14 @@ func newSynthesis(inv *Invocation, r *diag.Report, in simInput) (
 		s.generics = append(s.generics,
 			hier.Override{Name: strings.TrimSpace(n), Value: v})
 	}
+	// impl has one top anyway.
 	if len(s.generics) > 0 && !inv.IsSet("top") &&
-		inv.Command.Name != "impl" { // which has one top anyway
+		inv.Command.Name != "impl" && !inv.IsSet("replay") {
 		r.Diagnostics = append(r.Diagnostics,
 			newUsage("--generic needs --top"))
 		return s, false
 	}
-	if s.res == nil || anyError(r.Diagnostics) {
+	if s.res == nil || blocked(r.Diagnostics) {
 		return s, false
 	}
 	files, changed := stripped(in.files)
@@ -367,16 +371,22 @@ func newSynthesis(inv *Invocation, r *diag.Report, in simInput) (
 		}
 	}
 	r.Incomplete = append(r.Incomplete, sub.Incomplete...)
-	return s, !anyError(r.Diagnostics)
+	return s, !blocked(r.Diagnostics)
 }
 
 func anyError(ds []diag.Diagnostic) bool {
-	for _, d := range ds {
-		if d.Severity == diag.Error {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(ds, func(d diag.Diagnostic) bool {
+		return d.Severity == diag.Error
+	})
+}
+
+// blocked reports whether an error keeps the design from being
+// synthesized: one of a simulation in the same run does not.
+func blocked(ds []diag.Diagnostic) bool {
+	return slices.ContainsFunc(ds, func(d diag.Diagnostic) bool {
+		return d.Severity == diag.Error &&
+			!strings.HasPrefix(string(d.Code), "sim/")
+	})
 }
 
 func stripped(srcs []workspace.Source) ([]workspace.Source, bool) {
@@ -431,14 +441,29 @@ func (s synthesis) texts(d *rtl.Design) rtl.Texts {
 
 // run synthesizes one top and adds its diagnostics to r.
 func (s synthesis) run(r *diag.Report, top string) *rtl.Design {
-	d, ds := synth.Elaborate(s.res, synth.Options{Top: top,
-		BlackBoxes: s.in.cfg.Synth.BlackBoxes,
-		StepBudget: s.in.cfg.Synth.StepBudget, Generics: s.generics,
+	d, ds := s.elaborate(top)
+	s.add(r, d, ds)
+	return d
+}
+
+func (s synthesis) elaborate(top string) (*rtl.Design, []diag.Diagnostic) {
+	return synth.Elaborate(s.res, synth.Options{Top: top,
+		Properties:  s.properties,
+		Antecedents: s.antecedents,
+		Checks:      s.checks,
+		BlackBoxes:  s.in.cfg.Synth.BlackBoxes,
+		StepBudget:  s.in.cfg.Synth.StepBudget, Generics: s.generics,
 		Env: simrun.Constants(simrun.Options{Result: s.res,
 			Sim: s.in.cfg.Simulation, Env: simrun.Env{
 				ToolVersion: Version, Root: s.in.root,
 				FS: s.inv.Env.FS}}),
 		Text: s.text})
+}
+
+// add adds the diagnostics ds of the design d to r.
+func (s synthesis) add(r *diag.Report, d *rtl.Design,
+	ds []diag.Diagnostic,
+) {
 	r.Diagnostics = synth.Supersedes(r.Diagnostics, ds,
 		synth.Covers(s.res, d))
 	for _, g := range ds {
@@ -450,5 +475,4 @@ func (s synthesis) run(r *diag.Report, top string) *rtl.Design {
 			r.Diagnostics = append(r.Diagnostics, g)
 		}
 	}
-	return d
 }

@@ -75,6 +75,9 @@ func (m *lowering) memoryFor(o *object) {
 	}
 	m.g.Srcs = m.declSpan(o)
 	mem.cell = m.g.Memory(o.name, c)
+	if m.d.o.Properties && !o.given {
+		m.g.M.Cell(mem.cell).SetAttr(rtl.AttrImplied, "1")
+	}
 	m.g.Srcs = nil
 	o.mem = mem
 }

@@ -526,7 +526,7 @@ func (d *Design) fileOf(in *hier.Instance) *sema.File {
 func (d *Design) body(in *hier.Instance, ss []*sema.Stmt, f *sema.File,
 	prefix string,
 ) {
-	unlabeled := 0
+	unlabeled := in.FirstUnlabeled(ss)
 	for _, s := range ss {
 		if d.stopped {
 			return

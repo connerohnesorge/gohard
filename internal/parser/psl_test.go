@@ -121,6 +121,13 @@ var pslCases = []pslCase{
 	{stmts: "assert always a async_abort r1 sync_abort r2;",
 		want: []string{"PSLAssert(PSLAlways(PSLAbort(PSLAbort(" + pB +
 			" E) E)))"}},
+	// Signals with the names of the operators W and U.
+	{stmts: "assert always w; assert always (a -> next u); " +
+		"assert never w;",
+		want: []string{"PSLAssert(PSLAlways(" + pB + "))",
+			"PSLAssert(PSLAlways(PSLParenProp(PSLImplication(" + pB +
+				" PSLNext(" + pB + ")))))", "PSLAssert(PSLNever(" + pB +
+				"))"}},
 	{stmts: "assert always a -> next! b; assert next[3] (a);",
 		want: []string{"PSLAssert(PSLAlways(PSLImplication(" + pB +
 			" PSLNext(" + pB + "))))", "PSLAssert(PSLNext(PSLCount(E) " +

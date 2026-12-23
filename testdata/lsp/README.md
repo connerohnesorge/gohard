@@ -194,6 +194,11 @@ result; positions are zero-based UTF-8.
 | `values/delta` | the values after delta cycle 0 of 20 ns, and the changes in the delta cycles of 20 ns |
 | `values/bad-time`, `values/no-time` | a time without a unit, and none: exit 2 |
 | `repro/default` | `gohard lsp repro`: Copy repro, the `gohard check --repro FILE` command |
+| `prove/properties` | `gohard lsp prove` (#85): the verdict of every property of the design at the position |
+| `prove/no-design` | a design without properties: exit 2 |
+| `counterexample/refuted`, `counterexample/covered` | `gohard lsp counterexample` (#96): the run of the property at the position as a waveform |
+| `counterexample/proved` | a proved property has no run: exit 2 |
+| `codelens/properties` | the "▶ Prove properties of arb" lens; those of the properties after a proof are in `internal/ide` (`TestProofLenses`) |
 | `hover/hardware-register` | a record element that is the state register (#97): clock, reset, power-up value and state machine |
 | `hover/hardware-memory` | a memory (#97): size, ports and what a read sees of a write |
 | `fsm/register` | `gohard lsp fsm` (#97) at a state register: that state machine |

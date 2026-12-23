@@ -104,6 +104,10 @@ go go1.27.2
   The language server reports them on save and shows the registers,
   memories and state machines in hovers and lenses
   ([docs/editors.md](docs/editors.md#synthesis)).
+* `gohard check --formal` proves or refutes the assertions and PSL cover
+  directives of a design without a testbench: see
+  [docs/formal.md](docs/formal.md). With `--synth` it also decides what
+  synthesis found: [docs/synth-checks.md](docs/synth-checks.md).
 * `gohard trace export --format vcd|fst|ghw TRACE` converts a run's
   trace from `.gohard/traces/` for a waveform viewer.
 * `gohard impl --part NAME` builds a bitstream for iCE40, ECP5 or Gowin

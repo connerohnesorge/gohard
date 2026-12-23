@@ -72,6 +72,11 @@ type Range struct {
 	Left  int64
 	Right int64
 	Dir   Dir
+	// Sym is not 0 if the bounds depend on symbolic values: they are
+	// Left and Right plus what the owner of the handle knows (Bounded).
+	// The length and the direction are right. No result of the analysis
+	// has it.
+	Sym int32 `codec:"-"`
 }
 
 // Low returns the smaller bound.
@@ -294,36 +299,58 @@ var (
 // their 32-bit index subtypes in every standard so that their identity
 // (Str, concatenation) is shared.
 var (
-	Boolean = &Type{Kind: KindEnum, Name: "BOOLEAN",
-		Literals: []string{"false", "true"}, Range: Range{0, 1, To}}
-	Bit = &Type{Kind: KindEnum, Name: "BIT",
-		Literals: []string{"'0'", "'1'"}, Range: Range{0, 1, To}}
-	Character = &Type{Kind: KindEnum, Name: "CHARACTER",
-		Literals: characterLiterals(), Range: Range{0, 255, To}}
+	Boolean = &Type{
+		Kind: KindEnum,
+		Name: "BOOLEAN",
+		Literals: []string{
+			"false",
+			"true",
+		},
+		Range: Range{Left: 0, Right: 1, Dir: To},
+	}
+	Bit = &Type{
+		Kind: KindEnum,
+		Name: "BIT",
+		Literals: []string{
+			"'0'",
+			"'1'",
+		},
+		Range: Range{Left: 0, Right: 1, Dir: To},
+	}
+	Character = &Type{
+		Kind:     KindEnum,
+		Name:     "CHARACTER",
+		Literals: characterLiterals(),
+		Range:    Range{Left: 0, Right: 255, Dir: To},
+	}
 	SeverityLevel = &Type{Kind: KindEnum, Name: "SEVERITY_LEVEL",
 		Literals: []string{"note", "warning", "error", "failure"},
-		Range:    Range{0, 3, To}}
+		Range:    Range{Left: 0, Right: 3, Dir: To}}
 	Integer = &Type{Kind: KindInteger, Name: "INTEGER",
-		Range: Range{math.MinInt32, math.MaxInt32, To}}
+		Range: Range{Left: math.MinInt32, Right: math.MaxInt32, Dir: To}}
 	Real = &Type{Kind: KindFloating, Name: "REAL",
 		Real: RealRange{-math.MaxFloat64, math.MaxFloat64, To}}
 	Time = &Type{Kind: KindPhysical, Name: "TIME",
-		Range: Range{math.MinInt64, math.MaxInt64, To},
+		Range: Range{Left: math.MinInt64, Right: math.MaxInt64, Dir: To},
 		Units: []Unit{
 			{"fs", 1}, {"ps", 1e3}, {"ns", 1e6}, {"us", 1e9},
 			{"ms", 1e12}, {"sec", 1e15}, {"min", 60e15},
 			{"hr", 3600e15},
 		}}
-	Natural  = Integer.Subtype(Range{0, math.MaxInt32, To})
-	Positive = Integer.Subtype(Range{1, math.MaxInt32, To})
+	Natural  = Integer.Subtype(Range{Left: 0, Right: math.MaxInt32, Dir: To})
+	Positive = Integer.Subtype(Range{Left: 1, Right: math.MaxInt32, Dir: To})
 	// Integer64 is the INTEGER of VHDL-2019: the full 64-bit range
 	// (LRM 5.2.3.2). It is named "INTEGER" like Integer, so messages
 	// and traces name it the same way.
 	Integer64 = &Type{Kind: KindInteger, Name: "INTEGER",
-		Range: Range{math.MinInt64, math.MaxInt64, To}}
-	Natural64  = Integer64.Subtype(Range{0, math.MaxInt64, To})
-	Positive64 = Integer64.Subtype(Range{1, math.MaxInt64, To})
-	String     = &Type{Kind: KindArray, Name: "STRING",
+		Range: Range{Left: math.MinInt64, Right: math.MaxInt64, Dir: To}}
+	Natural64 = Integer64.Subtype(
+		Range{Left: 0, Right: math.MaxInt64, Dir: To},
+	)
+	Positive64 = Integer64.Subtype(
+		Range{Left: 1, Right: math.MaxInt64, Dir: To},
+	)
+	String = &Type{Kind: KindArray, Name: "STRING",
 		Index: []*Type{Positive}, Elem: Character}
 	BitVector = &Type{Kind: KindArray, Name: "BIT_VECTOR",
 		Index: []*Type{Natural}, Elem: Bit}

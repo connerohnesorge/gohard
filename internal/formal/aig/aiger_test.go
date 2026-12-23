@@ -177,3 +177,29 @@ func FuzzAIGER(f *testing.F) {
 		}
 	})
 }
+
+// TestCoverName: a name from the user's design never turns a bad state
+// into a cover target.
+func TestCoverName(t *testing.T) {
+	names := []string{
+		"cover x", "bad cover x", "bad bad cover x", "bad x", "bad ",
+		"cover ", "x",
+	}
+	g := New()
+	in := g.AddInput("in")
+	for _, n := range names {
+		g.AddBad(n, in)
+		g.AddCover(n, in)
+	}
+	for _, data := range [][]byte{g.ASCII(), g.Binary()} {
+		r, err := Read(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, p := range r.Props {
+			if p != g.Props[i] {
+				t.Errorf("%+v reads back as %+v", g.Props[i], p)
+			}
+		}
+	}
+}
