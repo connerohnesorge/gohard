@@ -238,7 +238,7 @@ type Result struct {
 	// and step-limit warnings (sema/eval-limit), sorted.
 	Diagnostics []diag.Diagnostic
 	// Unmatched are those of Diagnostics that say what a default
-	// binding lacks.
+	// binding lacks, but for stand-ins (simulation.models).
 	Unmatched []diag.Diagnostic
 	// Incomplete lists the instance paths whose evaluation hit the
 	// step limit, sorted.

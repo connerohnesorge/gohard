@@ -433,7 +433,8 @@ func (b *builder) unmatched(in *Instance, generics bool) {
 		}) {
 			continue
 		}
-		if generics && Original(b.r, in.Entity) != nil {
+		standIn := Original(b.r, in.Entity) != nil
+		if generics && standIn {
 			return
 		}
 		kind := d.Kind.String()
@@ -446,7 +447,9 @@ func (b *builder) unmatched(in *Instance, generics bool) {
 		}
 		dg = b.at(in.Stmt, dg)
 		b.out.Diagnostics = append(b.out.Diagnostics, dg)
-		b.out.Unmatched = append(b.out.Unmatched, dg)
+		if !standIn { // which has sim/model-ports
+			b.out.Unmatched = append(b.out.Unmatched, dg)
+		}
 	}
 }
 
