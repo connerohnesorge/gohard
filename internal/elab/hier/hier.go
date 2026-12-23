@@ -237,6 +237,9 @@ type Result struct {
 	// Diagnostics are the per-instance static errors (sema/static-error)
 	// and step-limit warnings (sema/eval-limit), sorted.
 	Diagnostics []diag.Diagnostic
+	// Unmatched are those of Diagnostics that say what a default
+	// binding lacks.
+	Unmatched []diag.Diagnostic
 	// Incomplete lists the instance paths whose evaluation hit the
 	// step limit, sorted.
 	Incomplete []string
@@ -281,6 +284,11 @@ func Build(r *sema.Result, o Options) *Result {
 		b.o.TotalSteps = 64 * b.o.Steps
 	}
 	for _, top := range b.tops() {
+		b.configured = len(b.o.Tops) == 0 && slices.ContainsFunc(
+			r.Units, func(u *sema.Unit) bool {
+				return u.Kind == sema.UnitConfiguration &&
+					u.Decl != nil && u.Decl.Spec == top.ent.Decl
+			})
 		in := &Instance{Kind: KindEntity, Path: string(top.ent.Name),
 			Entity: top.ent.Decl, Configuration: top.cfg,
 			ev: b.base.Fresh()}
@@ -306,6 +314,9 @@ type builder struct {
 	maps  map[boundMap][]sema.Association
 	// assocs are the port maps of the statements.
 	assocs map[*sema.Stmt][]PortAssoc
+	// configured says that the top is there without the configuration
+	// declaration of it that the project has.
+	configured bool
 	// made counts the instances of the design, up to maxInstances.
 	made int
 	// indep marks declarations whose evaluation does not depend on the

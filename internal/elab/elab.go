@@ -216,6 +216,13 @@ func Elaborate(r *sema.Result, o Options) (*Design, []diag.Diagnostic) {
 			d.diags = append(d.diags, dg)
 		}
 	}
+	for _, dg := range h.Unmatched {
+		// gohard check does not report it for an entity that has a
+		// configuration declaration.
+		if dg.Severity == diag.Error {
+			d.diags = append(d.diags, dg)
+		}
+	}
 	if len(d.diags) > 0 {
 		return d, d.diags
 	}

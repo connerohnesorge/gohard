@@ -419,8 +419,13 @@ func (b *builder) portMapOf(in, to *Instance, ass []PortAssoc) {
 // unmatched reports the generics, or the ports, of the component of in
 // that have none of the same name in its entity: the default binding
 // associates each with one (LRM 7.3.3). A stand-in (simulation.models)
-// may leave out generics of the unit that it stands in for.
+// may leave out generics of the unit that it stands in for. A component
+// may also have a binding in a configuration declaration that the design
+// runs with (--tb), so that the default one does not count.
 func (b *builder) unmatched(in *Instance, generics bool) {
+	if b.configured {
+		return
+	}
 	formals := interfaceDecls(in.Entity.Region, generics)
 	for _, d := range interfaceDecls(in.Component.Region, generics) {
 		if slices.ContainsFunc(formals, func(f *sema.Decl) bool {
@@ -439,7 +444,9 @@ func (b *builder) unmatched(in *Instance, generics bool) {
 		if b.r.Lenient {
 			dg = diag.New(diag.SemaRelaxed, what+" in "+in.Describe())
 		}
-		b.out.Diagnostics = append(b.out.Diagnostics, b.at(in.Stmt, dg))
+		dg = b.at(in.Stmt, dg)
+		b.out.Diagnostics = append(b.out.Diagnostics, dg)
+		b.out.Unmatched = append(b.out.Unmatched, dg)
 	}
 }
 
