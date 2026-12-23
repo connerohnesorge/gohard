@@ -1,0 +1,3 @@
+never_both: refuted in step 1
+a_then_b: covered in step 3
+b_twice: unreachable

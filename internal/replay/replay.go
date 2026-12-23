@@ -100,6 +100,10 @@ type Source struct {
 	// Name is the trace in messages and in the header of the new trace,
 	// such as its path in the project.
 	Name string
+	// ToEnd: a failed assertion does not stop the run, whatever
+	// simulation.stop_level says. The run of a proof ends at the
+	// violation it is for, and another may come before.
+	ToEnd bool
 	// Map may be nil. MapName and MapSHA256 name it in the header.
 	Map                *tracemap.Map
 	MapName, MapSHA256 string

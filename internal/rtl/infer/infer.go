@@ -56,6 +56,7 @@ type Finding struct {
 	Problem Problem
 	Module  *rtl.Module
 	Subject string // the state register
+	Type    string // of the register, as in FSM
 	State   string
 	Attr    string
 	Detail  string
@@ -64,6 +65,13 @@ type Finding struct {
 
 // Options bound the work.
 type Options struct {
+	// Notes leaves the cells and nets as they are: only notes and
+	// findings are added. It is for a design with properties. Outputs
+	// keep their values in the other passes, but the power-up value of a
+	// read port that takes over the register of its address does not
+	// follow from the VHDL, and they do not know the attributes that
+	// say which power-up values a proof may use (rtl.AttrImplied).
+	Notes bool
 	// Steps bounds the evaluations per module (0: DefaultSteps). Past
 	// it a state machine is not described.
 	Steps int
@@ -87,13 +95,17 @@ func Run(d *rtl.Design, o Options) []Finding {
 		if m.Kind != rtl.Logic {
 			continue
 		}
-		dead := unused(m)
-		readAddresses(m)
-		maccs(d, m)
-		f := machines(d, m, o)
-		out = append(out, f...)
+		cells, nets := unused(m)
+		if !o.Notes {
+			readAddresses(m)
+			fuseProducts(m)
+		}
+		noteMaccs(m)
+		out = append(out, machines(d, m, o)...)
 		patterns(d, m)
-		clean(m, dead)
+		if !o.Notes {
+			clean(m, cells, nets)
+		}
 	}
 	return out
 }
@@ -177,16 +189,21 @@ func (x *index) users(n rtl.NetID) int {
 // generated reports whether a name is of the lowering's own making.
 func generated(name string) bool { return strings.Contains(name, "$") }
 
-// unused returns the cells no operand reads.
-func unused(m *rtl.Module) map[rtl.CellID]bool {
+// unused returns the cells and nets no operand reads.
+func unused(m *rtl.Module) (map[rtl.CellID]bool, map[rtl.NetID]bool) {
 	x := newIndex(m)
-	out := map[rtl.CellID]bool{}
+	cells, nets := map[rtl.CellID]bool{}, map[rtl.NetID]bool{}
 	for i := 1; i < len(m.Cells); i++ {
 		if x.idle(rtl.CellID(i)) {
-			out[rtl.CellID(i)] = true
+			cells[rtl.CellID(i)] = true
 		}
 	}
-	return out
+	for i := 1; i < len(m.Nets); i++ {
+		if x.uses[i] == 0 {
+			nets[rtl.NetID(i)] = true
+		}
+	}
+	return cells, nets
 }
 
 // idle reports whether nothing reads the outputs of a cell without
@@ -200,8 +217,12 @@ func (x *index) idle(id rtl.CellID) bool {
 }
 
 // clean removes the cells and nets that the passes left without a
-// reader: all that are idle but those of keep, which were before.
-func clean(m *rtl.Module, keep map[rtl.CellID]bool) {
+// reader: all that are idle but those of cells and nets, which were
+// before. One of those may matter to somebody else: rtl.AttrAlive is on
+// a net that nothing reads.
+func clean(m *rtl.Module, cells map[rtl.CellID]bool,
+	nets map[rtl.NetID]bool,
+) {
 	x := newIndex(m)
 	drop := func(s rtl.Sig) {
 		for _, c := range s {
@@ -213,7 +234,7 @@ func clean(m *rtl.Module, keep map[rtl.CellID]bool) {
 		for i := len(m.Nets) - 1; i > 0; i-- {
 			n := &m.Nets[i]
 			if x.uses[i] == 0 && len(n.Assign) > 0 && generated(n.Name) &&
-				!aliased(m, rtl.NetID(i)) {
+				!nets[rtl.NetID(i)] && !aliased(m, rtl.NetID(i)) {
 				drop(n.Assign)
 				m.RemoveNet(rtl.NetID(i))
 				again = true
@@ -222,7 +243,7 @@ func clean(m *rtl.Module, keep map[rtl.CellID]bool) {
 		for i := len(m.Cells) - 1; i > 0; i-- {
 			id := rtl.CellID(i)
 			c := m.Cell(id)
-			if keep[id] || !x.idle(id) || aliased(m, c.Y) {
+			if cells[id] || !x.idle(id) || aliased(m, c.Y) {
 				continue
 			}
 			c.Inputs(func(_ string, s *rtl.Sig) { drop(*s) })

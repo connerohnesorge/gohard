@@ -78,8 +78,9 @@ type Options struct {
 	// env.Sequential.
 	Jobs  env.Jobs
 	Limit int
-	// Stop, when set, is polled between rounds; the check ends with
-	// Unknown once it returns true.
+	// Stop, when set, is polled every few million steps; the check ends
+	// with Unknown once it returns true. With Jobs it may be called by
+	// several at once.
 	Stop func() bool
 }
 
@@ -98,7 +99,7 @@ type Result struct {
 	// Safe is the number of first steps at which the property is known
 	// to be false on every trace.
 	Safe int
-	// Steps is the work of all engines.
+	// Steps is the work of all engines, and that before they start.
 	Steps int64
 }
 
@@ -115,7 +116,7 @@ type engine interface {
 // internal one: a trace or certificate that does not pass its check.
 func Check(g *aig.Graph, p int, o Options) (*Result, error) {
 	small, m := prepare(g, p)
-	r := &Result{}
+	r := &Result{Steps: m.work}
 	if small.Props[0].Lit == aig.False {
 		r.Verdict, r.Engine = Holds, KInduction
 		r.Proof = m.certificate(g, p, nil, 0, false)
@@ -152,7 +153,7 @@ func Check(g *aig.Graph, p int, o Options) (*Result, error) {
 			t = e.trace
 			if base >= 0 {
 				if b, ok := engines[base].(*bmc); ok {
-					t, r.Shortest = shorten(b, t, e.work())
+					t, r.Shortest = shorten(b, t, e.work(), o)
 				}
 			}
 		}
@@ -219,10 +220,12 @@ func (o Options) defaults() Options {
 // firstRound is the step budget of the first round. Every round has a
 // quarter more than the one before, up to lastRound, so the round that
 // ends a check, which waits for every engine, is a fifth of the work at
-// most, and Stop is polled about twice a second.
+// most. pollSteps is the work between two calls of Stop, about a tenth of
+// a second.
 const (
 	firstRound = 20_000
 	lastRound  = 20_000_000
+	pollSteps  = 4_000_000
 )
 
 // inductionShare is the step budget of k-induction next to other
@@ -254,7 +257,7 @@ func portfolio(engines []engine, o Options) (int, sat.Status) {
 		sts := make([]sat.Status, len(live))
 		o.Jobs.Run(o.Limit, len(live), func(i int) {
 			e := engines[live[i]]
-			sts[i] = e.run(min(slice, o.Budget-e.work()))
+			sts[i] = o.run(e, min(slice, o.Budget-e.work()))
 		})
 		for i, st := range sts {
 			if st != sat.Unknown {
@@ -265,11 +268,25 @@ func portfolio(engines []engine, o Options) (int, sat.Status) {
 	}
 }
 
+// run lets e do steps, and polls Stop while it does.
+func (o Options) run(e engine, steps int64) sat.Status {
+	for end := e.work() + steps; ; {
+		from := e.work()
+		st := e.run(min(pollSteps, end-from))
+		if st != sat.Unknown || e.work() >= end || e.work() == from ||
+			o.Stop != nil && o.Stop() {
+			return st
+		}
+	}
+}
+
 // shorten looks for a trace shorter than t with half the work that
 // found t. It reports whether the trace it returns is a shortest one.
-func shorten(b *bmc, t *aig.Trace, work int64) (*aig.Trace, bool) {
+func shorten(b *bmc, t *aig.Trace, work int64, o Options) (*aig.Trace,
+	bool,
+) {
 	b.limit(t.Steps() - 1)
-	if b.run(work/2) == sat.Sat {
+	if o.run(b, work/2) == sat.Sat {
 		return b.trace, true
 	}
 	return t, b.k >= b.max
@@ -302,6 +319,7 @@ type prep struct {
 	// facts are cubes over the latches of the given graph that the
 	// reduction relies on being unreachable.
 	facts []cube
+	work  int64 // that it took
 }
 
 // trace carries a trace of the reduced graph over to g, with every

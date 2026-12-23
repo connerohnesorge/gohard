@@ -185,6 +185,22 @@ func within(l, r *sere) *sere {
 // stepper takes derivatives under a step budget.
 type stepper struct {
 	steps int64
+	// known, if not nil, says which booleans of the letter have a value.
+	// miss is the first other one that was read, -1 for none (Monitor).
+	known []bool
+	miss  int
+}
+
+// at reads boolean i of the letter a.
+func (st *stepper) at(a []bool, i int) bool {
+	//nolint:gocritic // weakCond: known has every boolean or is nil
+	if st.known != nil && !st.known[i] {
+		if st.miss < 0 {
+			st.miss = i
+		}
+		return false
+	}
+	return a[i]
 }
 
 // deriv is the derivative of s by the letter a.
@@ -194,7 +210,7 @@ func (st *stepper) deriv(s *sere, a []bool) *sere {
 	case sTrue:
 		return empty
 	case sBool:
-		if a[s.b] != s.neg {
+		if st.at(a, s.b) != s.neg {
 			return empty
 		}
 		return none

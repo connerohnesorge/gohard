@@ -67,17 +67,18 @@ const (
 
 // directive is the compiled, immutable part of one PSL directive.
 type directive struct {
-	kind     dKind
-	label    string
-	src      sim.SrcRef
-	prop     *prop // assert
-	seq      *sere // cover
-	bools    []*sema.Expr
-	clock    clockSpec
-	sigs     []sigRef
-	message  string
-	hasMsg   bool
-	severity trace.Severity
+	clockExpr *sema.Expr
+	kind      dKind
+	label     string
+	src       sim.SrcRef
+	prop      *prop // assert
+	seq       *sere // cover
+	bools     []*sema.Expr
+	clock     clockSpec
+	sigs      []sigRef
+	message   string
+	hasMsg    bool
+	severity  trace.Severity
 	// formal names the construct that needs formal verification;
 	// unsup a construct the simulator does not run.
 	formal string
@@ -191,6 +192,12 @@ const maxInstances = 64
 const maxCompile = 1 << 16
 
 func compile(d *elab.Design, p *elab.Proc) *directive {
+	return compileFor(d, p, false)
+}
+
+// compileFor compiles the directive of p. With formal the directives
+// that do nothing in simulation become asserts.
+func compileFor(d *elab.Design, p *elab.Proc, formal bool) *directive {
 	n := p.Stmt.Node
 	dir := &directive{src: d.Model.Processes[p.Index].Src, ev: p.Ev,
 		severity: trace.Error}
@@ -207,7 +214,10 @@ func compile(d *elab.Design, p *elab.Proc) *directive {
 	case cst.KindPSLCover:
 		dir.kind = dCover
 	default:
-		return dir
+		if !formal {
+			return dir
+		}
+		dir.kind = dAssert
 	}
 	var body, clk cst.Node
 	for c := range n.Nodes() {
@@ -249,6 +259,12 @@ func compile(d *elab.Design, p *elab.Proc) *directive {
 	}
 	if dir.kind == dAssert {
 		dir.prop = b.prop(body)
+		if formal {
+			for body.Kind() == cst.KindPSLParenProp ||
+				body.Kind() == cst.KindPSLAbort {
+				body = firstKid(body)
+			}
+		}
 		dir.ante, dir.anteAll = b.antecedent(body)
 	} else {
 		dir.seq = b.sere(body)
@@ -790,6 +806,7 @@ func (b *builder) clock(n cst.Node) {
 			" in a clock expression")
 		return
 	}
+	b.dir.clockExpr = e
 	c := &b.dir.clock
 	name := ""
 	if e.Kind == sema.ExprCall && e.Decl != nil {

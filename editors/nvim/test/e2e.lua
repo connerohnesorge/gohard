@@ -635,6 +635,21 @@ local function follow_stops()
     finish(fork)
     saw({ '2:none' }, 'the end of the session removes its cursor')
     answer(2)
+    local launched
+    dap.run = function(c)
+      launched = c
+    end
+    vim.lsp.commands['gohard.debugCounterexample']({
+      command = 'gohard.debugCounterexample',
+      arguments = { { unit = 'arb', property = 'fair' } },
+    }, { client_id = 2 })
+    saw({ '2:none' }, '"Debug this run" asks its server')
+    local reply = waiting[2]
+    waiting[2] = nil
+    reply(nil, { type = 'gohard', trace = 'arb-fair.replay.trace' })
+    check(vim.deep_equal(launched, { type = 'gohard',
+      trace = 'arb-fair.replay.trace', granularity = 'statement' }),
+      'and starts what it answers: %s', vim.inspect(launched))
     setup({ waveform_cursor = false })
     stop(run, '6 ns')
     finish(run)

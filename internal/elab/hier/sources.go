@@ -146,7 +146,7 @@ func isSignal(d *sema.Decl) bool {
 func (s *sourcer) processes(in *Instance, u *sema.Unit, r *sema.Region,
 	body []*sema.Stmt,
 ) {
-	unlabeled := 0
+	unlabeled := in.FirstUnlabeled(body)
 	for _, st := range body {
 		if pslDecl(st.Node) {
 			continue

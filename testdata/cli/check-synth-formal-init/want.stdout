@@ -1,0 +1,2 @@
+top.vhd:16:10: warning[synth/initial-value]: seen has no reset, so its initial value matters after one; an output depends on it in clock cycle 1
+summary: 0 errors, 1 warning, 0 hints, 1 file

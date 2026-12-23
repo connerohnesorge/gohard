@@ -402,7 +402,7 @@ func (p *plan) analyze() *Analysis {
 	}
 	an := &Analysis{Snap: p.snap, key: p.key,
 		uriOf: map[string]string{}, libs: p.a.opts.Libraries,
-		tops: &hierarchies{}}
+		designs: &topsOnce{}, tops: &hierarchies{}}
 	for _, s := range p.srcs {
 		an.uriOf[s.path] = s.doc.URI
 	}

@@ -441,8 +441,9 @@ time, and each waits until the server before it has answered
 `initialize`; a server that never answers holds them until the window
 reloads.
 The lenses run through the server's commands. The extension copies the
-result of "Copy repro" to the clipboard and shows that of "Show critical
-path" ([Place and route](#place-and-route)) in a peek window.
+result of "Copy repro" to the clipboard, starts the debugger with that
+of "Debug this run", and shows that of "Show critical path"
+([Place and route](#place-and-route)) in a peek window.
 
 The extension declares the token types `signal`, based on `variable`,
 and `port`, based on `parameter`, and the modifier `inactive`. A theme
@@ -845,6 +846,32 @@ From a shell, `gohard lsp show-waveform --at PATH:LINE:COL [SIGNAL]`,
 When Surfer is missing, refuses, exits or owes an answer for 15 seconds,
 the command fails with a message that names the exported FST file, and
 the next command connects again.
+
+## Proofs
+
+A design with assertions or cover directives has the code lens "Prove
+properties of", and after a run each property has one with the outcome,
+which opens a counterexample as a waveform, and one that debugs it. The
+commands are `gohard.proveProperties`, `gohard.openCounterexample` and
+`gohard.debugCounterexample`, with one object of `unit` and `property`,
+or `uri` and `position`.
+
+* Opening goes over the connection of [Surfer](#waveforms-in-surfer): it
+  shows the signals of the unit, with the cursor at the violation or
+  hit. Without a Surfer to connect to, the file opens as with "Open
+  waveform", without a cursor.
+* The debugging command returns a launch configuration that opens the
+  trace of the run at its end. VS Code starts it, and so does Neovim
+  after `require('gohard.dap').setup()`; in another client, pass it to
+  the DAP client. The repro file next to the trace lets the debugger step
+  into the code.
+
+The command, but not the lens, also works for a design without
+properties: it decides the `synth/` findings of the design, whose
+diagnostics then say what was proved until the design changes
+([synth-checks.md](synth-checks.md)).
+
+See [formal.md](formal.md).
 
 ## Platform notes
 

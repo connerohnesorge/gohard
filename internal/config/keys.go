@@ -552,6 +552,38 @@ var keys = []Key{
 	intKey("synth.step_budget", 1, "20000000",
 		"Evaluation steps allowed per synthesized top.",
 		func(c *Config) *int64 { return &c.Synth.StepBudget }),
+	intKey("formal.depth", 0, "0",
+		"Steps (clock cycles) that the bounded search of `check "+
+			"--formal` looks at; 0 is no bound. The engines that "+
+			"prove may find a later violation, and a proof covers "+
+			"all steps.",
+		func(c *Config) *int64 { return &c.Formal.Depth }),
+	enumKey("formal.initial_values", []string{"declared", "free",
+		"target"}, `"target"`,
+		"The first values of registers without a reset: the ones in the "+
+			"declarations (`declared`), any value (`free`), or as the "+
+			"`targets` of the design do: iCE40 parts load the declared "+
+			"values that are written, but for those of latches; for "+
+			"other parts, and without a target, any value.",
+		func(c *Config) *string { return &c.Formal.InitialValues }),
+	boolKey("formal.on_save", "false",
+		"When on, the editor proves the properties of the design tops "+
+			"that changed after a short debounce on save, to "+
+			"`formal.on_save_depth`. The code lens and the CLI always "+
+			"prove.",
+		func(c *Config) *bool { return &c.Formal.OnSave }),
+	intKey("formal.on_save_depth", 1, "10",
+		"`formal.depth` for `formal.on_save`.",
+		func(c *Config) *int64 { return &c.Formal.OnSaveDepth }),
+	enumKey("formal.reset", []string{"first", "free", "once"},
+		`"first"`,
+		"The reset inputs that were found: active `first` and then "+
+			"like any other input, active only `once` at the start, or "+
+			"`free` all the time.",
+		func(c *Config) *string { return &c.Formal.Reset }),
+	intKey("formal.step_budget", 1, "200000000",
+		"Work allowed to each proof engine for each property.",
+		func(c *Config) *int64 { return &c.Formal.StepBudget }),
 }
 
 func (p *parser) timestamp(key string, n *yaml.Node) (time.Time, bool) {
@@ -722,6 +754,7 @@ var groupDocs = map[string]string{
 	"inlay_hints":    inlayHintsDoc,
 	"simulation":     "Elaboration and simulation (#35).",
 	"simulation.env": "The deterministic `std.env` environment (v1.1).",
+	"formal":         "Proofs (`check --formal`, `gohard formal`; #85).",
 	"debug":          "The simulation debugger (`gohard dap`, #74).",
 	"synth":          "Synthesis (`gohard synth`, `check --synth`; #75).",
 }

@@ -1,0 +1,4 @@
+top.vhd:16:18: warning[lint/sensitivity-list]: b is read in the process but is not in its sensitivity list
+top.vhd:21:17: warning[synth/sensitivity-list]: the sensitivity list omits b: a simulation keeps the old result, the hardware does not
+top.vhd:30:23: warning[lint/sensitivity-list]: b is read in the process but is not in its sensitivity list
+summary: 0 errors, 3 warnings, 0 hints, 1 file

@@ -1,0 +1,18 @@
+gohard-trace 2
+testbench samples
+end 20000000
+source formal
+property refuted samples.prev2 samples.vhd:34.3-34.71
+input formal-job samples.prev2 0d093cd6ed485758e6cd07ea42614ef6741f7a4bbe19c29c88bc24fae7a0fa3d
+stream 0 samples.clk 10000000 0
+type std_ulogic logic
+signal samples.a std_ulogic in
+signal samples.b std_ulogic in
+signal samples.q std_ulogic signal
+0 0 samples.a 0 -
+0 0 samples.b 1 -
+0 0 samples.q 0 -
+10000000 0 samples.a 1 -
+10000000 0 samples.b 0 -
+20000000 0 samples.a 0 -
+20000000 0 ! assert error samples.vhd:34 - "assertion prev2 failed"

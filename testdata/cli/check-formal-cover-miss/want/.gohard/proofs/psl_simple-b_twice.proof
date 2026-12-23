@@ -1,0 +1,11 @@
+gohard-proof 1
+model 28fe08a55058032f16907d35bcff9df7d9ebc605ce430e1161544058f9add83e
+property 2 "b_twice$cover"
+depth 3
+unique
+clause !"$before.b_twice$cover$s0"
+clause !"b_twice$cover$s0" !"b_twice$cover$s1"
+clause "b_twice$cover$s0" "b_twice$cover$s1"
+clause !"$before.b_twice$cover$s1" !"$first"
+clause "$before.b_twice$cover$s1" "$first"
+end

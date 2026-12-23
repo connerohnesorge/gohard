@@ -58,6 +58,7 @@ type Config struct {
 	// Targets are the FPGA targets, sorted by name.
 	Targets []Target
 	Synth   Synth
+	Formal  Formal
 
 	// set records the position of every key the file set validly.
 	set map[string]Pos
@@ -124,6 +125,22 @@ type Synth struct {
 	BlackBoxes []string
 	// StepBudget bounds the evaluation steps of one synthesis.
 	StepBudget int64
+}
+
+// Formal holds the formal.* keys (#85).
+type Formal struct {
+	// Depth bounds the steps that are searched for a violation, 0 is
+	// no bound.
+	Depth int64
+	// StepBudget bounds the work of each engine for each property.
+	StepBudget int64
+	// Reset is "first", "once" or "free".
+	Reset string
+	// InitialValues is "target", "free" or "declared".
+	InitialValues string
+	// OnSave proves in the editor on save, OnSaveDepth steps deep.
+	OnSave      bool
+	OnSaveDepth int64
 }
 
 // SimEnv holds the simulation.env.* keys (validated since v1.0, in
@@ -228,6 +245,8 @@ func Defaults() Config {
 		},
 		Debug: Debug{CheckpointBytes: 1 << 30},
 		Synth: Synth{CheckOnSave: true, StepBudget: 20000000},
+		Formal: Formal{StepBudget: 200000000, Reset: "first",
+			InitialValues: "target", OnSaveDepth: 10},
 	}
 }
 

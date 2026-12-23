@@ -20,6 +20,9 @@ type Design struct {
 	Files   []File // span.FileID i is Files[i-1]
 	Types   []Type
 	Modules []*Module
+	// Processes are those that synthesis read in full, with their
+	// sensitivity lists. They are about the sources and in no text form.
+	Processes []span.Span
 }
 
 // A File is a source file that origins refer to.

@@ -122,6 +122,8 @@ type Replay struct {
 	Setup string `json:"setup"`
 	// Generics are the --generic NAME=VALUE arguments.
 	Generics []string `json:"generics"`
+	// ToEnd is replay.Source.ToEnd.
+	ToEnd bool `json:"to_end,omitempty"`
 }
 
 // Force is one signal a fork forces, from the end of a delta cycle to

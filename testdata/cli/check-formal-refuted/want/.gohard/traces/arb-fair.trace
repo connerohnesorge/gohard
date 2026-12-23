@@ -1,0 +1,19 @@
+gohard-trace 2
+testbench arb
+end 20000000
+source formal
+property refuted arb.fair arb.vhd:35.3-36.29
+input formal-job arb.fair 81c2c62ec8b999c4826e7af57805650328606351f2ce6849f10c847182805b98
+stream 0 arb.clk 10000000 0
+type std_ulogic logic
+type std_ulogic_vector array std_ulogic
+signal arb.g std_ulogic_vector signal 1 downto 0
+signal arb.req std_ulogic_vector in 1 downto 0
+signal arb.rst std_ulogic in
+0 0 arb.g 00 -
+0 0 arb.req 00 -
+0 0 arb.rst 1 -
+10000000 0 arb.req 11 -
+10000000 0 arb.rst 0 -
+20000000 0 arb.req 00 -
+20000000 0 ! assert error arb.vhd:35 - "port 1 starves"

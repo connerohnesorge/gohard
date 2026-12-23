@@ -95,7 +95,7 @@ func (an *Analysis) QuickFixes(uri string, r server.Span,
 				as = an.mapLibrary(path, s)
 			case diag.SemaUndefined:
 				as = an.addUse(path, uri, doc.Text(), s, e)
-			case diag.LintSensitivityList:
+			case diag.SynthSensitivityList, diag.LintSensitivityList:
 				as = an.addSensitivity(path, uri, doc.Text(), s, e)
 			case diag.SynthLatch, diag.LintLatch:
 				as = an.addDefault(path, uri, doc.Text(), s)

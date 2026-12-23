@@ -65,6 +65,13 @@ type design struct {
 	attrRead map[*sema.Unit]bool
 	// codes are the enum_encoding attributes, by IR type.
 	codes map[string]string
+	// enums are the enumeration types of the design, by IR type.
+	enums map[string]*sema.Type
+	// generics are the places that generic was asked about.
+	generics map[string]bool
+	// looped and shorted: there is a combinational loop, or a net with
+	// two drivers across the hierarchy.
+	looped, shorted bool
 }
 
 func (d *design) fileID(f *sema.File) span.FileID {
@@ -537,6 +544,7 @@ func (d *design) module(in *hier.Instance) *unit {
 			mod.Srcs = []rtl.Span{d.span(f, in.Entity.Span)}
 		}
 		g := newGates(rtl.NewBuilder(d.out, mod))
+		g.exact = d.o.Properties
 		m := &lowering{d: d, in: in, g: g, vs: newValues(g),
 			sigs: map[sigKey]int{}, claims: map[int][]claim{},
 			latches: map[string]claim{}, regs: map[string]*object{},
@@ -561,14 +569,16 @@ func (d *design) module(in *hier.Instance) *unit {
 				dir: o.dir, width: o.width, shape: o.shape})
 		}
 		if !u.failed {
-			var keep []rtl.NetID
+			keep := m.keep
 			for _, id := range m.order {
 				keep = append(keep, m.objs[id].net)
 			}
+			mod.SetWatchers()
 			infer.Registers(mod)
 			sweep(mod, keep)
 			d.latchWarnings(m)
 			d.resetMismatch(m)
+			d.initialValues(m)
 			d.out.Modules = append(d.out.Modules, mod)
 		}
 		return u

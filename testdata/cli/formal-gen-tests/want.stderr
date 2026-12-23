@@ -1,0 +1,3 @@
+gohard: formal work.arb: declared initial values are free (no target is configured)
+gohard: formal work.arb: resets: rst active first
+gohard: wrote tests/arb-first.trace: gohard check --sim --tb arb --replay tests/arb-first.trace

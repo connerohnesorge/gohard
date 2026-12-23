@@ -130,6 +130,57 @@ func (g *Graph) CheckTrace(p int, t *Trace) error {
 	return nil
 }
 
+// Reaches reports whether t reaches property p at its last step whatever
+// value the inputs have that free holds of, by index: it computes over
+// 0, 1 and "not known", so false may be wrong.
+func (g *Graph) Reaches(p int, t *Trace, free func(i int) bool) bool {
+	if g.CheckTrace(p, t) != nil {
+		return false
+	}
+	type rails struct{ is1, is0 bool }
+	v := make([]rails, len(g.nodes))
+	v[0].is0 = true
+	of := func(l Lit) rails {
+		x := v[l>>1]
+		if l&1 != 0 {
+			x.is1, x.is0 = x.is0, x.is1
+		}
+		return x
+	}
+	for i, l := range g.Latches {
+		v[l.Node] = rails{t.Init[i], !t.Init[i]}
+	}
+	next := make([]rails, len(g.Latches))
+	for k, in := range t.Inputs {
+		if k > 0 {
+			for i, l := range g.Latches {
+				next[i] = of(l.Next)
+			}
+			for i, l := range g.Latches {
+				v[l.Node] = next[i]
+			}
+		}
+		for i, b := range in {
+			v[g.Inputs[i].Node] = rails{}
+			if !free(i) {
+				v[g.Inputs[i].Node] = rails{b, !b}
+			}
+		}
+		for i, nd := range g.nodes {
+			if nd.a < tagMin {
+				a, b := of(nd.a), of(nd.b)
+				v[i] = rails{a.is1 && b.is1, a.is0 || b.is0}
+			}
+		}
+		for _, c := range g.Constraints {
+			if !of(c.Lit).is1 {
+				return false
+			}
+		}
+	}
+	return of(g.Props[p].Lit).is1
+}
+
 // CheckLasso replays the lasso t and returns nil exactly when it is a
 // trace of the model that closes at t.Loop and on whose loop every
 // literal of justice property j and every fairness constraint is true
