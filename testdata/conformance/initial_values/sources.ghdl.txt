@@ -1,0 +1,12 @@
+# GHDL output of testdata/conformance/initial_values/sources.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 sources.vhd -r sources_tb
+# source sha256: 4ac4e2498959e2ef57fc38098b67a9d931563cba980d40e5fbfdf1c65677c931
+# exit: 0
+sources.vhd:52:5:@0ms:(report note): in 4 3 61 6 7 4
+sources.vhd:70:5:@0ms:(report note): mid 4 3 61 6 7 4
+sources.vhd:93:5:@0ms:(report note): out 4 3 61 6 7 4
+sources.vhd:93:5:@0ms:(report note): out 4 3 312 205 230 203
+sources.vhd:70:5:@0ms:(report note): mid 4 3 312 205 230 203
+sources.vhd:52:5:@0ms:(report note): in 4 3 312 205 230 203

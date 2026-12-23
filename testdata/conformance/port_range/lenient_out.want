@@ -1,0 +1,15 @@
+# gohard check --sim --seed 0 --tb lenient_out_tb (VHDL-2008)
+exit 1
+== stdout
+lenient_out.vhd:13:5: warning[lint/unused-signal]: port q is never assigned
+lenient_out.vhd:32:39: warning[sema/relaxed]: the range -2147483648 to 2147483647 of port o is not within the range 0 to 2147483647 of its actual o in lenient_out_tb.dut (allowed by lenient)
+lenient_out.vhd:32:42: error[sim/runtime-error]: value 10 of port p is out of range 0 to 9 of its actual p in lenient_out_tb.dut at 1 ns
+lenient_out.vhd:32:42: warning[sema/relaxed]: the range -2147483648 to 2147483647 of port p is not within the range 0 to 9 of its actual p in lenient_out_tb.dut (allowed by lenient)
+lenient_out.vhd:32:45: warning[sema/relaxed]: the range -2147483648 to 2147483647 of port q is not within the range 0 to 2147483647 of its actual q in lenient_out_tb.dut (allowed by lenient)
+lenient_out.vhd:32:48: warning[sema/relaxed]: the range -2147483648 to 2147483647 of port r is not within the range 0 to 2147483647 of its actual r in lenient_out_tb.dut (allowed by lenient)
+lenient_out.vhd:36:5: hint[sim/assert-note]: report note: 7
+lenient_out.vhd:38:5: hint[sim/assert-note]: report note: 4 5 6
+summary: 1 error, 5 warnings, 2 hints, 1 file
+== stderr
+gohard: simulated lenient_out_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/lenient_out_tb-0.repro.json

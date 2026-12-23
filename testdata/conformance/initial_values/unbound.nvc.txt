@@ -1,0 +1,8 @@
+# NVC output of testdata/conformance/initial_values/unbound.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a unbound.vhd -e unbound_tb -r
+# source sha256: 761b94e58e539bc9ed2f5450d50884dc8d704e35edd20fb9701227c920b293fc
+# exit: 0
+** Note: 0ms+0: 0000001 -2147483648
+   Process :unbound_tb:_p0 at unbound.vhd:24

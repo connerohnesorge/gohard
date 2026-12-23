@@ -229,8 +229,16 @@ func (d *design) key(in *hier.Instance) string {
 		valueKey(&b, in.Param)
 	}
 	for _, c := range in.Children {
-		fmt.Fprintf(&b, "{%s:%s}", strings.TrimPrefix(c.Path, in.Path),
+		fmt.Fprintf(&b, "{%s:%s", strings.TrimPrefix(c.Path, in.Path),
 			d.key(c))
+		if c.Local != nil { // the port map is not the statement's alone
+			for _, a := range c.Ports {
+				sp := a.Node.Span()
+				fmt.Fprintf(&b, ";%d:%d:%d", d.fileID(a.File), sp.Start,
+					sp.End)
+			}
+		}
+		b.WriteByte('}')
 	}
 	k := b.String()
 	if len(k) > 256 {
@@ -263,22 +271,22 @@ func ports(r *sema.Region) []*sema.Decl {
 }
 
 func (d *design) actual(c *hier.Instance, x *sema.Decl) (*sema.Expr,
-	[]sema.Association,
+	[]hier.PortAssoc, *sema.File,
 ) {
 	if c.Kind != hier.KindUnbound {
 		return d.d.PortActual(c, x)
 	}
-	var parts []sema.Association
-	for i, a := range c.Stmt.Ports {
+	var parts []hier.PortAssoc
+	for i, a := range c.Ports {
 		switch {
 		case a.Formal == x && a.Part != nil:
 			parts = append(parts, a)
 		case a.Formal == x, a.Formal == nil && x.Pos == i &&
 			ports(x.Parent)[i] == x:
-			return a.Actual, nil
+			return a.Actual, nil, a.File
 		}
 	}
-	return nil, parts
+	return nil, parts, nil
 }
 
 // name reserves a module name.
@@ -593,7 +601,12 @@ func (m *lowering) run() {
 				return
 			}
 			switch c.Kind {
-			case hier.KindBlock, hier.KindGenerate:
+			case hier.KindBlock:
+				by++
+				m.portMap(c, strings.TrimPrefix(c.Path,
+					m.in.Path+"."), by)
+				walk(c)
+			case hier.KindGenerate:
 				walk(c)
 			default:
 				by++

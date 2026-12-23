@@ -1,0 +1,24 @@
+# NVC output of testdata/conformance/binding/configuration.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a configuration.vhd -e whole -r
+# source sha256: eab561f433fbd76184e9863a1c3180f2da36a44cbf5400678b67bf98f4b1e35f
+# exit: 0
+** Note: 1ns+0: cell1 d = 1010
+   Process :configuration_tb:g(1):u:lo:_p0 at configuration.vhd:25
+** Note: 1ns+0: cell1 d = 0101
+   Process :configuration_tb:g(1):u:hi:_p0 at configuration.vhd:25
+** Note: 2ns+0: 10100101 1005
+   Process :configuration_tb:stim at configuration.vhd:93
+** Note: 3ns+0: cell2 d = 1011
+   Process :configuration_tb:g(1):u:lo:_p0 at configuration.vhd:25
+** Note: 3ns+0: cell2 d = 0101
+   Process :configuration_tb:g(1):u:hi:_p0 at configuration.vhd:25
+** Note: 4ns+0: 10110101 1105
+   Process :configuration_tb:stim at configuration.vhd:93
+** Note: 5ns+0: cell3 d = 1001
+   Process :configuration_tb:g(1):u:lo:_p0 at configuration.vhd:25
+** Note: 5ns+0: cell3 d = 0101
+   Process :configuration_tb:g(1):u:hi:_p0 at configuration.vhd:25
+** Note: 6ns+0: 10010101 905
+   Process :configuration_tb:stim at configuration.vhd:93

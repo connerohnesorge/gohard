@@ -1,0 +1,10 @@
+# gohard check --sim --seed 0 --tb inout_tb (VHDL-2008)
+exit 0
+== stdout
+inout.vhd:55:7: hint[sim/assert-note]: report note: 00 L LL
+inout.vhd:55:7: hint[sim/assert-note]: report note: 01 1 11
+inout.vhd:55:7: hint[sim/assert-note]: report note: 10 0 00
+inout.vhd:55:7: hint[sim/assert-note]: report note: 11 X XX
+summary: 0 errors, 0 warnings, 4 hints, 1 file
+== stderr
+gohard: simulated inout_tb (seed 0): quiet

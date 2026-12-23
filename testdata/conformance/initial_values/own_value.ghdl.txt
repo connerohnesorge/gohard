@@ -1,0 +1,12 @@
+# GHDL output of testdata/conformance/initial_values/own_value.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 own_value.vhd -r own_value_tb
+# source sha256: f87566681913d08f618c73f093c8017905b175e02f5e0fcb7847c5b443a4f879
+# exit: 0
+own_value.vhd:21:5:@0ms:(report note): in XUU
+own_value.vhd:39:5:@0ms:(report note): out XUU
+own_value.vhd:39:5:@0ms:(report note): out XXX
+own_value.vhd:21:5:@0ms:(report note): in XXX
+own_value.vhd:39:5:@2ns:(report note): out 111
+own_value.vhd:21:5:@2ns:(report note): in 111

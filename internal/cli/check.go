@@ -68,6 +68,7 @@ func runCheck(inv *Invocation) Result {
 	}
 	found := workspace.Discover(fsys, workspace.Options{
 		Root: l.Root, Dir: cwd, Paths: inv.Args,
+		Exclude: l.Config.Exclude,
 	})
 	r.Diagnostics = append(r.Diagnostics, found.Diagnostics...)
 	r.Files = len(found.Files)
@@ -85,7 +86,8 @@ func runCheck(inv *Invocation) Result {
 		r.Diagnostics = append(r.Diagnostics,
 			diag.New(diag.CLINoFiles, searched(inv.Args)))
 	}
-	ctx := contextSources(inv, l.Root, cwd, found.Files)
+	ctx := contextSources(inv, l.Root, cwd, l.Config.Exclude,
+		found.Files)
 	cfg, libs := libraryFolders(inv, l.Root, l.Config, found.Files, ctx)
 	var res *sema.Result
 	if len(only) > 0 {
@@ -116,13 +118,13 @@ func runCheck(inv *Invocation) Result {
 // missing unit). Files that cannot be read are left out silently;
 // only the named files' problems are reported.
 func contextSources(inv *Invocation, root, cwd string,
-	named []workspace.File,
+	exclude []string, named []workspace.File,
 ) []workspace.Source {
 	if len(inv.Args) == 0 {
 		return nil
 	}
 	all := workspace.Discover(inv.Env.FS, workspace.Options{
-		Root: root, Dir: cwd,
+		Root: root, Dir: cwd, Exclude: exclude,
 	})
 	var extra []workspace.File
 	for _, f := range all.Files {

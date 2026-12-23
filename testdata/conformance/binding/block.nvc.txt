@@ -1,0 +1,11 @@
+# NVC output of testdata/conformance/binding/block.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a block.vhd -e whole -r
+# source sha256: 569e54006298b71888a7f7d6af4ea44218336c634906f18f250ef036de5f8baf
+# exit: 1
+** Error: no visible declaration for Z
+    > block.vhd:71
+    |
+ 71 |       for v : c use entity work.leaf(inc) port map (x => z, y => r);
+    |                                                          ^ did you mean P?

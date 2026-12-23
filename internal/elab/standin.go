@@ -20,21 +20,6 @@ import (
 // instances below it) sim.Process.Modeled and every signal such a
 // process drives sim.Signal.Modeled, so the trace marks all of it.
 
-// original returns the opaque unit the entity e stands in for, or nil.
-func (d *Design) original(e *sema.Decl) *sema.Unit {
-	if e == nil || e.Unit == nil || d.r == nil {
-		return nil
-	}
-	u := e.Unit
-	for _, o := range d.r.Units {
-		if o != u && o.Modeled && o.Kind == u.Kind &&
-			o.Library == u.Library && o.Name == u.Name {
-			return o
-		}
-	}
-	return nil
-}
-
 // standIn reports whether instance in runs stand-in code: its entity
 // is a stand-in, or it is inside an instance that is. The ports of a
 // stand-in entity are checked once per entity.
@@ -47,7 +32,7 @@ func (d *Design) standIn(in *hier.Instance) bool {
 		v = true
 	}
 	if in.Kind == hier.KindEntity {
-		if o := d.original(in.Entity); o != nil {
+		if o := hier.Original(d.r, in.Entity); o != nil {
 			v = true
 			if !slices.Contains(d.checked, in.Entity) {
 				d.checked = append(d.checked, in.Entity)

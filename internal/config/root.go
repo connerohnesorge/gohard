@@ -49,15 +49,47 @@ func (f Found) String() string {
 // present too, so Load reports it as config/unreadable (exit 2) instead
 // of silently using an ancestor's gohard.yaml. This is the only
 // project-root rule; every command and the language server use it.
+//
+// A gohard.yaml whose exclude: covers start is not start's project: the
+// root is then the nearest .git below that gohard.yaml, else start, so
+// a vendored project can still be opened by itself.
 func FindRoot(fsys env.FS, start string) (string, Found) {
 	start = filepath.Clean(start)
+	top := "" // the excluding project, which ends the search
 	if dir, ok := nearest(fsys, start, FileName); ok {
-		return dir, FoundConfig
+		if !excludes(fsys, dir, start) {
+			return dir, FoundConfig
+		}
+		top = dir
 	}
-	if dir, ok := nearest(fsys, start, ".git"); ok {
+	if dir, ok := nearest(fsys, start, ".git"); ok &&
+		(top == "" || len(dir) > len(top)) {
 		return dir, FoundGit
 	}
 	return start, FoundStart
+}
+
+// excludes reports whether the gohard.yaml in root excludes start, a
+// folder at or below root, or a folder above it. A file that cannot be
+// read or parsed excludes nothing; Load reports it.
+func excludes(fsys env.FS, root, start string) bool {
+	if start == root {
+		return false
+	}
+	src, err := readFile(fsys, filepath.Join(root, FileName))
+	if err != nil {
+		return false
+	}
+	c, _ := Parse(FileName, src)
+	for _, e := range c.Exclude {
+		p := env.Abs(root, filepath.FromSlash(e))
+		for dir := start; len(dir) > len(root); dir = filepath.Dir(dir) {
+			if dir == p {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func nearest(fsys env.FS, start, name string) (string, bool) {

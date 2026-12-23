@@ -109,8 +109,9 @@ func simComments(t *testing.T, name, src string) ([]string, []string) {
 	for _, p := range d.Procs {
 		paths = append(paths, p.Path)
 	}
-	k, err := sim.New(d.Model, sim.Options{Budget: b,
-		TimeBudget: 1_000_000_000_000})
+	var made []diag.Diagnostic
+	k, err := sim.New(d.Model, keepAll(sim.Options{Budget: b,
+		TimeBudget: 1_000_000_000_000}, &made))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +120,7 @@ func simComments(t *testing.T, name, src string) ([]string, []string) {
 		t.Fatal(err)
 	}
 	var got []string
-	for _, x := range k.Diagnostics() {
+	for _, x := range made {
 		got = append(got, string(x.Code)+" "+strconv.Itoa(x.Line)+
 			" "+x.Message)
 	}

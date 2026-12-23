@@ -64,8 +64,9 @@ func simulate19(t *testing.T, src, top string) (run, *Design) {
 		t.Fatalf("no code for %v", d.Missing)
 	}
 	rec := trace.NewRecorder(nil)
-	k, err := sim.New(d.Model, sim.Options{Budget: b,
-		TimeBudget: 1_000_000_000_000, Writer: rec})
+	var made []diag.Diagnostic
+	k, err := sim.New(d.Model, keepAll(sim.Options{Budget: b,
+		TimeBudget: 1_000_000_000_000, Writer: rec}, &made))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +74,7 @@ func simulate19(t *testing.T, src, top string) (run, *Design) {
 	if err := k.Err(); err != nil {
 		t.Fatal(err)
 	}
-	res := run{k: k, diags: k.Diagnostics(), out: out}
+	res := run{k: k, diags: made, out: out}
 	if tr, err := rec.Trace(); err == nil {
 		res.text = trace.Encode(tr)
 	}

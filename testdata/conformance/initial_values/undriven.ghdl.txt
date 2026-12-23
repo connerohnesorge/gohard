@@ -1,0 +1,9 @@
+# GHDL output of testdata/conformance/initial_values/undriven.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 undriven.vhd -r undriven_tb
+# source sha256: 4fabdb4ad089e85b3c50eb5f61bf149d8d8a8b4440c2ab39f66beaec22516926
+# exit: 0
+undriven.vhd:49:7:@0ms:(report note): UU1X UUU UH
+undriven.vhd:23:5:@1ns:(report note): in w='U' d='0' a='U'
+undriven.vhd:49:7:@2ns:(report note): UUZ0 U1U UH

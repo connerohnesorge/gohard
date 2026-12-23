@@ -1,0 +1,11 @@
+# gohard check --sim --seed 0 --tb inertial_tb (VHDL-2008)
+exit 0
+== stdout
+inertial.vhd:16:5: hint[sim/assert-note]: report note: part -7 01
+inertial.vhd:16:5: hint[sim/assert-note]: report note: part -7 11
+inertial.vhd:16:5: hint[sim/assert-note]: report note: plain 5 11
+inertial.vhd:16:5: hint[sim/assert-note]: report note: whole -7 00
+inertial.vhd:16:5: hint[sim/assert-note]: report note: whole 5 00
+summary: 0 errors, 0 warnings, 5 hints, 1 file
+== stderr
+gohard: simulated inertial_tb (seed 0): quiet

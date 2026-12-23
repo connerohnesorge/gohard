@@ -1,0 +1,12 @@
+# gohard check --sim --seed 0 --tb whole (VHDL-2008)
+exit 0
+== stdout
+block.vhd:52:7: hint[sim/assert-note]: report note: o(0) = 4
+block.vhd:52:7: hint[sim/assert-note]: report note: o(1) = 2
+block.vhd:52:7: hint[sim/assert-note]: report note: o(2) = 4
+block.vhd:52:7: hint[sim/assert-note]: report note: o(3) = 20
+block.vhd:52:7: hint[sim/assert-note]: report note: o(4) = 51
+block.vhd:55:5: hint[sim/assert-note]: report note: o(4) = 61
+summary: 0 errors, 0 warnings, 6 hints, 1 file
+== stderr
+gohard: simulated whole (seed 0): quiet

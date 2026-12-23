@@ -53,8 +53,9 @@ func dirSim(t *testing.T, src, top string, ov *env.Overlay, root string,
 		Standard: token.Std2019, Root: root, FS: ov}})
 	d := gElab(t, r, top, code, b)
 	rec := trace.NewRecorder(nil)
-	k, err := sim.New(d.Model, sim.Options{Budget: b,
-		TimeBudget: 1_000_000_000_000, Writer: rec})
+	var made []diag.Diagnostic
+	k, err := sim.New(d.Model, keepAll(sim.Options{Budget: b,
+		TimeBudget: 1_000_000_000_000, Writer: rec}, &made))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +74,7 @@ func dirSim(t *testing.T, src, top string, ov *env.Overlay, root string,
 			res.msgs = append(res.msgs, e.Message)
 		}
 	}
-	for _, x := range k.Diagnostics() {
+	for _, x := range made {
 		if x.Severity == diag.Error {
 			res.errs = append(res.errs, string(x.Code)+": "+x.Message)
 		}

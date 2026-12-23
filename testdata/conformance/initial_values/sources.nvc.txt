@@ -1,0 +1,18 @@
+# NVC output of testdata/conformance/initial_values/sources.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# nvc: 1.23.1
+# command: nvc --std=2008 -a sources.vhd -e sources_tb -r
+# source sha256: 4ac4e2498959e2ef57fc38098b67a9d931563cba980d40e5fbfdf1c65677c931
+# exit: 0
+** Note: 0ms+0: in 3 2 10 5 7 4
+   Process :sources_tb:u:u:_p9 at sources.vhd:51
+** Note: 0ms+0: mid 1 2 60 5 7 4
+   Process :sources_tb:u:_p1 at sources.vhd:69
+** Note: 0ms+0: out 2 2 61 6 7 4
+   Process :sources_tb:_p6 at sources.vhd:92
+** Note: 0ms+1: in 3 2 12 5 230 203
+   Process :sources_tb:u:u:_p9 at sources.vhd:51
+** Note: 0ms+1: mid 1 2 112 5 230 203
+   Process :sources_tb:u:_p1 at sources.vhd:69
+** Note: 0ms+1: out 2 2 312 205 230 203
+   Process :sources_tb:_p6 at sources.vhd:92

@@ -126,7 +126,7 @@ func (c *Ctx) DrivingValue(s SigID) (eval.Value, error) {
 }
 
 func (k *Kernel) findDriver(p int32, s SigID, j int) (int32, bool) {
-	for _, d := range k.nets[k.sigs[s].nets[j]].drivers {
+	for _, d := range k.nets[k.driveNets(s)[j]].drivers {
 		if k.drivers[d].proc == p {
 			return d, true
 		}
@@ -179,6 +179,7 @@ func (c *Ctx) Assign(t Target, wave []WaveElem, m Mechanism) error {
 	if k.m.Processes[k.current].Postponed && wave[0].After == 0 {
 		return errors.New("a postponed process assigns with no delay")
 	}
+	nets := k.driveNets(t.Sig)[lo:hi]
 	for j := range n {
 		leaf, _ := leafAt(k.m.Signals[t.Sig].Init, lo+j)
 		neu := make([]txn, len(wave))
@@ -193,7 +194,7 @@ func (c *Ctx) Assign(t Target, wave []WaveElem, m Mechanism) error {
 				neu[i].v = v
 			}
 		}
-		id := k.driverFor(k.current, t.Sig, lo+j)
+		id := k.driverFor(k.current, nets[j], t.Sig, lo+j)
 		d := &k.drivers[id]
 		d.wave = project(d.wave, neu, m.Transport, Time(reject))
 		for _, x := range neu {
@@ -235,8 +236,12 @@ func (c *Ctx) force(t Target, v eval.Value, release, out bool) error {
 			}
 		}
 	}
+	nets := k.sigs[t.Sig].nets
+	if out {
+		nets = k.driveNets(t.Sig)
+	}
 	for j := lo; j < hi; j++ {
-		op := forceOp{net: k.sigs[t.Sig].nets[j], release: release,
+		op := forceOp{net: nets[j], release: release,
 			out: out, proc: k.current, site: k.site}
 		if !release {
 			op.v = flat[j-lo]

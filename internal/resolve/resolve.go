@@ -177,8 +177,15 @@ func References(r *sema.Result, path string, off int,
 	if !t.ok || t.decl == nil {
 		return nil
 	}
+	return occurrences(r, group(r, t.decl), includeDecl)
+}
+
+// occurrences returns the references to ds, sorted, and with includeDecl
+// their declarations.
+func occurrences(r *sema.Result, ds []*sema.Decl, includeDecl bool,
+) []Location {
 	var out []Location
-	for _, d := range group(r, t.decl) {
+	for _, d := range ds {
 		if includeDecl {
 			if l, ok := LocationOf(d); ok && !d.Implicit {
 				out = append(out, l)
@@ -727,7 +734,8 @@ var (
 func PrepareRename(r *sema.Result, path string, off int,
 ) (cst.Range, bool) {
 	t := at(r, path, off)
-	if !t.ok || renamable(r, t.decl) != nil {
+	if !t.ok || renamable(r, t.decl) != nil ||
+		renamableAll(r, renamed(r, t.decl)) != nil {
 		return cst.Range{}, false
 	}
 	if t.ref.File != nil {
@@ -762,10 +770,12 @@ func renamable(r *sema.Result, d *sema.Decl) error {
 }
 
 // standsIn reports a design unit named like an opaque unit of its
-// library (a simulation.models stand-in, #35): the name binds the
-// two.
+// library (a simulation.models stand-in, #35), or a generic or port of
+// one: the names bind the two.
 func standsIn(r *sema.Result, d *sema.Decl) bool {
-	if d.Unit == nil || d.Unit.Decl != d {
+	if d.Unit == nil || d.Unit.Decl != d && (d.Parent == nil ||
+		d.Parent.Owner != d.Unit.Decl || d.Unit.Kind != sema.UnitEntity ||
+		d.Kind != sema.DeclPort && d.Kind != sema.DeclGeneric) {
 		return false
 	}
 	for _, u := range r.Units {
@@ -797,8 +807,12 @@ func Rename(r *sema.Result, path string, off int, newName string,
 	if !validIdentifier(newName, r.Standard) {
 		return nil, ErrBadName
 	}
-	locs := References(r, path, off, true)
-	if err := conflict(r, group(r, t.decl), locs, newName); err != nil {
+	all := renamed(r, t.decl)
+	if err := renamableAll(r, all); err != nil {
+		return nil, err
+	}
+	locs := occurrences(r, all, true)
+	if err := conflict(r, all, locs, newName); err != nil {
 		return nil, err
 	}
 	var edits []Edit

@@ -418,6 +418,7 @@ func (s *session) note(u *Unit, d diag.Diagnostic) {
 func (s *session) finish() (*Result, bool) {
 	s.phase("cross-file")
 	s.resolveLate()        // libs.go
+	s.bindingMaps()        // bindmap.go
 	s.missingBodies()      // units.go
 	s.configurationRules() // config.go
 	s.calledBeforeBody()   // units.go

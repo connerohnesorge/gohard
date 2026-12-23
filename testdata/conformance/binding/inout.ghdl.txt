@@ -1,0 +1,10 @@
+# GHDL output of testdata/conformance/binding/inout.vhd
+# recorded by: go run ./tools/oracle --update conformance
+# ghdl: 6.1.0
+# command: ghdl -c --std=08 inout.vhd -r inout_tb
+# source sha256: 64d3a4e626ff26d420bbe37c74b45035d0aeb4718c707ccf25b88edbf7456333
+# exit: 0
+inout.vhd:55:7:@1ns:(report note): 10 0 00
+inout.vhd:55:7:@2ns:(report note): 01 1 11
+inout.vhd:55:7:@3ns:(report note): 11 X XX
+inout.vhd:55:7:@4ns:(report note): 00 L LL

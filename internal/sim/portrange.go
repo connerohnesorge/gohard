@@ -22,8 +22,12 @@ type RangeCheck struct {
 	// conversion for it, whose element is named, as in "port p(1)".
 	Of, To string
 	Elem   bool
-	Inst   string
-	Src    SrcRef // the association
+	// NoDefault says that Sig is a port without a default expression:
+	// that its driver starts with the leftmost value of its type is no
+	// error.
+	NoDefault bool
+	Inst      string
+	Src       SrcRef // the association
 }
 
 // netCheck is a RangeCheck of one net; next is 1 + the index of another
@@ -55,13 +59,26 @@ func (k *Kernel) buildChecks() error {
 // checkNet ends the run with sim/runtime-error if v is no value for net
 // ni, and reports whether it did.
 func (k *Kernel) checkNet(ni int32, v eval.Value) bool {
+	return k.checkValue(ni, v, false)
+}
+
+func (k *Kernel) checkValue(ni int32, v eval.Value, initial bool) bool {
 	var bad *netCheck
 	for i := k.checked[ni]; i != 0; i = k.checks[i-1].next {
 		// The first of the model's checks counts: they are in the
 		// order of the hierarchy.
-		if c := &k.checks[i-1]; !within(v, k.m.Ranges[c.check].Type) {
-			bad = c
+		c := &k.checks[i-1]
+		r := &k.m.Ranges[c.check]
+		if within(v, r.Type) {
+			continue
 		}
+		if initial && r.NoDefault {
+			d, _ := leafAt(k.m.Signals[r.Sig].Init, int(c.leaf))
+			if v.Equal(d) {
+				continue
+			}
+		}
+		bad = c
 	}
 	if bad == nil {
 		return false
@@ -80,7 +97,7 @@ func (k *Kernel) checkNet(ni int32, v eval.Value) bool {
 // checkInitial checks the initial values.
 func (k *Kernel) checkInitial() {
 	for ni, c := range k.checked {
-		if c != 0 && k.checkNet(int32(ni), k.nets[ni].cur) {
+		if c != 0 && k.checkValue(int32(ni), k.nets[ni].cur, true) {
 			return
 		}
 	}
@@ -166,33 +183,12 @@ func (m *Model) foreignValues(s SigID, j int, t *eval.Type) bool {
 }
 
 // ownValue is the value of leaf j of signal s, whose type is t, for the
-// trace when its net holds v, which t has not. A port of mode out or
-// buffer has its driving value (LRM 14.7.3.3), which its actual need not
-// have if the actual has other sources or none: what a process inside
-// the port's instance drives, or the port's default value. On any other
-// signal such a value has ended the run, or was there from the start.
+// trace when its net holds a value that t has not: such a value was there
+// from the start, or a resolution function made it.
 func (k *Kernel) ownValue(s SigID, j int, t *eval.Type) eval.Value {
-	sig := &k.m.Signals[s]
-	for _, d := range k.nets[k.sigs[s].nets[j]].drivers {
-		x := &k.drivers[d]
-		if x.proc >= 0 && !x.null && within(x.cur, t) &&
-			inside(k.m.Processes[x.proc].Path, sig.Path) {
-			return x.cur
-		}
-	}
-	v, _ := leafAt(sig.Init, j)
+	v, _ := leafAt(k.m.Signals[s].Init, j)
 	if !within(v, t) {
 		v = eval.Value{T: t, I: t.Range.Low(), F: t.Real.Low()}
 	}
 	return v
-}
-
-// inside reports whether the process is in the instance that the port is
-// a port of.
-func inside(process, port string) bool {
-	n := len(port)
-	for n > 0 && port[n-1] != '.' {
-		n--
-	}
-	return n > 0 && len(process) > n && process[:n] == port[:n]
 }
