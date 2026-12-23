@@ -99,7 +99,12 @@ The rules are in [semantics.md](semantics.md). In short:
   the resets and what is none: `resets: none found; not clear, as the
   name does not say reset`. An asynchronous reset counts whatever its
   name is if registers use the input directly. Through a register the
-  name has to say it, as any data may take that way. `formal.reset: free`
+  name has to say it, as any data may take that way.
+  An asynchronous load, as in `if load = '1' then q <= d; elsif
+  rising_edge(clk) ...`, is a reset only if its name says so too: else no
+  run would start without the `load`. A bit that it gives a constant is a
+  register with an asynchronous reset. Whatever its name is, an input that
+  loads at one level and resets at the other is no reset. `formal.reset: free`
   takes no input for a reset, and neither is one that an assumption
   reads, unless the assumption is true whatever its value is.
 * A register without a reset or a declared value starts with any value
