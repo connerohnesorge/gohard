@@ -177,11 +177,13 @@ func (b *monitors) build(cover bool) (*Monitor, error) {
 		b.out.States[i].Init = true
 		b.out.First = b.out.First || o.k != pAlways && o.k != pNever
 	}
-	// expand appends to obls.
-	for i := 0; i < len(b.obls); i++ { //nolint:intrange // it grows
-		if err := b.expand(i); err != nil {
+	// expand appends to obls, so the length is read anew each time.
+	done := 0
+	for done < len(b.obls) {
+		if err := b.expand(done); err != nil {
 			return nil, err
 		}
+		done++
 	}
 	if !cover {
 		b.out.Liveness = b.liveness()
