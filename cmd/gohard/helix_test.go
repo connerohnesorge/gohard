@@ -250,12 +250,9 @@ func buildGohard(t *testing.T) string {
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
-	// The go command that runs this test, not a wrapper on PATH that may
-	// wait for it (flake.nix).
-	gobin := filepath.Join(
-		runtime.GOROOT(), //nolint:staticcheck // set by go test
-		"bin", "go")
-	cmd := exec.Command(gobin, "build", "-o", bin, ".")
+	// go test puts the bin directory of its own Go first on PATH, before
+	// a wrapper that may wait for this test (flake.nix).
+	cmd := exec.Command("go", "build", "-o", bin, ".")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)
 	}

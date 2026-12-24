@@ -2,6 +2,7 @@ package parser
 
 import (
 	"bytes"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -46,11 +47,13 @@ func BenchmarkParse(b *testing.B) {
 			[][]byte{src}})
 	}
 	sets := append([]set{{"corpus", corpus}}, each...)
-	if f := largestVHDL("../../testdata/neorv32"); f != "" {
-		if src, err := os.ReadFile(f); err == nil {
-			sets = append(sets, set{"neorv32/" + filepath.Base(f),
-				[][]byte{src}})
+	if f := largestVHDL(b, "../../testdata/neorv32"); f != "" {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			b.Fatal(err)
 		}
+		sets = append(sets, set{"neorv32/" + filepath.Base(f),
+			[][]byte{src}})
 	}
 	opts := Options{Standard: token.Std2019}
 	for _, set := range sets {
@@ -100,21 +103,27 @@ func benchCorpusFiles(b *testing.B, root string) []string {
 
 // largestVHDL returns the .vhd file under root with the most lines, or
 // "" if there is none (the NEORV32 submodule is not checked out).
-func largestVHDL(root string) string {
+func largestVHDL(b *testing.B, root string) string {
+	b.Helper()
 	best, most := "", -1
-	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry,
+		err error,
+	) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".vhd") {
-			return nil //nolint:nilerr // skip it
+			return err
 		}
 		src, err := os.ReadFile(p)
 		if err != nil {
-			return nil //nolint:nilerr // skip it
+			return err
 		}
 		if n := bytes.Count(src, []byte("\n")); n > most {
 			best, most = p, n
 		}
 		return nil
 	})
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		b.Fatal(err)
+	}
 	return best
 }
 

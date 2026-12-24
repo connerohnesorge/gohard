@@ -326,6 +326,14 @@ func collectThenOutput(m map[string]int, w io.Writer) {
 
 // Good: the order cannot reach output.
 
+func clip(m map[string][]int) map[string][]int {
+	out := make(map[string][]int, len(m))
+	for k, v := range m {
+		out[k] = slices.Clip(v)
+	}
+	return out
+}
+
 func sortedKeys(m map[string]int) []string {
 	keys := make([]string, 0, len(m))
 	for k := range m {

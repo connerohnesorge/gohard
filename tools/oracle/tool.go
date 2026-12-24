@@ -133,6 +133,18 @@ func (t *tool) run(dir string, args ...string) (string, int, error) {
 	return out.String(), 0, nil
 }
 
+// must is run for a tool that has to exit with 0.
+func (t *tool) must(dir string, args ...string) (string, error) {
+	out, code, err := t.run(dir, args...)
+	if err != nil {
+		return "", err
+	}
+	if code != 0 {
+		return "", fmt.Errorf("%s: exit %d: %s", t.name, code, tail(out))
+	}
+	return out, nil
+}
+
 // workDir is a fresh temporary work directory holding a set of
 // source files at their relative paths.
 type workDir struct{ dir string }
