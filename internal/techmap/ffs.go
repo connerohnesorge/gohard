@@ -474,28 +474,10 @@ func (n *netlist) resets(few int) {
 // legalize rewrites the registers into what the cells can do.
 func (n *netlist) legalize() {
 	flip := map[uint32]lit{}
-	//nolint:intrange // asyncLoad adds registers
-	for i := 0; i < len(n.regs); i++ {
-		r := &n.regs[i]
-		if r.dead {
-			continue
-		}
-		if r.latch {
-			if r.kind == rtl.ResetLoad {
-				r.d = n.g.mux(r.rst, r.d, r.load)
-				r.en = n.g.or(r.en, r.rst)
-				r.kind, r.rst, r.load = rtl.ResetNone, lit0, lit0
-			}
-			continue
-		}
-		if r.kind == rtl.ResetLoad {
-			n.asyncLoad(i)
-			r = &n.regs[i]
-		}
-		if r.kind == rtl.ResetSync && !r.gated && r.en != lit1 {
-			r.en = n.g.or(r.en, r.rst)
-		}
-		r.gated = r.kind == rtl.ResetSync
+	i := 0
+	for i < len(n.regs) { // asyncLoad adds registers
+		n.legalizeReg(i)
+		i++
 	}
 	// The cells start at 0: a register that must start at 1 holds the
 	// inverse.
@@ -513,6 +495,30 @@ func (n *netlist) legalize() {
 	if len(flip) > 0 {
 		n.replace(flip)
 	}
+}
+
+// legalizeReg gives register i a reset that the cells have.
+func (n *netlist) legalizeReg(i int) {
+	r := &n.regs[i]
+	if r.dead {
+		return
+	}
+	if r.latch {
+		if r.kind == rtl.ResetLoad {
+			r.d = n.g.mux(r.rst, r.d, r.load)
+			r.en = n.g.or(r.en, r.rst)
+			r.kind, r.rst, r.load = rtl.ResetNone, lit0, lit0
+		}
+		return
+	}
+	if r.kind == rtl.ResetLoad {
+		n.asyncLoad(i)
+		r = &n.regs[i]
+	}
+	if r.kind == rtl.ResetSync && !r.gated && r.en != lit1 {
+		r.en = n.g.or(r.en, r.rst)
+	}
+	r.gated = r.kind == rtl.ResetSync
 }
 
 // asyncLoad makes a register with an asynchronous load of two with a

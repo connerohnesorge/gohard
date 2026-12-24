@@ -132,8 +132,7 @@ func (t tools) synthesize(dir string, id int, xs []*subject) error {
 		if n == 1 {
 			for _, x := range xs {
 				if x.f == nil {
-					x.f = &synthtest.MismatchError{Stage: "yosys",
-						Err: errors.New(lastLine(out))}
+					x.fail("yosys", errors.New(lastLine(out)))
 				}
 			}
 			return nil
@@ -159,7 +158,7 @@ func (t tools) synthesize(dir string, id int, xs []*subject) error {
 			if err == nil {
 				x.f = x.c.Refines(s.stage, x.d, gate, x.seed)
 			} else {
-				x.f = &synthtest.MismatchError{Stage: s.stage, Err: err}
+				x.fail(s.stage, err)
 			}
 			if x.f != nil {
 				break
@@ -200,6 +199,11 @@ func repairRemainder(v []byte) []byte {
 		}
 		return []byte("= " + r + ";")
 	})
+}
+
+// fail records that a tool gave no netlist to compare.
+func (x *subject) fail(stage string, err error) {
+	x.f = &synthtest.MismatchError{Stage: stage, Err: err}
 }
 
 // compareGHDL compares GHDL's netlist with the IR. It comes by way of
@@ -247,15 +251,14 @@ func (t tools) compareGHDL(dir string, x *subject) error {
 			return err
 		}
 		if !ok {
-			x.f = &synthtest.MismatchError{Stage: "ghdl",
-				Err: errors.New(lastLine(out))}
+			x.fail("ghdl", errors.New(lastLine(out)))
 			return nil
 		}
 	}
 	gold, err := readNetlist(filepath.Join(work, "g.il"))
 	if err != nil {
-		x.f = &synthtest.MismatchError{Stage: "ghdl", Err: err}
-		return nil //nolint:nilerr // x.f has it
+		x.fail("ghdl", err)
+		return nil
 	}
 	if x.f = x.c.Refines("ghdl", gold, x.d, x.seed); x.f == nil {
 		x.ghdl++

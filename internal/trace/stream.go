@@ -223,9 +223,10 @@ func (w *StreamWriter) cycle() error {
 		w.add(r)
 		if !r.event {
 			l := &w.last[r.sig]
-			own := append(l.val[:0], r.val...) //nolint:gocritic // l owns it
+			own := l.val
 			l.set, l.raw = true, *r
-			l.val = own
+			l.val = own // r's is of the arena
+			l.val = append(l.val[:0], r.val...)
 		}
 	}
 	w.pending = w.pending[:0]

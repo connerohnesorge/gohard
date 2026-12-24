@@ -190,9 +190,9 @@ func TestMalformedHeaders(t *testing.T) {
 			t.Errorf("%q: got %q, %v", tt.in, body, err)
 			continue
 		}
-		// Terminal errors are sticky.
-		//nolint:errorlint // the very same error
-		if _, again := r.ReadFrame(); again != err {
+		// Terminal errors are sticky: neither only wraps the other.
+		if _, again := r.ReadFrame(); !errors.Is(again, err) ||
+			!errors.Is(err, again) {
 			t.Errorf("%q: second read %v, want %v", tt.in, again, err)
 		}
 	}

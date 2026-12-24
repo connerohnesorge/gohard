@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"container/heap"
 	"slices"
 
 	"github.com/connerohnesorge/gohard/v2/internal/eval"
@@ -289,8 +288,7 @@ func (k *Kernel) lift(touched []int32, changed *[]int32) (rest []int32,
 			ports[n-1] > nested[0] {
 			ni, ports = ports[n-1], ports[:n-1]
 		} else {
-			//nolint:forcetypeassert // a portQueue holds nothing else
-			ni = heap.Pop(&nested).(int32)
+			ni = nested.pop()
 		}
 		if k.updateNet(ni, changed) {
 			return nil, true
@@ -313,7 +311,7 @@ func (k *Kernel) lift(touched []int32, changed *[]int32) (rest []int32,
 			if d.net < k.split {
 				around = append(around, d.net)
 			} else {
-				heap.Push(&nested, d.net)
+				nested.push(d.net)
 			}
 		}
 		if o := k.override(out); o != nil && n.actProc >= 0 &&
@@ -336,22 +334,40 @@ func (k *Kernel) lift(touched []int32, changed *[]int32) (rest []int32,
 	return rest, false
 }
 
-// portQueue is a heap with the highest net first.
+// portQueue is a binary heap with the highest net first.
 type portQueue []int32
 
-func (q portQueue) Len() int           { return len(q) }
-func (q portQueue) Less(i, j int) bool { return q[i] > q[j] }
-func (q portQueue) Swap(i, j int)      { q[i], q[j] = q[j], q[i] }
+func (q *portQueue) push(ni int32) {
+	h := append(*q, ni)
+	*q = h
+	for i := len(h) - 1; i > 0; {
+		p := (i - 1) / 2
+		if h[p] >= h[i] {
+			return
+		}
+		h[p], h[i] = h[i], h[p]
+		i = p
+	}
+}
 
-//nolint:forcetypeassert // only lift pushes, net numbers
-func (q *portQueue) Push(x any) { *q = append(*q, x.(int32)) }
-
-func (q *portQueue) Pop() any {
-	old := *q
-	n := len(old) - 1
-	x := old[n]
-	*q = old[:n]
-	return x
+// pop removes the highest net of a queue that is not empty.
+func (q *portQueue) pop() int32 {
+	h := *q
+	top, n := h[0], len(h)-1
+	h[0] = h[n]
+	h = h[:n]
+	*q = h
+	for i := 0; ; {
+		c := 2*i + 1
+		if c+1 < n && h[c+1] > h[c] {
+			c++
+		}
+		if c >= n || h[i] >= h[c] {
+			return top
+		}
+		h[i], h[c] = h[c], h[i]
+		i = c
+	}
 }
 
 // liftedProc is driver.proc of the driver that a port is: the process

@@ -114,8 +114,7 @@ func TestOSimErrProperties(t *testing.T) {
 				t.Errorf("%q: %v lost its identity: %v", c.where, e, got)
 			}
 			var ue *UnsupportedError
-			//nolint:errorlint // the very same error
-			changed := got != e
+			changed := !sameError(got, e)
 			if !slices.Contains(plain, e) || c.where == "" {
 				if changed {
 					t.Errorf("%q: %v changed to %v", c.where, e, got)
@@ -130,8 +129,7 @@ func TestOSimErrProperties(t *testing.T) {
 			if !strings.HasSuffix(got.Error(), "please report") {
 				t.Errorf("%q: message %q", c.where, got.Error())
 			}
-			//nolint:errorlint // the very same error
-			if c.ev.simErr(got) != got {
+			if !sameError(c.ev.simErr(got), got) {
 				t.Errorf("%q: simErr is not idempotent on %v", c.where,
 					got)
 			}
@@ -368,3 +366,7 @@ func TestOReporter(t *testing.T) {
 		}
 	}
 }
+
+// sameError reports whether a and b are the very same error: neither
+// only wraps the other.
+func sameError(a, b error) bool { return errors.Is(a, b) && errors.Is(b, a) }
