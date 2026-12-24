@@ -202,17 +202,14 @@ func newBtorSim(t *testing.T, text []byte) *btorSim {
 func (b *btorSim) eval(t *testing.T, input func(string) *big.Int) {
 	t.Helper()
 	for _, f := range b.lines {
-		if f[1] == "input" {
+		switch f[1] {
+		case "input":
 			b.val[f[0]] = input(f[3])
 			continue
-		}
-		if f[1] == "state" {
+		case "state":
 			b.val[f[0]] = b.state[f[0]]
 			continue
-		}
-		//nolint:gocritic // argOrder: the list is what is looked in
-		if strings.Contains(" sort const init next bad constraint ",
-			" "+f[1]+" ") {
+		case "sort", "const", "init", "next", "bad", "constraint":
 			continue
 		}
 		w := b.width[f[0]]
