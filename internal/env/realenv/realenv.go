@@ -8,11 +8,12 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"crypto/rand"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
-	"math/rand/v2"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -56,9 +57,8 @@ func New(o Options) env.Env {
 	}
 	return env.Env{
 		Clock: clock{},
-		//nolint:gosec // seeds of simulations, not secrets
-		Rand: rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
-		FS:   osFS{dir: dir, wdErr: wdErr},
+		Rand:  random{},
+		FS:    osFS{dir: dir, wdErr: wdErr},
 		Transport: env.Transport{
 			Stdin: orDefault[io.Reader](o.Stdin, readyFile{os.Stdin}),
 			Stdout: pipeWriter{orDefault[io.Writer](o.Stdout,
@@ -88,11 +88,9 @@ func (p pipeWriter) Write(b []byte) (int, error) {
 }
 
 // Windows reports a closed pipe as ERROR_BROKEN_PIPE or ERROR_NO_DATA.
-//
-//nolint:errname // the names of the Windows API
 const (
-	errorBrokenPipe syscall.Errno = 109
-	errorNoData     syscall.Errno = 232
+	errBrokenPipe syscall.Errno = 109
+	errNoData     syscall.Errno = 232
 )
 
 func isBrokenPipe(err error) bool {
@@ -101,7 +99,7 @@ func isBrokenPipe(err error) bool {
 	}
 	var no syscall.Errno
 	return runtime.GOOS == "windows" && errors.As(err, &no) &&
-		(no == errorBrokenPipe || no == errorNoData)
+		(no == errBrokenPipe || no == errNoData)
 }
 
 func orDefault[T any](v T, def T) T {
@@ -109,6 +107,15 @@ func orDefault[T any](v T, def T) T {
 		return def
 	}
 	return v
+}
+
+// random draws from the system.
+type random struct{}
+
+func (random) Uint64() uint64 {
+	var b [8]byte
+	_, _ = rand.Read(b[:]) // never fails
+	return binary.NativeEndian.Uint64(b[:])
 }
 
 type clock struct{}

@@ -71,12 +71,9 @@ var portsSection = &section{
 		if err := writeFile(w.dir, "design.v", design); err != nil {
 			return nil, err
 		}
-		out, code, err := yosys.run(w.dir, "-q", "-p", "read_verilog "+
-			"design.v; proc; write_json design.json")
-		if err != nil || code != 0 {
-			//nolint:errorlint // err may be nil
-			return nil, fmt.Errorf("yosys: exit %d: %s%v", code, out,
-				err)
+		if _, err := yosys.must(w.dir, "-q", "-p", "read_verilog "+
+			"design.v; proc; write_json design.json"); err != nil {
+			return nil, err
 		}
 		data, err := readRepo(w.dir, "design.json")
 		if err != nil {

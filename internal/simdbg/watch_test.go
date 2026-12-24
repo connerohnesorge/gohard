@@ -446,6 +446,7 @@ func TestConditions(t *testing.T) {
 		{"", "q", "no boolean"},
 		{"", "'1' = '1'", "needs a signal"},
 		{"", "foo = bar", "no signal foo"},
+		{"", "q(4) = '1'", "no element (4)"},
 		{"", "(ok", `want ")"`},
 		{"", "ok ok", "unexpected ok"},
 		{"", "q = n", "different types"},

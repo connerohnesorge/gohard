@@ -96,8 +96,7 @@ func pluginVersion(e env.Env, file string) (string, error) {
 	so := filepath.Join(filepath.Dir(filepath.Dir(resolve(e.FS, file))),
 		"share", "yosys", "plugins", "ghdl.so")
 	if _, err := e.FS.Lstat(so); err != nil {
-		return "", errors.New( //nolint:staticcheck // Yosys is a name
-			"Yosys has no ghdl plugin")
+		return "", errors.New("the ghdl plugin of Yosys is missing")
 	}
 	if pkg := storePackage(resolve(e.FS, so)); pkg != "" {
 		return pkg, nil

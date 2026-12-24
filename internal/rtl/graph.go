@@ -340,10 +340,12 @@ func (m *Module) bitLoops(r *Resolver, cells []CellID) []Loop {
 	nodes := map[SigBit]int32{}
 	var bits []SigBit // of the first nodes; the inner ones follow
 	var by []CellID
+	var edges [][]int32 // of all nodes
 	node := func(b SigBit, id CellID) {
 		if _, ok := nodes[b]; !ok {
 			nodes[b] = int32(len(bits))
 			bits, by = append(bits, b), append(by, id)
+			edges = append(edges, nil)
 		}
 	}
 	for _, id := range cells {
@@ -356,14 +358,13 @@ func (m *Module) bitLoops(r *Resolver, cells []CellID) []Loop {
 			node(b, id)
 		}
 	}
-	edges := make([][]int32, len(bits))
 	add := func(from int32, to SigBit) {
 		if n, ok := nodes[r.Bit(to)]; ok {
 			edges[from] = append(edges[from], n)
 		}
 	}
 	inner := func() int32 {
-		edges = append(edges, nil) //nolint:makezero // a node after the bits
+		edges = append(edges, nil)
 		return int32(len(edges) - 1)
 	}
 	for _, id := range cells {

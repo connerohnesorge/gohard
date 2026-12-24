@@ -58,6 +58,7 @@ type operand struct {
 	event     bool
 	v         trace.Value // a literal converted for the other side
 	num       *big.Int    // a number compared with a vector
+	err       error       // why a name is no signal
 }
 
 type condParser struct {
@@ -402,9 +403,7 @@ func (p *condParser) operand() (operand, error) {
 	}
 	sig, elem, err := p.names(name)
 	if err != nil {
-		// Perhaps an enumeration literal of the other side.
-		//nolint:nilerr // the comparison checks the literal
-		return operand{sig: -1, kind: 'a', lit: t}, nil
+		return nameOperand(t, err), nil
 	}
 	p.read(sig)
 	o := signalOperand(p.h, sig, elem)
@@ -416,6 +415,13 @@ func (p *condParser) operand() (operand, error) {
 		o.event, p.c.ev = true, true
 	}
 	return o, nil
+}
+
+// nameOperand is the operand of a name that is no signal, for the reason
+// err: perhaps an enumeration literal of the other side, which the
+// comparison checks.
+func nameOperand(name string, err error) operand {
+	return operand{sig: -1, kind: 'a', lit: name, err: err}
 }
 
 // bitString expands x"0A", b"01" and o"17".
@@ -446,7 +452,7 @@ func bitString(t string) (string, error) {
 func truth(o operand) (node, error) {
 	if o.sig < 0 {
 		if o.kind == 'a' {
-			return nil, fmt.Errorf("no signal %s", o.lit)
+			return nil, o.err
 		}
 		return nil, errors.New("a literal is no condition")
 	}
@@ -495,7 +501,7 @@ func (p *condParser) relation(l operand) (node, error) {
 	}
 	for _, o := range []*operand{&l, &r} {
 		if o.sig < 0 && o.kind == 'a' && l.sig < 0 && r.sig < 0 {
-			return nil, fmt.Errorf("no signal %s", o.lit)
+			return nil, o.err
 		}
 	}
 	switch {

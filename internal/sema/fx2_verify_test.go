@@ -214,8 +214,8 @@ func TestFx2NoReturnError(t *testing.T) {
 	for _, ev := range []*Evaluator{static,
 		static.WithNatives(oNoNatives), static.WithDynamic(&oDyn{})} {
 		var ue *UnsupportedError
-		//nolint:errorlint // the very same error
-		if got := ev.simErr(err); got != err || errors.As(got, &ue) {
+		if got := ev.simErr(err); !sameError(got, err) ||
+			errors.As(got, &ue) {
 			t.Errorf("simErr changed %v to %v", err, got)
 		}
 	}

@@ -484,10 +484,13 @@ func recordSlice(x *ctx, d fpgaDesign) ([]goldenFile, error) {
 				r.Bitstream.SHA256, vectors, len(v.Rows)))
 			if p := d.UART; p.Port != "" {
 				text, err := v.Text(res.Out, p.Port, p.Clocks)
-				if err != nil || text != want {
-					//nolint:errorlint // err may be nil
-					return fmt.Errorf("%s: %s sends %q, not %q: %v",
-						b.Name, p.Port, text, want, err)
+				if err != nil {
+					return fmt.Errorf("%s: %s sends %q: %w", b.Name,
+						p.Port, text, err)
+				}
+				if text != want {
+					return fmt.Errorf("%s: %s sends %q, not %q",
+						b.Name, p.Port, text, want)
 				}
 				fmt.Fprintf(&out, "%s seed %d %s %q\n", b.Name, seed,
 					p.Port, text)

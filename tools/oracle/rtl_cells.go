@@ -49,18 +49,16 @@ func recordCells(_ *ctx, tl *toolset) ([]byte, error) {
 		[]byte(icetest.Verilog(cases)), 0o644); err != nil {
 		return nil, err
 	}
-	out, code, err := iverilog.run(w.dir, "-g2012", "-o", "tb.vvp", "tb.v",
-		lib)
-	if err != nil || code != 0 {
-		//nolint:errorlint // err may be nil
-		return nil, fmt.Errorf("iverilog: %v %s", err, tail(out))
+	if _, err := iverilog.must(w.dir, "-g2012", "-o", "tb.vvp", "tb.v",
+		lib); err != nil {
+		return nil, err
 	}
 	vvp := *iverilog
 	vvp.name = "vvp"
 	vvp.path = filepath.Join(filepath.Dir(vvp.path), "vvp")
-	if out, code, err = vvp.run(w.dir, "tb.vvp"); err != nil || code != 0 {
-		//nolint:errorlint // err may be nil
-		return nil, fmt.Errorf("vvp: %v %s", err, tail(out))
+	out, err := vvp.must(w.dir, "tb.vvp")
+	if err != nil {
+		return nil, err
 	}
 	got := map[string][]string{}
 	for line := range strings.Lines(out) {

@@ -567,9 +567,10 @@ func extraKeys[T, V any](e *encoder, t *encTable[T], m map[*T]V,
 // are empty.
 func drain(queue, later *[]func()) {
 	for {
-		//nolint:intrange // a call may add to the queue
-		for i := 0; i < len(*queue); i++ {
+		i := 0
+		for i < len(*queue) { // a call may add to the queue
 			(*queue)[i]()
+			i++
 		}
 		*queue = (*queue)[:0]
 		if len(*later) == 0 {

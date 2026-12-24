@@ -244,13 +244,15 @@ func TestInvalidChipDB(t *testing.T) {
 		if len(ds) != 1 || ds[0].Code != diag.ConstraintUnreadable {
 			t.Fatalf("load %d: %v", i, ds)
 		}
-		switch err := l.bad["x.xz"].err; {
-		case i == 0:
+		err := l.bad["x.xz"].err
+		if i == 0 {
 			first = err
-		//nolint:errorlint // the very same error
-		case (err == first) != (i == 1):
-			//nolint:errorlint // the very same error
-			t.Errorf("load %d decoded: %v", i, err != first)
+			continue
+		}
+		// The very same error: neither only wraps the other.
+		same := errors.Is(err, first) && errors.Is(first, err)
+		if same != (i == 1) {
+			t.Errorf("load %d decoded: %v", i, !same)
 		}
 	}
 }

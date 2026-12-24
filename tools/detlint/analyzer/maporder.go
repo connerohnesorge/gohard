@@ -542,7 +542,7 @@ var pureFuncs = map[string]bool{
 	"slices.CompareFunc": true, "slices.Max": true, "slices.MaxFunc": true,
 	"slices.Min": true, "slices.MinFunc": true,
 	"slices.BinarySearch": true, "slices.BinarySearchFunc": true,
-	"slices.Clone": true, "slices.IsSorted": true,
+	"slices.Clip": true, "slices.Clone": true, "slices.IsSorted": true,
 	"slices.IsSortedFunc": true,
 
 	"maps.Clone": true, "maps.Equal": true, "maps.EqualFunc": true,
