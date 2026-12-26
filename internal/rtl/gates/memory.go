@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // Memories replaces every memory by one register per word, named like

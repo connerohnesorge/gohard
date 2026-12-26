@@ -4,7 +4,7 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // ErrKnot says that a loop goes through more than gates.

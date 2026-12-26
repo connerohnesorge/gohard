@@ -10,16 +10,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/check"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/prove"
-	"github.com/connerohnesorge/gohard/v2/internal/replay"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
-	"github.com/connerohnesorge/gohard/v2/internal/simrun"
-	"github.com/connerohnesorge/gohard/v2/internal/synth"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/check"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/prove"
+	"github.com/connerohnesorge/gohard/v3/internal/replay"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
+	"github.com/connerohnesorge/gohard/v3/internal/simrun"
+	"github.com/connerohnesorge/gohard/v3/internal/synth"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 var update = flag.Bool("update", false, "rewrite testdata/seeds/formal")

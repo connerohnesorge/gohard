@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/impl/replay"
+	"github.com/connerohnesorge/gohard/v3/internal/impl/replay"
 )
 
 const fpga = "../../testdata/fpga/"

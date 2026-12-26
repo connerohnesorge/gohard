@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // maxCover bounds the inputs of a .names: its table has 2^n bits.

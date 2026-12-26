@@ -13,11 +13,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/cli"
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/impl/replay"
-	"github.com/connerohnesorge/gohard/v2/internal/simrun"
+	"github.com/connerohnesorge/gohard/v3/internal/cli"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/impl/replay"
+	"github.com/connerohnesorge/gohard/v3/internal/simrun"
 )
 
 // setup is the parsed testdata/cli/<case>/setup file: world changes the

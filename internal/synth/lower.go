@@ -6,13 +6,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/cst"
-	"github.com/connerohnesorge/gohard/v2/internal/elab"
-	"github.com/connerohnesorge/gohard/v2/internal/elab/hier"
-	"github.com/connerohnesorge/gohard/v2/internal/elab/psl"
-	"github.com/connerohnesorge/gohard/v2/internal/eval"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
+	"github.com/connerohnesorge/gohard/v3/internal/cst"
+	"github.com/connerohnesorge/gohard/v3/internal/elab"
+	"github.com/connerohnesorge/gohard/v3/internal/elab/hier"
+	"github.com/connerohnesorge/gohard/v3/internal/elab/psl"
+	"github.com/connerohnesorge/gohard/v3/internal/eval"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
 )
 
 // lowering builds one module.

@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // wideBits and textBits bound the bits of all wires and signals of a

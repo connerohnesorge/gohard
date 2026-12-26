@@ -3,10 +3,10 @@ package ide
 import (
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/elab"
-	"github.com/connerohnesorge/gohard/v2/internal/server"
-	"github.com/connerohnesorge/gohard/v2/internal/sim"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/elab"
+	"github.com/connerohnesorge/gohard/v3/internal/server"
+	"github.com/connerohnesorge/gohard/v3/internal/sim"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // waves relates the signals of the trace t of d to the source and to

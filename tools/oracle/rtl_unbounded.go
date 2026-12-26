@@ -14,13 +14,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/cli"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
-	"github.com/connerohnesorge/gohard/v2/internal/span"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap/ice40"
+	"github.com/connerohnesorge/gohard/v3/internal/cli"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/export"
+	"github.com/connerohnesorge/gohard/v3/internal/span"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap/ice40"
 )
 
 // The unbounded target of the rtl section has the proofs of the designs

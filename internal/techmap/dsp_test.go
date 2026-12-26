@@ -3,9 +3,9 @@ package techmap_test
 import (
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/rtltest"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap"
 )
 
 // randomMac returns a multiplication, and if acc a register that sums

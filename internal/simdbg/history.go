@@ -4,8 +4,8 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/sim"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/sim"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // history is what a run has done so far, by cycle: the changes of

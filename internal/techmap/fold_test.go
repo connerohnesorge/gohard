@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/techmap"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap"
 )
 
 // TestLateEnable: when an enable ends the longest path, the registers

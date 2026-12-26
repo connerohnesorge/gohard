@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/formal/sat"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/sat"
 )
 
 // RUP checks the clauses a SAT solver learns, as its Tracer: each one

@@ -12,9 +12,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/token"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/token"
 )
 
 // The plan of the semerr section: which files GHDL and NVC analyze, in

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/eval"
+	"github.com/connerohnesorge/gohard/v3/internal/eval"
 )
 
 // overrideModel has a design process that drives s with 4 at once, 5 at

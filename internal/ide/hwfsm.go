@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/infer"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
-	"github.com/connerohnesorge/gohard/v2/internal/server"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/infer"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
+	"github.com/connerohnesorge/gohard/v3/internal/server"
 )
 
 // StateMachines implements server.Synthesizer. It synthesizes the text

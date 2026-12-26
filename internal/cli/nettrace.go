@@ -5,12 +5,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/nettrace"
-	"github.com/connerohnesorge/gohard/v2/internal/simrun"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap/ice40"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/nettrace"
+	"github.com/connerohnesorge/gohard/v3/internal/simrun"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap/ice40"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 const traceFormat = "trace"

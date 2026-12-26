@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
-	"github.com/connerohnesorge/gohard/v2/internal/cst"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
-	"github.com/connerohnesorge/gohard/v2/internal/token"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/cst"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
+	"github.com/connerohnesorge/gohard/v3/internal/token"
 )
 
 // corpusResult analyzes the files of the oracle corpus design name.

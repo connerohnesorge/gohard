@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
-	"github.com/connerohnesorge/gohard/v2/internal/cst"
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/parser"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/cst"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/parser"
 	"go.yaml.in/yaml/v3"
 )
 

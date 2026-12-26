@@ -1,9 +1,9 @@
 package lint
 
 import (
-	"github.com/connerohnesorge/gohard/v2/internal/cst"
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
+	"github.com/connerohnesorge/gohard/v3/internal/cst"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
 )
 
 // latches reports lint/latch: a combinational process (a sensitivity

@@ -4,11 +4,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
-	"github.com/connerohnesorge/gohard/v2/internal/parts"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
-	"github.com/connerohnesorge/gohard/v2/internal/target"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/model"
+	"github.com/connerohnesorge/gohard/v3/internal/parts"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
+	"github.com/connerohnesorge/gohard/v3/internal/target"
 )
 
 // Model returns the options of a model of the unit top of the project r

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
 )
 
 var update = flag.Bool("update", false,

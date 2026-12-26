@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
 )
 
 // TestGlobFoldsCase: on a disk that folds case (#139) a vcom wildcard

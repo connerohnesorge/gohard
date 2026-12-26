@@ -3,7 +3,7 @@ package rtl_test
 import (
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 func TestNamesReset(t *testing.T) {

@@ -11,13 +11,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/impl"
-	"github.com/connerohnesorge/gohard/v2/internal/impl/replay"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/impl"
+	"github.com/connerohnesorge/gohard/v3/internal/impl/replay"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
 )
 
 // The recorded blinky builds of tools/oracle (testdata/fpga), replayed

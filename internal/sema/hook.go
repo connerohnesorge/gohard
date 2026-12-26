@@ -3,8 +3,8 @@ package sema
 import (
 	"iter"
 
-	"github.com/connerohnesorge/gohard/v2/internal/cst"
-	"github.com/connerohnesorge/gohard/v2/internal/token"
+	"github.com/connerohnesorge/gohard/v3/internal/cst"
+	"github.com/connerohnesorge/gohard/v3/internal/token"
 )
 
 // StmtHook observes the statements a running design executes: the

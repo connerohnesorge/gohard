@@ -7,10 +7,10 @@ package elab
 import (
 	"errors"
 
-	"github.com/connerohnesorge/gohard/v2/internal/eval"
-	"github.com/connerohnesorge/gohard/v2/internal/ieeenative"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
-	"github.com/connerohnesorge/gohard/v2/internal/sim"
+	"github.com/connerohnesorge/gohard/v3/internal/eval"
+	"github.com/connerohnesorge/gohard/v3/internal/ieeenative"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
+	"github.com/connerohnesorge/gohard/v3/internal/sim"
 )
 
 // arg is one evaluated actual of a call.

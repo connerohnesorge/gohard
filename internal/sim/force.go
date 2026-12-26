@@ -3,8 +3,8 @@ package sim
 import (
 	"errors"
 
-	"github.com/connerohnesorge/gohard/v2/internal/eval"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/eval"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // ForceMode is the mode of a force or release (LRM 10.5.2.1).

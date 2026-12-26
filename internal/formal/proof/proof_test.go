@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/proof"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/aig"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/proof"
 )
 
 // design returns a two-bit counter that runs 0, 1, 2, 0 and whose bad

@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/constraint"
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/workspace"
+	"github.com/connerohnesorge/gohard/v3/internal/constraint"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/workspace"
 )
 
 // The results of place and route on the source (#87): the server reads

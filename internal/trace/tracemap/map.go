@@ -33,7 +33,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // Magic is the first line of a map file.

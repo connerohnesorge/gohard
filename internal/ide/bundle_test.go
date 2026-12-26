@@ -11,12 +11,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/env/realenv"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/jsonrpc2"
-	"github.com/connerohnesorge/gohard/v2/internal/server"
-	"github.com/connerohnesorge/gohard/v2/internal/stdlib"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env/realenv"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/jsonrpc2"
+	"github.com/connerohnesorge/gohard/v3/internal/server"
+	"github.com/connerohnesorge/gohard/v3/internal/stdlib"
 )
 
 // The bundled std/ieee sources reach the editor as read-only files of

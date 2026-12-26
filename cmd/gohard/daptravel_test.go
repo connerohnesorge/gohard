@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/env/realenv"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env/realenv"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // editor is how one editor talks to `gohard dap`: its initialize

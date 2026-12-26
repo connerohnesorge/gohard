@@ -9,15 +9,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/nettrace"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
-	"github.com/connerohnesorge/gohard/v2/internal/span"
-	"github.com/connerohnesorge/gohard/v2/internal/synth/synthtest"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap/ice40"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
-	"github.com/connerohnesorge/gohard/v2/internal/trace/diff"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/nettrace"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
+	"github.com/connerohnesorge/gohard/v3/internal/span"
+	"github.com/connerohnesorge/gohard/v3/internal/synth/synthtest"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap/ice40"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/trace/diff"
 )
 
 // netlistTrace runs d with the inputs of the simulation tr.

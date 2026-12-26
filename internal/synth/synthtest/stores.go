@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/rtltest"
 )
 
 // stores writes what keeps a value in ways that Typed and Wide have not.

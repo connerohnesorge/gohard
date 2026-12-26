@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // MarshalText writes k as its name.

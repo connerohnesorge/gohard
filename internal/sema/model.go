@@ -3,11 +3,11 @@ package sema
 import (
 	"strconv"
 
-	"github.com/connerohnesorge/gohard/v2/internal/cst"
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/parser"
-	"github.com/connerohnesorge/gohard/v2/internal/span"
-	"github.com/connerohnesorge/gohard/v2/internal/token"
+	"github.com/connerohnesorge/gohard/v3/internal/cst"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/parser"
+	"github.com/connerohnesorge/gohard/v3/internal/span"
+	"github.com/connerohnesorge/gohard/v3/internal/token"
 )
 
 // File is one analyzed source file: a project file or a bundled std/ieee

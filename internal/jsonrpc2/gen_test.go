@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
 )
 
 // gen draws test values from a seeded SplitMix64 (no math/rand, P1).

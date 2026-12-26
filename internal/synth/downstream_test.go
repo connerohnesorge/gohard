@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/infer"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
-	"github.com/connerohnesorge/gohard/v2/internal/synth"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/export"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/infer"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/rtltest"
+	"github.com/connerohnesorge/gohard/v3/internal/synth"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap"
 )
 
 // TestInferExport: the netlists of a design with state machines,

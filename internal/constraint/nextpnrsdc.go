@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/tcl"
+	"github.com/connerohnesorge/gohard/v3/internal/tcl"
 )
 
 // nextpnrSDC reports what nextpnr's own SDC reader refuses in a file

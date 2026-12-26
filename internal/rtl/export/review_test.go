@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/cycle"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/export"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/rtltest"
 )
 
 // boxed is a design m with one instance of the black box bb, which has

@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
-	"github.com/connerohnesorge/gohard/v2/internal/trace/waveform"
-	"github.com/connerohnesorge/gohard/v2/internal/wcp"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/trace/waveform"
+	"github.com/connerohnesorge/gohard/v3/internal/wcp"
 )
 
 // waveShell is the Driver's side of the waveform viewer (#76): the

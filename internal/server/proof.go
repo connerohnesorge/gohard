@@ -12,11 +12,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/jsonrpc2"
-	"github.com/connerohnesorge/gohard/v2/internal/replay"
-	"github.com/connerohnesorge/gohard/v2/internal/repro"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/jsonrpc2"
+	"github.com/connerohnesorge/gohard/v3/internal/replay"
+	"github.com/connerohnesorge/gohard/v3/internal/repro"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // Proofs in the editor (#85, #96). A design top with assertions or cover

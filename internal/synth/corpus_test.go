@@ -12,12 +12,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
-	"github.com/connerohnesorge/gohard/v2/internal/synth"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/cycle"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/rtltest"
+	"github.com/connerohnesorge/gohard/v3/internal/synth"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 var update = flag.Bool("update", false, "rewrite the IR goldens "+

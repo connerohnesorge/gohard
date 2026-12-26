@@ -16,14 +16,14 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/connerohnesorge/gohard/v2/internal/cli"
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/ide"
-	"github.com/connerohnesorge/gohard/v2/internal/jsonrpc2"
-	"github.com/connerohnesorge/gohard/v2/internal/repro"
-	"github.com/connerohnesorge/gohard/v2/internal/server"
-	"github.com/connerohnesorge/gohard/v2/internal/span"
+	"github.com/connerohnesorge/gohard/v3/internal/cli"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/ide"
+	"github.com/connerohnesorge/gohard/v3/internal/jsonrpc2"
+	"github.com/connerohnesorge/gohard/v3/internal/repro"
+	"github.com/connerohnesorge/gohard/v3/internal/server"
+	"github.com/connerohnesorge/gohard/v3/internal/span"
 )
 
 // The quiescence half of FuzzLSPReplay (#30): the same fuzz input is

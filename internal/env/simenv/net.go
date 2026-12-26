@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
 )
 
 // ErrRefused is the error of a Dial that nobody answers.

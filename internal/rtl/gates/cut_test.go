@@ -5,10 +5,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/gates"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/cycle"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/gates"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/rtltest"
 )
 
 // A tangle is a few two-bit operators that read each other.

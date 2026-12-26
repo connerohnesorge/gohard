@@ -1,6 +1,6 @@
 package sema
 
-import "github.com/connerohnesorge/gohard/v2/internal/token"
+import "github.com/connerohnesorge/gohard/v3/internal/token"
 
 // Queries over a Result for the language server (internal/resolve):
 // the region at an offset and the names visible there.

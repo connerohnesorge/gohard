@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/proof"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/sat"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/aig"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/proof"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/sat"
 )
 
 func count(_ *testing.T, n int) uint64 {

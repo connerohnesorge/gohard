@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/cycle"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/rtltest"
-	"github.com/connerohnesorge/gohard/v2/internal/span"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/cycle"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/export"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/rtltest"
+	"github.com/connerohnesorge/gohard/v3/internal/span"
 )
 
 // texts gives every file of a random design a text that its origins

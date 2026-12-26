@@ -1,8 +1,8 @@
 package model
 
 import (
-	"github.com/connerohnesorge/gohard/v2/internal/formal/ts"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/ts"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // cell returns the output of a combinational operator: the table of

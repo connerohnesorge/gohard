@@ -3,8 +3,8 @@ package export
 import (
 	"fmt"
 
-	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/ts"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/model"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/ts"
 )
 
 var btorOps = map[ts.Op]string{

@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/impl"
+	"github.com/connerohnesorge/gohard/v3/internal/impl"
 )
 
 // quartus reads the text reports of Quartus Prime.

@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // replace puts a literal in the place of some inputs: an input or a

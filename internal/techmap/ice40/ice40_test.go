@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap/ice40"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap/ice40/icetest"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap/ice40"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap/ice40/icetest"
 )
 
 func read(t *testing.T, name string) string {

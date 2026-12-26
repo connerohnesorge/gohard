@@ -6,10 +6,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/connerohnesorge/gohard/v2/internal/parts"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/server"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap"
+	"github.com/connerohnesorge/gohard/v3/internal/parts"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/server"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap"
 )
 
 // Estimates of the logic cells in the lenses (#99): the technology

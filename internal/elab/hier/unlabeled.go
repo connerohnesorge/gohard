@@ -1,6 +1,6 @@
 package hier
 
-import "github.com/connerohnesorge/gohard/v2/internal/sema"
+import "github.com/connerohnesorge/gohard/v3/internal/sema"
 
 // FirstUnlabeled returns the number of the first statement without a
 // label in body, a statement part of in: _p0, _p1 and so on name such

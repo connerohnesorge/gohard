@@ -1,6 +1,6 @@
 package synth
 
-import "github.com/connerohnesorge/gohard/v2/internal/rtl"
+import "github.com/connerohnesorge/gohard/v3/internal/rtl"
 
 // sweep removes the logic that nothing uses: neither a port, nor a
 // net of keep, nor an instance, nor a used memory.

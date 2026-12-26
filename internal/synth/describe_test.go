@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/infer"
-	"github.com/connerohnesorge/gohard/v2/internal/synth"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/infer"
+	"github.com/connerohnesorge/gohard/v3/internal/synth"
 )
 
 // describer returns the describer of a corpus design.

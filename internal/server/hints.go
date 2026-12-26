@@ -5,7 +5,7 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/connerohnesorge/gohard/v2/internal/span"
+	"github.com/connerohnesorge/gohard/v3/internal/span"
 )
 
 // Signature help and inlay hints (#56): the LSP form of the analyzer's

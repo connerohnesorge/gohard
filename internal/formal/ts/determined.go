@@ -3,7 +3,7 @@ package ts
 import (
 	"fmt"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // FirstState is the name of the state that Determined adds: 1 in the

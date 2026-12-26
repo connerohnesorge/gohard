@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/span"
+	"github.com/connerohnesorge/gohard/v3/internal/span"
 )
 
 // Decode parses the canonical text form. It accepts only canonical

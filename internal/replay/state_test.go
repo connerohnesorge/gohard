@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/sim"
+	"github.com/connerohnesorge/gohard/v3/internal/sim"
 )
 
 var (

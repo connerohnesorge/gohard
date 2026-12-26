@@ -1,4 +1,4 @@
-module github.com/connerohnesorge/gohard/v2
+module github.com/connerohnesorge/gohard/v3
 
 go 1.27
 

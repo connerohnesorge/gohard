@@ -1,9 +1,9 @@
 package mc
 
 import (
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/proof"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/aig"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/proof"
 )
 
 // explicit is the reference model of the engines (P4): the whole

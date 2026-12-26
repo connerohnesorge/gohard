@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/parts"
+	"github.com/connerohnesorge/gohard/v3/internal/parts"
 )
 
 // Shape is how a port's type maps to nets.

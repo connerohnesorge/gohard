@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/connerohnesorge/gohard/v2/internal/simrun"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/simrun"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // Force is the force of a fork from the current stop (#74): signal,

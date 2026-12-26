@@ -10,13 +10,13 @@ import (
 	"path"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/cli"
-	"github.com/connerohnesorge/gohard/v2/internal/env/realenv"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/impl"
-	"github.com/connerohnesorge/gohard/v2/internal/parts"
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
-	"github.com/connerohnesorge/gohard/v2/tools/icesim/icebox"
+	"github.com/connerohnesorge/gohard/v3/internal/cli"
+	"github.com/connerohnesorge/gohard/v3/internal/env/realenv"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/impl"
+	"github.com/connerohnesorge/gohard/v3/internal/parts"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/tools/icesim/icebox"
 )
 
 // icesimSection checks that the iCE40 bitstreams do what GoHard's

@@ -11,8 +11,8 @@ package elab
 import (
 	"errors"
 
-	"github.com/connerohnesorge/gohard/v2/internal/eval"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
+	"github.com/connerohnesorge/gohard/v3/internal/eval"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
 )
 
 // unitOf returns "lib.unit" of x's design unit.

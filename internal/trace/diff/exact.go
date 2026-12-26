@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/connerohnesorge/gohard/v2/internal/trace"
+	"github.com/connerohnesorge/gohard/v3/internal/trace"
 )
 
 // cycle is what one trace records in one delta cycle.

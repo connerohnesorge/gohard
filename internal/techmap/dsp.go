@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/gates"
-	"github.com/connerohnesorge/gohard/v2/internal/techmap/ice40"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/gates"
+	"github.com/connerohnesorge/gohard/v3/internal/techmap/ice40"
 )
 
 var errNoDSP = errors.New("the device has no multiplier blocks")

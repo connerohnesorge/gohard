@@ -3,7 +3,7 @@ package psl
 import (
 	bin "encoding/binary"
 
-	"github.com/connerohnesorge/gohard/v2/internal/sim"
+	"github.com/connerohnesorge/gohard/v3/internal/sim"
 )
 
 // sizeState is the size CloneSize counts an obligation, a sequence

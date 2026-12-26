@@ -1,8 +1,8 @@
 package psl
 
 import (
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/sim"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/sim"
 )
 
 // keepAll is o with every diagnostic of the run appended to made, the

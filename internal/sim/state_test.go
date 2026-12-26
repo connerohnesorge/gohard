@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/diag"
-	"github.com/connerohnesorge/gohard/v2/internal/eval"
+	"github.com/connerohnesorge/gohard/v3/internal/diag"
+	"github.com/connerohnesorge/gohard/v3/internal/eval"
 )
 
 // TestStateFields fails when a type Clone copies gets a field that is

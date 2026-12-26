@@ -3,7 +3,7 @@ package resolve
 import (
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
 )
 
 // renamed returns the declarations that a rename of d renames: its group

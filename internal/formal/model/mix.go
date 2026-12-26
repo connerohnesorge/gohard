@@ -3,8 +3,8 @@ package model
 import (
 	"fmt"
 
-	"github.com/connerohnesorge/gohard/v2/internal/formal/ts"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/ts"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // maxMixed bounds the signals that are worked out again for one register;

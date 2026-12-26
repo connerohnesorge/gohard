@@ -17,14 +17,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/cli"
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/env/realenv"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
-	"github.com/connerohnesorge/gohard/v2/internal/libs"
-	"github.com/connerohnesorge/gohard/v2/internal/stdlib"
-	"github.com/connerohnesorge/gohard/v2/internal/wcp"
-	"github.com/connerohnesorge/gohard/v2/internal/wcp/wcptest"
+	"github.com/connerohnesorge/gohard/v3/internal/cli"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env/realenv"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/libs"
+	"github.com/connerohnesorge/gohard/v3/internal/stdlib"
+	"github.com/connerohnesorge/gohard/v3/internal/wcp"
+	"github.com/connerohnesorge/gohard/v3/internal/wcp/wcptest"
 )
 
 var update = flag.Bool("update", false,

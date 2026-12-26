@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
 )
 
 func TestLoopback(t *testing.T) {

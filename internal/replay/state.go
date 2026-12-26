@@ -3,7 +3,7 @@ package replay
 import (
 	"encoding/binary"
 
-	"github.com/connerohnesorge/gohard/v2/internal/sim"
+	"github.com/connerohnesorge/gohard/v3/internal/sim"
 )
 
 // AppendState implements sim.StateAppender: where the player is in the

@@ -6,8 +6,8 @@ import (
 	"math"
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/eval"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/eval"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // The kinds of symbolic scalars this package puts into eval.Values

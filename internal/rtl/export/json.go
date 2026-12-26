@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // JSON returns d as a Yosys JSON netlist (yosys -p 'help write_json'):

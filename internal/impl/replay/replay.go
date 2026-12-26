@@ -19,8 +19,8 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
-	"github.com/connerohnesorge/gohard/v2/internal/env/simenv"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
 )
 
 // Recording is what the programs did, in the order they ran.

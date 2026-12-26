@@ -1,6 +1,6 @@
 package mc
 
-import "github.com/connerohnesorge/gohard/v2/internal/formal/aig"
+import "github.com/connerohnesorge/gohard/v3/internal/formal/aig"
 
 // unroller builds the time frames of a model as one combinational
 // graph, hashed and simplified across frames. Only the nodes a request

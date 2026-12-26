@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env/realenv"
+	"github.com/connerohnesorge/gohard/v3/internal/env/realenv"
 )
 
 // TestLongChains: a generated constant with a 100,000-term operator

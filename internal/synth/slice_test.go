@@ -3,8 +3,8 @@ package synth_test
 import (
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
-	"github.com/connerohnesorge/gohard/v2/internal/synth"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/synth"
 )
 
 // TestSliceDesigns runs the designs of the FPGA slice (#107) with 50

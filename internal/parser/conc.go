@@ -1,9 +1,9 @@
 package parser
 
 import (
-	"github.com/connerohnesorge/gohard/v2/internal/cst"
-	"github.com/connerohnesorge/gohard/v2/internal/lexer"
-	"github.com/connerohnesorge/gohard/v2/internal/token"
+	"github.com/connerohnesorge/gohard/v3/internal/cst"
+	"github.com/connerohnesorge/gohard/v3/internal/lexer"
+	"github.com/connerohnesorge/gohard/v3/internal/token"
 )
 
 // Concurrent statements (builder: conc). The shared pieces (labels,

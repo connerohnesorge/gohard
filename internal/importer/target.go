@@ -4,8 +4,8 @@ import (
 	"path"
 	"strings"
 
-	"github.com/connerohnesorge/gohard/v2/internal/config"
-	"github.com/connerohnesorge/gohard/v2/internal/constraint"
+	"github.com/connerohnesorge/gohard/v3/internal/config"
+	"github.com/connerohnesorge/gohard/v3/internal/constraint"
 )
 
 // Target is the FPGA target a project file sets (#83): the part, the

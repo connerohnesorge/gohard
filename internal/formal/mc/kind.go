@@ -3,8 +3,8 @@ package mc
 import (
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/sat"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/aig"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/sat"
 )
 
 // kind is k-induction (Sheeran, Singh and Stålmarck, "Checking Safety

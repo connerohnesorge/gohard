@@ -1,9 +1,9 @@
 package ide
 
 import (
-	"github.com/connerohnesorge/gohard/v2/internal/cst"
-	"github.com/connerohnesorge/gohard/v2/internal/protocol"
-	"github.com/connerohnesorge/gohard/v2/internal/sema"
+	"github.com/connerohnesorge/gohard/v3/internal/cst"
+	"github.com/connerohnesorge/gohard/v3/internal/protocol"
+	"github.com/connerohnesorge/gohard/v3/internal/sema"
 )
 
 // symbolKindRow is one row of the outline's kind table. stmt is the

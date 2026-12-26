@@ -3,9 +3,9 @@ package model_test
 import (
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/formal/mc"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/model"
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/mc"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/model"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // design is a small design under construction with a clock.

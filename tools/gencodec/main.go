@@ -40,7 +40,7 @@ import (
 )
 
 const (
-	modPath  = "github.com/connerohnesorge/gohard/v2/"
+	modPath  = "github.com/connerohnesorge/gohard/v3/"
 	semaPath = modPath + "internal/sema"
 	outPath  = "internal/sema/codec_gen.go"
 )

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl/export"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl/export"
 )
 
 // realSides are the sides of the proofs that need no tool, by the names of

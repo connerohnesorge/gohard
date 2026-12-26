@@ -5,7 +5,7 @@ import (
 	"math/big"
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/rtl"
+	"github.com/connerohnesorge/gohard/v3/internal/rtl"
 )
 
 // ref is the reference model of the cycle semantics (P4): bit by bit,

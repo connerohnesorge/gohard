@@ -3,7 +3,7 @@ package aig
 import (
 	"testing"
 
-	"github.com/connerohnesorge/gohard/v2/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env"
 )
 
 // table holds the values of six inputs over their 64 assignments.

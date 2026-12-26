@@ -3,8 +3,8 @@ package mc
 import (
 	"slices"
 
-	"github.com/connerohnesorge/gohard/v2/internal/formal/aig"
-	"github.com/connerohnesorge/gohard/v2/internal/formal/sat"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/aig"
+	"github.com/connerohnesorge/gohard/v3/internal/formal/sat"
 )
 
 // encoder translates the cones of a graph into the clauses of a solver,
