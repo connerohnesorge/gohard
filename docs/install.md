@@ -58,7 +58,7 @@ file, and is signed with a short-lived Sigstore certificate GitHub
 issues to that workflow run. Verify one with the GitHub CLI:
 
 ```
-gh attestation verify gohard_2.0.0_linux_amd64.tar.gz \
+gh attestation verify gohard_3.0.0_linux_amd64.tar.gz \
   --repo connerohnesorge/gohard \
   --signer-workflow connerohnesorge/gohard/.github/workflows/release.yml
 ```
