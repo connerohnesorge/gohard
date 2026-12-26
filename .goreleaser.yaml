@@ -129,3 +129,7 @@ release:
   github:
     owner: connerohnesorge
     name: gohard
+  # docs/release-notes-<version>.md of the tagged commit goes above the
+  # generated changelog. A release without that file gets the changelog
+  # only: readFile returns "" for a file that is not there.
+  header: '{{ readFile (printf "docs/release-notes-%s.md" .Version) }}'

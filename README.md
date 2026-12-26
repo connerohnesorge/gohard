@@ -72,7 +72,7 @@ Then run `gohard version`. It prints the version, the commit, the
 bundled IEEE library tag and commit, and the Go toolchain:
 
 ```
-version 2.0.0
+version 3.0.0
 commit <40-hex commit>
 ieee 1076-2019 16a012320947d378611cc7457f64ed76cb52bac4
 go go1.27.2
