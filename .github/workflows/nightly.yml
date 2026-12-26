@@ -118,6 +118,21 @@ jobs:
       - name: Replay testdata/seeds LSP sessions
         run: bash scripts/ci/lsp-seeds.sh
 
+      - name: Synthesis against the simulator at 16 seeds
+        run: bash scripts/ci/synth-seeds.sh
+
+      - name: Technology mapping at 16 times the random designs
+        run: bash scripts/ci/techmap-seeds.sh
+
+      - name: Random synthesizable designs
+        run: bash scripts/ci/synthfuzz.sh
+
+      - name: Recorded vectors of the NEORV32 system
+        run: bash scripts/ci/fpga-slice.sh
+
+      - name: Formal proofs against the simulator
+        run: bash scripts/ci/formal-seeds.sh
+
       - name: Benchmarks (recorded, never failing)
         env:
           BENCH_OUT: ${{ runner.temp }}/bench.txt
