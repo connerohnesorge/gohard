@@ -151,3 +151,62 @@ func TestPasses(t *testing.T) {
 		t.Errorf("only %d of 200 graphs became smaller", smaller)
 	}
 }
+
+// TestEnables: where the enable that enables finds is 0 the register
+// would have loaded its own value, and where it is 1 the new data is the
+// old. All values of the inputs are tried for random logic, deep enough
+// for ways back to the register that need a signal and its inverse.
+func TestEnables(t *testing.T) {
+	r := rtltest.NewRand(11)
+	graphs, found := 100_000, 0
+	if testing.Short() {
+		graphs = 10_000
+	}
+	for i := range graphs {
+		g := newGraph(1 << 12)
+		in := map[uint32]uint64{}
+		lits := []lit{}
+		for _, v := range []uint64{0xaa, 0xcc, 0xf0} {
+			l := g.input()
+			in[l.node()] = v
+			lits = append(lits, l)
+		}
+		q := lits[0]
+		for range 4 + r.Intn(26) {
+			at := func() lit {
+				near := len(lits)
+				if r.Bool(2) {
+					near = 4
+				}
+				k := len(lits) - 1 - r.Intn(min(near, len(lits)))
+				return lits[k].notIf(r.Bool(2))
+			}
+			if l := g.and(at(), at()); !l.constant() {
+				lits = append(lits, l&^1)
+			}
+		}
+		d := lits[len(lits)-1].notIf(r.Bool(2))
+		n := &netlist{g: g, regs: []reg{{q: q, d: d, en: lit1}}}
+		n.enables(1)
+		x := n.regs[0]
+		if x.en == lit1 && x.d == d {
+			continue
+		}
+		found++
+		v := value(g, in)
+		at := func(l lit) uint64 {
+			if l.neg() {
+				return ^v[l>>1]
+			}
+			return v[l>>1]
+		}
+		next := at(x.en)&at(x.d) | ^at(x.en)&at(q)
+		if uint8(next) != uint8(at(d)) {
+			t.Fatalf("graph %d: the register loads %02x, want %02x", i,
+				uint8(next), uint8(at(d)))
+		}
+	}
+	if found < graphs/20 {
+		t.Errorf("only %d of %d registers have an enable", found, graphs)
+	}
+}

@@ -305,7 +305,10 @@ func (f *finder) open(y lit, way, _ []lit) lit {
 		}
 		others := true
 		for _, w := range way {
-			others = others && (w == x.not() || slices.Contains(ys, w))
+			// x itself does not count, as it goes: a way that needs both
+			// x and its inverse is never open.
+			others = others && (w == x.not() ||
+				w != x && slices.Contains(ys, w))
 		}
 		if others {
 			r := lit1
