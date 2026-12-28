@@ -189,6 +189,11 @@ end;
 		{"", "d = '1' -> n /= '0'", true},
 		{"", "d = '1' -> n /= '1'", true},
 		{"", "v /= \"0110\"", true},
+		// The design writes the unknown value itself.
+		{"n <= 'X';", "n /= '0'", true},
+		{"n <= '-';", "d = '1' -> n /= '1'", true},
+		{"v <= \"--01\";", "v /= \"0101\"", false},
+		{"v <= \"----\";", "v /= \"0101\"", true},
 		{pin, "d = '1' -> n /= '0'", true},
 		{pin, "d = '1' -> n /= '1'", true},
 		{pin, "n = '1' -> next (n = '1')", true},
