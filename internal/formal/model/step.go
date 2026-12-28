@@ -831,6 +831,7 @@ func (b *builder) cycle(p plan) (*Model, error) {
 	b.out.ClockInputs = []int{p.clock}
 	b.out.Clears = b.resetInputs(p.clears)
 	b.out.Still, b.out.Begin = b.bitNames(p.seen), b.starts()
+	b.out.Flickers = b.flickers()
 	started := b.reset(p.resets, []ts.Node{s.Bool(true)})
 	low := b.set(b.in, clock, s.Bool(false))
 	b.legal()
@@ -1132,6 +1133,7 @@ func (b *builder) instant(p plan) *Model {
 	b.out.Early = p.early || len(b.latches) > 0
 	b.out.Clears = b.resetInputs(p.clears)
 	b.out.Still, b.out.Begin = b.bitNames(p.seen), b.starts()
+	b.out.Flickers = b.flickers()
 	if !b.o.Still {
 		b.choose(p)
 	}

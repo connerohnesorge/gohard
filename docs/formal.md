@@ -156,6 +156,15 @@ The rules are in [semantics.md](semantics.md). In short:
   clock loads by an edge that it has for this reason, as with `signal
   ck : std_logic := '0'` and `ck <= '1'`, or `ck <= not div` where `div`
   starts at `'0'`. A directive with such a clock does not count that edge.
+
+  A counterexample starts after that moment. If its simulation does not
+  show it, it runs again with the signals that logic drives, such as
+  `r`, at the values that they settle at, and its trace has these values
+  too.
+* A signal follows what drives it one delta cycle later. With `b <= a`, a
+  reset by `b = '1' and a = '0'` is active for a moment in a simulation
+  when `a` falls. A proof has no such moment, and hardware may have one. A
+  counterexample that a simulation does not show for this reason says so.
 * A trace cannot hold the first contents of a memory. If a violation
   needs them it is reported with the note that a simulation does not
   show it.

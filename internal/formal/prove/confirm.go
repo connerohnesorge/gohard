@@ -30,9 +30,8 @@ type Confirmation struct {
 	Outcome simrun.Outcome
 }
 
-// Confirm runs the witness of p in the simulator. o has the design and
-// its generics.
-func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
+// confirm runs the witness of p in the simulator.
+func (r *Result) confirm(p *Property, w *Witness, o simrun.Options,
 	texts rtl.Texts,
 ) (*Confirmation, error) {
 	sim, err := r.Simulate(p, w, o)
@@ -116,6 +115,10 @@ func (r *Result) Confirm(p *Property, w *Witness, o simrun.Options,
 		c.Why, c.Excused = "the declared value of a signal that is no "+
 			"register may change "+strings.Join(r.Model.Begin, " or ")+
 			" at time 0 there", true
+	case len(r.Model.Flickers) > 0:
+		c.Why, c.Excused = "signals change one after the other there, "+
+			"and the reset of "+strings.Join(r.Model.Flickers, " or ")+
+			" may be active for a moment", true
 	case p.First && len(r.Model.Resets) > 0:
 		c.Why, c.Excused = "it counts from the first clock edge, which "+
 			"is during the reset there and after it here", true
