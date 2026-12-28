@@ -152,3 +152,73 @@ end;
 		t.Errorf("%s: %+v", r.Summary, f.Diagnostic)
 	}
 }
+
+// TestShownUnknowns: a simulation shows a run that needs a value which
+// nothing in the design gives. It cannot where such a value is only a
+// part of what a signal has, and then that is no contradiction.
+func TestShownUnknowns(t *testing.T) {
+	const top = `library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+entity top is
+  port (clk, d : in std_logic; q : out std_logic; pad : inout std_logic);
+end;
+architecture rtl of top is
+  component pin is port (io : inout std_logic); end component;
+  component pins is port (io : inout std_logic_vector(1 downto 0));
+  end component;
+  signal n, r : std_logic;
+  signal v : std_logic_vector(3 downto 0);
+  signal u, w : unsigned(2 downto 0);
+begin
+  default clock is rising_edge(clk);
+  process (clk) begin
+    if rising_edge(clk) then r <= d; q <= r; end if;
+  end process;
+  %s
+  p : assert always (%s);
+end;
+`
+	const pin = "x : pin port map (n);"
+	const tri = pin + " n <= r when d = '1' else 'Z';"
+	const part = "u(0) <= r; u(1) <= d; w <= u + 1;"
+	for _, c := range []struct {
+		body, prop string
+		shown      bool
+	}{
+		{"", "d = '1' -> n /= '0'", true},
+		{"", "d = '1' -> n /= '1'", true},
+		{"", "v /= \"0110\"", true},
+		{pin, "d = '1' -> n /= '0'", true},
+		{pin, "d = '1' -> n /= '1'", true},
+		{pin, "n = '1' -> next (n = '1')", true},
+		{pin, "stable(n)", true},
+		{pin + " y : pin port map (n);", "r = '1' -> n /= '0'", true},
+		{tri, "(d = '1' and r = '1') -> n /= '0'", true},
+		{tri, "(d = '1' and r = '0') -> n /= '1'", true},
+		{"x : pin port map (pad);", "d = '1' -> pad /= '0'", true},
+		{"x : pins port map (v(2 downto 1));",
+			"d = '1' -> v(2 downto 1) /= \"00\"", false},
+		{"u(1) <= r;", "u /= \"000\"", false},
+		{part, "d = '1' -> w(0) /= '0'", false},
+		{part, "d = '1' -> w(0) /= '1'", false},
+		{"n <= '-' when d = '1' else '1';", "n /= '0'", false},
+	} {
+		src := fmt.Sprintf(top, c.body, c.prop)
+		r, err := check.Run(sourceOptions(t, src, config.Defaults()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(r.Findings,
+			func(f check.Finding) bool { return f.Name == "p" })
+		if i < 0 {
+			t.Fatalf("%s; %s: %s", c.body, c.prop, all(r))
+		}
+		f := r.Findings[i]
+		if f.Status != prove.Refuted || f.Confirmed != c.shown ||
+			f.Diagnostic.Code != "formal/refuted" {
+			t.Errorf("%s; %s: shown %v, want %v: %s", c.body, c.prop,
+				f.Confirmed, c.shown, f.Diagnostic.Message)
+		}
+	}
+}

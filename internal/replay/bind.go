@@ -301,7 +301,11 @@ func (b *binder) defaults(mapped []bool) error {
 		if !input && !formal || b.isTaken(k) {
 			continue
 		}
-		if err := b.add(i, k, nm, !input && single[i]); err != nil {
+		// A net that something outside the design drives has the value all
+		// the time, also if it is one only.
+		deposit := !input && single[i] &&
+			b.r.Signals[i].Dir != trace.Inout
+		if err := b.add(i, k, nm, deposit); err != nil {
 			return err
 		}
 	}

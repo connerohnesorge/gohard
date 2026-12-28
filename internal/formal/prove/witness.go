@@ -60,6 +60,7 @@ func (r *Result) Witness(p *Property, job string, texts rtl.Texts) (
 		return nil, errors.New("the property has no run")
 	}
 	w := &witness{r: r, m: r.Model, top: r.top(), steps: p.Trace.Steps(),
+		bus: p.Bus, unknown: p.Unknown,
 		types: map[string]trace.Type{}, seen: map[string]bool{}}
 	w.values(p)
 	w.pick()
@@ -191,7 +192,12 @@ type witness struct {
 	sigs   []signal
 	seen   map[string]bool
 	hidden []string
-	err    error
+	bus    string // the net whose drivers the property is about
+	// free: what is added is a net that the design does not drive, or not
+	// alone. Its direction says that the outside does.
+	free    bool
+	unknown bool // see Property.Unknown
+	err     error
 }
 
 // A signal has one value, or one for each sample.
@@ -287,8 +293,12 @@ func (w *witness) input(i int) {
 		return // the stream
 	}
 	n := w.net(net)
+	if v.Kind == ts.Unknown && n != nil && n.Name == w.bus {
+		n = nil // its drivers have to show that they differ
+	}
 	if n == nil || n.Width != w.m.Width(v.Node) {
-		w.hide("an unknown value at "+v.Name, i, v.Kind != ts.Unknown)
+		w.hide("an unknown value at "+v.Name, i,
+			v.Kind != ts.Unknown || w.unknown)
 		return
 	}
 	var at []rtl.Const
@@ -300,7 +310,9 @@ func (w *witness) input(i int) {
 		}
 		at = append(at, w.phases(k, i, x)...)
 	}
+	w.free = v.Kind == ts.Unknown
 	w.add(n, at)
+	w.free = false
 }
 
 // phases returns the values of input i in the samples of step k.
@@ -346,10 +358,11 @@ func (w *witness) state(i int) {
 	w.hidden = append(w.hidden, "the first value of "+v.Name)
 }
 
-// hide records a value that only the model has, if it is not always 0.
-func (w *witness) hide(what string, i int, always bool) {
+// hide records a value that only the model has. One that the run does not
+// need counts too if it is not always 0.
+func (w *witness) hide(what string, i int, needed bool) {
 	for k := range w.in {
-		if always || strings.Contains(string(w.in[k][i]), "1") {
+		if needed || strings.Contains(string(w.in[k][i]), "1") {
 			w.hidden = append(w.hidden, what)
 			return
 		}
@@ -366,6 +379,9 @@ func (w *witness) net(id rtl.NetID) *rtl.Net {
 // add declares the signal of net n, or those of its record fields.
 func (w *witness) add(n *rtl.Net, at []rtl.Const) {
 	dir := trace.Internal
+	if w.free {
+		dir = trace.Inout
+	}
 	for _, p := range w.m.Design.Modules[0].Ports {
 		if w.net(p.Net) == n && p.Dir == rtl.In {
 			dir = trace.In

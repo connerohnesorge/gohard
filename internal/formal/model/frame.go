@@ -127,6 +127,14 @@ func (b *builder) free(k freeKey, width int) ts.Node {
 	return n
 }
 
+// freeNet is free for the whole value of a net: a run can be shown by
+// driving the net with it.
+func (b *builder) freeNet(id rtl.NetID, part string) ts.Node {
+	n := b.free(freeKey{net: id, part: part}, b.m.Nets[id].Width)
+	b.out.InputNet[b.s.Expr(n).Lo] = id
+	return n
+}
+
 // view gives the bits of signals that are not what the settled design has
 // at the moment of a frame, and 0 for all others.
 type view interface {
@@ -233,10 +241,23 @@ func (f *frame) sig(s rtl.Sig, cell rtl.CellID, port string) ts.Node {
 
 // word returns the net that r is a bit of.
 func (f *frame) word(r ref) ts.Node {
+	if r.undef && f.b.undriven(r.net) {
+		return f.b.freeNet(r.net, "")
+	}
 	if r.undef {
 		return f.b.free(freeKey{net: r.net}, f.b.m.Nets[r.net].Width)
 	}
 	return f.net(r.net)
+}
+
+// undriven reports whether nothing gives any bit of a net a value.
+func (b *builder) undriven(id rtl.NetID) bool {
+	for i := range b.m.Nets[id].Width {
+		if r := b.resolve(id, i); !r.undef || r.net != id {
+			return false
+		}
+	}
+	return true
 }
 
 // net returns the value of a net that has a driver of its own.
@@ -360,6 +381,10 @@ func (f *frame) tri(id rtl.NetID) (value, conflict ts.Node) {
 	loose := s.Or(box, s.Or(both, s.Not(s.Or(ones, zeros))))
 	if s.False(s.RedOr(loose)) {
 		return ones, conflict
+	}
+	if s.True(s.RedAnd(box)) {
+		// A black box may drive every bit.
+		return b.freeNet(id, "bus"), conflict
 	}
 	x := b.free(freeKey{net: id, part: "bus"}, w)
 	return s.Or(s.And(ones, s.Not(loose)), s.And(x, loose)), conflict

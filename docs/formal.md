@@ -161,6 +161,10 @@ The rules are in [semantics.md](semantics.md). In short:
   show it.
 * An unknown value is any 0 or 1. So is each `X` or `-` that the design
   writes: a proof does not choose it, as synthesis does.
+  A simulation can be given one that is the value of a whole signal: one
+  that nothing drives, or that the two-way port of a black box drives. A
+  violation that may need any other is reported with the note that a
+  simulation does not show it.
 * A simulation ends with an error if an index, a slice, a divisor or an
   integer is out of range. A proof says nothing about what comes after
   that. `gohard check --synth --formal` looks for such errors
