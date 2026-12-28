@@ -31,6 +31,7 @@ With `/v2` in the path you stay on 2.x.
 * Port and generic maps in configurations take effect.
 * A component port or generic that the entity does not have is an error, or a warning with `lenient: true`.
 * A value outside the range of a port is an error.
+* A field of a record keeps its range when an aggregate without names, or with `others`, gives the value. A value outside the range is an error.
 * `natural(o) => n` in a port map needs a default of `o` that is in range.
 
 **Names:** a renamed component follows the default binding. Unlabelled statements of an architecture are numbered after those of its entity, so some names in messages change.
@@ -49,10 +50,6 @@ With `/v2` in the path you stay on 2.x.
 * After a small edit of a large iCE40 design nextpnr took 4.7 to 9.3 s. The goal was 6 s.
 * The first progress of a simulation of NEORV32 with OSVVM comes after about 1.5 s, nearly all of it elaboration.
 * A simulation does not support signals in packages yet.
-* The simulator does not repeat every counterexample. GoHard then reports `formal/replay-mismatch`, an internal error, and exits with 2. This happens when a signal that resets registers asynchronously is declared with its active level and has the other one from time 0: the simulation resets the registers for a moment, and the hardware need not. Declare it with the inactive level.
-* The same error comes when an `inout` port of a black box is connected to a signal inside the design and a counterexample needs a value on it. An `inout` port that goes to a port of the top is fine.
-* A record signal or variable whose initial value is an aggregate without names, or with `others`, loses the range of its integer fields. With `n` from 0 to 5, `(0, '0')` lets `n` become 6 without an error, in simulation and in proofs. Write `(n => 0, f => '0')`.
-* A run that is killed by force leaves the pieces of its trace in `.gohard/traces/objects`, and later runs keep them. Ctrl-C and SIGTERM clean up. With no run in progress you can delete `.gohard/traces`, with the traces of earlier runs.
 * GoHard ships no Gowin pin tables.
 * Readers for the reports of vendor tools were tested with made-up files only.
 
