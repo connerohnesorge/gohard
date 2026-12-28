@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/connerohnesorge/gohard/v3/internal/env"
+	"github.com/connerohnesorge/gohard/v3/internal/env/simenv"
 	"github.com/connerohnesorge/gohard/v3/internal/trace"
 	"github.com/connerohnesorge/gohard/v3/internal/trace/tracetest"
 )
@@ -226,5 +227,116 @@ func TestDamagedChunkRepaired(t *testing.T) {
 	writeTrace(t, fsys, "a.trace", a)
 	if _, err := trace.Read(fsys, root+"/a.trace"); err != nil {
 		t.Error(err)
+	}
+}
+
+// TestSweep (#101): the first run that finds itself alone removes what
+// killed runs left: their marks, their chunks and a chunk that was half
+// written. Not while another run goes on, and not if a trace file in the
+// folder is damaged.
+func TestSweep(t *testing.T) {
+	a := tracetest.Sample()
+	b := record(t, nil, tracetest.Random(3, 8, 30))
+	c := record(t, nil, tracetest.Random(4, 8, 30))
+	const half = "/objects/.0123456789abcdef0123456789abcdef" +
+		"0123456789abcdef0123456789abcdef.1.tmp"
+	for _, x := range []struct{ live, damaged, other bool }{
+		{}, {live: true}, {damaged: true}, {other: true},
+	} {
+		sim := simenv.New(simenv.Options{Dir: root}).FS
+		keep := writeTrace(t, sim, "keep.trace", b)
+		killed := chunked(t, sim, "killed.trace", a)
+		if err := sim.WriteFile(root+half, []byte("x"),
+			0o644); err != nil {
+			t.Fatal(err)
+		}
+		if !x.live {
+			sim.EndLocks()
+		}
+		if x.damaged {
+			if err := sim.WriteFile(root+"/bad.trace",
+				[]byte("gohard-trace 99\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if x.other { // a file of someone else
+			if err := sim.WriteFile(root+"/objects/README", nil,
+				0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		next := writeTrace(t, sim, "next.trace", c)
+		got := stored(t, sim)
+		_, err := sim.Stat(root + "/killed.trace.part")
+		for _, h := range slices.Concat(keep, next) {
+			if !slices.Contains(got, h) {
+				t.Errorf("%+v: chunk %s is gone", x, h)
+			}
+		}
+		n := len(keep) + len(next)
+		if x.live || x.damaged {
+			if n += len(killed.Chunks()) + 1; err != nil {
+				t.Errorf("%+v: the mark: %v", x, err)
+			}
+		} else if err == nil {
+			t.Errorf("%+v: the mark stays", x)
+		}
+		if x.other {
+			n++
+		}
+		if len(got) != n {
+			t.Errorf("%+v: %d files, want %d: %v", x, len(got), n, got)
+		}
+		if !x.live {
+			continue
+		}
+		if err := killed.Commit(); err != nil {
+			t.Error(err)
+		}
+		if tr, err := trace.Read(sim, root+
+			"/killed.trace"); err != nil ||
+			!bytes.Equal(trace.Encode(tr), trace.Encode(a)) {
+			t.Errorf("the run in progress: %v", err)
+		}
+	}
+}
+
+// TestAbortTogether (#101): two runs of one trace file leave nothing of the
+// one that is stopped, or of both, in whatever order they end.
+func TestAbortTogether(t *testing.T) {
+	a := tracetest.Sample()
+	b := record(t, nil, tracetest.Random(3, 8, 30))
+	for _, first := range []bool{true, false} {
+		fsys := newFS(t)
+		x, y := chunked(t, fsys, "a.trace", a), chunked(t, fsys,
+			"a.trace", b)
+		if !first {
+			x, y = y, x
+		}
+		x.Abort()
+		if len(stored(t, fsys)) == 0 {
+			t.Error("the chunks of a run in progress are gone")
+		}
+		y.Abort()
+		if got := stored(t, fsys); len(got) > 0 {
+			t.Errorf("first %v: %v stay", first, got)
+		}
+		if _, err := fsys.Stat(root + "/a.trace.part"); err == nil {
+			t.Errorf("first %v: the mark stays", first)
+		}
+
+		x, y = chunked(t, fsys, "a.trace", a), chunked(t, fsys,
+			"a.trace", b)
+		if !first {
+			x, y = y, x
+		}
+		x.Abort()
+		if err := y.Commit(); err != nil {
+			t.Fatal(err)
+		}
+		if got := stored(t, fsys); len(got) != len(y.Chunks()) {
+			t.Errorf("first %v: %d chunks, want %d", first, len(got),
+				len(y.Chunks()))
+		}
 	}
 }

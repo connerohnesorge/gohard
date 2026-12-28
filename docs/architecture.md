@@ -668,10 +668,13 @@ and run information of a fork.
   `<name>.trace.part` marks it and nothing is removed. A run stopped by
   SIGINT or SIGTERM removes its mark and the chunks it stored (#101),
   unless another run is in progress; a second signal, or main's grace
-  period, ends that early. A killed run leaves both: the mark goes when
-  that testbench and seed run again, the chunks stay, since they cannot
-  be told from those of a run in progress. Without any run in progress
-  `.gohard/traces/` can be deleted. Nor is
+  period, ends that early. A killed run leaves both. While a run stores
+  chunks it shares a lock on `objects/.lock` (`env.Locker`), which ends
+  with its process. The next run that stores chunks gets the lock alone
+  if no other run is in progress: then it removes all marks and what no
+  trace file names. A run on a file system without locks cannot tell a
+  killed run from one in progress, and leaves its chunks. Without any run
+  in progress `.gohard/traces/` can be deleted. Nor is
   anything removed while a trace file in the folder is damaged or of a
   later version, since its chunks are not known. Trace files
   of older versions (`gohard-trace 1` text) are read as before.

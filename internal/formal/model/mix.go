@@ -190,7 +190,8 @@ func (x *mixer) signals(from []rtl.SigBit) (out []rtl.SigBit) {
 			continue
 		}
 		done[n] = true
-		if x.b.drv[n.Net].kind == byInput || x.b.signal(n.Net) {
+		if k := x.b.drv[n.Net].kind; k == byInput || k == byElem ||
+			x.b.signal(n.Net) {
 			out = append(out, n)
 			continue
 		}

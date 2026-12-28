@@ -113,6 +113,8 @@ type FS struct {
 	rng     env.SplitMix64
 	tmp     uint64
 	pending []scripted
+	// locks counts the runs that share each lock, -1 if one has it alone.
+	locks map[string]int
 }
 
 // NewFS returns an empty file system whose current directory dir
@@ -806,5 +808,53 @@ func (w *writer) Close() error {
 		return pathErr("close", w.name, fs.ErrClosed)
 	}
 	w.closed = true
+	return nil
+}
+
+// Lock implements env.Locker. It leaves no file, and gives env.ErrLocked
+// too where a real one would wait.
+func (f *FS) Lock(name string, shared bool) (io.Closer, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	p := f.abs(name)
+	if n := f.locks[p]; n < 0 || n > 0 && !shared {
+		return nil, pathErr("lock", name, env.ErrLocked)
+	}
+	if f.locks == nil {
+		f.locks = map[string]int{}
+	}
+	if shared {
+		f.locks[p]++
+	} else {
+		f.locks[p] = -1
+	}
+	return &simLock{f: f, path: p}, nil
+}
+
+// EndLocks ends all locks, as the end of all processes does.
+func (f *FS) EndLocks() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.locks = nil
+}
+
+type simLock struct {
+	f    *FS
+	path string
+}
+
+func (l *simLock) Close() error {
+	if l.f == nil {
+		return fs.ErrClosed
+	}
+	f := l.f
+	l.f = nil
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if n := f.locks[l.path]; n > 1 {
+		f.locks[l.path] = n - 1
+	} else {
+		delete(f.locks, l.path)
+	}
 	return nil
 }

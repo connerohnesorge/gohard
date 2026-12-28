@@ -232,6 +232,19 @@ func (f osFS) Chmod(name string, perm fs.FileMode) error {
 	return os.Chmod(f.abs(name), perm)
 }
 
+// Lock implements env.Locker.
+func (f osFS) Lock(name string, shared bool) (io.Closer, error) {
+	x, err := os.OpenFile(f.abs(name), os.O_RDWR|os.O_CREATE, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	if err := lock(x, shared); err != nil {
+		_ = x.Close()
+		return nil, err
+	}
+	return x, nil // closing the file unlocks it
+}
+
 func (f osFS) Remove(name string) error { return os.Remove(f.abs(name)) }
 
 func (f osFS) MkdirAll(name string, perm fs.FileMode) error {
