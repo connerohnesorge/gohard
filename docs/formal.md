@@ -156,11 +156,24 @@ The rules are in [semantics.md](semantics.md). In short:
   clock loads by an edge that it has for this reason, as with `signal
   ck : std_logic := '0'` and `ck <= '1'`, or `ck <= not div` where `div`
   starts at `'0'`. A directive with such a clock does not count that edge.
+
+  A counterexample starts after that moment. If its simulation does not
+  show it, it runs again with the signals that logic drives, such as
+  `r`, at the values that they settle at, and its trace has these values
+  too.
+* A signal follows what drives it one delta cycle later. With `b <= a`, a
+  reset by `b = '1' and a = '0'` is active for a moment in a simulation
+  when `a` falls. A proof has no such moment, and hardware may have one. A
+  counterexample that a simulation does not show for this reason says so.
 * A trace cannot hold the first contents of a memory. If a violation
   needs them it is reported with the note that a simulation does not
   show it.
 * An unknown value is any 0 or 1. So is each `X` or `-` that the design
   writes: a proof does not choose it, as synthesis does.
+  A simulation can be given one that is the value of a whole signal: one
+  that nothing drives, or that the two-way port of a black box drives. A
+  violation that may need any other is reported with the note that a
+  simulation does not show it.
 * A simulation ends with an error if an index, a slice, a divisor or an
   integer is out of range. A proof says nothing about what comes after
   that. `gohard check --synth --formal` looks for such errors

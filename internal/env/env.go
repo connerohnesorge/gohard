@@ -110,6 +110,21 @@ type FS interface {
 	Append(name string) (io.WriteCloser, error)
 }
 
+// Locker is an FS that can tell whether a run still goes on. A lock ends
+// with the process that holds it, also when that one is killed.
+type Locker interface {
+	// Lock locks the file name, which it creates if needed and leaves
+	// there, until the result is closed. Any number of runs can share a
+	// lock: Lock waits for one that is not shared to end. One that is
+	// not shared is for a moment only, and Lock returns ErrLocked at once
+	// if anyone has the file locked. The locks of one process count too.
+	// The error is errors.ErrUnsupported where the system has no locks.
+	Lock(name string, shared bool) (io.Closer, error)
+}
+
+// ErrLocked is the error of Locker.Lock.
+var ErrLocked = errors.New("the file is locked")
+
 // Transport is the process's standard streams: the language server's
 // JSON-RPC stream and the CLI's input and output. Only jsonrpc2's
 // reader and writer goroutines and the CLI shell touch them.

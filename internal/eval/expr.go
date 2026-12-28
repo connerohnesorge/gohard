@@ -580,6 +580,10 @@ func (a *Aggregate) eval(m *Machine) (Value, error) {
 
 func (m *Machine) recordAggregate(a *Aggregate) (Value, error) {
 	fs := a.T.BaseType().Fields
+	types := fs
+	if len(a.T.Fields) == len(fs) {
+		types = a.T.Fields
+	}
 	out := make([]Value, len(fs))
 	set := make([]bool, len(fs))
 	pos := 0
@@ -588,23 +592,42 @@ func (m *Machine) recordAggregate(a *Aggregate) (Value, error) {
 		if err != nil {
 			return Value{}, err
 		}
+		// put gives field i the value, which must belong to the subtype
+		// of the field (LRM 9.3.3.2). Fields of one subtype share the
+		// check.
+		in, of := v, (*Type)(nil)
+		put := func(i int) error {
+			if t := types[i].Type; t != nil && t != of {
+				var err error
+				if in, err = m.check(v, t); err != nil {
+					return err
+				}
+				of = t
+			}
+			out[i], set[i] = in, true
+			return nil
+		}
 		for _, c := range as.Choices {
+			var err error
 			switch c.Kind {
 			case ChoicePositional:
 				if pos < len(out) {
-					out[pos], set[pos] = v, true
+					err = put(pos)
 				}
 				pos++
 			case ChoiceField:
 				if c.Field >= 0 && c.Field < len(out) {
-					out[c.Field], set[c.Field] = v, true
+					err = put(c.Field)
 				}
 			case ChoiceOthers:
-				for i := range out {
+				for i := 0; i < len(out) && err == nil; i++ {
 					if !set[i] {
-						out[i], set[i] = v, true
+						err = put(i)
 					}
 				}
+			}
+			if err != nil {
+				return Value{}, err
 			}
 		}
 	}

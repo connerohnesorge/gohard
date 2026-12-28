@@ -494,8 +494,11 @@ func TestStore(t *testing.T) {
 	if got := len(stored(t, fsys)); got != len(ha)+len(hb) {
 		t.Fatalf("%d chunks; a2.trace still names %d", got, len(ha))
 	}
-	if err := fsys.WriteFile(root+"/other.trace.part", nil,
-		0o644); err != nil {
+	other, err := fsys.(env.Locker).Lock(root+"/objects/.lock", true)
+	if err == nil {
+		err = fsys.WriteFile(root+"/other.trace.part", nil, 0o644)
+	}
+	if err != nil {
 		t.Fatal(err)
 	}
 	writeTrace(t, fsys, "a2.trace", b)
@@ -503,7 +506,8 @@ func TestStore(t *testing.T) {
 		t.Fatalf("%d chunks while another run is in progress", got)
 	}
 	writeTrace(t, fsys, "a2.trace", a)
-	if err := fsys.Remove(root + "/other.trace.part"); err != nil {
+	if err := errors.Join(fsys.Remove(root+"/other.trace.part"),
+		other.Close()); err != nil {
 		t.Fatal(err)
 	}
 	writeTrace(t, fsys, "a2.trace", b)

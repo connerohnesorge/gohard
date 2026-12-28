@@ -1083,20 +1083,52 @@ func (ev *Evaluator) aggregate(e *Expr, b *eval.Budget) (eval.Expr, error) {
 
 func (ev *Evaluator) aggregateOf(e *Expr, t *eval.Type, b *eval.Budget,
 ) (eval.Expr, error) {
+	return ev.aggregateIn(e, t, false, b)
+}
+
+// aggregateIn lowers an aggregate of type t. With inner, t is not the type
+// that e has, and so aggregates in e get theirs from t too.
+func (ev *Evaluator) aggregateIn(e *Expr, t *eval.Type, inner bool,
+	b *eval.Budget,
+) (eval.Expr, error) {
 	ag := &eval.Aggregate{T: t}
-	for _, as := range e.Assocs {
+	for i, as := range e.Assocs {
 		if as.Slice {
 			// A VHDL-2008 slice association (types.go); the evaluator
 			// has no slice choice yet.
 			return nil, eval.NotStatic("a slice association")
 		}
-		v, err := ev.lower(as.Value, b)
+		et := elemSubtype(t)
+		if fs := fieldsOf(e, i, t); as.Value.Kind == ExprAggregate &&
+			(inner || len(fs) > 1) {
+			// The value is evaluated for each field, and an aggregate
+			// has the bounds of that field (LRM 9.3.3.2).
+			for _, f := range fs {
+				v, err := ev.lowerFor(as.Value, recordFields(t)[f].Type, b)
+				if err != nil {
+					return nil, err
+				}
+				ag.Assocs = append(ag.Assocs, eval.Assoc{Value: v,
+					Choices: []eval.Choice{{Kind: eval.ChoiceField,
+						Field: f}}})
+			}
+			if t.Kind == eval.KindRecord {
+				continue
+			}
+		}
+		lower := ev.lower
+		if inner && et != nil {
+			lower = func(x *Expr, b *eval.Budget) (eval.Expr, error) {
+				return ev.lowerFor(x, et, b)
+			}
+		}
+		v, err := lower(as.Value, b)
 		if err != nil {
 			return nil, err
 		}
-		if et := elemSubtype(t, as.Choices); et != nil {
+		if et != nil {
 			// Each element value belongs to the element subtype
-			// (LRM 9.3.3.3, 9.3.3.2).
+			// (LRM 9.3.3.3).
 			v = &eval.Qualify{X: v, T: et}
 		}
 		x := eval.Assoc{Value: v}
@@ -1133,27 +1165,76 @@ func (ev *Evaluator) aggregateOf(e *Expr, t *eval.Type, b *eval.Budget,
 	return ag, nil
 }
 
-// elemSubtype returns the subtype the value of an aggregate element
-// association with choices cs belongs to: the element subtype of a
-// one-dimensional array, the field's subtype of a record element named
-// or placed by position alone; nil when there is no single one.
-func elemSubtype(t *eval.Type, cs []*Expr) *eval.Type {
-	switch t.Kind {
-	case eval.KindArray:
-		if len(t.BaseType().Index) != 1 {
-			return nil
+// lowerFor lowers the value of an element of type t.
+func (ev *Evaluator) lowerFor(e *Expr, t *eval.Type, b *eval.Budget,
+) (eval.Expr, error) {
+	if e.Kind != ExprAggregate || e.illTyped || t == nil ||
+		!t.Constrained() ||
+		t.Kind == eval.KindArray && len(t.BaseType().Index) != 1 {
+		return ev.lower(e, b)
+	}
+	if err := b.Step(1); err != nil {
+		return nil, ev.simErr(err)
+	}
+	x, err := ev.aggregateIn(e, t, true, b)
+	if err != nil {
+		return nil, ev.simErr(err)
+	}
+	return x, nil
+}
+
+func recordFields(t *eval.Type) []eval.Field {
+	if fs := t.BaseType().Fields; len(t.Fields) != len(fs) {
+		return fs
+	}
+	return t.Fields
+}
+
+// fieldsOf returns the fields that association i of a record aggregate
+// gives a value, none for an array.
+func fieldsOf(e *Expr, i int, t *eval.Type) (out []int) {
+	if t.Kind != eval.KindRecord {
+		return nil
+	}
+	n := len(recordFields(t))
+	named := make([]bool, n)
+	pos := 0
+	for k, as := range e.Assocs {
+		add := func(f int) {
+			if f < 0 || f >= n || named[f] {
+				return
+			}
+			if named[f] = true; k == i {
+				out = append(out, f)
+			}
 		}
-		return t.Elem
-	case eval.KindRecord:
-		if len(cs) != 1 || cs[0].Decl == nil ||
-			cs[0].Decl.Kind != DeclElement {
-			return nil
+		if len(as.Choices) == 0 {
+			add(pos)
+			pos++
 		}
-		if p := cs[0].Decl.Pos; p >= 0 && p < len(t.Fields) {
-			return t.Fields[p].Type
+		for _, c := range as.Choices {
+			switch {
+			case c.Kind == ExprOthers: // the last one
+				for f := range n {
+					add(f)
+				}
+			case c.Decl != nil && c.Decl.Kind == DeclElement:
+				add(c.Decl.Pos)
+			}
 		}
 	}
-	return nil
+	return out
+}
+
+// elemSubtype returns the subtype that the values of an array aggregate
+// belong to: the element subtype of a one-dimensional array, else nil. The
+// evaluator checks the fields of a record itself, since one value may be
+// for several fields.
+func elemSubtype(t *eval.Type) *eval.Type {
+	if t.Kind != eval.KindArray || len(t.BaseType().Index) != 1 {
+		return nil
+	}
+	return t.Elem
 }
 
 // layout evaluates the layout of t.

@@ -70,7 +70,6 @@ type flop struct {
 	init   int
 	clear  int                // the value of async
 	fixed  bool               // nothing loads it: see tidy
-	glitch bool               // see wakes
 	parts  bool               // see extra
 	tied   bool               // by a reset that is always active
 	first  int                // while tied: what the declaration writes
@@ -758,7 +757,6 @@ func (g *rtlMaker) tidy() {
 			}) {
 				// The constant that the reset gives.
 				f.first = f.init
-				f.glitch = f.glitch || f.init != f.clear
 				f.fixed, f.tied, f.init, again = true, true, f.clear, true
 				f.async, f.direct = nil, 0
 				f.next = func(w *now) int { return w.st[i] }
@@ -783,30 +781,6 @@ func (g *rtlMaker) loose() *rtlMaker {
 		x.flops = append(x.flops, &f)
 	}
 	return &x
-}
-
-// wakes says whether a declared value may act at time 0 although a reset
-// replaces it there: a simulation has it for a moment, in which it may
-// reset another register, and the hardware need not.
-func (g *rtlMaker) wakes(declared bool) bool {
-	for i, f := range g.flops {
-		if f.glitch || f.boot != nil || f.load != nil {
-			return true
-		}
-		if !declared || f.async == nil || f.init == f.clear {
-			continue
-		}
-		for _, other := range g.flops {
-			if other.async != nil && !g.every(func(w now) bool {
-				x := w
-				x.st[i] = f.clear
-				return other.async.is(&w) == other.async.is(&x)
-			}) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // gives says what register q gets at an edge while src has the level: a
@@ -1569,10 +1543,6 @@ func judgeResets(t *testing.T, seed int, fault func(*rtl.Design), kinds,
 		}
 		if f.Diagnostic == nil || f.Diagnostic.Code !=
 			"formal/replay-mismatch" {
-			continue
-		}
-		if g.wakes(declared) {
-			count["replay differs at time 0"]++
 			continue
 		}
 		wrongf("design %d: %s\n%s", seed, f.Diagnostic.Message, src)

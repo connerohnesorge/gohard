@@ -506,3 +506,51 @@ func TestAggregate2D(t *testing.T) {
 		t.Fatalf("agg(1, 2) = %d %v", e.I, err)
 	}
 }
+
+// TestRecordFields: every way to give a field its value checks it against
+// the subtype of the field and makes it a value of that subtype.
+func TestRecordFields(t *testing.T) {
+	sub := func(hi int64) *Type {
+		return &Type{Kind: KindInteger, Name: "INTEGER", Base: Integer,
+			Range: Range{Left: 0, Right: hi, Dir: To}}
+	}
+	small, large := sub(5), sub(9)
+	rec := &Type{Kind: KindRecord, Name: "rec", Fields: []Field{
+		{Name: "n", Type: small}, {Name: "m", Type: large},
+		{Name: "k", Type: large}}}
+	field := func(i int) Choice { return Choice{Kind: ChoiceField, Field: i} }
+	pos := []Choice{{Kind: ChoicePositional}}
+	rest := []Choice{{Kind: ChoiceOthers}}
+	for _, c := range []struct {
+		name string
+		as   [][]Choice
+	}{
+		{"positional", [][]Choice{pos, pos, pos}},
+		{"named", [][]Choice{{field(2)}, {field(0)}, {field(1)}}},
+		{"two choices", [][]Choice{{field(1), field(0)}, {field(2)}}},
+		{"others", [][]Choice{{field(1)}, rest}},
+		{"only others", [][]Choice{rest}},
+	} {
+		at := func(x int64) (Value, error) {
+			a := &Aggregate{T: rec}
+			for _, cs := range c.as {
+				a.Assocs = append(a.Assocs, Assoc{Choices: cs,
+					Value: &Const{V: Int(Integer, x)}})
+			}
+			return (&Machine{}).Eval(a)
+		}
+		v, err := at(4)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		for i, want := range []*Type{small, large, large} {
+			if v.E[i].T != want || v.E[i].I != 4 {
+				t.Errorf("%s: field %d is %d of %v", c.name, i, v.E[i].I,
+					v.E[i].T.RangeText())
+			}
+		}
+		if _, err := at(7); CodeOf(err) != ErrCodeRange {
+			t.Errorf("%s: 7 for a field 0 to 5: %v", c.name, err)
+		}
+	}
+}

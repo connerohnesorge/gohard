@@ -2,6 +2,8 @@ package cli_test
 
 import (
 	"context"
+	"errors"
+	"io"
 	"io/fs"
 	"maps"
 	"path"
@@ -82,6 +84,17 @@ func (s *stopFS) WriteFile(name string, data []byte,
 	return err
 }
 
+// Lock is that of the file system below, if it has any: see noLocks.
+func (s *stopFS) Lock(name string, shared bool) (io.Closer, error) {
+	if err := s.err(); err != nil {
+		return nil, err
+	}
+	if l, ok := s.FS.(env.Locker); ok {
+		return l.Lock(name, shared)
+	}
+	return nil, errors.ErrUnsupported
+}
+
 func (s *stopFS) Remove(name string) error {
 	if err := s.err(); err != nil {
 		return err
@@ -111,7 +124,10 @@ func stopLong(t *testing.T, sim *simenv.Sim, s *stopFS,
 	ctx, cancel := context.WithCancelCause(context.Background())
 	defer cancel(nil)
 	e := sim.Env()
-	s.FS, s.stop = sim.FS, func() { cancel(intr) }
+	if s.FS == nil {
+		s.FS = sim.FS
+	}
+	s.stop = func() { cancel(intr) }
 	e.FS = s
 	code := cli.Run(ctx, e, []string{"check", "--sim", "--tb",
 		"budget_hang_tb"})
@@ -198,57 +214,84 @@ func TestStopLeavesNoChunks(t *testing.T) {
 	}
 }
 
+// noLocks is a file system without locks.
+type noLocks struct{ env.FS }
+
 // TestKilledRun (#101): a killed run leaves its mark and its chunks. The
-// trace before it stays whole; the next complete run of the testbench
-// and seed removes the mark, but not the chunks, since it cannot tell
-// them from those of a run in progress. One that is stopped before that
-// leaves both alone too.
+// trace before it stays whole. The next run finds that the lock of the
+// killed one is gone, and removes both, also if it is stopped itself.
+//
+// Without locks the next complete run of the testbench and seed removes the
+// mark, but not the chunks, since it cannot tell them from those of a run in
+// progress, and one that is stopped before that leaves both alone too.
 func TestKilledRun(t *testing.T) {
-	sim := longSim(t)
-	runOK := func() []string {
-		t.Helper()
-		if code, _, errs := fmtRun(sim, "check", "--sim", "--tb",
-			"budget_hang_tb"); code != 1 {
-			t.Fatalf("exit %d: %s", code, errs)
+	for _, locks := range []bool{true, false} {
+		sim := longSim(t)
+		below := func() env.FS {
+			if locks {
+				return sim.FS
+			}
+			return noLocks{sim.FS}
 		}
+		runOK := func() []string {
+			t.Helper()
+			e := sim.Env()
+			e.FS = below()
+			if code := cli.Run(context.Background(), e, []string{"check",
+				"--sim", "--tb", "budget_hang_tb"}); code != 1 {
+				t.Fatalf("exit %d", code)
+			}
+			if _, err := trace.Read(sim.FS, longTrace); err != nil {
+				t.Fatal(err)
+			}
+			return chunkNames(t, sim.FS)
+		}
+		old := runOK()
+		changeDesign(t, sim, "q + 1", "q + 3")
+		stopLong(t, sim, &stopFS{FS: below(), op: "rename", n: 1,
+			dead: true}, env.SIGINT)
+		sim.FS.EndLocks()
 		if _, err := trace.Read(sim.FS, longTrace); err != nil {
-			t.Fatal(err)
+			t.Errorf("the old trace: %v", err)
 		}
-		return chunkNames(t, sim.FS)
-	}
-	old := runOK()
-	changeDesign(t, sim, "q + 1", "q + 3")
-	stopLong(t, sim, &stopFS{op: "rename", n: 1, dead: true},
-		env.SIGINT)
-	if _, err := trace.Read(sim.FS, longTrace); err != nil {
-		t.Errorf("the old trace: %v", err)
-	}
-	left := traceFiles(t, sim.FS)
-	if len(left) != len(old)+4 { // the trace, its repro, the mark, a chunk
-		t.Fatalf("left %v, had %v", slices.Sorted(maps.Keys(left)),
-			old)
-	}
-	changeDesign(t, sim, "q + 3", "q + 5")
-	stopLong(t, sim, &stopFS{op: "rename", n: 1}, env.SIGINT)
-	stopped := traceFiles(t, sim.FS)
-	for n, b := range left {
-		if !strings.HasSuffix(n, ".part") && stopped[n] != b {
-			t.Errorf("%s changed", n)
+		left := traceFiles(t, sim.FS)
+		// The trace, its repro, the mark and a chunk.
+		if len(left) != len(old)+4 {
+			t.Fatalf("left %v, had %v", slices.Sorted(maps.Keys(left)),
+				old)
 		}
-	}
-	now := runOK() // fails on a mark that stays
-	for _, h := range old {
-		if slices.Contains(now, h) {
-			t.Errorf("chunk %s of the replaced trace stays", h)
+		changeDesign(t, sim, "q + 3", "q + 5")
+		stopLong(t, sim, &stopFS{FS: below(), op: "rename", n: 1},
+			env.SIGINT)
+		stopped := traceFiles(t, sim.FS)
+		for n, b := range left {
+			_, h, chunk := strings.Cut(n, "/objects/")
+			killed := strings.HasSuffix(n, ".part") ||
+				chunk && !slices.Contains(old, h)
+			got, ok := stopped[n]
+			switch {
+			case locks && killed && ok:
+				t.Errorf("%s of the killed run stays", n)
+			case !killed && got != b, !locks && chunk && got != b:
+				t.Errorf("locks %v: %s changed", locks, n)
+			}
 		}
-	}
-	for n := range left {
-		_, h, ok := strings.Cut(n, "/objects/")
-		if ok && !slices.Contains(old, h) && !slices.Contains(now, h) {
-			t.Errorf("chunk %s of the killed run is gone", h)
+		now := runOK() // fails on a mark that stays
+		for _, h := range old {
+			if slices.Contains(now, h) {
+				t.Errorf("chunk %s of the replaced trace stays", h)
+			}
 		}
-	}
-	if again := runOK(); !slices.Equal(again, now) {
-		t.Errorf("chunks %v, then %v", now, again)
+		for n := range left {
+			_, h, ok := strings.Cut(n, "/objects/")
+			if ok && !slices.Contains(old, h) &&
+				slices.Contains(now, h) == locks {
+				t.Errorf("locks %v: chunk %s of the killed run: there %v",
+					locks, h, locks)
+			}
+		}
+		if again := runOK(); !slices.Equal(again, now) {
+			t.Errorf("chunks %v, then %v", now, again)
+		}
 	}
 }

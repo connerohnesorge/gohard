@@ -1,0 +1,9 @@
+# gohard check --sim --seed 0 --tb lengths_tb (VHDL-2008)
+exit 0
+== stdout
+lengths.vhd:28:5: hint[sim/assert-note]: report note: k FFFFFFFFFFFFFFFF FFFFFFFF 0001 00000001
+lengths.vhd:30:5: hint[sim/assert-note]: report note: s 0000000000000006 00000006 1111 11111111
+lengths.vhd:32:5: hint[sim/assert-note]: report note: lengths 32 2 5
+summary: 0 errors, 0 warnings, 3 hints, 1 file
+== stderr
+gohard: simulated lengths_tb (seed 0): quiet

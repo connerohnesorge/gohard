@@ -144,6 +144,9 @@ type Model struct {
 	// Begin are the registers and latches that may change at time 0 while
 	// the signals do not have their values yet: see builder.starts.
 	Begin []string
+	// Flickers are the registers whose asynchronous reset may be active for
+	// a moment in a simulation only: see builder.flickers.
+	Flickers []string
 	// Free are the memories that are not modelled.
 	Free []string
 	// InputNet and StateNet give the net behind an input and a state,

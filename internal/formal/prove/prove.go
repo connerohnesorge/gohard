@@ -125,6 +125,9 @@ type Property struct {
 	Loop  int
 	// Edge: see model.Prop.
 	Edge bool
+	// Unknown: Trace may need the values that it gives to bits that are
+	// unknown in the design.
+	Unknown bool
 	// Check is set for a property that is not of the source.
 	Check *Check
 	// Proof is the encoded certificate, and Live the one about runs
@@ -578,6 +581,7 @@ func (c *checker) decide(i int, p *Property) error {
 				return nil
 			}
 			p.Status, p.Trace = Refuted, r.Trace
+			p.Unknown = c.hidden(c.m.Props[i].Bad)
 			if p.Cover {
 				p.Status = Covered
 			}
@@ -608,6 +612,31 @@ func (c *checker) unread(i int) bool {
 	return c.m.Inputs[c.bits.InputBits[i].Var].Kind == ts.Unknown
 }
 
+// hidden reports whether the nodes can depend on an unknown value that is
+// not one of a whole net. No run can show such a value. It goes by words,
+// not bits: a simulation adds up to X if one bit is.
+func (c *checker) hidden(nodes ...ts.Node) bool {
+	for _, x := range c.m.Constraints {
+		nodes = append(nodes, x.Node)
+	}
+	found, seen := false, map[ts.Node]bool{}
+	for len(nodes) > 0 {
+		var next []ts.Node
+		c.m.Leaves(func(v *ts.Var, state bool) {
+			if state && !seen[v.Node] {
+				seen[v.Node] = true
+				next = append(next, v.Next)
+			}
+			if !state && v.Kind == ts.Unknown &&
+				c.m.InputNet[c.m.Expr(v.Node).Lo] == 0 {
+				found = true
+			}
+		}, nodes...)
+		nodes = next
+	}
+	return found
+}
+
 // live decides the violations without an end.
 func (c *checker) live(j int, p *Property) error {
 	safe := c.g.LiveToSafe(j)
@@ -630,6 +659,7 @@ func (c *checker) live(j int, p *Property) error {
 			return nil
 		}
 		p.Status, p.Trace, p.Loop = Refuted, r.Trace, r.Trace.Loop
+		p.Unknown = c.hidden(c.m.Justice[j].Node)
 	default:
 		p.Proof = nil
 		p.Reason = "it does not fail at any clock edge, but whether " +

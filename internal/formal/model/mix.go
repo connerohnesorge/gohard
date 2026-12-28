@@ -43,6 +43,8 @@ type mixer struct {
 	to   map[bit]bool
 	memo map[rtl.SigBit]arrival
 	open map[rtl.SigBit]bool
+	// all: every input counts, and every register too.
+	all bool
 }
 
 func (b *builder) mixer(to []bit) *mixer {
@@ -84,7 +86,10 @@ func (x *mixer) at(n rtl.SigBit) arrival {
 	d := &b.drv[n.Net]
 	if d.kind == byInput {
 		in := bit{input: b.s.Expr(b.in[n.Net]).Lo, bit: n.Bit}
-		return arrival{some: x.to[in]}
+		return arrival{some: x.all || x.to[in]}
+	}
+	if d.kind == byElem {
+		return arrival{some: x.all}
 	}
 	x.open[n] = true
 	var a arrival
@@ -97,6 +102,27 @@ func (x *mixer) at(n rtl.SigBit) arrival {
 	}
 	x.memo[n] = a
 	return a
+}
+
+// flickers returns the names of registers whose asynchronous reset or load
+// may be active for a moment while signals follow a change of others: with
+// b <= a, a reset by "b = '1' and a = '0'" is when a falls. The model has
+// no such moment.
+func (b *builder) flickers() (names []string) {
+	x := &mixer{b: b, all: true, memo: map[rtl.SigBit]arrival{},
+		open: map[rtl.SigBit]bool{}}
+	for i := range b.elems {
+		e := &b.elems[i]
+		if e.read >= 0 || e.restart {
+			continue
+		}
+		r := b.m.Cell(e.cell).Reg
+		if (r.Reset == rtl.ResetAsync || r.Reset == rtl.ResetLoad) &&
+			!x.whole(x.signals(r.Rst.Bits())) {
+			names = append(names, b.m.Net(e.net).Name)
+		}
+	}
+	return names
 }
 
 // ported reports whether the net may be a port of an instance: a signal
@@ -164,7 +190,8 @@ func (x *mixer) signals(from []rtl.SigBit) (out []rtl.SigBit) {
 			continue
 		}
 		done[n] = true
-		if x.b.drv[n.Net].kind == byInput || x.b.signal(n.Net) {
+		if k := x.b.drv[n.Net].kind; k == byInput || k == byElem ||
+			x.b.signal(n.Net) {
 			out = append(out, n)
 			continue
 		}

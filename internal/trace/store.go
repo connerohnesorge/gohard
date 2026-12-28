@@ -20,11 +20,19 @@ const ObjectsDir = "objects"
 
 // partExt marks a run in progress: while <trace>.part exists, no other
 // run removes chunks. Every run that starts adds partLine to it, so a
-// run can tell whether another of the same trace file started later.
+// run can tell whether another of the same trace file started later. That
+// one adds leftLine in place of its own line if it is dropped and leaves
+// its chunks.
 const (
 	partExt  = ".part"
 	partLine = "run\n"
+	leftLine = "left\n"
 )
+
+// lockName is the file in ObjectsDir that every run shares a lock on while
+// it stores chunks. A run that gets it alone is the only one, so the marks
+// that it finds are those of killed runs.
+const lockName = ".lock"
 
 // Object is a stored chunk.
 type Object struct {
@@ -128,6 +136,9 @@ type store struct {
 	// of the trace file is in progress, or one was killed.
 	mark, old string
 	shared    bool
+	lock      io.Closer // nil if there is none
+	// left: a dropped run left chunks.
+	left bool
 }
 
 func objectName(trace, hash string) string {
@@ -140,6 +151,7 @@ func (s *store) put(hash string, data []byte) error {
 		if err := s.fsys.MkdirAll(filepath.Dir(name), 0o755); err != nil {
 			return err
 		}
+		s.enter()
 		old, err := s.fsys.ReadFile(s.name + partExt)
 		s.shared = !errors.Is(err, fs.ErrNotExist)
 		mark := string(old) + partLine
@@ -169,6 +181,12 @@ func (s *store) put(hash string, data []byte) error {
 
 func (s *store) commit(data []byte) error {
 	old, _ := s.fsys.ReadFile(s.name)
+	if s.mark == "" {
+		// A run without chunks still ends a killed one of its name.
+		if _, err := s.fsys.Stat(s.name + partExt); err == nil {
+			s.enter()
+		}
+	}
 	err := s.complete(data)
 	if err == nil {
 		err = WriteFile(s.clean, s.name, data)
@@ -181,7 +199,82 @@ func (s *store) commit(data []byte) error {
 	s.done()
 	unused, _ := manifestHashes(old)
 	s.prune(unused)
+	s.leave(s.left)
 	return nil
+}
+
+// enter removes what killed runs left, if no other run goes on, and says
+// that this one does. Without locks the marks alone say so.
+func (s *store) enter() {
+	l, ok := s.clean.(env.Locker)
+	if !ok || s.lock != nil {
+		return
+	}
+	s.alone(l, false)
+	if x, err := l.Lock(objectName(s.name, lockName), true); err == nil {
+		s.lock = x
+	}
+}
+
+// alone sweeps if no run goes on.
+func (s *store) alone(l env.Locker, all bool) {
+	x, err := l.Lock(objectName(s.name, lockName), false)
+	if err != nil {
+		return
+	}
+	s.sweep(all)
+	_ = x.Close()
+}
+
+// leave says that this run is over. With all, the last of several runs
+// removes what the others had to leave.
+func (s *store) leave(all bool) {
+	if s.lock == nil {
+		return
+	}
+	_ = s.lock.Close()
+	s.lock = nil
+	if l, ok := s.clean.(env.Locker); ok && all {
+		s.alone(l, true)
+	}
+}
+
+// sweep removes the marks of killed runs and all chunks that no trace file
+// names; without a mark it does so only for all. It leaves both where it
+// cannot tell what a trace file names. No other run may go on.
+func (s *store) sweep(all bool) {
+	dir := filepath.Dir(s.name)
+	es, err := s.clean.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	marked := func(e fs.DirEntry) bool {
+		return strings.HasSuffix(e.Name(), Ext+partExt)
+	}
+	if !all && !slices.ContainsFunc(es, marked) {
+		return
+	}
+	used, ok := s.used(es)
+	if !ok {
+		return
+	}
+	chunks, err := s.clean.ReadDir(filepath.Join(dir, ObjectsDir))
+	if err != nil {
+		return
+	}
+	for _, e := range chunks {
+		// A chunk that was being written has a name of env.WriteAtomic.
+		h, _, tmp := strings.Cut(strings.TrimPrefix(e.Name(), "."), ".")
+		if !isHash(h) || !tmp && used[h] {
+			continue
+		}
+		_ = s.clean.Remove(objectName(s.name, e.Name()))
+	}
+	for _, e := range es {
+		if marked(e) {
+			_ = s.clean.Remove(filepath.Join(dir, e.Name()))
+		}
+	}
 }
 
 // complete checks that every chunk data names is stored: another run of
@@ -203,16 +296,26 @@ func (s *store) complete(data []byte) error {
 
 // abort removes what the run stored. When the mark was there before,
 // the run that made it may still be in progress and use these chunks:
-// then all stays until the trace file is written again.
+// then all stays until a run finds that no other one goes on.
 func (s *store) abort() {
-	if s.last() && s.shared {
-		_ = s.clean.WriteFile(s.name+partExt, []byte(s.old), 0o644)
+	name := s.name + partExt
+	last := s.last()
+	switch b, err := s.clean.ReadFile(name); {
+	case s.mark == "" || err != nil:
+	case last && !s.shared:
+		_ = s.clean.Remove(name)
+	case last && s.lock == nil:
+		_ = s.clean.WriteFile(name, []byte(s.old), 0o644)
+	case last:
+		_ = s.clean.WriteFile(name, []byte(s.old+leftLine), 0o644)
+	case s.lock != nil:
+		_ = s.clean.WriteFile(name, append(b, leftLine...), 0o644)
 	}
 	if !s.shared {
-		s.done()
 		s.prune(s.created)
 	}
 	s.created, s.mark = nil, ""
+	s.leave(true)
 }
 
 // last reports whether the mark is there and no later run of the same
@@ -222,7 +325,11 @@ func (s *store) last() bool {
 		return false
 	}
 	b, err := s.clean.ReadFile(s.name + partExt)
-	return err == nil && string(b) == s.mark
+	mark := string(b)
+	for strings.HasSuffix(mark, leftLine) {
+		mark, s.left = strings.TrimSuffix(mark, leftLine), true
+	}
+	return err == nil && mark == s.mark
 }
 
 // done removes the mark, unless a later run of the same trace file added
@@ -270,22 +377,9 @@ func (s *store) prune(hashes []string) {
 	if !ok {
 		return
 	}
-	used := map[string]bool{}
-	for _, e := range es {
-		if !strings.HasSuffix(e.Name(), Ext) {
-			continue
-		}
-		data, err := s.manifest(filepath.Join(dir, e.Name()))
-		if err != nil {
-			return
-		}
-		named, err := manifestHashes(data)
-		if err != nil {
-			return
-		}
-		for _, h := range named {
-			used[h] = true
-		}
+	used, ok := s.used(es)
+	if !ok {
+		return
 	}
 	for _, h := range slices.Compact(slices.Sorted(
 		slices.Values(hashes))) {
@@ -301,6 +395,30 @@ func (s *store) prune(hashes []string) {
 		}
 		_ = s.clean.Remove(objectName(s.name, h))
 	}
+}
+
+// used returns the chunks that the trace files among the entries es of
+// their folder name; ok is false when it cannot tell.
+func (s *store) used(es []fs.DirEntry) (used map[string]bool, ok bool) {
+	used = map[string]bool{}
+	for _, e := range es {
+		if !strings.HasSuffix(e.Name(), Ext) {
+			continue
+		}
+		data, err := s.manifest(filepath.Join(filepath.Dir(s.name),
+			e.Name()))
+		if err != nil {
+			return nil, false
+		}
+		named, err := manifestHashes(data)
+		if err != nil {
+			return nil, false
+		}
+		for _, h := range named {
+			used[h] = true
+		}
+	}
+	return used, true
 }
 
 // traceState is the names, sizes and times of the trace files among the
