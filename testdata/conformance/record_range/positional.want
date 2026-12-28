@@ -1,0 +1,13 @@
+# gohard check --sim --seed 0 --tb positional_tb (VHDL-2008)
+exit 1
+== stdout
+positional.vhd:18:3: error[sim/runtime-error]: positional.vhd:21:7: value 6 is out of range 0 to 5 in positional_tb.stim at 5 ns
+positional.vhd:24:7: hint[sim/assert-note]: report note: n = 1, m = 1
+positional.vhd:24:7: hint[sim/assert-note]: report note: n = 2, m = 2
+positional.vhd:24:7: hint[sim/assert-note]: report note: n = 3, m = 3
+positional.vhd:24:7: hint[sim/assert-note]: report note: n = 4, m = 4
+positional.vhd:24:7: hint[sim/assert-note]: report note: n = 5, m = 5
+summary: 1 error, 0 warnings, 5 hints, 1 file
+== stderr
+gohard: simulated positional_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/positional_tb-0.repro.json

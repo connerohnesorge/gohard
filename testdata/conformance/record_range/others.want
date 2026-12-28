@@ -1,0 +1,13 @@
+# gohard check --sim --seed 0 --tb others_tb (VHDL-2008)
+exit 1
+== stdout
+others.vhd:17:3: error[sim/runtime-error]: others.vhd:20:7: value 6 is out of range 0 to 5 in others_tb.stim at 5 ns
+others.vhd:23:7: hint[sim/assert-note]: report note: n = 1, m = 1
+others.vhd:23:7: hint[sim/assert-note]: report note: n = 2, m = 2
+others.vhd:23:7: hint[sim/assert-note]: report note: n = 3, m = 3
+others.vhd:23:7: hint[sim/assert-note]: report note: n = 4, m = 4
+others.vhd:23:7: hint[sim/assert-note]: report note: n = 5, m = 5
+summary: 1 error, 0 warnings, 5 hints, 1 file
+== stderr
+gohard: simulated others_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/others_tb-0.repro.json

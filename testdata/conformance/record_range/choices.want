@@ -1,0 +1,13 @@
+# gohard check --sim --seed 0 --tb choices_tb (VHDL-2008)
+exit 1
+== stdout
+choices.vhd:17:3: error[sim/runtime-error]: choices.vhd:20:7: value 6 is out of range 0 to 5 in choices_tb.stim at 5 ns
+choices.vhd:23:7: hint[sim/assert-note]: report note: n = 1, m = 1
+choices.vhd:23:7: hint[sim/assert-note]: report note: n = 2, m = 2
+choices.vhd:23:7: hint[sim/assert-note]: report note: n = 3, m = 3
+choices.vhd:23:7: hint[sim/assert-note]: report note: n = 4, m = 4
+choices.vhd:23:7: hint[sim/assert-note]: report note: n = 5, m = 5
+summary: 1 error, 0 warnings, 5 hints, 1 file
+== stderr
+gohard: simulated choices_tb (seed 0): failed
+gohard: repro: gohard check --repro .gohard/traces/choices_tb-0.repro.json
